@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+port="${PORT:-5173}"
+auth_url="${PUBLIC_URL:-http://localhost:$port}"
+
+if [[ ! -f .dev.vars ]]; then
+	secret="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))")"
+	printf 'BETTER_AUTH_SECRET="%s"\n' "$secret" > .dev.vars
+fi
+
+vars_file="$(mktemp)"
+grep -v '^BETTER_AUTH_URL=' .dev.vars > "$vars_file" || true
+printf 'BETTER_AUTH_URL="%s"\n' "$auth_url" >> "$vars_file"
+mv "$vars_file" .dev.vars
+
+exec corepack pnpm exec vite dev --host 0.0.0.0 --port "$port"

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo '[juno setup] installing pinned JavaScript dependencies'
+corepack pnpm install --frozen-lockfile
+
+if [[ ! -f .dev.vars ]]; then
+	echo '[juno setup] creating local Better Auth configuration'
+	secret="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))")"
+	printf 'BETTER_AUTH_SECRET="%s"\nBETTER_AUTH_URL="http://localhost:5173"\n' "$secret" > .dev.vars
+fi
+
+echo '[juno setup] applying local D1 migrations'
+corepack pnpm db:migrate:local
+
+echo '[juno setup] ensuring Playwright Chromium is available'
+corepack pnpm exec playwright install chromium
+
+echo '[juno setup] complete'

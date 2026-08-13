@@ -1,0 +1,9 @@
+allowBuilds:
+  esbuild: true
+  workerd: true
+engineStrict: true
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - '@cloudflare/vitest-pool-workers@0.21.3'
+  - miniflare@5.20260811.1-alpha
+  - wrangler@4.123.0

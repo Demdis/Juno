@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ! -f .dev.vars ]]; then
+	secret="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))")"
+	printf 'BETTER_AUTH_SECRET="%s"\nBETTER_AUTH_URL="http://localhost:5173"\n' "$secret" > .dev.vars
+fi
+
+echo '[juno resume] local configuration is ready'

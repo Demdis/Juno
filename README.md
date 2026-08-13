@@ -1,0 +1,178 @@
+# Juno
+
+Juno is the new participant voting platform described in [ARCHITECTURE.md](./ARCHITECTURE.md).
+This repository contains the web/runtime foundation plus the initial database, authentication, and
+UI-library integration. Product schemas and screens will be added deliberately in later stages.
+
+## Foundation
+
+- Latest stable SvelteKit and Svelte with TypeScript and runes mode
+- Cloudflare Workers with Workers Static Assets via `@sveltejs/adapter-cloudflare`
+- Experimental SvelteKit remote functions, exercised by the home-page smoke test
+- Vitest unit tests and browser-mode Svelte component tests
+- Cloudflare's Vitest integration for tests that must execute in `workerd`
+- Playwright end-to-end tests against the production Cloudflare build
+- ESLint, Prettier, `svelte-check`, and one aggregate verification command
+- Drizzle ORM over separate control-plane and organization Cloudflare D1 bindings
+- Better Auth in the control database, initially configured for email/password authentication
+- Tailwind CSS 4 and source-owned shadcn-svelte components
+
+Remote functions are still experimental in SvelteKit. The opt-in is intentionally isolated in
+`vite.config.ts`; upgrades must review the SvelteKit remote-functions changelog.
+
+## Requirements
+
+- Node.js 22.13 or newer (Node 24 LTS is recommended)
+- Corepack, included with supported Node releases
+
+Activate the pinned pnpm version and install dependencies:
+
+```sh
+corepack enable
+pnpm install
+cp .dev.vars.example .dev.vars
+pnpm db:migrate:local
+```
+
+## Local development
+
+The normal development loop uses Vite and supports hot module replacement. The Cloudflare adapter
+emulates `event.platform` and local bindings from `wrangler.jsonc`.
+
+```sh
+pnpm dev
+```
+
+To run the built application in the local Cloudflare Workers runtime instead:
+
+```sh
+pnpm preview
+```
+
+Use `.dev.vars` for local Worker secrets. It is ignored by Git; `.dev.vars.example` documents the
+expected names. Non-secret local binding configuration belongs in `wrangler.jsonc`.
+
+## Amp orbs
+
+The repository is ready for development in an Amp orb:
+
+- `.agents/setup` installs the pinned dependencies, creates an orb-local Better Auth secret,
+  applies local D1 migrations, and installs Playwright Chromium.
+- `.agents/resume` quickly repairs the local secret if a resumed snapshot does not contain it.
+- `.amp/services.yaml` runs the Vite development server as a supervised portaled service.
+
+In an orb, start or reconcile the declared service and print its authenticated portal URL with:
+
+```sh
+amp orb services ensure
+```
+
+The service receives a sticky `$PORT` and `$PUBLIC_URL` from Amp. Vite permits generated portal
+hostnames only when `AMP_ORB` is set, and `.agents/start-dev` updates the ignored local Better Auth
+URL to match the current portal before starting Vite.
+
+## Database and authentication
+
+`CONTROL_DB` owns platform-wide records and Better Auth. `ORG_DB` is reserved for
+organization-owned product records. Keep their schemas and migrations separate:
+
+```text
+src/lib/server/db/control/       drizzle/control/
+src/lib/server/db/organization/  drizzle/organization/
+```
+
+After changing Better Auth configuration, regenerate its Drizzle schema and migration:
+
+```sh
+pnpm auth:schema
+pnpm db:generate:control
+pnpm db:migrate:local:control
+```
+
+After changing either application schema, generate SQL and apply it locally:
+
+```sh
+pnpm db:generate
+pnpm db:migrate:local
+```
+
+Drizzle Kit defines schemas and generates SQL; Wrangler applies that SQL to D1. Remote migrations
+are intentionally separate (`db:migrate:remote:control` and `db:migrate:remote:organization`) and
+are never run by install, development, or verification commands.
+
+The D1 IDs in `wrangler.jsonc` are local-development placeholders. Create the two production D1
+databases and replace those IDs before any remote migration or deployment.
+
+Better Auth is created per request from `event.platform.env.CONTROL_DB`; runtime code must use
+`event.locals.auth`. The static instance in `auth.cli.ts` exists only for schema generation.
+
+## UI components
+
+Tailwind uses its Vite plugin and CSS-first configuration in `src/routes/layout.css`; there is no
+legacy Tailwind or PostCSS config. shadcn-svelte components are source-owned under
+`src/lib/components/ui`. Add components deliberately with:
+
+```sh
+pnpm exec shadcn-svelte add <component>
+```
+
+Only Button is installed as an integration fixture; this is not yet a component catalogue.
+
+## Verification
+
+Fast checks used during normal development:
+
+```sh
+pnpm verify
+```
+
+This runs formatting/lint checks, Svelte and TypeScript checks, unit/component tests, tests inside
+Cloudflare's `workerd` runtime, and a production build.
+
+Run the complete browser smoke test before merging runtime or routing changes:
+
+```sh
+pnpm exec playwright install chromium # once per machine
+pnpm verify:full
+```
+
+Useful focused commands:
+
+```sh
+pnpm test:watch
+pnpm test:cloudflare
+pnpm test:e2e
+pnpm check:watch
+pnpm format
+```
+
+Test file conventions are:
+
+- `*.spec.ts` for fast Node unit tests
+- `*.svelte.spec.ts` for real-browser component tests
+- `*.worker.test.ts` for code requiring Cloudflare runtime APIs or bindings
+- `tests/e2e/*.e2e.ts` for application-level browser flows
+
+## Cloudflare
+
+Generate types after changing bindings in `wrangler.jsonc`:
+
+```sh
+pnpm cf-typegen
+```
+
+Deploying is intentionally explicit and is not part of verification:
+
+```sh
+pnpm deploy
+```
+
+Wrangler will request Cloudflare authentication when needed. Do not commit `.dev.vars`, `.env`
+files, account identifiers, or production secrets.
+
+## Dependency policy
+
+The project uses latest stable package lines and a lockfile. Experimental remote functions do not
+require moving all of SvelteKit to its `next` prerelease channel. `pnpm-workspace.yaml` applies a
+24-hour minimum release age to reduce supply-chain exposure; deliberate urgent upgrades can be
+listed there explicitly.

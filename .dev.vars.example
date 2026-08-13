@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development. Never commit the real file.
+BETTER_AUTH_SECRET="replace-with-at-least-32-random-characters"
+# Optional. Better Auth infers the request origin when this is omitted, which is useful in Amp orbs.
+BETTER_AUTH_URL="http://localhost:5173"
