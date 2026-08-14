@@ -20,6 +20,14 @@ UI-library integration. Product schemas and screens will be added deliberately i
 Remote functions are still experimental in SvelteKit. The opt-in is intentionally isolated in
 `vite.config.ts`; upgrades must review the SvelteKit remote-functions changelog.
 
+## Vote clustering
+
+The relevant vote-processing code from the previous Themis project is preserved under
+[`reference/themis-clustering`](./reference/themis-clustering). This is intentionally reference
+material rather than a runnable service. It keeps the algorithm available to hosted development
+environments while documenting how Redis, Celery, SQLAlchemy, and PostgreSQL will eventually be
+replaced by Durable Objects, Workflows, D1, R2, and a Cloudflare Container.
+
 ## Requirements
 
 - Node.js 22.13 or newer (Node 24 LTS is recommended)
