@@ -1,8 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+node_version='22.14.0'
+node_prefix="$HOME/.local/share/node-v$node_version"
+
+if ! node -e "const [major, minor] = process.versions.node.split('.').map(Number); process.exit(major > 22 || (major === 22 && minor >= 13) ? 0 : 1)" 2>/dev/null; then
+	echo "[juno setup] installing Node.js $node_version"
+	archive="$(mktemp --suffix=.tar.xz)"
+	trap 'rm -f "$archive"' EXIT
+	curl --fail --location --silent --show-error \
+		"https://nodejs.org/dist/v$node_version/node-v$node_version-linux-x64.tar.xz" \
+		--output "$archive"
+	rm -rf "$node_prefix"
+	mkdir -p "$node_prefix" "$HOME/.local/bin"
+	tar --extract --xz --file "$archive" --strip-components=1 --directory "$node_prefix"
+	for executable in node npm npx corepack; do
+		ln -sfn "$node_prefix/bin/$executable" "$HOME/.local/bin/$executable"
+	done
+	rm -f "$archive"
+	trap - EXIT
+fi
+
+export PATH="$HOME/.local/bin:$PATH"
+mkdir -p "$HOME/.local/bin"
+corepack enable --install-directory "$HOME/.local/bin"
+
 echo '[juno setup] installing pinned JavaScript dependencies'
-corepack pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile
 
 if [[ ! -f .dev.vars ]]; then
 	echo '[juno setup] creating local Better Auth configuration'
@@ -11,9 +35,9 @@ if [[ ! -f .dev.vars ]]; then
 fi
 
 echo '[juno setup] applying local D1 migrations'
-corepack pnpm db:migrate:local
+pnpm db:migrate:local
 
 echo '[juno setup] ensuring Playwright Chromium is available'
-corepack pnpm exec playwright install chromium
+pnpm exec playwright install chromium
 
 echo '[juno setup] complete'

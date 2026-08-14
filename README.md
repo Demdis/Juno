@@ -68,8 +68,8 @@ amp orb services ensure
 ```
 
 The service receives a sticky `$PORT` and `$PUBLIC_URL` from Amp. Vite permits generated portal
-hostnames only when `AMP_ORB` is set, and `.agents/start-dev` updates the ignored local Better Auth
-URL to match the current portal before starting Vite.
+hostnames only when `AMP_ORB` is set, and `.agents/start-dev` lets Better Auth infer the portaled
+request origin before starting Vite.
 
 ## Database and authentication
 
