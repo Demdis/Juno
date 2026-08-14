@@ -9,6 +9,7 @@ declare global {
 			BETTER_AUTH_SECRET: string;
 			BETTER_AUTH_URL?: string;
 			DEV_ROUTES_ENABLED?: string;
+			PLATFORM_ADMIN_USER_IDS?: string;
 			CLOUDFLARE_ACCESS_AUD?: string;
 			CLOUDFLARE_ACCESS_TEAM_DOMAIN?: string;
 		}

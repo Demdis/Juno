@@ -39,6 +39,8 @@
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.21.3",
 		"@eslint/js": "^10.0.1",
+		"@internationalized/date": "^3.12.3",
+		"@lucide/svelte": "^1.31.0",
 		"@playwright/test": "^1.60.0",
 		"@sveltejs/adapter-cloudflare": "^7.2.9",
 		"@sveltejs/kit": "^2.70.2",
@@ -48,6 +50,7 @@
 		"@vitest/browser-playwright": "^4.1.10",
 		"agent-browser": "^0.34.0",
 		"auth": "1.6.27",
+		"bits-ui": "^2.18.1",
 		"citty": "^0.2.2",
 		"drizzle-kit": "0.31.10",
 		"eslint": "^10.4.1",
