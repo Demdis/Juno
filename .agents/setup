@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-node_version='22.14.0'
+node_version='24.19.0'
 node_prefix="$HOME/.local/share/node-v$node_version"
 
-if ! node -e "const [major, minor] = process.versions.node.split('.').map(Number); process.exit(major > 22 || (major === 22 && minor >= 13) ? 0 : 1)" 2>/dev/null; then
+if ! node -e "const major = Number(process.versions.node.split('.')[0]); process.exit(major >= 24 ? 0 : 1)" 2>/dev/null; then
 	echo "[juno setup] installing Node.js $node_version"
 	archive="$(mktemp --suffix=.tar.xz)"
 	trap 'rm -f "$archive"' EXIT
@@ -39,5 +39,8 @@ pnpm db:migrate:local
 
 echo '[juno setup] ensuring Playwright Chromium is available'
 pnpm exec playwright install chromium
+
+echo '[juno setup] ensuring agent-browser Chrome is available'
+pnpm exec agent-browser install
 
 echo '[juno setup] complete'

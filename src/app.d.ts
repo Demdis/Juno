@@ -1,12 +1,14 @@
-import type { Session, User } from 'better-auth';
 import type { Auth } from '$lib/server/auth';
 import '../worker-configuration';
+
+type CurrentSession = Auth['$Infer']['Session'];
 
 declare global {
 	namespace App {
 		interface RuntimeEnv extends Cloudflare.Env {
 			BETTER_AUTH_SECRET: string;
 			BETTER_AUTH_URL?: string;
+			DEV_ROUTES_ENABLED?: string;
 			CLOUDFLARE_ACCESS_AUD?: string;
 			CLOUDFLARE_ACCESS_TEAM_DOMAIN?: string;
 		}
@@ -20,8 +22,8 @@ declare global {
 
 		interface Locals {
 			auth: Auth;
-			session?: Session;
-			user?: User;
+			session?: CurrentSession['session'];
+			user?: CurrentSession['user'];
 		}
 	}
 }

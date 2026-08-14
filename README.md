@@ -4,6 +4,22 @@ Juno is the new participant voting platform described in [ARCHITECTURE.md](./ARC
 This repository contains the web/runtime foundation plus the initial database, authentication, and
 UI-library integration. Product schemas and screens will be added deliberately in later stages.
 
+## Project documentation
+
+- [Architecture](./ARCHITECTURE.md) describes the proposed runtime and data boundaries.
+- [Product decisions and validation register](./docs/product-decisions.md) records agreed product
+  behavior, unresolved decisions, and scenarios that implementations must verify.
+- [Routing and application context](./docs/routing.md) records route groups, URL structure, active
+  organization handling, and organization-scoped participant resolution.
+- [Implementation plan](./docs/implementation-plan.md) is the running, ordered checklist of completed
+  and remaining work.
+- [Development setup](./docs/development.md) covers the local application, development users,
+  `./dev-cli`, and authenticated `agent-browser` workflow.
+- [Post-deployment checklist](./docs/post-deployment-checklist.md) records the security and smoke
+  checks that must be performed against each deployed environment.
+- [Svelte and SvelteKit conventions](./docs/frontend-conventions.md) records the server-first,
+  reactivity, form, context, and accessibility practices used during page implementation.
+
 ## Foundation
 
 - Latest stable SvelteKit and Svelte with TypeScript and runes mode
@@ -30,7 +46,7 @@ replaced by Durable Objects, Workflows, D1, R2, and a Cloudflare Container.
 
 ## Requirements
 
-- Node.js 22.13 or newer (Node 24 LTS is recommended)
+- Node.js 24 LTS or newer
 - Corepack, included with supported Node releases
 
 Activate the pinned pnpm version and install dependencies:

@@ -2,3 +2,7 @@
 BETTER_AUTH_SECRET="replace-with-at-least-32-random-characters"
 # Optional. Better Auth infers the request origin when this is omitted, which is useful in Amp orbs.
 BETTER_AUTH_URL="http://localhost:5173"
+# Development routes must never be enabled in a deployed environment.
+DEV_ROUTES_ENABLED="true"
+# Optional comma-separated Better Auth user IDs used only to bootstrap platform administrators.
+PLATFORM_ADMIN_USER_IDS=""

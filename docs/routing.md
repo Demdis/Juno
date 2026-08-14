@@ -1,0 +1,149 @@
+# Routing and application context
+
+**Status:** Initial decision
+**Last updated:** 2026-08-14
+
+This document records Juno's initial SvelteKit route groups, URL structure, and context ownership.
+Route groups represent genuinely different layouts or authentication boundaries; they do not appear
+in public URLs.
+
+## Route structure
+
+```text
+src/routes/
+├── (public)/
+│   ├── +layout.svelte
+│   ├── +page.svelte                              /
+│   ├── about/                                    /about
+│   └── organizations/                            /organizations
+│
+├── (auth)/
+│   ├── +layout.svelte
+│   ├── sign-in/                                  /sign-in
+│   ├── sign-up/                                  /sign-up
+│   ├── forgot-password/                          /forgot-password
+│   └── verify-email/                             /verify-email
+│
+├── (account)/
+│   ├── +layout.server.ts
+│   ├── +layout.svelte
+│   ├── account/                                  /account
+│   ├── my-organizations/                         /my-organizations
+│   └── register-organization/                    /register-organization
+│
+├── (org)/
+│   └── o/[organizationSlug]/
+│       ├── +layout.server.ts
+│       ├── +layout.svelte
+│       ├── +page.svelte                          /o/acme
+│       │
+│       ├── (voting)/
+│       │   └── c/[conversationSlug]/
+│       │       ├── +layout.server.ts
+│       │       ├── +layout.svelte
+│       │       ├── +page.svelte                  /o/acme/c/budget
+│       │       └── results/                      /o/acme/c/budget/results
+│       │
+│       └── admin/
+│           ├── +layout.server.ts
+│           ├── +layout.svelte
+│           ├── +page.svelte                      /o/acme/admin
+│           ├── conversations/                    /o/acme/admin/conversations
+│           ├── members/                          /o/acme/admin/members
+│           ├── analysis/                         /o/acme/admin/analysis
+│           └── settings/                         /o/acme/admin/settings
+│
+└── (platform)/
+    ├── +layout.server.ts
+    ├── +layout.svelte
+    └── admin/
+        ├── +page.svelte                          /admin
+        ├── applications/                         /admin/applications
+        ├── organizations/                        /admin/organizations
+        └── users/                                /admin/users
+```
+
+Organization administration uses the real URL segment `/o/{organizationSlug}/admin`; it is not an
+`(admin)` route group. Global platform administration uses `/admin`. The different prefixes keep
+organization authority and platform authority unambiguous.
+
+Organization registration belongs to `(account)`, not `(auth)`: account registration authenticates
+a user, while organization registration is a separate application submitted by an authenticated,
+permanent account.
+
+## Server context boundaries
+
+The root server hook creates Better Auth and loads the optional global user and session. More
+specific context belongs to the narrowest applicable layout:
+
+- `(account)/+layout.server.ts` requires a permanent authenticated user.
+- `(org)/o/[organizationSlug]/+layout.server.ts` resolves the slug to a trusted organization ID and
+  returns safe organization context. It does not require membership because an organization and its
+  conversations may be public.
+- `(voting)/+layout.server.ts` resolves the conversation within the trusted organization and checks
+  that conversation's public, authenticated, or private access policy.
+- `admin/+layout.server.ts` under an organization requires current membership and the necessary
+  organization ACL permissions.
+- `(platform)/+layout.server.ts` requires the global `platformAdmin` role.
+
+The organization layout should return a minimal context suitable for Svelte context, such as:
+
+```ts
+{
+	organization: {
+		(id, name, slug);
+	}
+}
+```
+
+The organization-admin layout extends it with trusted membership context:
+
+```ts
+{
+	membership: { id, role },
+	permissions
+}
+```
+
+Layouts provide navigation and rendering context, but they are not the sole authorization layer.
+Actions, remote functions, and `+server.ts` handlers must call shared server guards such as
+`requireAuthenticatedUser`, `requireOrganizationContext`, and `requirePlatformAdmin`. They must not
+assume that a parent layout executed first.
+
+## Active organization
+
+A global user can belong to multiple organizations. Better Auth's
+`session.activeOrganizationId` stores the user's current organization-management preference:
+
+- `/my-organizations` is the organization switcher.
+- Explicitly selecting an organization updates `activeOrganizationId`.
+- An organization entry route may redirect to the active organization.
+- When the user has exactly one valid membership, it may be selected automatically.
+- If the active membership no longer exists, clear the preference and show the switcher.
+
+The active organization is a navigation convenience, never authorization evidence. Every request
+under `/o/[organizationSlug]` resolves the slug and validates any required current membership.
+Opening a voting link does not silently change the active organization-management preference.
+
+## Organization-scoped participants
+
+Users are global, but memberships and participants are organization-scoped. The same user can have
+different roles and voting identities in different organizations:
+
+```text
+global user
+├── organization A membership ── organization A participant ── organization A votes
+└── organization B membership ── organization B participant ── organization B votes
+```
+
+For an authenticated or anonymous user, voting resolves identity in this order:
+
+1. Resolve `organizationSlug` to the trusted organization ID.
+2. Find or lazily create the user's membership in that organization with no administrative
+   privileges.
+3. Find or lazily create the participant by `(organizationId, membershipId)`.
+4. Use that participant for every conversation in the organization.
+
+Participants are never shared across organizations. This preserves one identity across
+conversations within an organization while preventing role, vote, merge, or participant-data
+leakage across organization boundaries.
