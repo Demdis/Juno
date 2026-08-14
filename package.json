@@ -12,7 +12,7 @@
 		"build": "vite build",
 		"preview": "pnpm build && wrangler dev --port 4173",
 		"preview:test": "pnpm build && wrangler dev --port 4173 --var BETTER_AUTH_SECRET:test-only-secret-at-least-32-characters --var BETTER_AUTH_URL:http://127.0.0.1:4173",
-		"deploy": "pnpm build && wrangler deploy",
+		"deploy:staging": "pnpm verify && pnpm db:migrate:staging && wrangler deploy --env staging",
 		"prepare": "svelte-kit sync",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
@@ -32,8 +32,9 @@
 		"db:migrate:local:control": "wrangler d1 migrations apply juno-control --local",
 		"db:migrate:local:organization": "wrangler d1 migrations apply juno-organization --local",
 		"db:migrate:local": "pnpm db:migrate:local:control && pnpm db:migrate:local:organization",
-		"db:migrate:remote:control": "wrangler d1 migrations apply juno-control --remote",
-		"db:migrate:remote:organization": "wrangler d1 migrations apply juno-organization --remote"
+		"db:migrate:staging:control": "wrangler d1 migrations apply juno-control-staging --remote --env staging",
+		"db:migrate:staging:organization": "wrangler d1 migrations apply juno-organization-staging --remote --env staging",
+		"db:migrate:staging": "pnpm db:migrate:staging:control && pnpm db:migrate:staging:organization"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.21.3",
@@ -74,6 +75,7 @@
 		"better-auth": "1.6.27",
 		"clsx": "2.1.1",
 		"drizzle-orm": "0.45.2",
+		"jose": "6.2.8",
 		"tailwind-merge": "3.6.0",
 		"tailwind-variants": "3.3.0"
 	}

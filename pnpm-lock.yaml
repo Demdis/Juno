@@ -17,6 +17,9 @@ importers:
       drizzle-orm:
         specifier: 0.45.2
         version: 0.45.2(kysely@0.29.5)
+      jose:
+        specifier: 6.2.8
+        version: 6.2.8
       tailwind-merge:
         specifier: 3.6.0
         version: 3.6.0

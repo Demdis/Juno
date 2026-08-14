@@ -7,6 +7,8 @@ declare global {
 		interface RuntimeEnv extends Cloudflare.Env {
 			BETTER_AUTH_SECRET: string;
 			BETTER_AUTH_URL?: string;
+			CLOUDFLARE_ACCESS_AUD?: string;
+			CLOUDFLARE_ACCESS_TEAM_DOMAIN?: string;
 		}
 
 		interface Platform {

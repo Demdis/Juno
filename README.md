@@ -97,11 +97,12 @@ pnpm db:migrate:local
 ```
 
 Drizzle Kit defines schemas and generates SQL; Wrangler applies that SQL to D1. Remote migrations
-are intentionally separate (`db:migrate:remote:control` and `db:migrate:remote:organization`) and
-are never run by install, development, or verification commands.
+are intentionally environment-specific and are never run by install, development, or verification
+commands. Apply the staging databases with `pnpm db:migrate:staging`.
 
-The D1 IDs in `wrangler.jsonc` are local-development placeholders. Create the two production D1
-databases and replace those IDs before any remote migration or deployment.
+The top-level D1 IDs in `wrangler.jsonc` are local-development placeholders. The `staging`
+environment has separate EU-jurisdiction Cloudflare databases. Production resources and commands
+remain deliberately unconfigured until the production hostname and access policy are decided.
 
 Better Auth is created per request from `event.platform.env.CONTROL_DB`; runtime code must use
 `event.locals.auth`. The static instance in `auth.cli.ts` exists only for schema generation.
@@ -161,14 +162,20 @@ Generate types after changing bindings in `wrangler.jsonc`:
 pnpm cf-typegen
 ```
 
-Deploying is intentionally explicit and is not part of verification:
+Staging deployment is intentionally explicit and runs verification and staging migrations first:
 
 ```sh
-pnpm deploy
+pnpm deploy:staging
 ```
 
-Wrangler will request Cloudflare authentication when needed. Do not commit `.dev.vars`, `.env`
-files, account identifiers, or production secrets.
+The staging `workers.dev` hostname is protected by Cloudflare Access and currently permits only
+`denis.capkovic@demdis.sk`. Production has no deployment command yet, so it cannot be targeted by
+mistake. Wrangler will request Cloudflare authentication when needed. Do not commit `.dev.vars`,
+`.env` files, or secrets.
+
+Staging also verifies the Access JWT inside the Worker using the configured application audience
+and team-domain JWK endpoint. These identifiers are public configuration, not secrets. Local
+development omits them and therefore does not require a Cloudflare Access token.
 
 ## Dependency policy
 

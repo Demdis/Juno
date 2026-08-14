@@ -1,5 +1,9 @@
 import { building } from '$app/environment';
 import { createAuth } from '$lib/server/auth';
+import {
+	isCloudflareAccessConfigured,
+	verifyCloudflareAccess
+} from '$lib/server/cloudflare-access';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import type { Handle } from '@sveltejs/kit';
 
@@ -14,6 +18,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	if (!env.BETTER_AUTH_SECRET) {
 		throw new Error('BETTER_AUTH_SECRET is unavailable; copy .dev.vars.example to .dev.vars.');
+	}
+	if (isCloudflareAccessConfigured(env) && !(await verifyCloudflareAccess(event.request, env))) {
+		return new Response('Forbidden', { status: 403 });
 	}
 
 	event.locals.auth = createAuth(env.CONTROL_DB, env);
