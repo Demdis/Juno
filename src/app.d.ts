@@ -1,4 +1,5 @@
 import type { Auth } from '$lib/server/auth';
+import type { RequestLogger } from 'evlog';
 import '../worker-configuration';
 
 type CurrentSession = Auth['$Infer']['Session'];
@@ -22,6 +23,7 @@ declare global {
 		}
 
 		interface Locals {
+			log: RequestLogger;
 			auth: Auth;
 			session?: CurrentSession['session'];
 			user?: CurrentSession['user'];

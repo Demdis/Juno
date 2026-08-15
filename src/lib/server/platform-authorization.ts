@@ -20,7 +20,7 @@ export const requirePlatformAdministrator = <CurrentUser extends PlatformUser>(
 	pathname: string
 ): Exclude<CurrentUser, undefined> => {
 	if (!currentUser) {
-		redirect(303, `/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
+		redirect(303, `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
 	}
 
 	if (!isPlatformAdministrator(currentUser, environment)) {

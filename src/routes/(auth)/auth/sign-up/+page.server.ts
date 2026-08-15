@@ -1,8 +1,16 @@
+import { getRootAdministratorUserId } from '$lib/server/auth';
+import { createControlDb } from '$lib/server/db/control/client';
 import { fail, redirect } from '@sveltejs/kit';
-import type { Actions } from './$types';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ platform }) => {
+	const database = createControlDb(platform!.env.CONTROL_DB);
+
+	return { isInitialSetup: !(await getRootAdministratorUserId(database)) };
+};
 
 export const actions: Actions = {
-	default: async ({ locals, request }) => {
+	default: async ({ locals, platform, request }) => {
 		const formData = await request.formData();
 		const name = String(formData.get('name') ?? '').trim();
 		const email = String(formData.get('email') ?? '')
@@ -21,8 +29,10 @@ export const actions: Actions = {
 			return fail(400, { name, email, message: 'Passwords do not match.' });
 		}
 
+		let newUserId: string;
 		try {
-			await locals.auth.api.signUpEmail({ body: { name, email, password } });
+			const result = await locals.auth.api.signUpEmail({ body: { name, email, password } });
+			newUserId = result.user.id;
 		} catch {
 			return fail(400, {
 				name,
@@ -31,6 +41,7 @@ export const actions: Actions = {
 			});
 		}
 
-		redirect(303, '/');
+		const rootUserId = await getRootAdministratorUserId(createControlDb(platform!.env.CONTROL_DB));
+		redirect(303, rootUserId === newUserId ? '/admin' : '/account');
 	}
 };

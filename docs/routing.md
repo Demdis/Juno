@@ -19,17 +19,19 @@ src/routes/
 │
 ├── (auth)/
 │   ├── +layout.svelte
-│   ├── sign-in/                                  /sign-in
-│   ├── sign-up/                                  /sign-up
-│   ├── forgot-password/                          /forgot-password
-│   └── verify-email/                             /verify-email
+│   └── auth/
+│       ├── sign-in/                              /auth/sign-in
+│       ├── sign-up/                              /auth/sign-up
+│       ├── forgot-password/                      /auth/forgot-password
+│       └── verify-email/                         /auth/verify-email
 │
 ├── (account)/
 │   ├── +layout.server.ts
 │   ├── +layout.svelte
-│   ├── account/                                  /account
-│   ├── my-organizations/                         /my-organizations
-│   └── register-organization/                    /register-organization
+│   └── account/
+│       ├── +page.svelte                          /account
+│       ├── organizations/new/                    /account/organizations/new
+│       └── organization-applications/            /account/organization-applications
 │
 ├── (org)/
 │   └── o/[organizationSlug]/
@@ -106,7 +108,8 @@ The organization-admin layout extends it with trusted membership context:
 ```
 
 Layouts provide navigation and rendering context, but they are not the sole authorization layer.
-Actions, remote functions, and `+server.ts` handlers must call shared server guards such as
+Follow [access-control.md](./access-control.md) for ACL ownership and extension rules. Actions, remote
+functions, and `+server.ts` handlers must call shared server guards such as
 `requireAuthenticatedUser`, `requireOrganizationContext`, and `requirePlatformAdmin`. They must not
 assume that a parent layout executed first.
 

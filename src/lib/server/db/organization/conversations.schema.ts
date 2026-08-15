@@ -32,6 +32,7 @@ export const conversations = sqliteTable(
 			.default('draft')
 			.notNull(),
 		defaultLanguage: text('default_language').default('en').notNull(),
+		initialVoteTarget: integer('initial_vote_target').default(8).notNull(),
 		voteVersion: integer('vote_version').default(0).notNull(),
 		createdAt: integer('created_at', { mode: 'timestamp_ms' })
 			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
@@ -58,6 +59,7 @@ export const conversations = sqliteTable(
 			'conversation_status_check',
 			sql`${table.status} in ('draft', 'open', 'closed', 'archived')`
 		),
+		check('conversation_initial_vote_target_check', sql`${table.initialVoteTarget} >= 0`),
 		check('conversation_vote_version_check', sql`${table.voteVersion} >= 0`)
 	]
 );
@@ -72,7 +74,7 @@ export const statements = sqliteTable(
 		status: text('status', { enum: ['draft', 'published', 'rejected', 'archived'] })
 			.default('draft')
 			.notNull(),
-		position: integer('position').default(0).notNull(),
+		position: integer('position'),
 		createdAt: integer('created_at', { mode: 'timestamp_ms' })
 			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
 			.notNull(),

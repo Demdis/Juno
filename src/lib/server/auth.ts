@@ -23,6 +23,16 @@ export const parsePlatformAdminUserIds = (value: string | undefined) =>
 		.map((id) => id.trim())
 		.filter(Boolean) ?? [];
 
+export const getRootAdministratorUserId = async (database: ReturnType<typeof createControlDb>) => {
+	const [bootstrap] = await database
+		.select({ rootUserId: platformBootstrap.rootUserId })
+		.from(platformBootstrap)
+		.where(eq(platformBootstrap.id, 'root-administrator'))
+		.limit(1);
+
+	return bootstrap?.rootUserId;
+};
+
 export const claimRootAdministrator = async (
 	database: ReturnType<typeof createControlDb>,
 	userId: string
@@ -32,13 +42,7 @@ export const claimRootAdministrator = async (
 		.values({ id: 'root-administrator', rootUserId: userId })
 		.onConflictDoNothing();
 
-	const [bootstrap] = await database
-		.select({ rootUserId: platformBootstrap.rootUserId })
-		.from(platformBootstrap)
-		.where(eq(platformBootstrap.id, 'root-administrator'))
-		.limit(1);
-
-	if (bootstrap?.rootUserId !== userId) return false;
+	if ((await getRootAdministratorUserId(database)) !== userId) return false;
 
 	await database
 		.update(user)

@@ -3,11 +3,12 @@ import {
 	controlAuditEvents,
 	member,
 	organization,
+	organizationRegistrationRequests,
 	platformBootstrap,
 	session,
 	user
 } from '$lib/server/db/control/schema';
-import { asc, count, desc, eq, gt } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt } from 'drizzle-orm';
 
 export const createPlatformAdminRepository = (database: ControlDb) => ({
 	async getSummary() {
@@ -68,6 +69,42 @@ export const createPlatformAdminRepository = (database: ControlDb) => ({
 		}));
 	},
 
+	async listOrganizationApplications() {
+		return database
+			.select({
+				id: organizationRegistrationRequests.id,
+				name: organizationRegistrationRequests.proposedName,
+				slug: organizationRegistrationRequests.proposedSlug,
+				contactEmail: organizationRegistrationRequests.contactEmail,
+				message: organizationRegistrationRequests.message,
+				status: organizationRegistrationRequests.status,
+				createdAt: organizationRegistrationRequests.createdAt,
+				decisionNote: organizationRegistrationRequests.decisionNote,
+				applicantUserId: user.id,
+				applicantName: user.name,
+				applicantEmail: user.email
+			})
+			.from(organizationRegistrationRequests)
+			.innerJoin(user, eq(organizationRegistrationRequests.applicantUserId, user.id))
+			.orderBy(desc(organizationRegistrationRequests.createdAt));
+	},
+
+	async findOrganizationOwnerByEmail(email: string) {
+		const [owner] = await database
+			.select({ id: user.id, name: user.name, email: user.email })
+			.from(user)
+			.where(
+				and(
+					eq(user.email, email.trim().toLowerCase()),
+					eq(user.isAnonymous, false),
+					eq(user.banned, false)
+				)
+			)
+			.limit(1);
+
+		return owner;
+	},
+
 	async listOrganizations() {
 		const [organizations, memberships] = await Promise.all([
 			database
@@ -108,6 +145,16 @@ export const createPlatformAdminRepository = (database: ControlDb) => ({
 		});
 	},
 
+	async getUserPlatformRole(userId: string) {
+		const [currentUser] = await database
+			.select({ role: user.role })
+			.from(user)
+			.where(eq(user.id, userId))
+			.limit(1);
+
+		return currentUser?.role;
+	},
+
 	async getRootAdministratorUserId() {
 		const [bootstrap] = await database
 			.select({ rootUserId: platformBootstrap.rootUserId })
@@ -120,7 +167,11 @@ export const createPlatformAdminRepository = (database: ControlDb) => ({
 
 	async recordUserAction(
 		actorUserId: string,
-		action: 'platform.user.banned' | 'platform.user.unbanned' | 'platform.user.role_changed',
+		action:
+			| 'platform.user.banned'
+			| 'platform.user.unbanned'
+			| 'platform.user.role_changed'
+			| 'platform.user.organization_application_access_changed',
 		targetUserId: string,
 		metadata?: Record<string, unknown>
 	) {

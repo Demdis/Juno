@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { Button } from '$lib/components/ui/button';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -60,8 +61,13 @@
 							<td class="px-4 py-4">
 								<div class="flex items-center gap-2">
 									<span class="rounded-full bg-muted px-2.5 py-1 text-xs font-medium">
-										{user.role ?? 'user'}
+										{user.role?.split(',').includes('platformAdmin') ? 'Platform admin' : 'User'}
 									</span>
+									{#if user.role?.split(',').includes('organizationApplicant')}
+										<span class="rounded-full bg-muted px-2.5 py-1 text-xs font-medium">
+											Organization applicant
+										</span>
+									{/if}
 									{#if user.isRootAdministrator}
 										<span class="text-xs font-medium text-muted-foreground">Root</span>
 									{/if}
@@ -101,15 +107,36 @@
 											<input
 												type="hidden"
 												name="role"
-												value={user.role === 'platformAdmin' ? 'user' : 'platformAdmin'}
+												value={user.role?.split(',').includes('platformAdmin')
+													? 'user'
+													: 'platformAdmin'}
 											/>
 											<button
 												class="h-8 rounded-md border px-2.5 text-xs font-medium hover:bg-muted"
 												type="submit"
 											>
-												{user.role === 'platformAdmin' ? 'Remove admin' : 'Make admin'}
+												{user.role?.split(',').includes('platformAdmin')
+													? 'Remove admin'
+													: 'Make admin'}
 											</button>
 										</form>
+										{#if !user.isAnonymous}
+											<form method="POST" action="?/setOrganizationApplicationAccess" use:enhance>
+												<input type="hidden" name="userId" value={user.id} />
+												<input
+													type="hidden"
+													name="enabled"
+													value={user.role?.split(',').includes('organizationApplicant')
+														? 'false'
+														: 'true'}
+												/>
+												<Button type="submit" variant="outline" size="sm">
+													{user.role?.split(',').includes('organizationApplicant')
+														? 'Revoke applications'
+														: 'Allow applications'}
+												</Button>
+											</form>
+										{/if}
 										{#if user.banned}
 											<form method="POST" action="?/unban" use:enhance>
 												<input type="hidden" name="userId" value={user.id} />

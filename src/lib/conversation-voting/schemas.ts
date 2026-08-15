@@ -1,0 +1,279 @@
+import { z } from 'zod';
+import type {
+	CardSubmission,
+	ConversationAnswer,
+	ConversationCard,
+	ConversationLiveMessage,
+	ConversationLiveSnapshot,
+	ConversationLocator,
+	ConversationVotingState,
+	ParticipantClusterResult,
+	SubmitConversationCardInput
+} from './contracts';
+
+const slug = z
+	.string()
+	.trim()
+	.min(1)
+	.max(100)
+	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const opaqueId = z.string().min(1).max(256);
+const optionalText = z.string().max(2_000).optional();
+
+export const conversationLocatorSchema: z.ZodType<ConversationLocator> = z
+	.object({
+		organizationSlug: slug,
+		conversationSlug: slug
+	})
+	.strict();
+
+const conversationOptionSchema = z
+	.object({
+		value: z.string().min(1).max(200),
+		label: z.string().min(1).max(500),
+		disabled: z.boolean().optional()
+	})
+	.strict();
+
+export const conversationCardSchema: z.ZodType<ConversationCard> = z.discriminatedUnion('kind', [
+	z
+		.object({
+			kind: z.literal('statement'),
+			cardInstanceId: opaqueId,
+			statement: z
+				.object({
+					text: z.string().min(1).max(20_000),
+					attribution: z.string().min(1).max(300),
+					metadata: z.string().max(500).optional(),
+					avatarUrl: z.string().max(2_000).optional()
+				})
+				.strict(),
+			translation: z
+				.object({
+					isTranslated: z.boolean(),
+					displayedLanguage: z.string().min(2).max(35),
+					originalLanguage: z.string().min(2).max(35).optional(),
+					originalText: z.string().max(20_000).optional()
+				})
+				.strict()
+				.optional(),
+			activity: z
+				.object({
+					liveParticipantCount: z.number().int().nonnegative(),
+					asOf: z.iso.datetime()
+				})
+				.strict()
+				.optional()
+		})
+		.strict(),
+	z
+		.object({
+			kind: z.literal('single-select'),
+			cardInstanceId: opaqueId,
+			prompt: z.string().min(1).max(2_000),
+			options: z.array(conversationOptionSchema).min(1).max(100),
+			required: z.boolean()
+		})
+		.strict(),
+	z
+		.object({
+			kind: z.literal('multiple-select'),
+			cardInstanceId: opaqueId,
+			prompt: z.string().min(1).max(2_000),
+			options: z.array(conversationOptionSchema).min(1).max(100),
+			required: z.boolean(),
+			maxSelections: z.number().int().positive().max(100).optional()
+		})
+		.strict(),
+	z
+		.object({
+			kind: z.literal('short-text'),
+			cardInstanceId: opaqueId,
+			prompt: z.string().min(1).max(2_000),
+			label: z.string().min(1).max(500),
+			placeholder: optionalText,
+			hint: optionalText,
+			maxLength: z.number().int().positive().max(10_000),
+			required: z.boolean()
+		})
+		.strict(),
+	z
+		.object({
+			kind: z.literal('long-text'),
+			cardInstanceId: opaqueId,
+			prompt: z.string().min(1).max(2_000),
+			label: z.string().min(1).max(500),
+			placeholder: optionalText,
+			hint: optionalText,
+			maxLength: z.number().int().positive().max(100_000),
+			required: z.boolean()
+		})
+		.strict(),
+	z
+		.object({
+			kind: z.literal('email'),
+			cardInstanceId: opaqueId,
+			prompt: z.string().min(1).max(2_000),
+			label: z.string().min(1).max(500).optional(),
+			placeholder: optionalText,
+			required: z.boolean()
+		})
+		.strict(),
+	z
+		.object({
+			kind: z.literal('consent'),
+			cardInstanceId: opaqueId,
+			prompt: z.string().min(1).max(2_000),
+			description: z.string().min(1).max(10_000),
+			consentLabel: z.string().min(1).max(2_000),
+			helpText: optionalText
+		})
+		.strict(),
+	z
+		.object({
+			kind: z.literal('text'),
+			cardInstanceId: opaqueId,
+			title: z.string().min(1).max(2_000),
+			body: z.string().min(1).max(20_000)
+		})
+		.strict(),
+	z
+		.object({
+			kind: z.literal('cluster-result'),
+			cardInstanceId: opaqueId,
+			title: z.string().min(1).max(2_000),
+			body: z.string().max(20_000).optional()
+		})
+		.strict()
+]);
+
+export const conversationAnswerSchema: z.ZodType<ConversationAnswer> = z.discriminatedUnion(
+	'kind',
+	[
+		z
+			.object({ kind: z.literal('statement'), value: z.enum(['agree', 'disagree', 'skip']) })
+			.strict(),
+		z.object({ kind: z.literal('single-select'), value: z.string().max(200).nullable() }).strict(),
+		z
+			.object({ kind: z.literal('multiple-select'), values: z.array(z.string().max(200)).max(100) })
+			.strict(),
+		z.object({ kind: z.literal('short-text'), value: z.string().max(10_000).nullable() }).strict(),
+		z.object({ kind: z.literal('long-text'), value: z.string().max(100_000).nullable() }).strict(),
+		z.object({ kind: z.literal('email'), value: z.string().max(2_000).nullable() }).strict(),
+		z.object({ kind: z.literal('consent'), value: z.literal(true) }).strict(),
+		z.object({ kind: z.literal('text'), value: z.literal(true) }).strict(),
+		z.object({ kind: z.literal('cluster-result'), value: z.literal(true) }).strict()
+	]
+);
+
+export const cardSubmissionSchema: z.ZodType<CardSubmission> = z
+	.object({
+		submissionId: z.uuid(),
+		cardInstanceId: opaqueId,
+		answer: conversationAnswerSchema
+	})
+	.strict();
+
+export const submitConversationCardInputSchema: z.ZodType<SubmitConversationCardInput> = z
+	.object({
+		organizationSlug: slug,
+		conversationSlug: slug,
+		submissionId: z.uuid(),
+		cardInstanceId: opaqueId,
+		answer: conversationAnswerSchema
+	})
+	.strict();
+
+const conversationSummarySchema = z
+	.object({ id: opaqueId, title: z.string().min(1).max(500) })
+	.strict();
+const progressSchema = z
+	.object({
+		completed: z.number().int().nonnegative(),
+		target: z.number().int().nonnegative(),
+		available: z.number().int().nonnegative()
+	})
+	.strict();
+
+export const participantClusterResultSchema: z.ZodType<ParticipantClusterResult> =
+	z.discriminatedUnion('status', [
+		z.object({ status: z.literal('unavailable'), message: optionalText }).strict(),
+		z
+			.object({
+				status: z.literal('processing'),
+				requestedVoteVersion: z.number().int().nonnegative().optional(),
+				message: optionalText
+			})
+			.strict(),
+		z
+			.object({
+				status: z.literal('ready'),
+				voteVersion: z.number().int().nonnegative(),
+				generatedAt: z.iso.datetime(),
+				cluster: z
+					.object({
+						id: opaqueId,
+						label: z.string().min(1).max(500),
+						summary: z.string().max(10_000).optional(),
+						participantCount: z.number().int().nonnegative().optional()
+					})
+					.strict()
+			})
+			.strict(),
+		z.object({ status: z.literal('failed'), message: z.string().min(1).max(2_000) }).strict()
+	]);
+
+export const conversationLiveSnapshotSchema: z.ZodType<ConversationLiveSnapshot> = z
+	.object({
+		revision: z.number().int().nonnegative(),
+		asOf: z.iso.datetime(),
+		clusterResult: participantClusterResultSchema.nullable(),
+		activeParticipantCount: z.number().int().nonnegative()
+	})
+	.strict();
+
+export const conversationLiveMessageSchema: z.ZodType<ConversationLiveMessage> = z
+	.object({
+		type: z.literal('snapshot'),
+		snapshot: conversationLiveSnapshotSchema
+	})
+	.strict();
+
+export const conversationVotingStateSchema: z.ZodType<ConversationVotingState> =
+	z.discriminatedUnion('status', [
+		z
+			.object({
+				status: z.literal('active'),
+				conversation: conversationSummarySchema,
+				progress: progressSchema,
+				clusterResult: participantClusterResultSchema,
+				card: conversationCardSchema
+			})
+			.strict(),
+		z
+			.object({
+				status: z.literal('completed'),
+				conversation: conversationSummarySchema,
+				progress: progressSchema,
+				clusterResult: participantClusterResultSchema,
+				reason: z.enum(['answered-all', 'conversation-closed', 'no-cards-available'])
+			})
+			.strict(),
+		z
+			.object({
+				status: z.literal('interrupted'),
+				conversation: conversationSummarySchema,
+				progress: progressSchema,
+				clusterResult: participantClusterResultSchema,
+				interruption: z
+					.object({
+						reason: z.enum(['rate-limited', 'spam-protection']),
+						title: z.string().min(1).max(500),
+						message: z.string().min(1).max(2_000),
+						retryAt: z.iso.datetime().optional(),
+						action: z.enum(['retry', 'exit'])
+					})
+					.strict()
+			})
+			.strict()
+	]);

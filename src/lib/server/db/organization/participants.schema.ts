@@ -18,7 +18,7 @@ export const participants = sqliteTable(
 			.notNull()
 			.references(() => organizationState.organizationId, { onDelete: 'restrict' }),
 		memberId: text('member_id'),
-		status: text('status', { enum: ['active', 'detached', 'merged'] })
+		status: text('status', { enum: ['anonymous', 'active', 'detached', 'merged'] })
 			.default('active')
 			.notNull(),
 		mergedIntoId: text('merged_into_id'),
@@ -39,7 +39,8 @@ export const participants = sqliteTable(
 		check(
 			'participant_state_check',
 			sql`(
-				(${table.status} = 'active' and ${table.memberId} is not null and ${table.mergedIntoId} is null)
+				(${table.status} = 'anonymous' and ${table.memberId} is null and ${table.mergedIntoId} is null)
+				or (${table.status} = 'active' and ${table.memberId} is not null and ${table.mergedIntoId} is null)
 				or (${table.status} = 'detached' and ${table.memberId} is null and ${table.mergedIntoId} is null)
 				or (${table.status} = 'merged' and ${table.memberId} is null and ${table.mergedIntoId} is not null)
 			)`

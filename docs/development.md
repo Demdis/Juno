@@ -25,11 +25,37 @@ that variable in a deployed environment.
 
 ## Starting the application
 
-For an ordinary local checkout, start Vite with:
+For an ordinary local checkout, start Vite in the foreground with:
 
 ```sh
 pnpm dev
 ```
+
+Alternatively, manage it as a background process from package scripts:
+
+```sh
+pnpm dev:start
+pnpm dev:status
+pnpm dev:logs
+pnpm dev:stop
+```
+
+`dev:start` prints the server URL and starts at port `5173`, selecting the next available port when
+necessary; choose a different starting port with, for example, `PORT=5174 pnpm dev:start`.
+`dev:logs` follows the running background server output and repeats its URL; press Ctrl-C to stop
+following without stopping the server. Local process state and output are kept under the ignored
+`.dev/` directory.
+
+The conversation live-state Durable Object is a separately deployed Worker. Run its local Wrangler
+server independently when developing that sidecar:
+
+```sh
+pnpm dev:conversation-live
+```
+
+It is not yet bound to the web application because the trusted conversation resolver and authorized
+WebSocket proxy are still pending. Its workerd tests run through
+`pnpm test:cloudflare:conversation-live`.
 
 In an Amp orb, use the supervised service instead:
 
@@ -96,9 +122,92 @@ authentication state and always selects a stable worktree-scoped browser session
 after `browser` otherwise pass through unchanged, so use `pnpm exec agent-browser --help` for its
 full command surface.
 
-The CLI will grow with application-owned log, auth-state, and database inspection commands. Those
+### Conversation fixture
+
+The idempotent conversation fixture seeds both the control-plane organization and its organization
+D1 conversation data:
+
+```sh
+pnpm db:seed:local:conversation
+./dev-cli browser open /o/demo/c/media-and-democracy
+```
+
+The production-shaped route resolves the organization and conversation by slug, creates or resumes
+an organization-scoped participant, records immutable votes and generic card submissions, and shows
+the fixed cluster-result card after eight statement responses. Its initial statement selector is
+intentionally deterministic and can later be replaced by the clustering selector.
+
+The older `/__dev/conversation` page remains useful for quickly resetting a cookie-scoped preview.
+It is behind `DEV_ROUTES_ENABLED`; **Start again** creates a fresh development participant without
+deleting previous votes.
+
+### Component playground
+
+Open `/__dev/components` to render UI components against deterministic local fixtures without
+creating matching application or database state. Like every `/__dev` route, the playground returns
+`404` unless `DEV_ROUTES_ENABLED` is explicitly enabled.
+
+Playground entries are discovered from
+`src/lib/dev/component-playground/scenarios/*.scenario.svelte`. Each file exports `scenario`
+metadata from its module script and accepts a `state` prop in its renderer. Add named states for
+meaningful visual conditions such as empty, populated, disabled, or error. Fixtures must be fixed,
+local, and free of credentials, current timestamps, random initial values, and application API
+requests. A state represents a reproducible initial render; use component or end-to-end tests for
+multi-step behavior.
+
+The URL captures the complete selection:
+
+```text
+/__dev/components?scenario=avatar-upload&state=empty&aspect=desktop
+```
+
+The supported aspect presets are `phone`, `square`, and `desktop`. Open a selection or capture its
+exact canvas through the worktree-scoped browser:
+
+```sh
+./dev-cli components open --scenario avatar-upload --state empty --aspect desktop
+./dev-cli components screenshot --scenario avatar-upload --state disabled --aspect phone
+./dev-cli components screenshot --scenario button --state default --output .dev/screenshots/button.png
+```
+
+Screenshots default to `.dev/screenshots/`, which is ignored. The capture command waits for the
+playground readiness marker and captures only the fixed-size component canvas; it does not use an
+arbitrary delay. Commit screenshots only when they are intentional review or test artifacts.
+
+`pnpm dev` captures evlog request-wide server events, browser page/error events, and development
+runtime output in one ignored, worktree-local log. Read the latest entries with:
+
+```sh
+./dev-cli logs
+./dev-cli logs --source client --level warn --since 15m
+./dev-cli logs --route /auth --expand
+```
+
+Filters are available for service, source, minimum level, request, user, organization, route, and
+time. Use `./dev-cli logs --help` for the full list and `--json` for NDJSON output. Captured events
+are automatically size-limited and redact credential-like fields; application code must still never
+log secrets, cookies, credentials, or raw request bodies.
+
+The CLI will grow with application-owned auth-state and database inspection commands. Those
 commands should call stable application or platform interfaces; they must not duplicate business
 logic or bypass authorization outside the explicitly local development boundary.
+
+## Paper MCP in Pi
+
+The repository commits both parts of the Paper integration so it is available in new Pi sessions and
+worktrees:
+
+- `.pi/settings.json` installs the pinned `pi-mcp-adapter` package after the project is trusted.
+- `.mcp.json` registers Paper's local MCP endpoint at `http://127.0.0.1:29979/mcp`.
+
+Paper is a local MCP service, so the Paper application must be running for Pi to connect. In a new Pi
+session, run `/mcp` to inspect the server or `/mcp reconnect paper` to connect it explicitly. If the
+configuration changed while Pi was open, run `/reload` first. A stopped Paper application should
+appear as a configured but unavailable server rather than disappearing from the configuration.
+
+Do not add credentials or OAuth tokens to either committed file. The MCP adapter keeps credentials
+in the operating-system credential store and keeps generated package files and metadata under the
+ignored `.pi/` directory.
 
 ## Database changes and verification
 

@@ -1,0 +1,219 @@
+export type VoteValue = 'agree' | 'disagree' | 'skip';
+
+export interface ConversationLocator {
+	organizationSlug: string;
+	conversationSlug: string;
+}
+
+export interface ConversationSummary {
+	id: string;
+	title: string;
+}
+
+export type ParticipantClusterResult =
+	| { status: 'unavailable'; message?: string }
+	| { status: 'processing'; requestedVoteVersion?: number; message?: string }
+	| {
+			status: 'ready';
+			voteVersion: number;
+			generatedAt: string;
+			cluster: {
+				id: string;
+				label: string;
+				summary?: string;
+				participantCount?: number;
+			};
+	  }
+	| { status: 'failed'; message: string };
+
+/** A transport snapshot from the per-conversation live coordinator. */
+export interface ConversationLiveSnapshot {
+	revision: number;
+	asOf: string;
+	/** Null until a clustering result has been published. */
+	clusterResult: ParticipantClusterResult | null;
+	activeParticipantCount: number;
+}
+
+export interface ConversationLiveMessage {
+	type: 'snapshot';
+	snapshot: ConversationLiveSnapshot;
+}
+
+/** Statement-voting progress from the latest server snapshot. */
+export interface ConversationProgress {
+	completed: number;
+	/** The effective UI target, capped by what is currently available. */
+	target: number;
+	/** Published statements currently available to this participant. */
+	available: number;
+}
+
+export interface ConversationOption {
+	value: string;
+	label: string;
+	disabled?: boolean;
+}
+
+interface CardBase {
+	cardInstanceId: string;
+}
+
+export interface StatementConversationCard extends CardBase {
+	kind: 'statement';
+	statement: {
+		text: string;
+		attribution: string;
+		metadata?: string;
+		avatarUrl?: string;
+	};
+	translation?: {
+		isTranslated: boolean;
+		displayedLanguage: string;
+		originalLanguage?: string;
+		originalText?: string;
+	};
+	activity?: {
+		liveParticipantCount: number;
+		asOf: string;
+	};
+}
+
+export interface SingleSelectConversationCard extends CardBase {
+	kind: 'single-select';
+	prompt: string;
+	options: ConversationOption[];
+	required: boolean;
+}
+
+export interface MultipleSelectConversationCard extends CardBase {
+	kind: 'multiple-select';
+	prompt: string;
+	options: ConversationOption[];
+	required: boolean;
+	maxSelections?: number;
+}
+
+export interface ShortTextConversationCard extends CardBase {
+	kind: 'short-text';
+	prompt: string;
+	label: string;
+	placeholder?: string;
+	hint?: string;
+	maxLength: number;
+	required: boolean;
+}
+
+export interface LongTextConversationCard extends CardBase {
+	kind: 'long-text';
+	prompt: string;
+	label: string;
+	placeholder?: string;
+	hint?: string;
+	maxLength: number;
+	required: boolean;
+}
+
+export interface EmailConversationCard extends CardBase {
+	kind: 'email';
+	prompt: string;
+	label?: string;
+	placeholder?: string;
+	required: boolean;
+}
+
+export interface ConsentConversationCard extends CardBase {
+	kind: 'consent';
+	prompt: string;
+	description: string;
+	consentLabel: string;
+	helpText?: string;
+}
+
+export interface TextConversationCard extends CardBase {
+	kind: 'text';
+	title: string;
+	body: string;
+}
+
+export interface ClusterResultConversationCard extends CardBase {
+	kind: 'cluster-result';
+	title: string;
+	body?: string;
+}
+
+export type ConversationCard =
+	| StatementConversationCard
+	| SingleSelectConversationCard
+	| MultipleSelectConversationCard
+	| ShortTextConversationCard
+	| LongTextConversationCard
+	| EmailConversationCard
+	| ConsentConversationCard
+	| TextConversationCard
+	| ClusterResultConversationCard;
+
+export interface ServerInterruption {
+	reason: 'rate-limited' | 'spam-protection';
+	title: string;
+	message: string;
+	retryAt?: string;
+	action: 'retry' | 'exit';
+}
+
+export type ConversationVotingState =
+	| {
+			status: 'active';
+			conversation: ConversationSummary;
+			progress: ConversationProgress;
+			clusterResult: ParticipantClusterResult;
+			card: ConversationCard;
+	  }
+	| {
+			status: 'completed';
+			conversation: ConversationSummary;
+			progress: ConversationProgress;
+			clusterResult: ParticipantClusterResult;
+			reason: 'answered-all' | 'conversation-closed' | 'no-cards-available';
+	  }
+	| {
+			status: 'interrupted';
+			conversation: ConversationSummary;
+			progress: ConversationProgress;
+			clusterResult: ParticipantClusterResult;
+			interruption: ServerInterruption;
+	  };
+
+export type ConversationAnswer =
+	| { kind: 'statement'; value: VoteValue }
+	| { kind: 'single-select'; value: string | null }
+	| { kind: 'multiple-select'; values: string[] }
+	| { kind: 'short-text'; value: string | null }
+	| { kind: 'long-text'; value: string | null }
+	| { kind: 'email'; value: string | null }
+	| { kind: 'consent'; value: true }
+	| { kind: 'text'; value: true }
+	| { kind: 'cluster-result'; value: true };
+
+export interface CardSubmission {
+	submissionId: string;
+	cardInstanceId: string;
+	answer: ConversationAnswer;
+}
+
+export type SubmitConversationCardInput = ConversationLocator & CardSubmission;
+
+export interface ConversationNotice {
+	code: 'stale-card' | 'card-removed' | 'already-answered' | 'no-card-available';
+	tone: 'info' | 'warning';
+	message: string;
+}
+
+export interface SubmitConversationCardResult {
+	state: ConversationVotingState;
+	disposition: 'accepted' | 'replayed' | 'recovered';
+	notice?: ConversationNotice;
+	validationError?: {
+		message: string;
+	};
+}

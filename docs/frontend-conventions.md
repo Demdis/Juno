@@ -70,6 +70,17 @@ effect having run.
 - Successful authentication is followed by a server redirect so the next request loads the canonical
   session from Better Auth.
 
+## Avatar and logo uploads
+
+Use `src/lib/components/avatar-upload.svelte` for user pictures and organization logos. It owns file
+selection, local preview, deletion intent, size/type validation, and optional caller-supplied
+generated images. Set `shape="circle"` for people and `shape="square"` for organization logos.
+
+The component does not own storage. Each callsite must authorize the mutation, upload or delete the
+object through its R2-backed server operation, persist the resulting key or URL, and handle cleanup.
+Generated image choices are also supplied by the callsite because generation policy differs by
+resource. A separate banner uploader may use different dimensions and validation.
+
 ## Accessibility and UI behavior
 
 - Start with semantic HTML, associated labels, browser autocomplete attributes, and keyboard-visible

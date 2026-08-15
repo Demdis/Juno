@@ -13,7 +13,8 @@ living checklist: add representative checks as new user-facing or operational ca
 
 ## Security boundaries
 
-- [ ] `GET /__dev`, `GET /__dev/users`, and `POST /__dev/auth/login` each return `404`.
+- [ ] `GET /__dev`, `GET /__dev/users`, `GET /__dev/components`, and
+      `POST /__dev/auth/login` each return `404`.
 - [ ] No development-login or browser-session credentials are present in deployed configuration.
 - [ ] Authentication cookies are secure and are not exposed in responses, logs, or application UI.
 - [ ] A signed-out user cannot open an authenticated account, organization, or platform route.

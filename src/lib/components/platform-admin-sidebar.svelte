@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import Building2Icon from '@lucide/svelte/icons/building-2';
+	import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
 	import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
 	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
 	import UsersIcon from '@lucide/svelte/icons/users';
@@ -17,6 +18,12 @@
 	const navigation = [
 		{ href: '/admin', label: 'Overview', icon: LayoutDashboardIcon, exact: true },
 		{ href: '/admin/users', label: 'Users', icon: UsersIcon, exact: false },
+		{
+			href: '/admin/applications',
+			label: 'Applications',
+			icon: ClipboardListIcon,
+			exact: false
+		},
 		{
 			href: '/admin/organizations',
 			label: 'Organizations',

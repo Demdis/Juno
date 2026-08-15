@@ -10,7 +10,7 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	globalIgnores(['worker-configuration.d.ts']),
+	globalIgnores(['**/worker-configuration.d.ts']),
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,
@@ -19,6 +19,13 @@ export default defineConfig(
 	{
 		languageOptions: { globals: { ...globals.browser, ...globals.node } },
 		rules: { 'no-undef': 'off' }
+	},
+	{
+		files: ['src/**/*.{js,ts,svelte}'],
+		rules: {
+			// Application events belong in the request-wide evlog event, not scattered console output.
+			'no-console': 'error'
+		}
 	},
 	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],

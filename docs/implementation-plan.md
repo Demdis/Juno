@@ -149,10 +149,10 @@ reordered. Product behavior and required validation belong in
 
 ## 12. Logging and application CLI
 
-- [ ] Integrate evlog's SvelteKit request-wide events with the existing Better Auth hook.
-- [ ] Add structured errors and automatic request, user, organization, route, status, and duration
+- [x] Integrate evlog's SvelteKit request-wide events with the existing Better Auth hook.
+- [x] Add structured errors and automatic request, user, organization, route, status, and duration
       context with secret redaction.
-- [ ] Add browser logging and a rate-limited server ingest path for selected client events.
+- [x] Add browser logging and a rate-limited server ingest path for selected client events.
 - [ ] Choose a durable development and deployed log drain that works with Cloudflare Workers.
 - [ ] Define Juno's standalone CLI package and stable machine-readable output conventions.
 - [x] Add `dev-cli auth login`, `status`, and `clear`; verify sessions against Better Auth, revoke
@@ -161,7 +161,7 @@ reordered. Product behavior and required validation belong in
       state, and one worktree-scoped browser session injected automatically.
 - [x] Reset the worktree browser session whenever the CLI identity changes so cookies and browser
       storage cannot leak between development users.
-- [ ] Add `juno logs` with service, source, level, request, user, organization, route, and time filters.
+- [x] Add `dev-cli logs` with service, source, level, request, user, organization, route, and time filters.
 - [ ] Add CLI auth-state inspection without exposing session tokens or credential material.
 - [ ] Add safe control and organization database inspection commands.
 - [ ] Add explicit confirmation and environment targeting for every mutating CLI command.

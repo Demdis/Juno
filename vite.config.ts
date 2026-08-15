@@ -1,7 +1,9 @@
+import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-cloudflare';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
+import evlog from 'evlog/vite';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -9,6 +11,15 @@ export default defineConfig({
 		allowedHosts: process.env.AMP_ORB ? true : undefined
 	},
 	plugins: [
+		evlog({
+			service: 'juno',
+			pretty: false,
+			sourceLocation: 'dev',
+			client: {
+				console: true,
+				transport: { enabled: true, endpoint: '/api/_evlog/ingest' }
+			}
+		}),
 		tailwindcss(),
 		sveltekit({
 			adapter: adapter(),
@@ -18,6 +29,12 @@ export default defineConfig({
 				experimental: { async: true }
 			},
 			experimental: { remoteFunctions: true }
+		}),
+		paraglideVitePlugin({
+			project: './project.inlang',
+			outdir: './src/lib/paraglide',
+			emitTsDeclarations: true,
+			strategy: ['cookie', 'baseLocale']
 		})
 	],
 	test: {
@@ -42,7 +59,7 @@ export default defineConfig({
 				test: {
 					name: 'server',
 					environment: 'node',
-					include: ['src/**/*.{test,spec}.{js,ts}'],
+					include: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', 'src/**/*.worker.test.ts']
 				}
 			}

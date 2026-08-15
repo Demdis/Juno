@@ -26,14 +26,15 @@ its implementation and the listed validation have been completed.
 
 ## Organization registration and provisioning
 
-**Status:** Self-service creation disabled; approval workflow planned
+**Status:** Application and platform-review workflow implemented; validation pending
 
 Creating a user account does not create an organization. Organization registration is a separate
 application reviewed manually by a platform operator:
 
 1. The applicant creates or signs in to a normal Better Auth account.
-2. They submit an organization registration request with the required organization and contact
-   information.
+2. If Better Auth's platform ACL grants their account the default-deny
+   `organizationApplication:create` permission through the `organizationApplicant` role, they may
+   submit an organization registration request. No accounts receive this role by default.
 3. A platform operator verifies the applicant and explicitly approves or rejects the request.
 4. Approval creates the Better Auth organization and its initial `owner` membership, then provisions
    the corresponding `organization_state` in `ORG_DB`.
@@ -41,7 +42,8 @@ application reviewed manually by a platform operator:
 
 Do not expose Better Auth's direct organization-creation endpoint to users. Provisioning spans both
 databases and must be idempotent so a partial failure can be resumed without creating duplicate
-organizations or owners.
+organizations or owners. An applicant may have only one unapproved request; they may delete their
+own pending, rejected, or failed request, but not a request being provisioned or already approved.
 
 ### Required validation
 

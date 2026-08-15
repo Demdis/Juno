@@ -9,6 +9,7 @@
 	const navigation = [
 		{ href: '/admin', label: 'Overview', exact: true },
 		{ href: '/admin/users', label: 'Users', exact: false },
+		{ href: '/admin/applications', label: 'Applications', exact: false },
 		{ href: '/admin/organizations', label: 'Organizations', exact: false }
 	] as const;
 

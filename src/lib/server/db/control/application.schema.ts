@@ -28,6 +28,7 @@ export const organizationRegistrationRequests = sqliteTable(
 		proposedSlug: text('proposed_slug').notNull(),
 		contactEmail: text('contact_email').notNull(),
 		message: text('message'),
+		logo: text('logo'),
 		status: text('status', {
 			enum: ['pending', 'provisioning', 'approved', 'rejected', 'failed']
 		})

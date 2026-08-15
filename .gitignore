@@ -8,6 +8,7 @@ node_modules
 /playwright-report
 /test-results
 /.dev
+/src/lib/paraglide
 
 # Environment and local state
 .env
@@ -19,6 +20,8 @@ node_modules
 !.dev.vars.example
 
 # Tooling and operating systems
+/.pi/*
+!/.pi/settings.json
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .DS_Store

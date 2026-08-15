@@ -11,8 +11,15 @@ describe('platform roles', () => {
 		).toBe(true);
 	});
 
-	it('does not grant application access to ordinary users', () => {
-		expect(platformRoles.user.authorize({ organizationApplication: ['approve'] }).success).toBe(
+	it('grants application creation only to organization applicants', () => {
+		expect(
+			platformRoles.organizationApplicant.authorize({ organizationApplication: ['create'] }).success
+		).toBe(true);
+		expect(
+			platformRoles.organizationApplicant.authorize({ organizationApplication: ['approve'] })
+				.success
+		).toBe(false);
+		expect(platformRoles.user.authorize({ organizationApplication: ['create'] }).success).toBe(
 			false
 		);
 	});

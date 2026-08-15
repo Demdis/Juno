@@ -1,7 +1,18 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
+	import { Toaster } from '$lib/components/ui/sonner';
+	import { log } from 'evlog/client';
 	import './layout.css';
 
 	let { children } = $props();
+
+	afterNavigate(({ to, type }) => {
+		log.info({
+			action: 'page_view',
+			path: to?.url.pathname ?? location.pathname,
+			navigation: type
+		});
+	});
 </script>
 
 <svelte:head>
@@ -9,3 +20,4 @@
 </svelte:head>
 
 {@render children()}
+<Toaster />

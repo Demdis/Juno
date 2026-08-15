@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 import type { Auth } from '$lib/server/auth';
 import {
 	controlAuditEvents,
@@ -20,6 +20,7 @@ export class OrganizationRegistrationError extends Error {
 			| 'anonymous_applicant'
 			| 'invalid_name'
 			| 'invalid_slug'
+			| 'blocking_request_exists'
 			| 'organization_exists'
 			| 'request_not_found'
 			| 'request_not_pending'
@@ -38,6 +39,7 @@ export interface SubmitOrganizationRegistrationInput {
 	proposedSlug: string;
 	contactEmail: string;
 	message?: string;
+	logo?: string;
 }
 
 export interface ReviewOrganizationRegistrationInput {
@@ -134,6 +136,48 @@ const ensureOwnerMembership = async (
 	});
 };
 
+export const listOrganizationRegistrationsForApplicant = (
+	database: ControlDb,
+	applicantUserId: string
+) =>
+	database
+		.select({
+			id: organizationRegistrationRequests.id,
+			name: organizationRegistrationRequests.proposedName,
+			slug: organizationRegistrationRequests.proposedSlug,
+			logo: organizationRegistrationRequests.logo,
+			status: organizationRegistrationRequests.status,
+			createdAt: organizationRegistrationRequests.createdAt,
+			decisionNote: organizationRegistrationRequests.decisionNote
+		})
+		.from(organizationRegistrationRequests)
+		.where(eq(organizationRegistrationRequests.applicantUserId, applicantUserId))
+		.orderBy(desc(organizationRegistrationRequests.createdAt));
+
+export const getBlockingOrganizationRegistrationForApplicant = async (
+	database: ControlDb,
+	applicantUserId: string
+) => {
+	const [request] = await database
+		.select({
+			id: organizationRegistrationRequests.id,
+			name: organizationRegistrationRequests.proposedName,
+			status: organizationRegistrationRequests.status,
+			createdAt: organizationRegistrationRequests.createdAt
+		})
+		.from(organizationRegistrationRequests)
+		.where(
+			and(
+				eq(organizationRegistrationRequests.applicantUserId, applicantUserId),
+				ne(organizationRegistrationRequests.status, 'approved')
+			)
+		)
+		.orderBy(desc(organizationRegistrationRequests.createdAt))
+		.limit(1);
+
+	return request ?? null;
+};
+
 export const submitOrganizationRegistration = async (
 	database: ControlDb,
 	input: SubmitOrganizationRegistrationInput
@@ -141,6 +185,7 @@ export const submitOrganizationRegistration = async (
 	const proposedName = input.proposedName.trim();
 	const proposedSlug = input.proposedSlug.trim().toLowerCase();
 	const contactEmail = input.contactEmail.trim().toLowerCase();
+	const logo = input.logo?.trim() || null;
 
 	if (!proposedName) {
 		throw new OrganizationRegistrationError('invalid_name', 'Organization name is required.');
@@ -152,7 +197,7 @@ export const submitOrganizationRegistration = async (
 		);
 	}
 
-	const [[applicant], [existingOrganization]] = await Promise.all([
+	const [[applicant], [existingOrganization], blockingRequest] = await Promise.all([
 		database
 			.select({ id: user.id, isAnonymous: user.isAnonymous })
 			.from(user)
@@ -162,7 +207,8 @@ export const submitOrganizationRegistration = async (
 			.select({ id: organization.id })
 			.from(organization)
 			.where(eq(organization.slug, proposedSlug))
-			.limit(1)
+			.limit(1),
+		getBlockingOrganizationRegistrationForApplicant(database, input.applicantUserId)
 	]);
 
 	if (!applicant) {
@@ -177,20 +223,68 @@ export const submitOrganizationRegistration = async (
 	if (existingOrganization) {
 		throw new OrganizationRegistrationError('organization_exists', 'Organization slug is in use.');
 	}
+	if (blockingRequest) {
+		throw new OrganizationRegistrationError(
+			'blocking_request_exists',
+			'Your existing organization application must be approved before you can submit another.'
+		);
+	}
 
-	const [request] = await database
-		.insert(organizationRegistrationRequests)
-		.values({
-			id: crypto.randomUUID(),
-			applicantUserId: input.applicantUserId,
-			proposedName,
-			proposedSlug,
-			contactEmail,
-			message: input.message?.trim() || null
-		})
-		.returning();
+	try {
+		const [request] = await database
+			.insert(organizationRegistrationRequests)
+			.values({
+				id: crypto.randomUUID(),
+				applicantUserId: input.applicantUserId,
+				proposedName,
+				proposedSlug,
+				contactEmail,
+				message: input.message?.trim() || null,
+				logo
+			})
+			.returning();
 
-	return request;
+		return request;
+	} catch (cause) {
+		const concurrentBlockingRequest = await getBlockingOrganizationRegistrationForApplicant(
+			database,
+			input.applicantUserId
+		);
+		if (concurrentBlockingRequest) {
+			throw new OrganizationRegistrationError(
+				'blocking_request_exists',
+				'Your existing organization application must be approved before you can submit another.'
+			);
+		}
+		throw cause;
+	}
+};
+
+export const deleteOrganizationRegistrationForApplicant = async (
+	database: ControlDb,
+	requestId: string,
+	applicantUserId: string
+) => {
+	const request = await getRequest(database, requestId);
+	if (request.applicantUserId !== applicantUserId) {
+		throw new OrganizationRegistrationError('forbidden', 'You cannot delete this application.');
+	}
+	if (!['pending', 'rejected', 'failed'].includes(request.status)) {
+		throw new OrganizationRegistrationError(
+			'request_not_pending',
+			'This application can no longer be deleted.'
+		);
+	}
+
+	await database
+		.delete(organizationRegistrationRequests)
+		.where(
+			and(
+				eq(organizationRegistrationRequests.id, request.id),
+				eq(organizationRegistrationRequests.applicantUserId, applicantUserId),
+				inArray(organizationRegistrationRequests.status, ['pending', 'rejected', 'failed'])
+			)
+		);
 };
 
 export const approveOrganizationRegistration = async (
@@ -263,6 +357,7 @@ export const approveOrganizationRegistration = async (
 					body: {
 						name: request.proposedName,
 						slug: request.proposedSlug,
+						logo: request.logo ?? undefined,
 						userId: request.applicantUserId,
 						metadata: { registrationRequestId: request.id }
 					}

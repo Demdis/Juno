@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('shows the minimum sign-in form and rejects invalid credentials', async ({ page }) => {
-	await page.goto('/sign-in');
+	await page.goto('/auth/sign-in');
 
 	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 	await page.getByLabel('Email').fill('missing@example.test');
@@ -13,7 +13,7 @@ test('shows the minimum sign-in form and rejects invalid credentials', async ({ 
 });
 
 test('validates sign-up password confirmation without creating an account', async ({ page }) => {
-	await page.goto('/sign-up');
+	await page.goto('/auth/sign-up');
 
 	await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible();
 	await page.getByLabel('Name').fill('Example User');
@@ -29,13 +29,13 @@ test('validates sign-up password confirmation without creating an account', asyn
 test('inspects a user and creates an identifiable development session', async ({ page }) => {
 	const email = `development-${crypto.randomUUID()}@example.test`;
 
-	await page.goto('/sign-up');
+	await page.goto('/auth/sign-up');
 	await page.getByLabel('Name').fill('Development User');
 	await page.getByLabel('Email').fill(email);
 	await page.getByLabel('Password', { exact: true }).fill('development-password');
 	await page.getByLabel('Confirm password').fill('development-password');
 	await page.getByRole('button', { name: 'Create account' }).click();
-	await expect(page).toHaveURL('/');
+	await expect(page).toHaveURL(/\/(admin|account\/organizations\/new)$/);
 
 	await page.goto('/__dev/users');
 	const userCard = page.locator('article').filter({ hasText: email });

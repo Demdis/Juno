@@ -1,7 +1,8 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { defineCommand, runMain } from 'citty';
+import { componentPlaygroundPath, defaultScreenshotPath } from './dev-cli-components';
 
 interface AuthCookie {
 	name: string;
@@ -273,17 +274,25 @@ const authCommand = defineCommand({
 	}
 });
 
-function runBrowser(args: string[]): void {
-	const id = browserSessionId();
-	const resolvedArgs = args.map((argument, index) =>
+function resolveBrowserArgs(args: string[]): string[] {
+	return args.map((argument, index) =>
 		args[index - 1] === 'open' && argument.startsWith('/')
 			? new URL(argument, serverUrl()).toString()
 			: argument
 	);
+}
+
+function runBrowser(args: string[]): void {
+	const id = browserSessionId();
 	const shouldLoadState = existsSync(browserStateFile) && args.includes('open');
 	const child = spawn(
 		'agent-browser',
-		[...(shouldLoadState ? ['--state', browserStateFile] : []), '--session', id, ...resolvedArgs],
+		[
+			...(shouldLoadState ? ['--state', browserStateFile] : []),
+			'--session',
+			id,
+			...resolveBrowserArgs(args)
+		],
 		{ cwd: rootDir, stdio: 'inherit' }
 	);
 	child.once('error', (error) => {
@@ -293,10 +302,210 @@ function runBrowser(args: string[]): void {
 	child.once('exit', (code) => process.exit(code ?? 0));
 }
 
+function runBrowserSync(args: string[]): void {
+	const id = browserSessionId();
+	const shouldLoadState = existsSync(browserStateFile) && args.includes('open');
+	const result = spawnSync(
+		'agent-browser',
+		[
+			...(shouldLoadState ? ['--state', browserStateFile] : []),
+			'--session',
+			id,
+			...resolveBrowserArgs(args)
+		],
+		{ cwd: rootDir, stdio: 'inherit', timeout: 30_000 }
+	);
+	if (result.error) throw result.error;
+	if (result.status !== 0) throw new Error(`agent-browser failed: ${args.join(' ')}`);
+}
+
+const componentsCommand = defineCommand({
+	meta: { name: 'components', description: 'Open and capture component playground scenarios' },
+	subCommands: {
+		open: defineCommand({
+			meta: { name: 'open', description: 'Open a component scenario in the scoped browser' },
+			args: {
+				scenario: { type: 'string', description: 'Scenario ID' },
+				state: { type: 'string', description: 'Scenario state ID' },
+				aspect: {
+					type: 'string',
+					default: 'desktop',
+					description: 'Preview aspect: phone, square, or desktop'
+				}
+			},
+			run({ args }) {
+				const path = componentPlaygroundPath(args);
+				runBrowserSync(['open', path]);
+				runBrowserSync(['wait', '[data-dev-scenario-ready="true"]']);
+			}
+		}),
+		screenshot: defineCommand({
+			meta: { name: 'screenshot', description: 'Capture one deterministic scenario canvas' },
+			args: {
+				scenario: { type: 'string', description: 'Scenario ID' },
+				state: { type: 'string', description: 'Scenario state ID' },
+				aspect: {
+					type: 'string',
+					default: 'desktop',
+					description: 'Preview aspect: phone, square, or desktop'
+				},
+				output: { type: 'string', description: 'PNG output path' }
+			},
+			run({ args }) {
+				if (!args.scenario || !args.state) {
+					throw new Error('Screenshot requires --scenario and --state.');
+				}
+				const aspect = args.aspect ?? 'desktop';
+				const output = args.output
+					? resolve(rootDir, args.output)
+					: defaultScreenshotPath(rootDir, args.scenario, args.state, aspect);
+				if (!output.toLowerCase().endsWith('.png'))
+					throw new Error('Screenshot output must be a PNG.');
+				mkdirSync(dirname(output), { recursive: true, mode: 0o700 });
+				const path = componentPlaygroundPath({
+					scenario: args.scenario,
+					state: args.state,
+					aspect,
+					capture: true
+				});
+				runBrowserSync(['open', path]);
+				runBrowserSync(['wait', '[data-dev-scenario-ready="true"]']);
+				runBrowserSync(['screenshot', '[data-dev-scenario-canvas]', output]);
+				console.log(`Saved ${output}`);
+			}
+		})
+	}
+});
+
+type LogEntry = Record<string, unknown>;
+
+const levelRank = { debug: 10, info: 20, warn: 30, error: 40 } as const;
+
+function nested(entry: LogEntry, path: string): unknown {
+	return path.split('.').reduce<unknown>((value, key) => {
+		return value && typeof value === 'object' ? (value as LogEntry)[key] : undefined;
+	}, entry);
+}
+
+function firstString(entry: LogEntry, paths: string[]): string | undefined {
+	for (const path of paths) {
+		const value = nested(entry, path);
+		if (typeof value === 'string' && value) return value;
+	}
+}
+
+function parseSince(value: string | undefined): number | undefined {
+	if (!value) return;
+	const relative = /^(\d+)(s|m|h|d)$/.exec(value);
+	if (relative) {
+		const units = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
+		return Date.now() - Number(relative[1]) * units[relative[2] as keyof typeof units];
+	}
+	const parsed = Date.parse(value);
+	if (Number.isNaN(parsed)) throw new Error('Use an ISO timestamp or a duration such as 15m.');
+	return parsed;
+}
+
+function formatLog(entry: LogEntry, expanded: boolean): string {
+	if (expanded) return JSON.stringify(entry, null, 2);
+	const timestamp = firstString(entry, ['timestamp', 'capturedAt']);
+	const time = timestamp ? new Date(timestamp).toLocaleTimeString('en-GB') : '--:--:--';
+	const clientLevel = firstString(entry, ['client.level']);
+	const level = (clientLevel ?? firstString(entry, ['level']) ?? 'info').toUpperCase();
+	const source = firstString(entry, ['source']) ?? 'server';
+	const service =
+		firstString(entry, ['client.service', 'service', 'environment.service']) ?? 'juno';
+	const method = firstString(entry, ['method', 'request.method']);
+	const route = firstString(entry, ['path', 'route', 'request.path', 'client.path']);
+	const message = firstString(entry, ['message', 'client.message', 'client.action']);
+	const status = nested(entry, 'status');
+	const duration = nested(entry, 'duration');
+	const details = [
+		method,
+		route,
+		status === undefined ? undefined : String(status),
+		typeof duration === 'number' ? `${duration}ms` : undefined,
+		message
+	].filter(Boolean);
+	return `${time} ${level.padEnd(5)} ${source.padEnd(7)} [${service}] ${details.join(' ')}`;
+}
+
+const logsCommand = defineCommand({
+	meta: { name: 'logs', description: 'Read captured server and browser logs' },
+	args: {
+		level: { type: 'string', description: 'Minimum level: debug, info, warn, or error' },
+		source: { type: 'string', description: 'Filter by client, server, or runtime' },
+		service: { type: 'string', description: 'Filter by service name' },
+		request: { type: 'string', description: 'Filter by request ID' },
+		user: { type: 'string', description: 'Filter by user ID' },
+		organization: { type: 'string', description: 'Filter by organization ID or slug' },
+		route: { type: 'string', description: 'Filter by route or request path' },
+		since: { type: 'string', description: 'ISO timestamp or relative duration such as 15m' },
+		limit: { type: 'string', default: '100', description: 'Maximum matching entries' },
+		expand: { type: 'boolean', description: 'Pretty-print complete structured events' },
+		json: { type: 'boolean', description: 'Emit matching events as NDJSON' }
+	},
+	run({ args }) {
+		const file = join(devDir, 'logs.ndjson');
+		if (!existsSync(file)) throw new Error('No captured logs yet. Start Juno with pnpm dev.');
+		const minimumLevel = args.level?.toLowerCase();
+		if (minimumLevel && !(minimumLevel in levelRank)) {
+			throw new Error('Level must be debug, info, warn, or error.');
+		}
+		const limit = Number(args.limit);
+		if (!Number.isInteger(limit) || limit < 1 || limit > 10_000) {
+			throw new Error('Limit must be between 1 and 10000.');
+		}
+		const since = parseSince(args.since);
+		const entries = readFileSync(file, 'utf8')
+			.split('\n')
+			.filter(Boolean)
+			.flatMap((line): LogEntry[] => {
+				try {
+					return [JSON.parse(line) as LogEntry];
+				} catch {
+					return [];
+				}
+			})
+			.filter((entry) => {
+				const effectiveLevel = firstString(entry, ['client.level', 'level']) ?? 'info';
+				const timestamp = firstString(entry, ['timestamp', 'capturedAt']);
+				return (
+					(!minimumLevel ||
+						(levelRank[effectiveLevel as keyof typeof levelRank] ?? 20) >=
+							levelRank[minimumLevel as keyof typeof levelRank]) &&
+					(!args.source || firstString(entry, ['source']) === args.source) &&
+					(!args.service ||
+						firstString(entry, ['client.service', 'service', 'environment.service']) ===
+							args.service) &&
+					(!args.request || firstString(entry, ['requestId', 'request.id']) === args.request) &&
+					(!args.user || firstString(entry, ['user.id', 'client.userId']) === args.user) &&
+					(!args.organization ||
+						[
+							firstString(entry, ['organization.id']),
+							firstString(entry, ['organization.slug'])
+						].includes(args.organization)) &&
+					(!args.route ||
+						(firstString(entry, ['path', 'route', 'request.path', 'client.path']) ?? '').includes(
+							args.route
+						)) &&
+					(!since || Boolean(timestamp && Date.parse(timestamp) >= since))
+				);
+			})
+			.slice(-limit);
+
+		for (const entry of entries) {
+			console.log(args.json ? JSON.stringify(entry) : formatLog(entry, Boolean(args.expand)));
+		}
+	}
+});
+
 const main = defineCommand({
 	meta: { name: 'dev-cli', version: '0.1.0', description: 'Juno local development tools' },
 	subCommands: {
 		auth: authCommand,
+		components: componentsCommand,
+		logs: logsCommand,
 		browser: defineCommand({
 			meta: { name: 'browser', description: 'Run agent-browser with Juno auth and URL context' }
 		})

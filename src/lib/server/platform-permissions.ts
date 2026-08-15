@@ -3,7 +3,7 @@ import { adminAc, defaultStatements, userAc } from 'better-auth/plugins/admin/ac
 
 const statements = {
 	...defaultStatements,
-	organizationApplication: ['review', 'approve', 'reject']
+	organizationApplication: ['create', 'review', 'approve', 'reject']
 } as const;
 
 export const platformAccessControl = createAccessControl(statements);
@@ -12,6 +12,10 @@ export const platformRoles = {
 	platformAdmin: platformAccessControl.newRole({
 		...adminAc.statements,
 		organizationApplication: ['review', 'approve', 'reject']
+	}),
+	organizationApplicant: platformAccessControl.newRole({
+		...userAc.statements,
+		organizationApplication: ['create']
 	}),
 	user: platformAccessControl.newRole({
 		...userAc.statements,

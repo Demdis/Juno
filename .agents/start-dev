@@ -19,4 +19,4 @@ fi
 printf 'DEV_ROUTES_ENABLED="true"\n' >> "$vars_file"
 mv "$vars_file" .dev.vars
 
-exec pnpm exec vite dev --host 0.0.0.0 --port "$port"
+exec pnpm dev -- --host 0.0.0.0 --port "$port"

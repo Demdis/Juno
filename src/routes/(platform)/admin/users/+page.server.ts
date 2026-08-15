@@ -1,5 +1,6 @@
 import { createControlDb } from '$lib/server/db/control/client';
 import { requirePlatformAdministrator } from '$lib/server/platform-authorization';
+import type { PlatformRole } from '$lib/server/platform-permissions';
 import { createPlatformAdminRepository } from '$lib/server/repositories/platform-admin';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -24,6 +25,17 @@ const actionContext = (event: Parameters<Actions[string]>[0]) => {
 const targetUserId = async (request: Request) =>
 	String((await request.formData()).get('userId') ?? '').trim();
 
+const platformRoleNames = ['user', 'organizationApplicant', 'platformAdmin'] as const;
+
+const parsePlatformRoles = (value: string | null | undefined): PlatformRole[] => {
+	const roles =
+		value
+			?.split(',')
+			.filter((role): role is PlatformRole => platformRoleNames.includes(role as PlatformRole)) ??
+		[];
+	return roles.length ? roles : ['user'];
+};
+
 export const actions: Actions = {
 	setRole: async (event) => {
 		const { actor, repository } = actionContext(event);
@@ -39,13 +51,48 @@ export const actions: Actions = {
 		}
 
 		try {
+			const currentRoles = parsePlatformRoles(await repository.getUserPlatformRole(userId));
+			const nextRoles = [
+				...currentRoles.filter((currentRole) => !['user', 'platformAdmin'].includes(currentRole)),
+				role as 'user' | 'platformAdmin'
+			];
 			await event.locals.auth.api.setRole({
 				headers: event.request.headers,
-				body: { userId, role: role as 'user' | 'platformAdmin' }
+				body: { userId, role: nextRoles }
 			});
 			await repository.recordUserAction(actor.id, 'platform.user.role_changed', userId, { role });
 		} catch {
 			return fail(400, { message: 'Unable to update that platform role.' });
+		}
+
+		redirect(303, '/admin/users');
+	},
+
+	setOrganizationApplicationAccess: async (event) => {
+		const { actor, repository } = actionContext(event);
+		const formData = await event.request.formData();
+		const userId = String(formData.get('userId') ?? '').trim();
+		const enabled = formData.get('enabled') === 'true';
+		if (!userId) return fail(400, { message: 'Choose a valid user.' });
+
+		try {
+			const currentRoles = parsePlatformRoles(await repository.getUserPlatformRole(userId));
+			const nextRoles: PlatformRole[] = currentRoles.filter(
+				(role) => role !== 'organizationApplicant'
+			);
+			if (enabled) nextRoles.push('organizationApplicant');
+			await event.locals.auth.api.setRole({
+				headers: event.request.headers,
+				body: { userId, role: nextRoles.length ? nextRoles : ['user'] }
+			});
+			await repository.recordUserAction(
+				actor.id,
+				'platform.user.organization_application_access_changed',
+				userId,
+				{ enabled }
+			);
+		} catch {
+			return fail(400, { message: 'Unable to update organization application access.' });
 		}
 
 		redirect(303, '/admin/users');

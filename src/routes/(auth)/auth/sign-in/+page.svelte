@@ -49,7 +49,7 @@
 	</form>
 
 	<p class="mt-6 text-center text-sm text-muted-foreground">
-		No account? <a class="font-medium text-foreground underline" href={resolve('/sign-up')}
+		No account? <a class="font-medium text-foreground underline" href={resolve('/auth/sign-up')}
 			>Create one</a
 		>
 	</p>

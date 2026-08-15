@@ -1,13 +1,13 @@
 {
-	"version": "7",
-	"dialect": "sqlite",
-	"entries": [
-		{
-			"idx": 0,
-			"version": "6",
-			"when": 1786705535641,
-			"tag": "0000_lucky_butterfly",
-			"breakpoints": true
-		}
-	]
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1786794440732,
+      "tag": "0000_lucky_butterfly",
+      "breakpoints": true
+    }
+  ]
 }
