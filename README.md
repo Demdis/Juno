@@ -209,14 +209,15 @@ The `ORGANIZATION_ASSETS` R2 binding stores organization logos now and is reserv
 analysis artifacts later. Hatchet dispatch remains disabled, so Hatchet and its PostgreSQL database
 are not prerequisites for deploying the web application.
 
-The staging `workers.dev` hostname is protected by Cloudflare Access and currently permits only
-`denis.capkovic@demdis.sk`. Production has no deployment command yet, so it cannot be targeted by
-mistake. Wrangler will request Cloudflare authentication when needed. Do not commit `.dev.vars`,
-`.env` files, or secrets.
+The staging `workers.dev` hostname is publicly reachable and uses Juno's Better Auth boundary for
+account, organization, and platform administration. The initial root administrator must be created
+before exposing a fresh environment. Production has no deployment command yet, so it cannot be
+targeted by mistake. Wrangler will request Cloudflare authentication when needed. Do not commit
+`.dev.vars`, `.env` files, or secrets.
 
-Staging also verifies the Access JWT inside the Worker using the configured application audience
-and team-domain JWK endpoint. These identifiers are public configuration, not secrets. Local
-development omits them and therefore does not require a Cloudflare Access token.
+Cloudflare Access verification remains available as an optional defense-in-depth boundary. Configure
+both `CLOUDFLARE_ACCESS_AUD` and `CLOUDFLARE_ACCESS_TEAM_DOMAIN` to enable Worker-side JWT
+verification; omitting both leaves it disabled.
 
 ## Dependency policy
 
