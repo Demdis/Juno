@@ -250,7 +250,7 @@
 				{#if pendingStatements.length > 0}
 					<div class="flex items-center gap-3">
 						<div class="flex gap-1" aria-hidden="true">
-							{#each pendingStatements as statement, index (statement.id)}
+							{#each pendingStatements as statement, index (`${statement.id}-${index}`)}
 								<span
 									class="h-1.5 rounded-full transition-all {index ===
 									queueIndex % pendingStatements.length
@@ -408,6 +408,27 @@
 					<p class="mt-1 text-sm text-muted-foreground">
 						{m.organization_admin_review_empty()}
 					</p>
+				</div>
+			{/if}
+
+			{#if pendingStatements.length > 1}
+				<div class="mt-6 border-t pt-5">
+					<p class="text-sm font-semibold">{m.organization_admin_pending_review()}</p>
+					<div class="mt-3 grid gap-2">
+						{#each pendingStatements as statement, index (`${statement.id}-${index}`)}
+							<button
+								type="button"
+								class="rounded-lg border px-3 py-2 text-left text-sm transition-colors hover:bg-muted aria-pressed:border-foreground aria-pressed:bg-muted"
+								aria-pressed={index === queueIndex % pendingStatements.length}
+								onclick={() => {
+									queueIndex = index;
+									rejecting = false;
+								}}
+							>
+								{statement.body}
+							</button>
+						{/each}
+					</div>
 				</div>
 			{/if}
 		</Card.Content>

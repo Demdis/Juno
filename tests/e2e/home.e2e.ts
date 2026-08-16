@@ -1,11 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-test('serves the application and executes a remote function', async ({ page }) => {
+test('redirects the root page to sign in', async ({ page }) => {
 	await page.goto('/');
 
-	await expect(page.getByRole('heading', { name: 'Juno' })).toBeVisible();
-	await expect(page.getByText('Running on Cloudflare Workers')).toBeVisible();
-	await expect(page.getByText('Remote functions: enabled')).toBeVisible();
+	expect(page.url()).toMatch(/\/auth\/sign-in$/);
+	await expect(page.getByRole('heading')).toBeVisible();
 });
 
 test('serves Better Auth from the SvelteKit hook', async ({ request }) => {

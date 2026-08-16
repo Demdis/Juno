@@ -97,6 +97,6 @@ export const actions: Actions = {
 			return fail(400, { message: 'Unable to create the development session.' });
 		}
 
-		redirect(303, '/');
+		redirect(303, '/__dev/users');
 	}
 };

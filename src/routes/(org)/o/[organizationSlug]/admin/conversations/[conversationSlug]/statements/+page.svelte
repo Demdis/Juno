@@ -101,7 +101,7 @@
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
-					{#each filteredStatements as statement (statement.id)}
+					{#each filteredStatements as statement, index (`${statement.id}-${index}`)}
 						<Table.Row class="transition-colors hover:bg-muted/35">
 							<Table.Cell class="max-w-xl font-medium">
 								<a
