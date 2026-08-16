@@ -44,7 +44,8 @@
 			"r2_buckets": [
 				{
 					"binding": "ORGANIZATION_ASSETS",
-					"bucket_name": "juno-organization-assets-staging"
+					"bucket_name": "juno-organization-assets-staging",
+					"jurisdiction": "eu"
 				}
 			],
 			"d1_databases": [
