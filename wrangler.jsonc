@@ -37,7 +37,7 @@
 			"preview_urls": false,
 			"vars": {
 				"BETTER_AUTH_URL": "https://juno-staging.denis-capkovic.workers.dev",
-				"AUTH_EMAIL_FROM": "Juno <onboarding@resend.dev>"
+				"AUTH_EMAIL_FROM": "Juno <notifications@demdis.sk>"
 			},
 			"r2_buckets": [
 				{
