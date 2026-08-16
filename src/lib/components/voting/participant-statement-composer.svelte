@@ -2,6 +2,7 @@
 	import { CheckIcon } from '@lucide/svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { Textarea } from '$lib/components/ui/textarea';
+	import { statementBodyLimits } from '$lib/statement-content';
 
 	let {
 		disabled = false,
@@ -16,7 +17,10 @@
 	let error = $state<string | null>(null);
 	let submitted = $state(false);
 	const normalizedBody = $derived(body.trim());
-	const valid = $derived(normalizedBody.length >= 10 && normalizedBody.length <= 220);
+	const valid = $derived(
+		normalizedBody.length >= statementBodyLimits.minLength &&
+			normalizedBody.length <= statementBodyLimits.maxLength
+	);
 	const blocked = $derived(disabled || pending);
 
 	async function submit() {
@@ -79,7 +83,7 @@
 				id="participant-statement"
 				bind:value={body}
 				placeholder={m.conversation_statement_placeholder()}
-				maxlength={220}
+				maxlength={statementBodyLimits.maxLength}
 				disabled={blocked}
 				aria-invalid={Boolean(error)}
 				aria-describedby={error ? 'participant-statement-error' : 'participant-statement-hint'}
@@ -92,7 +96,7 @@
 				{:else}
 					<p id="participant-statement-hint">{m.conversation_statement_hint()}</p>
 				{/if}
-				<span class="ml-auto shrink-0">{body.length} / 220</span>
+				<span class="ml-auto shrink-0">{body.length} / {statementBodyLimits.maxLength}</span>
 			</div>
 
 			<div class="mt-5 flex justify-end">

@@ -139,7 +139,7 @@
 			onlanguagechange={saveLanguagePreference}
 		/>
 
-		{#if data.conversation.participantStatementsEnabled && conversationState.status === 'active'}
+		{#if data.conversation.participantStatementsEnabled && (conversationState.status === 'active' || conversationState.status === 'completed')}
 			<div class="mt-8 flex w-full justify-center">
 				<ParticipantStatementComposer onsubmit={submitStatement} />
 			</div>

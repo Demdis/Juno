@@ -45,6 +45,11 @@
 		status === 'published' ? 'default' : status === 'draft' ? 'secondary' : 'outline';
 	const formatDate = (value: string) =>
 		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(new Date(value));
+	const newStatementHref = $derived(
+		resolve(
+			`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/statements/new` as `/o/${string}/admin/conversations/${string}/statements/new`
+		)
+	);
 	const statementHref = (statementId: string) =>
 		`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/statements/${encodeURIComponent(statementId)}` as `/o/${string}/admin/conversations/${string}/statements/${string}`;
 </script>
@@ -62,6 +67,12 @@
 				{m.organization_admin_statements_description()}
 			</p>
 		</div>
+		<a
+			href={newStatementHref}
+			class="rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-85 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+		>
+			{m.organization_admin_add_statement_action()}
+		</a>
 	</header>
 
 	<div class="mt-6 flex flex-wrap gap-2" aria-label={m.organization_admin_filter_statements()}>

@@ -1,3 +1,4 @@
+import { statementBodySchema } from '../../statement-content';
 import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
 import type {
 	CardSubmission,
@@ -251,6 +252,10 @@ export const createParticipantConversationRepository = (
 		participantId: string,
 		body: string
 	) {
+		const parsedBody = statementBodySchema.safeParse(body);
+		if (!parsedBody.success) return undefined;
+		body = parsedBody.data;
+
 		const [enabledConversation] = await database
 			.select({ id: conversations.id })
 			.from(conversations)

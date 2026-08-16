@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { statementBodySchema } from '../statement-content';
 import { votingButtonIconIds } from './voting-buttons';
 import type {
 	CardSubmission,
@@ -47,7 +48,7 @@ export const participantStatementInputSchema = z
 	.object({
 		organizationSlug: slug,
 		conversationSlug: slug,
-		body: z.string().trim().min(10).max(220)
+		body: statementBodySchema
 	})
 	.strict();
 

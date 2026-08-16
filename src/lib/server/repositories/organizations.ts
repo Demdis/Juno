@@ -2,6 +2,7 @@ import {
 	normalizeConversationSurfaceContent,
 	type LocalizedConversationSurfaceContent
 } from '$lib/conversation-surface-content';
+import { statementBodySchema } from '../../statement-content';
 import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
 import { canonicalizeLanguage, getLanguageDisplayName } from '$lib/language-preference';
 import type { ControlDb } from '$lib/server/db/control/client';
@@ -1789,6 +1790,53 @@ export const createOrganizationsRepository = (
 				skip: Number(voteSummary?.skip ?? 0)
 			}
 		};
+	},
+
+	async createAdminStatement(input: {
+		organizationId: string;
+		conversationId: string;
+		body: string;
+		originalLanguage: string;
+	}) {
+		await authorization.requireConversationPermission(input.organizationId, input.conversationId, {
+			statement: ['create']
+		});
+		const parsedBody = statementBodySchema.safeParse(input.body);
+		if (!parsedBody.success) return { status: 'invalid' as const };
+		const body = parsedBody.data;
+		const id = crypto.randomUUID();
+		const occurredAt = new Date();
+		const statementInsert = organizationDatabase.insert(statements).values({
+			id,
+			organizationId: input.organizationId,
+			conversationId: input.conversationId,
+			participantId: null,
+			body,
+			originalLanguage: input.originalLanguage,
+			status: 'draft',
+			createdAt: occurredAt,
+			updatedAt: occurredAt
+		});
+		const eventInsert = createOrganizationEventInsert(organizationDatabase, {
+			organizationId: input.organizationId,
+			conversationId: input.conversationId,
+			actorType: 'user',
+			actorId: authorization.user.id,
+			eventType: 'statement.submitted',
+			subjectType: 'statement',
+			subjectId: id,
+			data: {
+				statement: {
+					body,
+					originalLanguage: input.originalLanguage,
+					translationLanguages: [],
+					status: 'draft'
+				}
+			},
+			occurredAt
+		});
+		await organizationDatabase.batch([statementInsert, eventInsert]);
+		return { status: 'created' as const, id };
 	},
 
 	async listStatements(organizationId: string, conversationId: string) {
