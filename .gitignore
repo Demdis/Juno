@@ -8,6 +8,7 @@ node_modules
 /playwright-report
 /test-results
 /.dev
+/workers/*/.dev
 /src/lib/paraglide
 
 # Environment and local state
@@ -22,6 +23,10 @@ node_modules
 # Tooling and operating systems
 /.pi/*
 !/.pi/settings.json
+!/.pi/skills/
+!/.pi/skills/**
+!/.pi/prompts/
+!/.pi/prompts/**
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .DS_Store

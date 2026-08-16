@@ -16,6 +16,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Input } from '$lib/components/ui/input';
+	import * as m from '$lib/paraglide/messages';
 	import CameraIcon from '@lucide/svelte/icons/camera';
 	import ImageUpIcon from '@lucide/svelte/icons/image-up';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
@@ -30,6 +31,7 @@
 		shape = 'circle',
 		generatedImages = [],
 		maxBytes = 2 * 1024 * 1024,
+		accept = 'image/png,image/jpeg,image/webp,image/svg+xml',
 		disabled = false,
 		onchange
 	}: {
@@ -41,6 +43,7 @@
 		shape?: 'circle' | 'square';
 		generatedImages?: GeneratedImage[];
 		maxBytes?: number;
+		accept?: string;
 		disabled?: boolean;
 		onchange?: (selection: ImageSelection) => void;
 	} = $props();
@@ -72,12 +75,12 @@
 		const file = (event.currentTarget as HTMLInputElement).files?.[0];
 		if (!file) return;
 		if (!file.type.startsWith('image/')) {
-			error = 'Choose an image file.';
+			error = m.common_image_choose_file();
 			(event.currentTarget as HTMLInputElement).value = '';
 			return;
 		}
 		if (file.size > maxBytes) {
-			error = `Image must be smaller than ${Math.round(maxBytes / 1024 / 1024)} MB.`;
+			error = m.common_image_too_large({ maxSize: Math.round(maxBytes / 1024 / 1024) });
 			(event.currentTarget as HTMLInputElement).value = '';
 			return;
 		}
@@ -120,7 +123,7 @@
 					class={shape === 'circle'
 						? 'group relative size-20 rounded-full p-0'
 						: 'group relative size-20 rounded-xl p-0'}
-					aria-label={`Change ${label.toLowerCase()}`}
+					aria-label={m.common_image_change({ label: label.toLocaleLowerCase() })}
 					{disabled}
 				>
 					{#key displayedImage}
@@ -160,19 +163,19 @@
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item onclick={() => input?.click()}>
 				<ImageUpIcon />
-				Upload new
+				{m.common_image_upload_new()}
 			</DropdownMenu.Item>
 			{#if generatedImages.length}
 				<DropdownMenu.Item onclick={regenerateImage}>
 					<RefreshCwIcon />
-					Regenerate
+					{m.common_image_regenerate()}
 				</DropdownMenu.Item>
 			{/if}
 			{#if hasImage}
 				<DropdownMenu.Separator />
 				<DropdownMenu.Item variant="destructive" onclick={deleteImage}>
 					<Trash2Icon />
-					Delete
+					{m.common_image_delete()}
 				</DropdownMenu.Item>
 			{/if}
 		</DropdownMenu.Content>
@@ -183,8 +186,8 @@
 		class="hidden"
 		type="file"
 		{name}
-		accept="image/png,image/jpeg,image/webp,image/svg+xml"
-		aria-label={`Upload ${label.toLowerCase()}`}
+		{accept}
+		aria-label={m.common_image_upload({ label: label.toLocaleLowerCase() })}
 		{disabled}
 		onchange={selectFile}
 	/>

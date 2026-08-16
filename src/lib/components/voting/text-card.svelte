@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as m from '$lib/paraglide/messages';
 	import VotingActionButton from './voting-action-button.svelte';
 
 	let {
@@ -24,11 +25,11 @@
 	aria-busy={pending}
 >
 	<article
-		class="w-full rounded-[28px] border border-[#cfcfcf] bg-background shadow-[0_18px_45px_#00000014]"
+		class="w-full rounded-[28px] border border-border bg-card shadow-[0_18px_45px_#00000014]"
 	>
 		<div class="flex flex-col gap-4 px-5 pt-[30px] pb-7 sm:px-[34px]">
 			<p class="text-xs leading-3 font-bold tracking-[0.12em] text-muted-foreground uppercase">
-				Information
+				{m.conversation_card_information()}
 			</p>
 			<h2 class="text-[26px] leading-[34px] font-medium tracking-[-0.008em] text-foreground">
 				{title}

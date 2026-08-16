@@ -1,0 +1,10 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"common_image_change": "Změnit: {label}",
+	"common_image_choose_file": "Vyberte soubor obrázku.",
+	"common_image_delete": "Odstranit",
+	"common_image_regenerate": "Vygenerovat znovu",
+	"common_image_too_large": "Obrázek musí být menší než {maxSize} MB.",
+	"common_image_upload": "Nahrát: {label}",
+	"common_image_upload_new": "Nahrát nový"
+}

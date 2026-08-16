@@ -1,0 +1,10 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"common_image_change": "Módosítás: {label}",
+	"common_image_choose_file": "Válasszon egy képfájlt.",
+	"common_image_delete": "Törlés",
+	"common_image_regenerate": "Újragenerálás",
+	"common_image_too_large": "A kép mérete legfeljebb {maxSize} MB lehet.",
+	"common_image_upload": "Feltöltés: {label}",
+	"common_image_upload_new": "Új feltöltése"
+}

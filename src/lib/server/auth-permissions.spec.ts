@@ -2,25 +2,58 @@ import { describe, expect, it } from 'vitest';
 import { organizationRoles } from './auth-permissions';
 
 describe('organization roles', () => {
-	it('allows participants to participate without organization administration access', () => {
+	it('keeps participant access outside the administration workspace', () => {
 		expect(organizationRoles.participant.authorize({ conversation: ['participate'] }).success).toBe(
 			true
 		);
-		expect(organizationRoles.participant.authorize({ conversation: ['readAll'] }).success).toBe(
+		expect(organizationRoles.participant.authorize({ workspace: ['read'] }).success).toBe(false);
+		expect(organizationRoles.participant.authorize({ statement: ['read'] }).success).toBe(false);
+	});
+
+	it('gives viewers read-only workspace access without participant data', () => {
+		expect(
+			organizationRoles.viewer.authorize({
+				workspace: ['read'],
+				conversation: ['readAll'],
+				statement: ['read'],
+				analysis: ['read'],
+				report: ['read']
+			}).success
+		).toBe(true);
+		expect(organizationRoles.viewer.authorize({ conversation: ['update'] }).success).toBe(false);
+		expect(organizationRoles.viewer.authorize({ participantData: ['read'] }).success).toBe(false);
+	});
+
+	it('allows moderators to review statements without managing conversations', () => {
+		expect(
+			organizationRoles.moderator.authorize({
+				statement: ['moderate', 'reword', 'archive'],
+				participantData: ['read']
+			}).success
+		).toBe(true);
+		expect(organizationRoles.moderator.authorize({ conversation: ['update'] }).success).toBe(false);
+		expect(organizationRoles.moderator.authorize({ participantData: ['export'] }).success).toBe(
 			false
 		);
-		expect(organizationRoles.participant.authorize({ member: ['create'] }).success).toBe(false);
 	});
 
-	it('gives analysts analysis access without content mutation access', () => {
-		expect(organizationRoles.analyst.authorize({ analysis: ['read', 'run'] }).success).toBe(true);
-		expect(organizationRoles.analyst.authorize({ conversation: ['update'] }).success).toBe(false);
+	it('reserves conversation grant management for owners and admins', () => {
+		expect(organizationRoles.owner.authorize({ conversationAccess: ['manage'] }).success).toBe(
+			true
+		);
+		expect(organizationRoles.admin.authorize({ conversationAccess: ['manage'] }).success).toBe(
+			true
+		);
+		expect(organizationRoles.moderator.authorize({ conversationAccess: ['manage'] }).success).toBe(
+			false
+		);
 	});
 
-	it('reserves organization deletion and participant exports for owners and admins', () => {
+	it('reserves organization deletion and internal events for owners', () => {
 		expect(organizationRoles.owner.authorize({ organization: ['delete'] }).success).toBe(true);
 		expect(organizationRoles.admin.authorize({ organization: ['delete'] }).success).toBe(false);
 		expect(organizationRoles.admin.authorize({ participantData: ['export'] }).success).toBe(true);
-		expect(organizationRoles.editor.authorize({ participantData: ['export'] }).success).toBe(false);
+		expect(organizationRoles.owner.authorize({ organizationEvent: ['read'] }).success).toBe(true);
+		expect(organizationRoles.admin.authorize({ organizationEvent: ['read'] }).success).toBe(false);
 	});
 });

@@ -1,18 +1,34 @@
+<script lang="ts" module>
+	import type { ButtonVariant } from '$lib/components/ui/button';
+	import type { Component } from 'svelte';
+
+	export type VotingAction = 'agree' | 'disagree' | 'skip' | 'continue';
+	export type VotingActionColor = 'teal' | 'red' | 'yellow' | 'neutral';
+	export type VotingActionIcon = Component<{ class?: string }>;
+	export type VotingActionVariant = Extract<ButtonVariant, 'outline' | 'ghost'>;
+</script>
+
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
+	import * as m from '$lib/paraglide/messages';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import CheckIcon from '@lucide/svelte/icons/check';
-	import SkipForwardIcon from '@lucide/svelte/icons/skip-forward';
 	import XIcon from '@lucide/svelte/icons/x';
 
 	let {
 		action,
+		color,
+		icon,
+		variant,
 		selected = false,
 		disabled = false,
 		label,
 		onclick
 	}: {
-		action: 'agree' | 'disagree' | 'skip' | 'continue';
+		action: VotingAction;
+		color?: VotingActionColor;
+		icon?: VotingActionIcon | null;
+		variant?: VotingActionVariant;
 		selected?: boolean;
 		disabled?: boolean;
 		label?: string;
@@ -22,59 +38,90 @@
 	const displayedLabel = $derived(
 		label ??
 			(action === 'agree'
-				? 'Agree'
+				? m.conversation_action_agree()
 				: action === 'disagree'
-					? 'Disagree'
+					? m.conversation_action_disagree()
 					: action === 'skip'
-						? 'Skip'
-						: 'Continue')
+						? m.conversation_action_skip()
+						: m.conversation_action_continue())
+	);
+	const displayedColor = $derived(
+		color ??
+			(action === 'agree'
+				? 'teal'
+				: action === 'disagree'
+					? 'red'
+					: action === 'continue'
+						? 'yellow'
+						: 'neutral')
+	);
+	const DisplayedIcon = $derived(
+		icon === null
+			? null
+			: (icon ?? (action === 'agree' ? CheckIcon : action === 'disagree' ? XIcon : ArrowRightIcon))
+	);
+	const displayedVariant = $derived(variant ?? (action === 'skip' ? 'ghost' : 'outline'));
+	const ghostColorClass = $derived(
+		displayedColor === 'teal'
+			? 'text-success'
+			: displayedColor === 'red'
+				? 'text-destructive'
+				: 'text-foreground'
+	);
+	const selectedRingClass = $derived(
+		displayedColor === 'teal'
+			? 'ring-success/25'
+			: displayedColor === 'red'
+				? 'ring-destructive/20'
+				: displayedColor === 'yellow'
+					? 'ring-juno-blue-strong/25'
+					: 'ring-muted-foreground/20'
 	);
 	const shellClass = $derived(
 		disabled
-			? 'border-[#dadada] bg-[#f2f2f2] text-[#989898]'
-			: action === 'agree'
-				? `border-[#9ed3ce] bg-[#e8f6f4] text-[#0c8383] enabled:hover:border-[#86c8c2] enabled:hover:bg-[#ddf1ef] enabled:hover:text-[#087575] ${selected ? 'ring-2 ring-[#0c9c9c]/25' : ''}`
-				: action === 'disagree'
-					? `border-[#e3b1b1] bg-[#fcecec] text-[#bb3636] enabled:hover:border-[#d99e9e] enabled:hover:bg-[#f9dfdf] enabled:hover:text-[#a92e2e] ${selected ? 'ring-2 ring-[#bb3636]/20' : ''}`
-					: action === 'continue'
-						? 'border-[#e3ca3d] bg-[#fff7cf] text-foreground enabled:hover:border-[#d9bd24] enabled:hover:bg-[#fff1ad]'
-						: `border-[#d1d1d1] bg-[#f0f0f0] text-[#2c2c2c] enabled:hover:border-[#bfbfbf] enabled:hover:bg-[#e7e7e7] ${selected ? 'ring-2 ring-[#6b6b6b]/20' : ''}`
+			? displayedVariant === 'ghost'
+				? 'border-transparent bg-transparent text-muted-foreground'
+				: 'border-border bg-muted text-muted-foreground'
+			: displayedVariant === 'ghost'
+				? `border-transparent bg-transparent enabled:hover:border-border enabled:hover:bg-transparent ${ghostColorClass} ${selected ? `ring-2 ${selectedRingClass}` : ''}`
+				: displayedColor === 'teal'
+					? `border-success/30 bg-success/10 text-success enabled:hover:bg-success/5 enabled:hover:text-success ${selected ? 'ring-2 ring-success/25' : ''}`
+					: displayedColor === 'red'
+						? `border-destructive/30 bg-destructive/10 text-destructive enabled:hover:bg-destructive/5 enabled:hover:text-destructive ${selected ? 'ring-2 ring-destructive/20' : ''}`
+						: displayedColor === 'yellow'
+							? `border-juno-blue-strong/70 bg-juno-blue-soft text-juno-blue-strong enabled:hover:border-juno-blue-strong enabled:hover:bg-juno-blue/45 ${selected ? 'ring-2 ring-juno-blue-strong/25' : ''}`
+							: `border-border bg-muted text-foreground enabled:hover:border-muted-foreground/40 enabled:hover:bg-muted/80 ${selected ? 'ring-2 ring-muted-foreground/20' : ''}`
 	);
+
 	const iconClass = $derived(
 		disabled
-			? 'bg-[#ddd] text-[#999]'
-			: action === 'agree'
-				? 'bg-[#0c9c9c] text-white group-hover:bg-[#087f7f]'
-				: action === 'disagree'
-					? 'bg-[#bb3636] text-white group-hover:bg-[#a92e2e]'
-					: action === 'continue'
-						? 'bg-[#f2cb05] text-black group-hover:bg-[#dfb900]'
-						: 'bg-background text-[#2c2c2c] group-hover:bg-[#2c2c2c] group-hover:text-white'
+			? 'bg-muted text-muted-foreground'
+			: displayedColor === 'teal'
+				? 'bg-success text-success-foreground group-hover:bg-success/90'
+				: displayedColor === 'red'
+					? 'bg-destructive text-destructive-foreground group-hover:bg-destructive/90'
+					: displayedColor === 'yellow'
+						? 'bg-juno-blue-strong text-white group-hover:bg-juno-blue-strong/90'
+						: 'bg-background text-foreground'
 	);
 </script>
 
 <Button
-	variant="outline"
+	variant={displayedVariant}
 	size="lg"
-	class={`group h-14 rounded-full pr-[18px] pl-2 text-sm font-bold shadow-none transition-colors duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none ${shellClass}`}
+	class={`group h-14 rounded-full pr-[18px] ${DisplayedIcon ? 'pl-2' : 'pl-[18px]'} text-sm font-bold shadow-none transition-colors duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none ${shellClass}`}
 	{disabled}
 	{onclick}
 	aria-pressed={action === 'continue' ? undefined : selected}
 	data-action={action}
-	style={`view-transition-name: conversation-action-${action}`}
+	style={`view-transition-name: conversation-action-${action === 'skip' || action === 'continue' ? 'primary' : action}`}
 >
-	<span
-		class={`flex size-10 items-center justify-center rounded-full transition-colors duration-150 ease-out motion-reduce:transition-none ${iconClass}`}
-	>
-		{#if action === 'agree'}
-			<CheckIcon class="size-5 stroke-[2.5]" />
-		{:else if action === 'disagree'}
-			<XIcon class="size-5 stroke-[2.5]" />
-		{:else if action === 'skip'}
-			<SkipForwardIcon class="size-5" />
-		{:else}
-			<ArrowRightIcon class="size-5 stroke-[2.3]" />
-		{/if}
-	</span>
+	{#if DisplayedIcon}
+		<span
+			class={`flex size-10 items-center justify-center rounded-full transition-colors duration-150 ease-out motion-reduce:transition-none ${iconClass}`}
+		>
+			<DisplayedIcon class="size-5 stroke-[2.5]" />
+		</span>
+	{/if}
 	{displayedLabel}
 </Button>

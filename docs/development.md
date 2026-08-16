@@ -46,15 +46,15 @@ necessary; choose a different starting port with, for example, `PORT=5174 pnpm d
 following without stopping the server. Local process state and output are kept under the ignored
 `.dev/` directory.
 
-The conversation live-state Durable Object is a separately deployed Worker. Run its local Wrangler
-server independently when developing that sidecar:
+The experimental conversation live-state Durable Object remains available as a separately deployed
+prototype, but the participant flow now uses the organization D1 read model. Run its local Wrangler
+server only when developing the prototype:
 
 ```sh
 pnpm dev:conversation-live
 ```
 
-It is not yet bound to the web application because the trusted conversation resolver and authorized
-WebSocket proxy are still pending. Its workerd tests run through
+It is intentionally not bound to the web application. Its workerd tests run through
 `pnpm test:cloudflare:conversation-live`.
 
 In an Amp orb, use the supervised service instead:
@@ -132,10 +132,24 @@ pnpm db:seed:local:conversation
 ./dev-cli browser open /o/demo/c/media-and-democracy
 ```
 
+Participant statement translation is provider-neutral. During `pnpm dev`, the application injects a
+passthrough provider: language detection returns the conversation's internal fallback language and
+each configured target translation contains the submitted text unchanged. This exercises the same persistence and
+display flow without sending participant text to an external API. Non-development deployments leave
+translation disabled until a production provider is injected; original statements continue to work.
+
+The fixture also includes two broader visual test discussions:
+
+```text
+/o/demo/c/multilingual-public-life    16 translated statements
+/o/demo/c/complete-voting-showcase    16 statements plus every custom flow-card kind
+```
+
 The production-shaped route resolves the organization and conversation by slug, creates or resumes
 an organization-scoped participant, records immutable votes and generic card submissions, and shows
-the fixed cluster-result card after eight statement responses. Its initial statement selector is
-intentionally deterministic and can later be replaced by the clustering selector.
+the fixed cluster-result card after eight statement responses. Fixed-position cards always win;
+unpositioned statements use the active participant-cluster rank when available and otherwise use a
+participant-seeded stable random fallback.
 
 The older `/__dev/conversation` page remains useful for quickly resetting a cookie-scoped preview.
 It is behind `DEV_ROUTES_ENABLED`; **Start again** creates a fresh development participant without

@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_completed_title": "Wszystko na bieżąco",
+	"conversation_completed_closed": "Ta rozmowa jest już zamknięta. Przesłane odpowiedzi zostały zapisane.",
+	"conversation_completed_empty": "Obecnie nie ma dostępnych wypowiedzi ani pytań. Wróć później.",
+	"conversation_completed_answered_all": "Odpowiedziano na wszystko, co jest obecnie dostępne. Nowe wypowiedzi mogą pojawić się później.",
+	"conversation_completed_response_one": "Przesłano 1 odpowiedź na wypowiedź",
+	"conversation_completed_response_many": "Liczba przesłanych odpowiedzi na wypowiedzi: {count}",
+	"conversation_result_heading": "Wynik rozmowy",
+	"conversation_result_group": "Twoja grupa opinii",
+	"conversation_result_participant_one": "W tej grupie jest obecnie 1 uczestnik",
+	"conversation_result_participant_many": "Liczba uczestników obecnie w tej grupie: {count}",
+	"conversation_result_preparing_title": "Przygotowujemy Twój wynik",
+	"conversation_result_preparing_message": "Twoja grupa opinii pojawi się tutaj po zakończeniu przetwarzania.",
+	"conversation_result_failed_title": "Twój wynik jest teraz niedostępny",
+	"conversation_result_failed_message": "Nie udało się przygotować Twojej grupy opinii. Wróć później.",
+	"conversation_result_unavailable_title": "Brak wyniku grupy",
+	"conversation_result_unavailable_message": "Nie ma jeszcze wystarczających informacji, aby pokazać Twoją grupę opinii.",
+	"conversation_interruption_paused_title": "Głosowanie wstrzymane",
+	"conversation_interruption_spam_message": "Głosowanie przebiegało nietypowo szybko. Poczekaj chwilę przed kontynuowaniem."
+}

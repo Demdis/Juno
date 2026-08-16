@@ -1,3 +1,4 @@
+import { requestConversationAnalysis } from '$lib/server/conversation-analysis-request';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import { conversations, participants, statements, votes } from '$lib/server/db/organization/schema';
 import type { VoteValue } from '$lib/conversation-voting/contracts';
@@ -61,7 +62,13 @@ export async function loadDevelopmentConversation(database: OrganizationDb, part
 
 	const [statementRows, voteRows] = await Promise.all([
 		database
-			.select({ id: statements.id, body: statements.body, position: statements.position })
+			.select({
+				id: statements.id,
+				body: statements.body,
+				authorName: statements.authorName,
+				authorAvatarUrl: statements.authorAvatarUrl,
+				position: statements.position
+			})
 			.from(statements)
 			.where(
 				and(
@@ -147,7 +154,10 @@ export async function castDevelopmentVote(
 			)
 			.limit(1),
 		database
-			.select({ voteVersion: conversations.voteVersion })
+			.select({
+				voteVersion: conversations.voteVersion,
+				analysisInputVersion: conversations.analysisInputVersion
+			})
 			.from(conversations)
 			.where(
 				and(
@@ -161,6 +171,14 @@ export async function castDevelopmentVote(
 
 	if (!statement || !conversation) throw new Error('Development conversation card is unavailable');
 	const voteVersion = conversation.voteVersion + 1;
+	const analysisInputVersion = conversation.analysisInputVersion + 1;
+	const analysisRequest = requestConversationAnalysis(database, {
+		organizationId: developmentConversation.organizationId,
+		conversationId: developmentConversation.conversationId,
+		targetInputVersion: analysisInputVersion,
+		targetVoteVersion: voteVersion,
+		reason: 'vote-window'
+	});
 
 	await database.batch([
 		database.insert(votes).values({
@@ -173,17 +191,20 @@ export async function castDevelopmentVote(
 			voteVersion,
 			idempotencyKey: input.submissionId
 		}),
+		analysisRequest.mutation,
 		database
 			.update(conversations)
-			.set({ voteVersion })
+			.set({ voteVersion, analysisInputVersion })
 			.where(
 				and(
 					eq(conversations.organizationId, developmentConversation.organizationId),
 					eq(conversations.id, developmentConversation.conversationId),
-					eq(conversations.voteVersion, conversation.voteVersion)
+					eq(conversations.voteVersion, conversation.voteVersion),
+					eq(conversations.analysisInputVersion, conversation.analysisInputVersion)
 				)
 			)
 	]);
+	await analysisRequest.logCommitted();
 
 	return 'accepted';
 }

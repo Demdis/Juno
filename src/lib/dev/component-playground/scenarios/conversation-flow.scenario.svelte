@@ -65,10 +65,24 @@
 			cardInstanceId: statementCardInstanceId,
 			statement: {
 				text: 'The most effective way to counter misinformation is to strengthen media literacy in schools.',
-				attribution: 'DemDis',
-				metadata: 'Participant statement'
+				attribution: 'DemDis'
 			},
-			translation: { isTranslated: true, displayedLanguage: 'en' },
+			translation: {
+				displayedLanguage: 'es',
+				originalLanguage: 'en',
+				languages: [
+					{
+						language: 'en',
+						label: 'English (original)',
+						text: 'The most effective way to counter misinformation is to strengthen media literacy in schools.'
+					},
+					{
+						language: 'es',
+						label: 'Español',
+						text: 'La forma más eficaz de combatir la desinformación es reforzar la alfabetización mediática en las escuelas.'
+					}
+				]
+			},
 			activity: {
 				liveParticipantCount: 24,
 				asOf: '2026-08-15T10:00:00.000Z'
@@ -186,7 +200,7 @@
 </script>
 
 <div
-	class="flex h-full w-full items-start justify-center overflow-auto bg-[#f7f7f5] p-4 sm:items-center sm:p-12"
+	class="flex h-full w-full items-start justify-center overflow-auto bg-muted p-4 sm:items-center sm:p-12"
 >
 	<ConversationVotingShell
 		bind:state={conversationState}

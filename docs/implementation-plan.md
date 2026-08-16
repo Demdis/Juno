@@ -1,8 +1,8 @@
 # Implementation plan
 
 **Status:** Active
-**Last updated:** 2026-08-14
-**Current focus:** Development user inspection and impersonation
+**Last updated:** 2026-08-15
+**Current focus:** Conversation administration, analysis execution, and dynamic cohort planning
 
 This is Juno's running implementation checklist. Update it when work is completed, added, removed, or
 reordered. Product behavior and required validation belong in
@@ -16,8 +16,8 @@ reordered. Product behavior and required validation belong in
 - [x] Separate control-plane and organization-data D1 bindings.
 - [x] Define the initial control and organization schemas.
 - [x] Produce one baseline migration for each database.
-- [x] Apply both baselines to clean local D1 databases.
-- [x] Add organization ACL roles: `owner`, `admin`, `editor`, `analyst`, and `participant`.
+- [x] Provide and verify repeatable local migration commands for both D1 databases.
+- [x] Add organization ACL roles: `owner`, `admin`, `moderator`, `viewer`, and `participant`.
 - [x] Add Better Auth's global admin plugin and the `platformAdmin` role.
 - [x] Disable direct self-service organization creation.
 - [x] Record product, routing, active-organization, and participant-identity decisions.
@@ -26,27 +26,28 @@ reordered. Product behavior and required validation belong in
 
 - [x] Record Svelte 5 and SvelteKit implementation conventions.
 - [x] Move the current landing page under `(public)`.
-- [ ] Add the `(auth)`, `(account)`, `(org)`, and `(platform)` route-group layouts.
-- [ ] Add shared server guards for authenticated users, permanent users, organization context, and
-      platform administrators.
-- [ ] Resolve `/o/[organizationSlug]` to a trusted organization ID in the organization layout.
-- [ ] Add an organization context provider for descendant Svelte components.
-- [ ] Add the organization-admin boundary at `/o/[organizationSlug]/admin`.
-- [ ] Add the platform-admin boundary at `/admin`.
-- [ ] Ensure actions, remote functions, and endpoints use server guards instead of relying only on
-      layout execution.
-- [ ] Add authorization tests covering anonymous, ordinary, organization-admin, and platform-admin
-      requests.
+- [x] Add the `(auth)`, `(account)`, `(org)`, and `(platform)` route-group layouts.
+- [x] Add shared authorization boundaries for authenticated/permanent accounts, organization
+      administration, platform administration, and conversation participation.
+- [x] Resolve `/o/[organizationSlug]` to a trusted organization ID in the organization layout.
+- [x] Add the organization-admin boundary at `/o/[organizationSlug]/admin`.
+- [x] Add the platform-admin boundary at `/admin`.
+- [x] Enforce authorization inside request-bound repositories, actions, remote functions, and
+      endpoints rather than relying only on layout execution.
+- [ ] Complete the route-level authorization test matrix covering anonymous, ordinary,
+      organization-admin, conversation-grant, and platform-admin requests.
 
 ## 3. Authentication and account management
 
 - [x] Implement minimum sign-up and sign-in pages with SvelteKit form actions.
 - [x] Atomically claim the first permanent account that authenticates as the verified root platform
       administrator.
-- [ ] Add sign-out, normal email verification, and password-recovery screens.
+- [x] Add Resend-backed email verification and password-recovery screens.
+- [ ] Add sign-out to the authenticated account shell.
 - [ ] Add authenticated account settings.
-- [ ] Add `/my-organizations` with the user's memberships and roles.
-- [ ] Implement explicit active-organization selection through Better Auth.
+- [ ] Add an account organization list with the user's memberships and roles.
+- [x] Implement explicit active-organization selection through Better Auth in organization
+      administration.
 - [ ] Automatically select the only valid organization when a user has exactly one membership.
 - [ ] Clear an invalid active organization after membership removal.
 - [ ] Confirm that opening a voting link does not change the active management organization.
@@ -56,49 +57,67 @@ reordered. Product behavior and required validation belong in
 - [x] Define durable organization-registration request state.
 - [x] Implement resumable approval and rejection services.
 - [x] Provision the Better Auth organization, initial owner, and organization-data root on approval.
-- [ ] Add the authenticated organization-application form.
-- [ ] Add platform-admin application listing and detail pages.
-- [ ] Add approve and reject actions with review notes.
-- [ ] Surface provisioning failures and allow safe retries.
+- [x] Add the authenticated organization-application form.
+- [x] Add platform-admin application listing and detail pages.
+- [x] Add approve and reject actions with review notes.
+- [ ] Surface provisioning failures and add an explicit safe retry action.
 - [ ] Add end-to-end tests proving that approval creates exactly one organization, owner membership,
       organization-state row, and audit event.
 - [ ] Add recovery tests for failures between control and organization database writes.
 
 ## 5. Organization administration
 
-- [ ] Add the organization-admin shell and navigation.
-- [ ] Implement organization settings permitted by the current schema.
-- [ ] Implement membership listing, invitation, role changes, and removal.
-- [ ] Enforce the ACL for every organization-admin action.
+- [x] Add the organization-admin shell and navigation.
+- [ ] Implement organization-level settings permitted by the current schema.
+- [x] Implement membership listing and assignable role changes.
+- [ ] Implement membership invitations and removal.
+- [ ] Complete and verify the ACL matrix for every organization-admin action.
 - [ ] Detach organization participants safely when memberships are removed.
-- [ ] Audit sensitive membership and role operations.
+- [ ] Audit invitation, role, removal, detachment, and organization-settings mutations.
 
-## 6. Conversations and statements
+## 6. Conversations, statements, and provenance
 
-- [ ] Implement tenant-scoped conversation repositories and services.
-- [ ] Add conversation creation, editing, publishing, closing, and archiving.
-- [ ] Add statement creation, ordering, moderation, publishing, and archiving.
-- [ ] Implement public listed, public unlisted, and private conversation access checks.
-- [ ] Add the organization-admin conversation and statement screens.
-- [ ] Add the public organization and conversation routes.
-- [ ] Test that no repository or route can read or mutate another organization's records.
+- [x] Add request-bound tenant-scoped conversation administration repositories.
+- [x] Implement permission-checked, concurrent-safe draft, open, closed, reopen, and return-to-draft
+      conversation transitions with atomic organization events.
+- [ ] Add and verify the terminal conversation archival transition.
+- [ ] Complete and verify statement creation, ordering, moderation, publishing, denial, and archival.
+- [x] Implement public listed, public unlisted, and private conversation access checks.
+- [x] Add the organization-admin conversation and statement screens.
+- [x] Add the public organization and conversation routes.
+- [ ] Complete cross-organization isolation tests for every repository and route boundary.
+
+### 6.1 Analysis provenance prerequisites
+
+- [ ] Implement conversation sources, generated references, active/disabled state, and source
+      administration.
+- [ ] Persist first-touch participant source attribution and immutable submission-time source
+      provenance.
+- [ ] Implement imported external participants, selected metadata retention, validation, and repeated
+      import behavior.
+- [ ] Implement conversation-specific personal links, atomic pairing, conflict handling, audited reset,
+      and participant-merge integration.
+- [ ] Define metadata field types and sensitivity classifications that cohort filters may use.
+- [ ] Verify that raw source references, imported IDs, metadata, and personal-link tokens cannot leak
+      through participant APIs, logs, events, or cross-tenant queries.
 
 ## 7. Participation and immutable voting
 
-- [ ] Create anonymous Better Auth users only when participation begins.
-- [ ] Find or lazily create the current user's organization membership without administrative
+- [ ] Verify that anonymous Better Auth users are created only when participation begins.
+- [x] Find or lazily create the current user's organization membership without administrative
       privileges.
-- [ ] Find or lazily create the participant by `(organizationId, membershipId)`.
-- [ ] Reuse that participant across conversations in the same organization.
-- [ ] Verify that the same user receives a different participant in every other organization.
-- [ ] Implement idempotent immutable vote submission.
-- [ ] Advance the conversation vote version atomically with accepted votes.
-- [ ] Implement participant conversation history without exposing unrelated organization data.
-- [ ] Allow participants to see conversations in which they voted while withholding organization
+- [x] Find or lazily create the participant by `(organizationId, membershipId)`.
+- [x] Reuse that participant across conversations in the same organization.
+- [ ] Add an explicit test proving that the same user receives a different participant in every other
+      organization.
+- [x] Implement idempotent immutable vote and card submission.
+- [x] Advance conversation vote and analysis-input versions atomically with accepted votes.
+- [ ] Complete participant conversation-history privacy and tenant-isolation verification.
+- [ ] Verify that participants can see eligible participation history without receiving organization
       administration data.
-- [ ] Add voting UI states for unseen, accepted, duplicate, closed, and unauthorized votes.
-- [ ] Test tenant boundaries, duplicate votes, retries, and participant selection across multiple
-      organizations.
+- [x] Add voting UI states for unseen, accepted, replayed/idempotent, closed, stale, and unauthorized
+      submissions.
+- [ ] Complete the tenant, replay, retry, and multi-organization participant-selection test matrix.
 
 ## 8. Anonymous-account linking
 
@@ -115,19 +134,76 @@ reordered. Product behavior and required validation belong in
 
 ## 9. Analysis and clustering
 
-- [ ] Finalize analysis-job and result contracts before adding their database tables.
-- [ ] Add versioned analysis-job, result, algorithm, and artifact metadata.
-- [ ] Implement conversation-level vote-change coalescing.
-- [ ] Implement durable job orchestration and retries.
-- [ ] Integrate the clustering implementation behind a versioned contract.
-- [ ] Store reproducible input and output artifacts.
-- [ ] Add organization-admin analysis status, retry, and result views.
-- [ ] Ensure participant merges trigger recomputation with the new participant version.
+Canonical persistence and vote-window coalescing are implemented, while dispatch, orchestration,
+R2 integration, publication, and the Python worker remain pending. Dynamic draft and saved cohort
+analysis is planned in [cohort-analysis.md](./cohort-analysis.md); no cohort persistence, repository,
+worker path, or UI is implemented yet.
+
+### 9.1 Shared execution foundation
+
+- [x] Add versioned canonical analysis-job, result, algorithm, artifact, and projection metadata.
+- [x] Implement canonical conversation-level vote-change coalescing.
+- [ ] Finalize purpose-aware canonical/cohort job identities, run-specification hashes, manifests,
+      R2 keys, and publication constraints.
+- [ ] Provision Hatchet Lite/PostgreSQL, R2 bindings, and separate dispatch, worker, reconciliation,
+      and operator credentials.
+- [ ] Implement post-commit dispatch, reconciliation, claims, leases, fencing, heartbeats, retries,
+      cancellation, and terminal-state repair.
+- [ ] Implement exact immutable snapshot export, artifact checksum verification, result validation,
+      bounded projection staging, and purpose-specific activation.
+- [ ] Port and regression-test the preserved clustering algorithm behind the versioned flat contract.
+- [ ] Ensure participant merges advance analysis input and request canonical recomputation.
+- [ ] Switch participant reads fully to canonical result-scoped publications and remove prototype live
+      cluster tables only after publication is proven.
+
+### 9.2 Dynamic and saved cohort analysis
+
+- [ ] Implement authoritative source attribution and imported-participant prerequisites for the
+      corresponding filter dimensions.
+- [ ] Add durable draft/saved definitions, immutable revisions, explicit runs, cohort publication,
+      retention, and cleanup metadata.
+- [ ] Add strict versioned filter and algorithm-option contracts with stable normalization and hashes.
+- [ ] Add request-bound cohort repositories, precise ACL enforcement, audit events, suppression, and
+      privacy-safe result DTOs.
+- [ ] Add `/o/[organizationSlug]/admin/analysis`, builder, run detail, saved-analysis detail, history,
+      status, save, refresh, archive, and cleanup pages.
+- [ ] Dispatch explicit cohort runs immediately through Hatchet without using the canonical
+      five-second request window.
+- [ ] Add manual refresh and latest-successful-result compare-and-set behavior.
+- [ ] Add bounded automatic refresh policies, dependency dirtying, due-slot reconciliation, backoff,
+      quotas, and overlap handling.
+- [ ] Verify that no cohort result can affect `conversation_analysis_publication` or participant
+      statement selection.
+
+### 9.3 Analysis verification and release gates
+
+- [ ] Apply the analysis migrations to fresh and representative upgraded organization databases and
+      verify all purpose-shape, tenant, publication, and uniqueness constraints.
+- [ ] Add shared TypeScript/Python fixtures proving filter, option, manifest, and result-contract
+      compatibility, stable canonical hashes, and rejection of unknown versions or fields.
+- [ ] Add Themis numerical regression fixtures plus deterministic automatic and fixed-cluster-count
+      output tests.
+- [ ] Test dispatch loss, duplicate delivery, lease expiry, stale fencing capabilities, worker death,
+      retry, cancellation, checksum mismatch, partial staging, and terminal callback repair.
+- [ ] Test that failed and insufficient-data cohort runs cannot replace the latest successful result.
+- [ ] Test organization, conversation, source, imported-record, definition, run, artifact, and result
+      isolation with positive and negative ACL cases.
+- [ ] Test minimum cohort/cluster suppression and prove that `analysis:read` without
+      `participantData:read` cannot reveal imported metadata or exact participant assignments.
+- [ ] Add end-to-end coverage for estimate, immediate run, reload while running, every terminal state,
+      save, edit, manual refresh, automatic policy, archive, and cleanup.
+- [ ] Add an end-to-end regression proving cohort execution cannot change canonical publication or
+      participant statement selection.
+- [ ] Validate maximum supported matrices, concurrent-organization quotas, projection batch sizes,
+      refresh storms, R2 growth, and cleanup throughput.
+- [ ] Add analysis dashboards, alerts, retention/orphan reconciliation schedules, backup coverage,
+      operator runbooks, and staged rollout controls before general availability.
 
 ## 10. Operational readiness
 
-- [ ] Add structured audit and operational logging around sensitive workflows.
-- [ ] Add rate limits and abuse protection to authentication and voting endpoints.
+- [ ] Complete structured audit and operational-logging coverage for every sensitive workflow.
+- [x] Add initial rapid-voting abuse detection and invalidation.
+- [ ] Add authentication rate limits and complete voting abuse/rate-limit policy.
 - [ ] Define retention and cleanup policies for anonymous users and detached participants.
 - [ ] Add backup, migration, and partial-provisioning recovery runbooks.
 - [ ] Add accessibility coverage for authentication, voting, and administration flows.
@@ -154,7 +230,7 @@ reordered. Product behavior and required validation belong in
       context with secret redaction.
 - [x] Add browser logging and a rate-limited server ingest path for selected client events.
 - [ ] Choose a durable development and deployed log drain that works with Cloudflare Workers.
-- [ ] Define Juno's standalone CLI package and stable machine-readable output conventions.
+- [x] Define the current versioned development CLI command surface and NDJSON log output.
 - [x] Add `dev-cli auth login`, `status`, and `clear`; verify sessions against Better Auth, revoke
       replaced sessions, and persist local cookie state atomically with owner-only permissions.
 - [x] Add `dev-cli browser` as an `agent-browser` passthrough with the current server URL, saved auth
@@ -162,17 +238,15 @@ reordered. Product behavior and required validation belong in
 - [x] Reset the worktree browser session whenever the CLI identity changes so cookies and browser
       storage cannot leak between development users.
 - [x] Add `dev-cli logs` with service, source, level, request, user, organization, route, and time filters.
-- [ ] Add CLI auth-state inspection without exposing session tokens or credential material.
+- [x] Add CLI auth-state inspection without exposing session tokens or credential material.
 - [ ] Add safe control and organization database inspection commands.
 - [ ] Add explicit confirmation and environment targeting for every mutating CLI command.
-- [ ] Expand the CLI alongside application capabilities rather than duplicating business logic.
 
 ## Deferred product decisions
 
 These remain tracked in [product-decisions.md](./product-decisions.md) and should be moved into an
 implementation milestone only when needed:
 
-- imported participants that predate accounts;
 - dynamic organization-defined roles;
 - explicit participation recovery after leaving and rejoining;
 - multilingual conversation and statement storage;

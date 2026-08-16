@@ -41,8 +41,10 @@ Remote functions are still experimental in SvelteKit. The opt-in is intentionall
 The relevant vote-processing code from the previous Themis project is preserved under
 [`reference/themis-clustering`](./reference/themis-clustering). This is intentionally reference
 material rather than a runnable service. It keeps the algorithm available to hosted development
-environments while documenting how Redis, Celery, SQLAlchemy, and PostgreSQL will eventually be
-replaced by Durable Objects, Workflows, D1, R2, and a Cloudflare Container.
+environments while documenting how Celery, Redis, SQLAlchemy, and direct PostgreSQL result
+publication will be replaced by self-hosted Hatchet Lite, a dedicated Hatchet PostgreSQL database,
+long-running Python workers, Juno's D1 data layer, and immutable R2 artifacts. This processing plane
+is the target architecture and is not implemented in the current development setup yet.
 
 ## Requirements
 
@@ -131,6 +133,13 @@ remain deliberately unconfigured until the production hostname and access policy
 Better Auth is created per request from `event.platform.env.CONTROL_DB`; runtime code must use
 `event.locals.auth`. The static instance in `auth.cli.ts` exists only for schema generation.
 
+Juno uses [Resend](https://resend.com/) for account verification and password-recovery email. Email
+verification is required whenever both `RESEND_API_KEY` and `AUTH_EMAIL_FROM` are configured; leaving
+both unset preserves the provider-free local development flow. Never configure only one value: the
+Worker fails closed instead of silently deploying authentication without working email. Staging uses
+Resend's `onboarding@resend.dev` test sender, which can deliver only to the Resend account owner's
+address. Replace it with a sender on a verified domain before inviting other staging users.
+
 ## UI components
 
 Tailwind uses its Vite plugin and CSS-first configuration in `src/routes/layout.css`; there is no
@@ -186,11 +195,19 @@ Generate types after changing bindings in `wrangler.jsonc`:
 pnpm cf-typegen
 ```
 
-Staging deployment is intentionally explicit and runs verification and staging migrations first:
+Staging deployment is intentionally explicit and runs verification and staging migrations first.
+Configure its secrets before the first deployment:
 
 ```sh
+wrangler secret put BETTER_AUTH_SECRET --env staging
+wrangler secret put RESEND_API_KEY --env staging
+wrangler r2 bucket create juno-organization-assets-staging --jurisdiction eu # first deployment only
 pnpm deploy:staging
 ```
+
+The `ORGANIZATION_ASSETS` R2 binding stores organization logos now and is reserved for immutable
+analysis artifacts later. Hatchet dispatch remains disabled, so Hatchet and its PostgreSQL database
+are not prerequisites for deploying the web application.
 
 The staging `workers.dev` hostname is protected by Cloudflare Access and currently permits only
 `denis.capkovic@demdis.sk`. Production has no deployment command yet, so it cannot be targeted by

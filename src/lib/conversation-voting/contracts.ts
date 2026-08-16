@@ -1,3 +1,5 @@
+import type { VotingButtonConfiguration } from './voting-buttons';
+
 export type VoteValue = 'agree' | 'disagree' | 'skip';
 
 export interface ConversationLocator {
@@ -43,6 +45,8 @@ export interface ConversationLiveMessage {
 /** Statement-voting progress from the latest server snapshot. */
 export interface ConversationProgress {
 	completed: number;
+	/** Display progress only during the conversation's initial cutover stage. */
+	visible?: boolean;
 	/** The effective UI target, capped by what is currently available. */
 	target: number;
 	/** Published statements currently available to this participant. */
@@ -64,19 +68,28 @@ export interface StatementConversationCard extends CardBase {
 	statement: {
 		text: string;
 		attribution: string;
-		metadata?: string;
 		avatarUrl?: string;
 	};
 	translation?: {
-		isTranslated: boolean;
 		displayedLanguage: string;
-		originalLanguage?: string;
-		originalText?: string;
+		originalLanguage: string;
+		languages: Array<{
+			language: string;
+			label: string;
+			text: string;
+			isOriginal?: boolean;
+		}>;
 	};
 	activity?: {
 		liveParticipantCount: number;
 		asOf: string;
 	};
+	votingButtons?: VotingButtonConfiguration & { defaultLanguage: string };
+}
+
+export interface AgreementConversationCard extends CardBase {
+	kind: 'agreement';
+	prompt: string;
 }
 
 export interface SingleSelectConversationCard extends CardBase {
@@ -144,6 +157,7 @@ export interface ClusterResultConversationCard extends CardBase {
 
 export type ConversationCard =
 	| StatementConversationCard
+	| AgreementConversationCard
 	| SingleSelectConversationCard
 	| MultipleSelectConversationCard
 	| ShortTextConversationCard
@@ -186,6 +200,7 @@ export type ConversationVotingState =
 
 export type ConversationAnswer =
 	| { kind: 'statement'; value: VoteValue }
+	| { kind: 'agreement'; value: VoteValue }
 	| { kind: 'single-select'; value: string | null }
 	| { kind: 'multiple-select'; values: string[] }
 	| { kind: 'short-text'; value: string | null }
@@ -209,11 +224,26 @@ export interface ConversationNotice {
 	message: string;
 }
 
+export type ConversationValidationError = {
+	code:
+		| 'answer-mismatch'
+		| 'single-required'
+		| 'single-unavailable'
+		| 'multiple-duplicate'
+		| 'multiple-required'
+		| 'multiple-limit'
+		| 'multiple-unavailable'
+		| 'text-required'
+		| 'text-length'
+		| 'email-required'
+		| 'email-invalid';
+	message: string;
+	count?: number;
+};
+
 export interface SubmitConversationCardResult {
 	state: ConversationVotingState;
 	disposition: 'accepted' | 'replayed' | 'recovered';
 	notice?: ConversationNotice;
-	validationError?: {
-		message: string;
-	};
+	validationError?: ConversationValidationError;
 }

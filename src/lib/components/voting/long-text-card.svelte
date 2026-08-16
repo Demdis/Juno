@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as m from '$lib/paraglide/messages';
 	import { untrack } from 'svelte';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import QuestionCard from './question-card.svelte';
@@ -8,7 +9,7 @@
 	let {
 		prompt,
 		label,
-		placeholder = 'Share the context or experience you think is important…',
+		placeholder = m.conversation_form_long_placeholder(),
 		hint,
 		initialValue = '',
 		maxLength = 600,
@@ -47,9 +48,9 @@
 	class="flex w-full max-w-[600px] flex-col items-center gap-7"
 	aria-busy={pending}
 >
-	<QuestionCard kind="Long answer" {prompt} {required}>
+	<QuestionCard kind={m.conversation_form_long_answer()} {prompt} {required}>
 		<div class="flex flex-col gap-2">
-			<label for={name} class="text-sm leading-5 font-bold text-[#2c2c2c]">{label}</label>
+			<label for={name} class="text-sm leading-5 font-bold text-foreground">{label}</label>
 			<Textarea
 				id={name}
 				{name}
@@ -59,7 +60,7 @@
 				disabled={blocked}
 				aria-invalid={Boolean(error)}
 				aria-describedby={describedBy}
-				class="h-[132px] resize-none rounded-[14px] border-[#bfc0c5] px-3 py-[15px] text-[15px] leading-[22px] shadow-none"
+				class="h-[132px] resize-none rounded-[14px] border-input px-3 py-[15px] text-[15px] leading-[22px] shadow-none"
 			/>
 			<div class="flex justify-between gap-4 text-xs leading-3 text-muted-foreground">
 				{#if error}

@@ -23,6 +23,7 @@ src/routes/
 │       ├── sign-in/                              /auth/sign-in
 │       ├── sign-up/                              /auth/sign-up
 │       ├── forgot-password/                      /auth/forgot-password
+│       ├── reset-password/                       /auth/reset-password
 │       └── verify-email/                         /auth/verify-email
 │
 ├── (account)/
@@ -53,6 +54,9 @@ src/routes/
 │           ├── conversations/                    /o/acme/admin/conversations
 │           ├── members/                          /o/acme/admin/members
 │           ├── analysis/                         /o/acme/admin/analysis
+│           │   ├── new/                          /o/acme/admin/analysis/new
+│           │   ├── runs/[runId]/                 /o/acme/admin/analysis/runs/run_123
+│           │   └── [analysisId]/                 /o/acme/admin/analysis/analysis_123
 │           └── settings/                         /o/acme/admin/settings
 │
 └── (platform)/
@@ -67,7 +71,11 @@ src/routes/
 
 Organization administration uses the real URL segment `/o/{organizationSlug}/admin`; it is not an
 `(admin)` route group. Global platform administration uses `/admin`. The different prefixes keep
-organization authority and platform authority unambiguous.
+organization authority and platform authority unambiguous. Conversation-management subroutes and
+behavior are specified in [conversation-administration.md](./conversation-administration.md).
+Dynamic draft and saved cohort-analysis routes are organization-administration surfaces specified in
+[cohort-analysis.md](./cohort-analysis.md). The conversation report may link to a preselected builder,
+but it does not own analysis job management.
 
 Organization registration belongs to `(account)`, not `(auth)`: account registration authenticates
 a user, while organization registration is a separate application submitted by an authenticated,

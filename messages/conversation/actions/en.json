@@ -1,0 +1,19 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_action_agree": "Agree",
+	"conversation_action_disagree": "Disagree",
+	"conversation_action_skip": "Skip",
+	"conversation_action_pass": "Pass",
+	"conversation_action_continue": "Continue",
+	"conversation_action_checking": "Checking…",
+	"conversation_action_continue_in": "Continue in {seconds}s",
+	"conversation_action_please_wait": "Please wait…",
+	"conversation_action_exit": "Exit conversation",
+	"conversation_language_selector_label": "Language: {language}",
+	"conversation_language_selector_menu": "Choose language",
+	"conversation_language_selector_error": "The language could not be changed. Please try again.",
+	"conversation_error_submit": "Your response could not be submitted. Please try again.",
+	"conversation_error_refresh": "The conversation could not be refreshed. Please try again.",
+	"conversation_error_language_unavailable": "Language is not available.",
+	"conversation_error_participant_statements_disabled": "Participant statements are not enabled for this conversation."
+}

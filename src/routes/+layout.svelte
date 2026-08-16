@@ -1,4 +1,6 @@
 <script lang="ts">
+	import '@fontsource-variable/geist';
+	import '@fontsource/young-serif/400.css';
 	import { afterNavigate } from '$app/navigation';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import { log } from 'evlog/client';

@@ -1,0 +1,475 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import type { SubmitFunction } from '@sveltejs/kit';
+	import { Button } from '$lib/components/ui/button';
+	import ConversationActivityChart from '$lib/components/conversation-activity-chart.svelte';
+	import * as Card from '$lib/components/ui/card';
+	import { Textarea } from '$lib/components/ui/textarea';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import MessageSquareQuoteIcon from '@lucide/svelte/icons/message-square-quote';
+	import * as m from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
+	import XIcon from '@lucide/svelte/icons/x';
+	import { LayerCake, Svg } from 'layercake';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+	let queueIndex = $state(0);
+	let rejecting = $state(false);
+	const activityTimeline = $derived(data.activityTimeline);
+	const latestActivity = $derived(activityTimeline.at(-1));
+	const activityTimeDomain = $derived.by(() => {
+		const start = activityTimeline[0]?.at ?? 0;
+		return [start, Math.max(start + 1, activityTimeline.at(-1)?.at ?? start)];
+	});
+	const pendingStatements = $derived(data.pendingStatements);
+	const currentStatement = $derived(
+		pendingStatements.length > 0
+			? pendingStatements[queueIndex % pendingStatements.length]
+			: undefined
+	);
+
+	const handleModeration: SubmitFunction = () => {
+		return async ({ result, update }) => {
+			await update();
+			if (result.type === 'success') {
+				queueIndex = 0;
+				rejecting = false;
+			}
+		};
+	};
+
+	function skipStatement() {
+		if (pendingStatements.length < 2) return;
+		queueIndex = (queueIndex + 1) % pendingStatements.length;
+		rejecting = false;
+	}
+
+	const accessLabel = (accessMode: string) =>
+		accessMode === 'public_listed'
+			? m.organization_admin_access_public_listed()
+			: accessMode === 'public_unlisted'
+				? m.organization_admin_access_public_unlisted()
+				: m.organization_admin_access_private();
+	const languageName = (language: string) => {
+		try {
+			return new Intl.DisplayNames([getLocale()], { type: 'language' }).of(language) ?? language;
+		} catch {
+			return language.toUpperCase();
+		}
+	};
+	const initials = (name: string) =>
+		name
+			.split(/\s+/)
+			.map((part) => part[0])
+			.join('')
+			.slice(0, 2)
+			.toUpperCase();
+	const configuredConversationLanguages = $derived([
+		data.conversation.defaultLanguage,
+		...data.conversation.additionalLanguages
+	]);
+	const customVotingButtonLanguageCount = $derived(
+		data.conversation.votingButtons
+			? configuredConversationLanguages.filter(
+					(language) => data.conversation.votingButtons?.translations[language]
+				).length
+			: 0
+	);
+	const missingVotingButtonLanguageCount = $derived(
+		customVotingButtonLanguageCount > 0
+			? configuredConversationLanguages.length - customVotingButtonLanguageCount
+			: 0
+	);
+	const votingButtonConfigurationLabel = $derived(
+		data.conversation.votingButtons
+			? customVotingButtonLanguageCount > 0
+				? m.conversation_admin_overview_voting_custom_wording({
+						configured: customVotingButtonLanguageCount,
+						total: configuredConversationLanguages.length
+					})
+				: m.conversation_admin_overview_voting_custom_icons()
+			: m.conversation_admin_overview_voting_defaults()
+	);
+	const formatNumber = (value: number) => new Intl.NumberFormat(getLocale()).format(value);
+	const formatDate = (value: string) =>
+		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(new Date(value));
+</script>
+
+{#snippet lifecycleVersion()}
+	<input type="hidden" name="expectedStatus" value={data.conversation.status} />
+	<input type="hidden" name="expectedUpdatedAt" value={data.conversation.updatedAt} />
+{/snippet}
+
+<Card.Root class="mt-8">
+	<Card.Header>
+		<Card.Title>{m.conversation_admin_lifecycle_title()}</Card.Title>
+		<Card.Description>
+			{data.conversation.status === 'draft'
+				? m.conversation_admin_lifecycle_draft_description()
+				: data.conversation.status === 'open'
+					? m.conversation_admin_lifecycle_open_description()
+					: data.conversation.status === 'closed'
+						? m.conversation_admin_lifecycle_closed_description()
+						: m.conversation_admin_lifecycle_archived_description()}
+		</Card.Description>
+	</Card.Header>
+	{#if data.conversationPermissions.canPublish && data.conversation.status !== 'archived'}
+		<Card.Content class="space-y-4">
+			{#if form?.lifecycleMessage}
+				<p class="text-sm text-destructive" role="alert">{form.lifecycleMessage}</p>
+			{/if}
+			<div class="flex flex-wrap gap-2">
+				{#if data.conversation.status === 'draft'}
+					<form method="POST" action="?/open" use:enhance>
+						{@render lifecycleVersion()}
+						<Button type="submit">{m.conversation_admin_lifecycle_open_action()}</Button>
+					</form>
+					<form method="POST" action="?/close" use:enhance>
+						{@render lifecycleVersion()}
+						<Button type="submit" variant="outline"
+							>{m.conversation_admin_lifecycle_close_action()}</Button
+						>
+					</form>
+				{:else if data.conversation.status === 'open'}
+					<form method="POST" action="?/close" use:enhance>
+						{@render lifecycleVersion()}
+						<Button type="submit">{m.conversation_admin_lifecycle_close_action()}</Button>
+					</form>
+					<form method="POST" action="?/draft" use:enhance>
+						{@render lifecycleVersion()}
+						<Button type="submit" variant="outline"
+							>{m.conversation_admin_lifecycle_draft_action()}</Button
+						>
+					</form>
+				{:else if data.conversation.status === 'closed'}
+					<form method="POST" action="?/open" use:enhance>
+						{@render lifecycleVersion()}
+						<Button type="submit">{m.conversation_admin_lifecycle_reopen_action()}</Button>
+					</form>
+				{/if}
+			</div>
+		</Card.Content>
+	{/if}
+</Card.Root>
+
+<section
+	class="mt-6 grid gap-4 sm:grid-cols-3"
+	aria-label={m.organization_admin_conversation_summary()}
+>
+	<Card.Root>
+		<Card.Header class="pb-2"
+			><Card.Description>{m.organization_admin_table_statements()}</Card.Description></Card.Header
+		>
+		<Card.Content
+			><p class="text-3xl font-semibold tabular-nums">
+				{formatNumber(data.conversation.statementCount)}
+			</p></Card.Content
+		>
+	</Card.Root>
+	<Card.Root>
+		<Card.Header class="pb-2"
+			><Card.Description>{m.organization_admin_pending_review()}</Card.Description></Card.Header
+		>
+		<Card.Content
+			><p class="text-3xl font-semibold tabular-nums">
+				{formatNumber(data.conversation.pendingStatementCount)}
+			</p></Card.Content
+		>
+	</Card.Root>
+	<Card.Root>
+		<Card.Header class="pb-2"
+			><Card.Description>{m.organization_admin_votes()}</Card.Description></Card.Header
+		>
+		<Card.Content
+			><p class="text-3xl font-semibold tabular-nums">
+				{formatNumber(data.conversation.voteCount)}
+			</p></Card.Content
+		>
+	</Card.Root>
+</section>
+
+<Card.Root class="mt-6 overflow-hidden">
+	<Card.Header class="border-b bg-muted/20 sm:px-7 sm:py-6">
+		<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+			<div>
+				<Card.Title class="text-lg">{m.organization_admin_activity_title()}</Card.Title>
+				<Card.Description class="mt-1">
+					{m.organization_admin_activity_description()}
+				</Card.Description>
+			</div>
+			<div class="flex items-center gap-4 text-xs font-medium">
+				<span class="flex items-center gap-1.5"
+					><i class="h-0.5 w-4 bg-[#f2cb05]"></i>{m.organization_admin_statement_count({
+						count: latestActivity?.statements ?? 0
+					})}</span
+				>
+				<span class="flex items-center gap-1.5"
+					><i class="h-0.5 w-4 bg-foreground"></i>{m.organization_admin_vote_count({
+						count: latestActivity?.votes ?? 0
+					})}</span
+				>
+			</div>
+		</div>
+	</Card.Header>
+	<Card.Content class="p-5 sm:p-7">
+		{#if activityTimeline.length > 1}
+			<div class="h-64 w-full" aria-label={m.organization_admin_activity_chart_label()}>
+				<LayerCake
+					data={activityTimeline}
+					x="at"
+					xDomain={activityTimeDomain}
+					padding={{ top: 10, right: 34, bottom: 30, left: 34 }}
+				>
+					<Svg label={m.organization_admin_activity_chart_label()}>
+						<ConversationActivityChart />
+					</Svg>
+				</LayerCake>
+			</div>
+		{:else}
+			<div
+				class="flex h-40 items-center justify-center rounded-xl border border-dashed text-center text-sm text-muted-foreground"
+			>
+				{m.organization_admin_activity_empty()}
+			</div>
+		{/if}
+	</Card.Content>
+</Card.Root>
+
+{#if data.conversationPermissions.canModerate}
+	<Card.Root class="mt-6 overflow-hidden">
+		<Card.Header class="border-b bg-muted/20 sm:px-7 sm:py-6">
+			<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+				<div>
+					<Card.Title class="text-lg">{m.organization_admin_review_title()}</Card.Title>
+					<Card.Description class="mt-1">
+						{m.organization_admin_review_description()}
+					</Card.Description>
+				</div>
+				{#if pendingStatements.length > 0}
+					<div class="flex items-center gap-3">
+						<div class="flex gap-1" aria-hidden="true">
+							{#each pendingStatements as statement, index (statement.id)}
+								<span
+									class="h-1.5 rounded-full transition-all {index ===
+									queueIndex % pendingStatements.length
+										? 'w-6 bg-foreground'
+										: 'w-1.5 bg-border'}"
+								></span>
+							{/each}
+						</div>
+						<span
+							class="rounded-full border bg-background px-2.5 py-1 text-xs font-medium tabular-nums"
+						>
+							{(queueIndex % pendingStatements.length) + 1} / {pendingStatements.length}
+						</span>
+					</div>
+				{/if}
+			</div>
+		</Card.Header>
+		<Card.Content class="p-5 sm:p-7">
+			{#if form?.message}
+				<p
+					class="mb-5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+					role="alert"
+				>
+					{form.message}
+				</p>
+			{/if}
+
+			{#if currentStatement}
+				<div class="relative pb-2 pr-2">
+					<div
+						class="absolute inset-0 translate-x-2 translate-y-2 rounded-2xl border bg-muted/45"
+					></div>
+					<article class="relative overflow-hidden rounded-2xl border bg-background shadow-sm">
+						<div class="p-6 sm:p-8">
+							<div class="flex items-center justify-between gap-4">
+								<span
+									class="flex size-9 items-center justify-center rounded-full bg-[#f2cb05] text-black"
+								>
+									<MessageSquareQuoteIcon class="size-4" />
+								</span>
+								<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+									{m.organization_admin_submitted_date({
+										date: formatDate(currentStatement.createdAt)
+									})}
+								</p>
+							</div>
+							<p
+								class="mt-6 max-w-4xl text-xl leading-8 font-semibold tracking-tight sm:text-2xl sm:leading-9"
+							>
+								{currentStatement.body}
+							</p>
+							<div class="mt-6 flex items-center gap-3 border-t pt-5">
+								{#if currentStatement.author?.image}
+									<img
+										src={currentStatement.author.image}
+										alt=""
+										class="size-9 rounded-full object-cover"
+									/>
+								{:else}
+									<span
+										class="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-semibold"
+									>
+										{currentStatement.author ? initials(currentStatement.author.name) : 'P'}
+									</span>
+								{/if}
+								<div class="min-w-0">
+									<p class="truncate text-sm font-medium">
+										{currentStatement.author?.name ?? m.organization_admin_anonymous_participant()}
+									</p>
+									{#if currentStatement.author?.email}
+										<p class="truncate text-xs text-muted-foreground">
+											{currentStatement.author.email}
+										</p>
+									{:else}
+										<p class="text-xs text-muted-foreground">
+											{m.organization_admin_participant_contribution()}
+										</p>
+									{/if}
+								</div>
+							</div>
+						</div>
+
+						{#if rejecting}
+							<form
+								method="POST"
+								action="?/reject"
+								use:enhance={handleModeration}
+								class="grid gap-3 border-t bg-destructive/3 p-6 sm:px-8"
+							>
+								<input type="hidden" name="statementId" value={currentStatement.id} />
+								<div>
+									<label for="rejection-comment" class="text-sm font-semibold"
+										>{m.organization_admin_reject_question()}</label
+									>
+									<p class="mt-0.5 text-xs text-muted-foreground">
+										{m.organization_admin_reject_hint()}
+									</p>
+								</div>
+								<Textarea
+									id="rejection-comment"
+									name="rejectionComment"
+									placeholder={m.organization_admin_reject_placeholder()}
+									maxlength={2000}
+									required
+									class="min-h-24 bg-background"
+								/>
+								<div class="mt-1 flex flex-wrap justify-end gap-2">
+									<Button type="button" variant="outline" onclick={() => (rejecting = false)}>
+										{m.organization_admin_cancel()}
+									</Button>
+									<Button type="submit" variant="destructive">
+										<XIcon data-icon="inline-start" />
+										{m.organization_admin_reject_statement()}
+									</Button>
+								</div>
+							</form>
+						{:else}
+							<div
+								class="flex flex-col-reverse gap-3 border-t bg-muted/10 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+							>
+								<Button type="button" variant="ghost" onclick={() => (rejecting = true)}>
+									<XIcon data-icon="inline-start" />
+									{m.organization_admin_reject()}
+								</Button>
+								<div class="flex gap-2">
+									<Button
+										type="button"
+										variant="outline"
+										disabled={pendingStatements.length < 2}
+										onclick={skipStatement}
+									>
+										{m.organization_admin_skip()}
+										<ChevronRightIcon data-icon="inline-end" />
+									</Button>
+									<form method="POST" action="?/approve" use:enhance={handleModeration}>
+										<input type="hidden" name="statementId" value={currentStatement.id} />
+										<Button type="submit" class="min-w-28">
+											<CheckIcon data-icon="inline-start" />
+											{m.organization_admin_approve()}
+										</Button>
+									</form>
+								</div>
+							</div>
+						{/if}
+					</article>
+				</div>
+			{:else}
+				<div
+					class="flex flex-col items-center rounded-2xl border border-dashed px-6 py-12 text-center"
+				>
+					<span class="flex size-10 items-center justify-center rounded-full bg-muted">
+						<CheckIcon class="size-5 text-muted-foreground" />
+					</span>
+					<p class="mt-3 font-semibold">{m.organization_admin_review_clear()}</p>
+					<p class="mt-1 text-sm text-muted-foreground">
+						{m.organization_admin_review_empty()}
+					</p>
+				</div>
+			{/if}
+		</Card.Content>
+	</Card.Root>
+{/if}
+
+<Card.Root class="mt-6">
+	<Card.Header>
+		<Card.Title>{m.organization_admin_configuration_title()}</Card.Title>
+		<Card.Description>{m.organization_admin_configuration_description()}</Card.Description>
+	</Card.Header>
+	<Card.Content>
+		<dl class="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+			<div>
+				<dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+					{m.organization_admin_table_access()}
+				</dt>
+				<dd class="mt-1 text-sm font-medium">{accessLabel(data.conversation.accessMode)}</dd>
+			</div>
+			<div>
+				<dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+					{m.organization_admin_language()}
+				</dt>
+				<dd class="mt-1 text-sm font-medium">
+					{languageName(data.conversation.defaultLanguage)}
+				</dd>
+			</div>
+			<div>
+				<dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+					{m.organization_admin_authentication()}
+				</dt>
+				<dd class="mt-1 text-sm font-medium">
+					{data.conversation.authenticationRequired
+						? m.organization_admin_required()
+						: m.organization_admin_not_required()}
+				</dd>
+			</div>
+			<div>
+				<dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+					{m.conversation_admin_overview_voting_buttons()}
+				</dt>
+				<dd class="mt-1 text-sm font-medium">{votingButtonConfigurationLabel}</dd>
+				{#if missingVotingButtonLanguageCount > 0}
+					<p class="mt-1 text-xs text-amber-700">
+						{missingVotingButtonLanguageCount === 1
+							? m.conversation_admin_overview_voting_missing_one()
+							: m.conversation_admin_overview_voting_missing_many({
+									count: missingVotingButtonLanguageCount
+								})}
+					</p>
+				{/if}
+			</div>
+			<div>
+				<dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+					{m.organization_admin_updated()}
+				</dt>
+				<dd class="mt-1 text-sm font-medium">
+					<time datetime={data.conversation.updatedAt}
+						>{formatDate(data.conversation.updatedAt)}</time
+					>
+				</dd>
+			</div>
+		</dl>
+	</Card.Content>
+</Card.Root>

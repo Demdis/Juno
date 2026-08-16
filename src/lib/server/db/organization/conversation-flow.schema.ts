@@ -19,6 +19,7 @@ export const conversationFlowCards = sqliteTable(
 		conversationId: text('conversation_id').notNull(),
 		kind: text('kind', {
 			enum: [
+				'agreement',
 				'single-select',
 				'multiple-select',
 				'short-text',
@@ -53,7 +54,8 @@ export const conversationFlowCards = sqliteTable(
 			table.conversationId,
 			table.status,
 			table.position,
-			table.createdAt
+			table.createdAt,
+			table.id
 		),
 		foreignKey({
 			name: 'conversation_flow_card_conversation_fk',
@@ -62,7 +64,7 @@ export const conversationFlowCards = sqliteTable(
 		}).onDelete('restrict'),
 		check(
 			'conversation_flow_card_kind_check',
-			sql`${table.kind} in ('single-select', 'multiple-select', 'short-text', 'long-text', 'email', 'consent', 'text', 'cluster-result')`
+			sql`${table.kind} in ('agreement', 'single-select', 'multiple-select', 'short-text', 'long-text', 'email', 'consent', 'text', 'cluster-result')`
 		),
 		check(
 			'conversation_flow_card_status_check',

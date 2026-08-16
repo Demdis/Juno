@@ -7,6 +7,7 @@ describe('component playground registry', () => {
 	it('discovers valid, deterministic scenarios and states', () => {
 		expect(componentScenarios.map(({ id }) => id)).toEqual([
 			'avatar-upload',
+			'markdown',
 			'button',
 			'conversation-flow',
 			'voting-cards'

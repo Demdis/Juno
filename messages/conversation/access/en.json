@@ -1,0 +1,14 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_access_private_meta_title": "Private conversation",
+	"conversation_access_unavailable_meta_title": "Conversation unavailable",
+	"conversation_access_invitation_only": "Invitation only",
+	"conversation_access_private_title": "This conversation is private",
+	"conversation_access_private_sign_in_description": "Sign in with an account that has been invited by the conversation organizer.",
+	"conversation_access_private_denied_description": "Your account does not have access. Ask the conversation organizer for an invitation.",
+	"conversation_access_sign_in": "Sign in to continue",
+	"conversation_access_return": "Return to Juno",
+	"conversation_access_error_status": "Error {status}",
+	"conversation_access_unavailable_title": "Conversation unavailable",
+	"conversation_access_unavailable_description": "The conversation could not be opened. Check the link or try again later."
+}

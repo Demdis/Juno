@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as m from '$lib/paraglide/messages';
 	import { untrack } from 'svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import QuestionCard from './question-card.svelte';
@@ -39,14 +40,14 @@
 	class="flex w-full max-w-[600px] flex-col items-center gap-7"
 	aria-busy={pending}
 >
-	<QuestionCard kind="Consent" {prompt} required>
-		<div class="rounded-[14px] bg-muted px-[18px] py-3 text-sm leading-[22px] text-[#2c2c2c]">
+	<QuestionCard kind={m.conversation_form_consent()} {prompt} required>
+		<div class="rounded-[14px] bg-muted px-[18px] py-3 text-sm leading-[22px] text-foreground">
 			{description}
 		</div>
 
 		<label
 			class={checked
-				? 'flex cursor-pointer items-start gap-3.5 rounded-[14px] border-[1.5px] border-[#f2cb05] bg-[#fffbe8] p-3'
+				? 'flex cursor-pointer items-start gap-3.5 rounded-[14px] border-[1.5px] border-primary bg-accent p-3'
 				: 'flex cursor-pointer items-start gap-3.5 rounded-[14px] border border-border bg-background p-3'}
 		>
 			<input
@@ -60,13 +61,13 @@
 			/>
 			<span
 				class={checked
-					? 'flex size-[22px] shrink-0 items-center justify-center rounded-md border-[1.5px] border-black bg-[#f2cb05]'
-					: 'size-[22px] shrink-0 rounded-md border-[1.5px] border-[#8e8e8e] bg-background'}
+					? 'flex size-[22px] shrink-0 items-center justify-center rounded-md border-[1.5px] border-primary-foreground bg-primary'
+					: 'size-[22px] shrink-0 rounded-md border-[1.5px] border-input bg-background'}
 			>
-				{#if checked}<CheckIcon class="size-4 stroke-[3] text-black" />{/if}
+				{#if checked}<CheckIcon class="size-4 stroke-[3] text-primary-foreground" />{/if}
 			</span>
 			<span class="flex flex-col gap-1">
-				<span class="text-[15px] leading-[21px] font-bold text-[#2c2c2c]">{consentLabel}</span>
+				<span class="text-[15px] leading-[21px] font-bold text-foreground">{consentLabel}</span>
 				{#if helpText}
 					<span class="text-xs leading-[19px] text-muted-foreground">{helpText}</span>
 				{/if}

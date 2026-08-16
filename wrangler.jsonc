@@ -8,6 +8,12 @@
 		"binding": "ASSETS",
 		"directory": ".svelte-kit/cloudflare"
 	},
+	"r2_buckets": [
+		{
+			"binding": "ORGANIZATION_ASSETS",
+			"bucket_name": "juno-organization-assets"
+		}
+	],
 	"d1_databases": [
 		{
 			"binding": "CONTROL_DB",
@@ -31,9 +37,16 @@
 			"preview_urls": false,
 			"vars": {
 				"BETTER_AUTH_URL": "https://juno-staging.denis-capkovic.workers.dev",
+				"AUTH_EMAIL_FROM": "Juno <onboarding@resend.dev>",
 				"CLOUDFLARE_ACCESS_AUD": "821963e144fc751ed1a901d6b68ca187b1fd71d3b6333b6792e347a615358cee",
 				"CLOUDFLARE_ACCESS_TEAM_DOMAIN": "https://blue-heart-39c5.cloudflareaccess.com"
 			},
+			"r2_buckets": [
+				{
+					"binding": "ORGANIZATION_ASSETS",
+					"bucket_name": "juno-organization-assets-staging"
+				}
+			],
 			"d1_databases": [
 				{
 					"binding": "CONTROL_DB",

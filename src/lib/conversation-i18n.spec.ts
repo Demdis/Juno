@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import actionsEn from '../../messages/conversation/actions/en.json';
+import actionsCs from '../../messages/conversation/actions/cs.json';
+import actionsSk from '../../messages/conversation/actions/sk.json';
+import actionsPl from '../../messages/conversation/actions/pl.json';
+import actionsHu from '../../messages/conversation/actions/hu.json';
+import formsEn from '../../messages/conversation/forms/en.json';
+import formsCs from '../../messages/conversation/forms/cs.json';
+import formsSk from '../../messages/conversation/forms/sk.json';
+import formsPl from '../../messages/conversation/forms/pl.json';
+import formsHu from '../../messages/conversation/forms/hu.json';
+import resultsEn from '../../messages/conversation/results/en.json';
+import resultsCs from '../../messages/conversation/results/cs.json';
+import resultsSk from '../../messages/conversation/results/sk.json';
+import resultsPl from '../../messages/conversation/results/pl.json';
+import resultsHu from '../../messages/conversation/results/hu.json';
+import statementsEn from '../../messages/conversation/statements/en.json';
+import statementsCs from '../../messages/conversation/statements/cs.json';
+import statementsSk from '../../messages/conversation/statements/sk.json';
+import statementsPl from '../../messages/conversation/statements/pl.json';
+import statementsHu from '../../messages/conversation/statements/hu.json';
+
+const domains = [
+	[actionsEn, actionsCs, actionsSk, actionsPl, actionsHu],
+	[formsEn, formsCs, formsSk, formsPl, formsHu],
+	[resultsEn, resultsCs, resultsSk, resultsPl, resultsHu],
+	[statementsEn, statementsCs, statementsSk, statementsPl, statementsHu]
+];
+
+const messageKeys = (messages: Record<string, string>) =>
+	Object.keys(messages)
+		.filter((key) => key !== '$schema')
+		.sort();
+
+describe('participant conversation translations', () => {
+	it('defines the same messages in every supported locale', () => {
+		for (const [english, ...translations] of domains) {
+			for (const translation of translations) {
+				expect(messageKeys(translation)).toEqual(messageKeys(english));
+			}
+		}
+	});
+
+	it('keeps conversation messages split into focused domains', () => {
+		expect(domains).toHaveLength(4);
+		for (const [english] of domains) expect(messageKeys(english).length).toBeLessThan(30);
+	});
+});

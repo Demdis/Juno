@@ -1,0 +1,14 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_access_private_meta_title": "Soukromá konverzace",
+	"conversation_access_unavailable_meta_title": "Konverzace není dostupná",
+	"conversation_access_invitation_only": "Pouze pro pozvané",
+	"conversation_access_private_title": "Tato konverzace je soukromá",
+	"conversation_access_private_sign_in_description": "Přihlaste se účtem, který organizátor konverzace pozval.",
+	"conversation_access_private_denied_description": "Váš účet nemá přístup. Požádejte organizátora konverzace o pozvánku.",
+	"conversation_access_sign_in": "Přihlásit se a pokračovat",
+	"conversation_access_return": "Zpět na Juno",
+	"conversation_access_error_status": "Chyba {status}",
+	"conversation_access_unavailable_title": "Konverzace není dostupná",
+	"conversation_access_unavailable_description": "Konverzaci se nepodařilo otevřít. Zkontrolujte odkaz nebo to zkuste později."
+}

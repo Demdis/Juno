@@ -130,6 +130,26 @@ export const identityLinkOperations = sqliteTable(
 	]
 );
 
+export const userPreferences = sqliteTable(
+	'user_preference',
+	{
+		userId: text('user_id')
+			.primaryKey()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		preferredLanguage: text('preferred_language').notNull(),
+		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+			.$onUpdate(() => new Date())
+			.notNull()
+	},
+	(table) => [
+		check(
+			'user_preference_language_check',
+			sql`length(${table.preferredLanguage}) between 2 and 35`
+		)
+	]
+);
+
 export const controlAuditEvents = sqliteTable(
 	'control_audit_event',
 	{

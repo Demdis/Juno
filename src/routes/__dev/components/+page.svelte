@@ -54,6 +54,9 @@
 						<a class="font-medium" href={resolve('/__dev/components')} aria-current="page"
 							>Components</a
 						>
+						<a class="text-muted-foreground hover:text-foreground" href={resolve('/__dev/flow')}
+							>Flow</a
+						>
 					</nav>
 				</header>
 

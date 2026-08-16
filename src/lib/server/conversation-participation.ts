@@ -1,12 +1,18 @@
 import { dev } from '$app/environment';
 import type { ConversationLocator } from '$lib/conversation-voting/contracts';
+import { canonicalizeLanguage, parseAcceptLanguage } from '$lib/language-preference';
 import { createControlDb } from '$lib/server/db/control/client';
 import { createOrganizationDb } from '$lib/server/db/organization/client';
 import { createParticipantContextRepository } from '$lib/server/repositories/participant-context';
 import { createParticipantConversationRepository } from '$lib/server/repositories/participant-conversation';
+import {
+	createTextTranslationService,
+	developmentTextTranslationProvider
+} from '$lib/server/text-translation';
 import { error, type Cookies } from '@sveltejs/kit';
 
 const participantCookie = 'juno_participant_identity';
+const languageCookie = 'juno_language';
 const anonymousIdentityPattern = /^[0-9a-f-]{36}$/;
 
 async function participantIdForOrganization(organizationId: string, identity: string) {
@@ -23,6 +29,7 @@ interface ParticipationRequest {
 	cookies: Cookies;
 	locals: App.Locals;
 	platform?: App.Platform;
+	request: Request;
 }
 
 export async function resolveConversationParticipation(
@@ -38,7 +45,8 @@ export async function resolveConversationParticipation(
 	if (!organization) error(404, 'Organization not found.');
 
 	const repository = createParticipantConversationRepository(
-		createOrganizationDb(event.platform.env.ORG_DB)
+		createOrganizationDb(event.platform.env.ORG_DB),
+		createTextTranslationService(dev ? developmentTextTranslationProvider : undefined)
 	);
 	const conversation = await repository.findConversation(organization.id, locator.conversationSlug);
 	if (!conversation || conversation.status === 'draft' || conversation.status === 'archived') {
@@ -52,7 +60,10 @@ export async function resolveConversationParticipation(
 		: undefined;
 
 	if (conversation.accessMode === 'private' && !existingMembership) {
-		error(permanentUser ? 403 : 401, 'This conversation is private.');
+		error(permanentUser ? 403 : 401, {
+			message: 'This conversation is private.',
+			code: 'PRIVATE_CONVERSATION'
+		} as App.Error);
 	}
 	if (conversation.authenticationRequired && !permanentUser) {
 		error(401, 'Sign in to participate in this conversation.');
@@ -84,10 +95,47 @@ export async function resolveConversationParticipation(
 		}
 	}
 
+	const storedLanguage = permanentUser
+		? await contextRepository.getPreferredLanguage(permanentUser.id)
+		: canonicalizeLanguage(event.cookies.get(languageCookie) ?? '');
+	const preferredLanguages = [
+		...(storedLanguage ? [storedLanguage] : []),
+		...parseAcceptLanguage(event.request.headers.get('accept-language'))
+	];
+	const localizedConversation = { ...conversation, preferredLanguages };
+
 	event.locals.log.set({
 		organization: { id: organization.id, slug: organization.slug },
 		conversation: { id: conversation.id }
 	});
 
-	return { organization, conversation, participantId, repository };
+	return {
+		organization,
+		conversation: localizedConversation,
+		participantId,
+		repository
+	};
+}
+
+export async function setLanguagePreference(event: ParticipationRequest, language: string) {
+	const canonicalLanguage = canonicalizeLanguage(language);
+	if (!canonicalLanguage) error(400, 'Invalid language tag.');
+
+	event.cookies.set(languageCookie, canonicalLanguage, {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'lax',
+		secure: !dev,
+		maxAge: 60 * 60 * 24 * 365
+	});
+
+	if (event.locals.user && !event.locals.user.isAnonymous) {
+		if (!event.platform) error(503, 'Cloudflare database bindings are unavailable.');
+		const repository = createParticipantContextRepository(
+			createControlDb(event.platform.env.CONTROL_DB)
+		);
+		await repository.setPreferredLanguage(event.locals.user.id, canonicalLanguage);
+	}
+
+	return canonicalLanguage;
 }

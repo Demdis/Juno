@@ -1,8 +1,8 @@
 import { createControlDb } from '$lib/server/db/control/client';
+import * as m from '$lib/paraglide/messages';
 import { createOrganizationDb } from '$lib/server/db/organization/client';
 import {
 	approveOrganizationRegistration,
-	OrganizationRegistrationError,
 	submitOrganizationRegistration
 } from '$lib/server/organizations/registration';
 import { requirePlatformAdministrator } from '$lib/server/platform-authorization';
@@ -10,11 +10,26 @@ import { createPlatformAdminRepository } from '$lib/server/repositories/platform
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ platform, url }) => {
-	const repository = createPlatformAdminRepository(createControlDb(platform!.env.CONTROL_DB));
+export const load: PageServerLoad = async ({ locals, platform, url }) => {
+	requirePlatformAdministrator(locals.user, platform?.env, url.pathname);
+	const repository = createPlatformAdminRepository(
+		createControlDb(platform!.env.CONTROL_DB),
+		createOrganizationDb(platform!.env.ORG_DB)
+	);
+	const query = url.searchParams.get('q')?.trim() ?? '';
+	const normalizedQuery = query.toLocaleLowerCase();
+	const organizations = await repository.listOrganizations();
 
 	return {
-		organizations: await repository.listOrganizations(),
+		query,
+		organizations: normalizedQuery
+			? organizations.filter((currentOrganization) =>
+					[currentOrganization.name, currentOrganization.slug]
+						.join(' ')
+						.toLocaleLowerCase()
+						.includes(normalizedQuery)
+				)
+			: organizations,
 		createdSlug: url.searchParams.get('created')
 	};
 };
@@ -36,18 +51,26 @@ export const actions: Actions = {
 			.toLowerCase();
 
 		if (!name || !slug || !ownerEmail) {
-			return fail(400, { name, slug, ownerEmail, message: 'Complete every required field.' });
+			return fail(400, {
+				name,
+				slug,
+				ownerEmail,
+				message: m.platform_admin_error_required_fields()
+			});
 		}
 
 		const controlDatabase = createControlDb(event.platform!.env.CONTROL_DB);
-		const repository = createPlatformAdminRepository(controlDatabase);
+		const repository = createPlatformAdminRepository(
+			controlDatabase,
+			createOrganizationDb(event.platform!.env.ORG_DB)
+		);
 		const owner = await repository.findOrganizationOwnerByEmail(ownerEmail);
 		if (!owner) {
 			return fail(400, {
 				name,
 				slug,
 				ownerEmail,
-				message: 'Choose an existing, permanent, unbanned user as the owner.'
+				message: m.platform_admin_error_choose_owner()
 			});
 		}
 
@@ -57,7 +80,7 @@ export const actions: Actions = {
 				proposedName: name,
 				proposedSlug: slug,
 				contactEmail: owner.email,
-				message: 'Created directly by a platform administrator.'
+				message: m.platform_admin_created_by_admin()
 			});
 			const organizationId = await approveOrganizationRegistration(
 				event.locals.auth,
@@ -69,15 +92,12 @@ export const actions: Actions = {
 				organization: { id: organizationId, slug },
 				outcome: { action: 'organization_created', ownerUserId: owner.id }
 			});
-		} catch (error) {
+		} catch {
 			return fail(400, {
 				name,
 				slug,
 				ownerEmail,
-				message:
-					error instanceof OrganizationRegistrationError
-						? error.message
-						: 'Unable to create the organization.'
+				message: m.platform_admin_error_create_organization()
 			});
 		}
 

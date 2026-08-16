@@ -1,47 +1,91 @@
 <script lang="ts">
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import * as m from '$lib/paraglide/messages';
+	import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
 	import { untrack } from 'svelte';
+	import { typeStatementCharacters } from './animations';
 	import VotingActionButton from './voting-action-button.svelte';
+	import { resolveVotingButtonIcon } from './voting-button-icons';
 	import type { ComponentAction, VoteValue } from './types';
 
 	let {
 		statement,
 		attribution,
-		metadata = 'Participant statement',
 		avatarUrl,
+		translation,
 		liveCount,
+		showProgress = true,
 		current,
 		total,
-		translated = false,
 		initialVote = null,
 		pending = false,
 		disabled = false,
+		votingButtons,
 		onvote,
-		ontranslationtoggle
+		onlanguagechange
 	}: {
 		statement: string;
 		attribution: string;
-		metadata?: string;
 		avatarUrl?: string;
+		translation?: {
+			displayedLanguage: string;
+			originalLanguage: string;
+			languages: Array<{ language: string; label: string; text: string; isOriginal?: boolean }>;
+		};
 		liveCount?: number;
+		showProgress?: boolean;
 		current: number;
 		total: number;
-		translated?: boolean;
 		initialVote?: VoteValue | null;
 		pending?: boolean;
 		disabled?: boolean;
+		votingButtons?: VotingButtonConfiguration & { defaultLanguage: string };
 		onvote?: ComponentAction<VoteValue>;
-		ontranslationtoggle?: ComponentAction<boolean>;
+		onlanguagechange?: ComponentAction<string>;
 	} = $props();
 
 	let selectedVote = $state<VoteValue | null>(untrack(() => initialVote));
+	let languagePending = $state(false);
+	let selectedLanguage = $state(untrack(() => translation?.displayedLanguage ?? ''));
+	const selectedTranslation = $derived(
+		translation?.languages.find((option) => option.language === selectedLanguage)
+	);
+	const displayedStatement = $derived(selectedTranslation?.text ?? statement);
+	const votingButtonLanguage = $derived(
+		selectedLanguage || votingButtons?.defaultLanguage || translation?.originalLanguage || ''
+	);
+	const votingButtonLabels = $derived(votingButtons?.translations[votingButtonLanguage]);
+	const displayedAttribution = $derived(
+		attribution || m.conversation_statement_community_participant()
+	);
+	const languageControlLabel = $derived(
+		selectedLanguage === translation?.originalLanguage
+			? m.conversation_statement_original_toggle()
+			: m.conversation_statement_translated_toggle()
+	);
 	const safeTotal = $derived(Math.max(total, 0));
 	const safeCurrent = $derived(Math.min(Math.max(current, 0), safeTotal));
 	const progress = $derived(safeTotal === 0 ? 0 : (safeCurrent / safeTotal) * 100);
+	const statementWords = $derived(displayedStatement.trim().split(/\s+/));
 
 	function choose(value: VoteValue) {
-		if (disabled || pending) return;
+		if (disabled || pending || languagePending) return;
 		selectedVote = value;
 		void onvote?.(value);
+	}
+
+	async function chooseLanguage(language: string) {
+		if (language === selectedLanguage || languagePending) return;
+		const previousLanguage = selectedLanguage;
+		selectedLanguage = language;
+		languagePending = true;
+		try {
+			await onlanguagechange?.(language);
+		} catch {
+			selectedLanguage = previousLanguage;
+		} finally {
+			languagePending = false;
+		}
 	}
 </script>
 
@@ -51,67 +95,97 @@
 	aria-busy={pending}
 >
 	<article
-		class="w-full rounded-[28px] border border-[#cfcfcf] bg-background shadow-[0_18px_45px_#00000014]"
+		data-statement-card-surface
+		class="w-full rounded-[28px] border border-border bg-card shadow-[0_18px_45px_#00000014]"
 	>
 		<div class="flex flex-col gap-[30px] px-5 py-[30px] sm:px-9">
 			<header class="flex items-start justify-between gap-4">
 				<div class="flex min-w-0 items-center gap-3">
 					{#if avatarUrl}
-						<img
-							src={avatarUrl}
-							alt=""
-							class="size-10 shrink-0 rounded-[10px] object-cover"
-						/>
+						<img src={avatarUrl} alt="" class="size-10 shrink-0 rounded-[10px] object-cover" />
 					{/if}
-					<div class="min-w-0">
-						<p class="truncate text-base leading-[22px] font-bold">{attribution} thinks that…</p>
-						<p class="truncate text-xs leading-[18px] text-muted-foreground">
-							{metadata}{translated ? ' · translated' : ''}
-						</p>
-					</div>
+					<p class="min-w-0 truncate text-base leading-[22px] font-normal text-muted-foreground">
+						{m.conversation_statement_attribution({ name: displayedAttribution })}
+					</p>
 				</div>
-				{#if liveCount !== undefined}
+				{#if liveCount !== undefined && liveCount >= 2}
 					<span
-						class="flex shrink-0 items-center gap-2 rounded-full bg-[#f2f7f1] px-2.5 py-[7px] text-xs leading-3 font-medium text-[#487843]"
+						class="flex shrink-0 items-center gap-2 rounded-full bg-success/10 px-2.5 py-[7px] text-xs leading-3 font-medium text-success"
 					>
-						<span class="size-2 rounded-full bg-[#65b85c]"></span>
-						{liveCount} live
+						<span class="size-2 rounded-full bg-success"></span>
+						{m.conversation_statement_live({ count: liveCount })}
 					</span>
 				{/if}
 			</header>
 
-			<p class="py-1.5 text-2xl leading-[42px] font-medium tracking-[-0.012em] sm:text-[32px]">
-				{statement}
-			</p>
+			{#key displayedStatement}
+				<p
+					class="py-1.5 text-2xl leading-[42px] font-normal tracking-[-0.012em] sm:text-[32px]"
+					use:typeStatementCharacters
+				>
+					{#each statementWords as word, wordIndex (wordIndex)}
+						<span class="inline-block whitespace-nowrap">
+							{#each Array.from(word) as character, characterIndex (`${wordIndex}-${characterIndex}`)}
+								<span data-statement-character>{character}</span>
+							{/each}
+						</span>{wordIndex < statementWords.length - 1 ? ' ' : ''}
+					{/each}
+				</p>
+			{/key}
 
-			<div class="flex flex-col gap-[9px]">
+			<div
+				class="flex flex-col gap-[9px]"
+				style:view-transition-name={showProgress ? 'conversation-progress-block' : undefined}
+			>
 				<div
-					class="flex items-center justify-between gap-4 text-xs leading-[18px] text-muted-foreground"
+					class={`flex items-center gap-4 text-xs leading-[18px] text-muted-foreground ${translation ? 'justify-between' : 'justify-end'}`}
 				>
-					{#if translated}
-						<button
-							type="button"
-							class="font-medium underline-offset-2 hover:underline disabled:pointer-events-none"
-							disabled={disabled || pending}
-							onclick={() => void ontranslationtoggle?.(false)}
-						>
-							Translated (Show original)
-						</button>
-					{:else}
-						<span>{metadata}</span>
+					{#if translation}
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<button
+										{...props}
+										type="button"
+										class="flex cursor-pointer items-center gap-1 font-medium underline-offset-2 hover:underline disabled:pointer-events-none"
+										disabled={disabled || pending || languagePending}
+									>
+										{languageControlLabel}
+									</button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="min-w-48">
+								<DropdownMenu.Label>{m.conversation_statement_language()}</DropdownMenu.Label>
+								<DropdownMenu.Separator />
+								<DropdownMenu.RadioGroup bind:value={selectedLanguage}>
+									{#each translation.languages as language (language.language)}
+										<DropdownMenu.RadioItem
+											value={language.language}
+											onclick={() => chooseLanguage(language.language)}
+										>
+											{language.isOriginal
+												? m.conversation_statement_original_language({ language: language.label })
+												: language.label}
+										</DropdownMenu.RadioItem>
+									{/each}
+								</DropdownMenu.RadioGroup>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
 					{/if}
-					<span>{safeCurrent} of {safeTotal}</span>
+					<span>{safeCurrent}/{safeTotal}</span>
 				</div>
-				<div
-					class="h-1 overflow-hidden rounded-full bg-[#e7e7e7]"
-					role="progressbar"
-					aria-label="Conversation progress"
-					aria-valuemin="0"
-					aria-valuemax={safeTotal}
-					aria-valuenow={safeCurrent}
-				>
-					<div class="h-full rounded-full bg-[#f2cb05]" style:width={`${progress}%`}></div>
-				</div>
+				{#if showProgress}
+					<div
+						class="h-1 overflow-hidden rounded-full bg-muted"
+						role="progressbar"
+						aria-label={m.conversation_statement_progress()}
+						aria-valuemin="0"
+						aria-valuemax={safeTotal}
+						aria-valuenow={safeCurrent}
+					>
+						<div class="h-full rounded-full bg-primary" style:width={`${progress}%`}></div>
+					</div>
+				{/if}
 			</div>
 		</div>
 	</article>
@@ -119,21 +193,32 @@
 	<div class="flex flex-wrap items-center justify-center gap-3 sm:gap-10">
 		<VotingActionButton
 			action="disagree"
+			color="red"
+			icon={votingButtons ? resolveVotingButtonIcon(votingButtons.icons.disagree) : undefined}
+			label={votingButtonLabels?.disagree}
+			variant="outline"
 			selected={selectedVote === 'disagree'}
-			disabled={disabled || pending}
+			disabled={disabled || pending || languagePending}
 			onclick={() => choose('disagree')}
 		/>
 		<VotingActionButton
 			action="skip"
-			label="Pass"
+			color="neutral"
+			icon={votingButtons ? resolveVotingButtonIcon(votingButtons.icons.skip) : undefined}
+			variant="ghost"
+			label={votingButtonLabels?.skip ?? m.conversation_action_pass()}
 			selected={selectedVote === 'skip'}
-			disabled={disabled || pending}
+			disabled={disabled || pending || languagePending}
 			onclick={() => choose('skip')}
 		/>
 		<VotingActionButton
 			action="agree"
+			color="teal"
+			icon={votingButtons ? resolveVotingButtonIcon(votingButtons.icons.agree) : undefined}
+			label={votingButtonLabels?.agree}
+			variant="outline"
 			selected={selectedVote === 'agree'}
-			disabled={disabled || pending}
+			disabled={disabled || pending || languagePending}
 			onclick={() => choose('agree')}
 		/>
 	</div>

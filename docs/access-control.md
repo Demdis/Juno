@@ -57,11 +57,39 @@ should not parse role strings to make authorization decisions.
 
 Organization permission statements and roles live in
 [`src/lib/server/auth-permissions.ts`](../src/lib/server/auth-permissions.ts). Keep organization
-roles (`owner`, `admin`, `editor`, `analyst`, and `participant`) separate from platform roles.
+roles (`owner`, `admin`, `moderator`, `viewer`, and `participant`) separate from platform roles.
+Permissions are centrally versioned role bundles; role assignment is dynamic per organization
+member. Better Auth's organization-defined dynamic access control remains disabled until the product
+actually needs custom roles.
+
+- `viewer` has read-only administration workspace access without participant identity data.
+- `moderator` adds statement moderation, manual statement-translation editing, and participant identity read access.
+- `admin` manages members, conversations, flow, moderation, reports, and participant exports.
+- `owner` adds ownership operations and access to durable internal organization events.
+- `participant` has participant-facing access and no organization-wide administration access.
+
+Owners and admins may give an existing participant-only organization member a viewer or moderator
+grant for one conversation. These grants live in the organization-owned
+`conversation_access_grant` table; they are deliberately not generic Better Auth roles. A
+conversation viewer can read that conversation's overview, statements, voting flow, activity, and
+report without receiving participant identity data, mutation rights, or access to another
+conversation. A conversation moderator additionally moderates statements and reads participant
+identity data for that conversation only; neither grant can edit the conversation or access another
+conversation. Access changes and revocations are recorded as permanent private organization events.
 
 An organization route must first resolve the URL slug to a trusted organization ID. Any protected
-action must then verify current membership and the required organization permission. Never infer
+action must then verify current membership and the precise organization permission. Never infer
 organization authority from a platform role, an active-organization preference, or a UI shell.
+
+Administration routes create
+[`createRequestOrganizationsRepository`](../src/lib/server/repositories/request-organizations.ts),
+which binds the repository to the current authenticated request. Every protected repository method
+checks its permission before reading or mutating data, and actor IDs are derived from that bound
+identity rather than accepted from form or route input. Conversation-scoped reads call the same
+central authorization object, which first checks the organization role and then falls back to an
+active conversation-specific grant. Viewer grants never satisfy mutation permissions; moderator
+grants satisfy only the scoped statement-moderation permissions. Page-level checks and hidden
+controls improve navigation, but the repository check is the final security boundary.
 
 ## Enforcement rules
 

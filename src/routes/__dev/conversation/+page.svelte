@@ -44,11 +44,8 @@
 					cardInstanceId: nextStatement.id,
 					statement: {
 						text: nextStatement.body,
-						attribution: 'A community participant',
-						metadata:
-							nextStatement.position === null
-								? 'Selected statement'
-								: `Statement ${nextStatement.position + 1}`
+						attribution: nextStatement.authorName ?? 'A community participant',
+						avatarUrl: nextStatement.authorAvatarUrl ?? undefined
 					},
 					activity: {
 						liveParticipantCount: data.activeParticipantCount,

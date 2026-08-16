@@ -7,8 +7,12 @@
 		group: 'Voting',
 		description: 'Statement voting and conversation input cards based on the Paper designs.',
 		states: [
+			{ id: 'language-selector', label: 'Language selector' },
+			{ id: 'perspective-empty', label: 'Perspective · empty' },
 			{ id: 'statement-empty', label: 'Statement · empty' },
 			{ id: 'statement-agree', label: 'Statement · agree' },
+			{ id: 'statement-disabled', label: 'Statement · disabled' },
+			{ id: 'agreement', label: 'Agreement question' },
 			{ id: 'single-empty', label: 'Single select · empty' },
 			{ id: 'single-selected', label: 'Single select · selected' },
 			{ id: 'multiple-empty', label: 'Multiple select · empty' },
@@ -33,17 +37,21 @@
 </script>
 
 <script lang="ts">
+	import { conversationLanguageOptions } from '$lib/conversation-languages';
 	import type { ParticipantClusterResult } from '$lib/conversation-voting/contracts';
 	import {
+		AgreementCard,
 		ClusterResultCard,
 		ConsentCard,
 		EmailCard,
 		LongTextCard,
 		MultipleSelectCard,
+		ParticipantStatementComposer,
 		ShortTextCard,
 		SingleSelectCard,
 		StatementVotingCard,
-		TextCard
+		TextCard,
+		VotingLanguageSelector
 	} from '$lib/components/voting';
 
 	let { state }: { state: string } = $props();
@@ -79,20 +87,29 @@
 </script>
 
 <div
-	class="flex h-full w-full items-start justify-center overflow-auto bg-[#f7f7f5] p-4 sm:items-center sm:p-12"
+	class="flex h-full w-full items-start justify-center overflow-auto bg-muted p-4 sm:items-center sm:p-12"
 >
 	{#key state}
-		{#if state.startsWith('statement-')}
+		{#if state === 'language-selector'}
+			<VotingLanguageSelector
+				languages={conversationLanguageOptions}
+				currentLanguage="en"
+				onchange={() => Promise.resolve()}
+			/>
+		{:else if state === 'perspective-empty'}
+			<ParticipantStatementComposer onsubmit={() => Promise.resolve()} />
+		{:else if state.startsWith('statement-')}
 			<StatementVotingCard
 				statement="The most effective way to counter misinformation is to strengthen media literacy in schools."
 				attribution="DemDis"
-				metadata="Participant statement"
 				liveCount={24}
 				current={12}
 				total={47}
-				translated
 				initialVote={state === 'statement-agree' ? 'agree' : null}
+				disabled={state === 'statement-disabled'}
 			/>
+		{:else if state === 'agreement'}
+			<AgreementCard prompt="Public transport should be free for everyone." />
 		{:else if state.startsWith('single-')}
 			<SingleSelectCard
 				prompt="Which area best describes where you live?"

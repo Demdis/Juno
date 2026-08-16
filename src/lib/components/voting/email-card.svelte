@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as m from '$lib/paraglide/messages';
 	import { untrack } from 'svelte';
 	import { Input } from '$lib/components/ui/input';
 	import QuestionCard from './question-card.svelte';
@@ -7,7 +8,7 @@
 
 	let {
 		prompt,
-		label = 'Email address',
+		label = m.conversation_form_email_label(),
 		placeholder = 'name@example.com',
 		initialValue = '',
 		required = false,
@@ -44,8 +45,8 @@
 			void oncontinue?.(null);
 			return;
 		}
-		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
-			localError = 'Enter a valid email address, for example name@example.com.';
+		if (normalized.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+			localError = m.conversation_form_email_invalid();
 			return;
 		}
 		localError = null;
@@ -58,14 +59,15 @@
 	class="flex w-full max-w-[600px] flex-col items-center gap-7"
 	aria-busy={pending}
 >
-	<QuestionCard kind="Email address" {prompt} {required}>
+	<QuestionCard kind={m.conversation_form_email()} {prompt} {required}>
 		<div class="flex flex-col gap-2">
-			<label for={name} class="text-sm leading-5 font-bold text-[#2c2c2c]">{label}</label>
+			<label for={name} class="text-sm leading-5 font-bold text-foreground">{label}</label>
 			<Input
 				id={name}
 				{name}
 				type="email"
 				bind:value
+				maxlength={320}
 				{placeholder}
 				disabled={blocked}
 				aria-invalid={Boolean(displayedError)}

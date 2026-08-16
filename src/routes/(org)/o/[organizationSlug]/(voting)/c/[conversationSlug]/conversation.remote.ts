@@ -1,15 +1,95 @@
 import { command, getRequestEvent, query } from '$app/server';
 import {
+	conversationLanguagePreferenceInputSchema,
 	conversationLocatorSchema,
+	participantStatementInputSchema,
 	submitConversationCardInputSchema
 } from '$lib/conversation-voting/schemas';
-import { resolveConversationParticipation } from '$lib/server/conversation-participation';
+import { applyConversationLiveSnapshot } from '$lib/conversation-voting/live-state';
+import * as m from '$lib/paraglide/messages';
+import { getConversationLiveSnapshot } from '$lib/server/conversation-live-state';
+import {
+	resolveConversationParticipation,
+	setLanguagePreference
+} from '$lib/server/conversation-participation';
+import { error } from '@sveltejs/kit';
 
 export const getConversationVotingState = query(conversationLocatorSchema, async (locator) => {
 	const event = getRequestEvent();
 	const participation = await resolveConversationParticipation(event, locator);
-	return participation.repository.getState(participation.conversation, participation.participantId);
+	const [state, liveSnapshot] = await Promise.all([
+		participation.repository.getState(participation.conversation, participation.participantId),
+		getConversationLiveSnapshot(
+			event.platform!.caches.default,
+			participation.repository,
+			participation.conversation,
+			participation.participantId
+		)
+	]);
+	return applyConversationLiveSnapshot(state, liveSnapshot);
 });
+
+export const getConversationLiveState = query(conversationLocatorSchema, async (locator) => {
+	const event = getRequestEvent();
+	const participation = await resolveConversationParticipation(event, locator);
+	const snapshot = await getConversationLiveSnapshot(
+		event.platform!.caches.default,
+		participation.repository,
+		participation.conversation,
+		participation.participantId
+	);
+	event.locals.log.set({
+		conversation: {
+			id: participation.conversation.id,
+			operation: 'live-snapshot',
+			clusterStatus: snapshot.clusterResult?.status ?? 'unavailable'
+		},
+		outcome: { activeParticipantCount: snapshot.activeParticipantCount }
+	});
+	return snapshot;
+});
+
+export const setConversationLanguagePreference = command(
+	conversationLanguagePreferenceInputSchema,
+	async ({ organizationSlug, conversationSlug, language }) => {
+		const event = getRequestEvent();
+		const participation = await resolveConversationParticipation(event, {
+			organizationSlug,
+			conversationSlug
+		});
+		const configuredLanguages = [
+			participation.conversation.defaultLanguage,
+			...participation.conversation.additionalLanguages
+		];
+		if (!configuredLanguages.includes(language)) {
+			error(400, m.conversation_error_language_unavailable());
+		}
+		return { language: await setLanguagePreference(event, language) };
+	}
+);
+
+export const submitParticipantStatement = command(
+	participantStatementInputSchema,
+	async ({ organizationSlug, conversationSlug, body }) => {
+		const event = getRequestEvent();
+		const participation = await resolveConversationParticipation(event, {
+			organizationSlug,
+			conversationSlug
+		});
+		const statement = await participation.repository.createParticipantStatement(
+			participation.conversation,
+			participation.participantId,
+			body
+		);
+		if (!statement) error(403, m.conversation_error_participant_statements_disabled());
+
+		event.locals.log.set({
+			conversation: { id: participation.conversation.id, operation: 'submit-statement' },
+			outcome: { statementId: statement.id, status: 'draft' }
+		});
+		return statement;
+	}
+);
 
 export const submitConversationCard = command(
 	submitConversationCardInputSchema,
@@ -24,6 +104,13 @@ export const submitConversationCard = command(
 			participation.participantId,
 			submission
 		);
+		const liveSnapshot = await getConversationLiveSnapshot(
+			event.platform!.caches.default,
+			participation.repository,
+			participation.conversation,
+			participation.participantId
+		);
+		result.state = applyConversationLiveSnapshot(result.state, liveSnapshot);
 		event.locals.log.set({
 			conversation: {
 				id: participation.conversation.id,

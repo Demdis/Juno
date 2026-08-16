@@ -1,0 +1,1 @@
+ALTER TABLE `conversation` ADD `voting_buttons` text CHECK (`voting_buttons` is null or (json_valid(`voting_buttons`) and json_type(`voting_buttons`) = 'object'));

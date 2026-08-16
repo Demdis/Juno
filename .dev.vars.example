@@ -2,6 +2,11 @@
 BETTER_AUTH_SECRET="replace-with-at-least-32-random-characters"
 # Optional. Better Auth infers the request origin when this is omitted, which is useful in Amp orbs.
 BETTER_AUTH_URL="http://localhost:5173"
+# Optional in local development. Set both values to enable Resend-backed email verification and
+# password recovery. onboarding@resend.dev can only deliver to the Resend account owner's address;
+# use a sender on a verified domain for other recipients.
+RESEND_API_KEY=""
+AUTH_EMAIL_FROM=""
 # Development routes must never be enabled in a deployed environment.
 DEV_ROUTES_ENABLED="true"
 # Optional comma-separated Better Auth user IDs used only to bootstrap platform administrators.

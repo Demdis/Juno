@@ -26,6 +26,7 @@ selector must not change the frontend card contract, remote-function contract, o
 
 Flow cards collect metadata or communicate with the participant. Supported/planned kinds are:
 
+- `agreement` (Agree, Disagree, or Skip without creating a statement vote)
 - `single-select`
 - `multiple-select`
 - `short-text`
@@ -94,14 +95,15 @@ async function selectNextCard(context) {
 
 	if (fixed) return fixed;
 
-	const statement = await statementSelector.selectNext({
+	const clustered = await analysisResults.findNextStatement({
 		conversationId: context.conversationId,
-		participantId: context.participantId,
-		excludeAnswered: true,
-		fixedPosition: null
+		participantId: context.participantId
 	});
 
-	if (statement) return buildStatementCard(statement);
+	if (clustered) return buildStatementCard(clustered);
+
+	const randomFallback = stableRandomStatementSelector.selectNext(context);
+	if (randomFallback) return buildStatementCard(randomFallback);
 
 	const endingCard = await findNextUnansweredUnpositionedFlowCard(context);
 	if (endingCard) return buildFlowCard(endingCard);
@@ -111,15 +113,16 @@ async function selectNextCard(context) {
 ```
 
 Every path excludes cards already answered or acknowledged by the canonical participant. Fixed cards
-are not candidates for the adaptive statement selector.
+are never adaptive candidates. Cluster selection reads the active result's persisted per-cluster
+rank through an indexed query. Without a participant assignment or remaining ranked candidate, the
+fallback uses a participant-seeded deterministic offset rather than SQL `random()`, ensuring a page
+query and its subsequent submission resolve the same canonical card.
 
-The selection strategy should sit behind an interface similar to:
-
-```ts
-interface StatementSelector {
-	selectNext(context: StatementSelectionContext): Promise<Statement | null>;
-}
-```
+The voting-state query does not hydrate the full conversation. One aggregate query returns statement
+availability, answered counts, and initial-stage state. Indexed lookups then fetch at most the fixed
+statement/flow card, one cluster-ranked or fallback statement, or one ending flow card. Statement
+translations are loaded only after that statement has been selected. This keeps response data and
+object allocation proportional to the one card being displayed rather than conversation size.
 
 ## Initial voting target and cluster result
 
@@ -145,8 +148,8 @@ returns an active statement again.
 
 ## Processing-result and live-state delivery
 
-A separately deployed `ConversationLiveCoordinator` Durable Object is keyed by the trusted
-organization and conversation IDs. It exposes a current snapshot containing:
+Organization D1 is the authoritative live-state read model. The initial conversation load, each
+accepted card response, and a lightweight browser poll return:
 
 ```ts
 {
@@ -157,28 +160,25 @@ organization and conversation IDs. It exposes a current snapshot containing:
 }
 ```
 
-The initial conversation query will read this snapshot. The browser will subsequently use a proxied,
-authorized WebSocket to receive complete replacement snapshots. The Durable Object uses Cloudflare's
-WebSocket hibernation API so idle browser connections do not keep it active. The web application must
-resolve and authorize the conversation before deriving the object name; raw client IDs must never be
-forwarded directly to the namespace binding.
+`conversation_cluster_state` stores one conversation-wide unavailable, processing, ready, or failed
+state. Processing therefore describes the clustering run for the whole conversation, not an
+individual participant. `participant_cluster_assignment` stores each participant's assignment from
+a completed run. The participant-facing projection combines these records: a ready conversation
+returns the participant's assignment when one exists and otherwise returns unavailable.
 
-The sidecar currently starts with `clusterResult: null` and produces a fresh random
-active-participant count for each snapshot request or WebSocket connection. Each projection advances
-the snapshot revision and is broadcast to existing subscribers. This is explicitly temporary until
-the clustering publication and participant-presence read models exist; those projections may later
-come from a public read-only database. A WebSocket subscription does not itself count as participant
-presence. Production presence should use canonical participant leases or another deduplicated read
-model so multiple tabs do not inflate the number.
+The public conversation clustering row is cached regionally for two minutes while processing and
+fifteen minutes while unavailable, ready, or failed. Every application-owned clustering-state write
+explicitly deletes that cache entry, so the TTL is a fallback rather than the expected publication
+delay. Participant assignments are never put in the shared cache.
 
-A published result carries its source `voteVersion`; the coordinator rejects a ready result that is
-not newer than the currently published ready result. Each accepted change increments the snapshot
-revision and is broadcast to subscribers. Browser and server call sites must still validate snapshots
-and ignore stale revisions.
+Accepted statement votes upsert a five-minute lease in
+`conversation_participant_activity` within the existing D1 vote batch. A subsequent vote moves the
+same participant's expiry forward; multiple tabs therefore do not inflate the count. Active count is
+an indexed `expires_at > now` count read directly from D1 every 15 seconds while the page is visible.
+Expired leases can be deleted asynchronously because they do not affect the query result.
 
-The result state distinguishes unavailable, processing, ready, and failed. The live transport allows
-literal `null` before any result exists; the conversation query maps that value to the client-facing
-`unavailable` state where necessary.
+The experimental Durable Object sidecar is no longer part of the production participant flow. It can
+remain as a prototype until removed or repurposed for future high-frequency fan-out requirements.
 
 ## Completion and dynamic statements
 
@@ -211,17 +211,37 @@ validates and persists the response, then returns the complete canonical next st
 
 Do not accept client-supplied participant IDs, organization IDs, progress, card configuration, or a
 next-card choice. Organization and conversation slugs are locators, not authorization evidence.
-Participant identity will be resolved from the authenticated/anonymous cookie session when that
-server work is implemented.
+Participant identity is resolved from the authenticated or anonymous cookie session.
 
 Expected recoverable outcomes include stale, removed, and already-answered cards. They return the
 canonical current state plus a notice suitable for a toast. Spam/rate protection returns an
 `interrupted` state rendered as a blocking dialog. Replays must not consume rate-limit quota.
 
+## Rapid-voting abuse protection
+
+The initial server-enforced rule treats five statement responses (`agree`, `disagree`, or `skip`)
+within a rolling five-second window as rapid voting. The fifth response is accepted into the immutable
+ledger first, then the five votes in that window are invalidated together and the participant is
+blocked for 10 seconds. During that persisted cooldown, both page loads and submissions return a
+`spam-protection` interruption with `retryAt`; this is not merely a client-side timer.
+
+`vote_abuse_incident` records the participant, conversation, detection time, and `blocked_until`.
+`vote_invalidation` remains the single exclusion mechanism for immutable votes and supports two
+reason-specific shapes:
+
+- `account_merge` references the participant merge and surviving vote;
+- `rapid_voting` references the abuse incident and has no surviving vote.
+
+One rapid-voting incident therefore owns five invalidation rows. Invalidated votes remain part of the
+participant's traversed history, so after cooldown the flow continues with the next card rather than
+asking for those statements again. Clustering and result aggregation must exclude every vote with a
+matching invalidation row. Detection only considers currently valid votes, and an idempotent replay
+cannot create another incident.
+
 The production route now exposes both remote functions. Every operation re-resolves the trusted
 organization and conversation, enforces the conversation access mode, resolves an authenticated or
 anonymous organization-scoped participant, and validates the submitted card against the canonical
-current state. Metadata-answer persistence remains future work for input flow cards.
+current state. Input flow-card metadata answers are validated and persisted with their generic submission receipt.
 
 ## Client state ownership
 
@@ -305,7 +325,7 @@ The service validates the polymorphic subject reference. The timestamp index sup
 spam/rate checks across all card kinds. A repeated ID with the same fingerprint is a replay; reuse
 with different content is an idempotency conflict.
 
-### Add `metadata_answer`
+### `metadata_answer`
 
 ```text
 id
@@ -315,31 +335,34 @@ participant_id
 flow_card_id
 submission_id
 kind
-answer_json               non-sensitive discriminated answer
-email_ciphertext          nullable, for provided email only
-encryption_key_id         nullable
+answer_json               discriminated answer, including submitted email values
 answered_at
 ```
 
-The server validates answer kind, requiredness, option membership, selection limits, and text limits
-against the flow-card configuration. SQLite should enforce basic enum, tenancy, FK, uniqueness, and
-`json_valid` constraints; Zod/service validation owns kind-specific shapes.
+The server validates answer kind, requiredness, enabled option membership, duplicate and maximum
+selections, trimmed text length, email format, and consent against the exact current flow-card
+configuration before writing either record. The generic submission receipt and metadata answer are
+written in one D1 batch. SQLite additionally enforces kind, tenancy, foreign keys, per-participant
+card uniqueness, per-submission uniqueness, and valid JSON.
 
-Email must not be stored as plaintext JSON. Encryption, access, retention, deletion, and consent
-policy must be settled before production email collection.
+Submitted email values are stored directly in the email answer JSON, like the other participant
+metadata answers. Access, retention, and deletion policy for participant metadata must be defined
+before production collection is enabled.
 
 ### Existing `vote`
 
 Keep the immutable vote table and its participant/statement uniqueness, idempotency key, vote version,
-and merge invalidation. A statement submission transaction creates the generic submission receipt,
-inserts the vote, and increments `conversation.voteVersion`. The vote idempotency key can be the
-submission ID.
+and generalized invalidation records. A statement submission transaction creates the generic
+submission receipt, inserts the vote, and increments `conversation.voteVersion`. The vote idempotency
+key is the submission ID. Account-merge and rapid-voting invalidations retain the original ledger
+rows while excluding them from clustering and result aggregation.
 
 ## Persistence matrix
 
 | Card kind          | Generic submission | Domain record     | Increment vote version |
 | ------------------ | ------------------ | ----------------- | ---------------------- |
 | Statement          | Yes                | `vote`            | Yes                    |
+| Agreement          | Yes                | `metadata_answer` | No                     |
 | Select             | Yes                | `metadata_answer` | No                     |
 | Text input         | Yes                | `metadata_answer` | No                     |
 | Email              | Yes                | `metadata_answer` | No                     |
@@ -364,11 +387,61 @@ For 50 eligible statements and a configured initial target of 8, `target` is 8. 
 available, `target` is 5. The UI denominator is `target`, while `available` records the current server
 snapshot.
 
-The client contract now uses `{ completed, target, available }`. The informational `text` and specific
+The client contract uses `{ completed, target, available, visible? }`. Progress is visible only while
+the participant is in the initial stage before a configured cutover card. It is hidden after that
+card is acknowledged, and conversations without a cutover never show it. The informational `text` and specific
 `cluster-result` cards are implemented in the contracts, schemas, renderer, components, and component
 playground. Every conversation state also carries a `clusterResult` snapshot with an explicit
 `unavailable`, `processing`, `ready`, or `failed` status. A ready snapshot exposes only the
 participant's frontend-safe cluster assignment and its source vote version—not raw participant data.
+
+## Language selection
+
+Statement translations are stored separately from their original statement using canonical BCP 47
+language tags. The server chooses the initial displayed language in this order:
+
+1. an explicit signed-in user preference from `user_preference.preferred_language`;
+2. an explicit anonymous preference from the HTTP-only `juno_language` cookie;
+3. the browser's ordered, quality-weighted `Accept-Language` values; and
+4. the conversation's default language.
+
+Matching first tries the complete language tag and then its base language, so `es-MX` can match an
+available `es` translation. An explicit choice is never overwritten by later browser inference. The
+language menu writes the anonymous cookie immediately and also upserts the preference for a
+permanent signed-in user. We store canonical BCP 47 tags rather than only two-letter ISO 639 codes
+because tags can preserve necessary script and region distinctions such as `zh-Hant` or `pt-BR`.
+The application does not infer language from IP address or geography.
+
+The participant route exposes only the conversation's configured languages. Single-language
+conversations hide the language selector. The selected configured language also chooses the localized
+voting header and footer, with each missing field falling back independently to the conversation's
+default-language content. The internal administration description is never included in participant
+page data or rendered in the voting experience.
+
+Each statement keeps its submitted body unchanged and records an `original_language`. A new
+participant statement initially uses the conversation's internal default language as the detection
+fallback. The provider-neutral text translation service can then detect a different source language
+and returns translations for every other selected conversation language. The statement, detected source language, completed translation rows, and submission
+event are persisted in one D1 batch; no translation row duplicates the original.
+
+Local development injects a deterministic provider that reports the fallback as the detected
+language and returns the submitted text unchanged for every target language. Production consumers
+use the same `prepareText` service contract and do not know which provider is active. With no provider
+configured, the original statement is still stored and displayed, with no translation rows. Provider
+calls happen before the D1 write, and conversation openness and participant-submission enablement are
+rechecked afterward.
+
+The organization migration owner must add `conversation.additional_languages` with an empty JSON
+array default and `statement.original_language`, backfilling existing statements from their parent
+conversation's `default_language`. Application code intentionally does not generate or own that
+migration in this change.
+
+`Accept-Language` and `navigator.languages` generally express the same browser preference list, but
+browsers may reduce that list for privacy. It is therefore only a first-visit hint and the visible
+language menu remains authoritative. This follows
+[MDN's Accept-Language guidance](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Accept-Language),
+[MDN's Navigator.languages guidance](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/languages),
+and [W3C guidance on language negotiation](https://www.w3.org/International/questions/qa-when-lang-neg.en).
 
 ## Logging
 
@@ -378,11 +451,8 @@ answers, text responses, email addresses, consent content, cookies, or request b
 
 ## Next implementation steps
 
-1. Bind the web Worker to the separately deployed conversation-live Worker and add the authorized
-   initial-query and WebSocket proxy integration.
-2. Replace the temporary null/random projections with clustering publication and canonical
-   participant-presence leases.
-3. Add metadata-answer persistence and kind-specific server validation before enabling input flow
-   cards in production conversations.
-4. Add participant identity merge handling when an anonymous participant signs in.
-5. Add clustering-driven selection behind the existing `StatementSelector` interface.
+1. Connect the clustering processor to the internal clustering-state and participant-assignment
+   write methods.
+2. Add participant identity merge handling when an anonymous participant signs in.
+3. Define participant metadata access, retention, and deletion operations before production
+   collection.

@@ -1,3 +1,4 @@
+import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
 import type {
 	CardSubmission,
 	ConversationAnswer,
@@ -6,66 +7,132 @@ import type {
 	SubmitConversationCardResult
 } from '$lib/conversation-voting/contracts';
 import { conversationCardSchema } from '$lib/conversation-voting/schemas';
+import {
+	canonicalizeLanguage,
+	getLanguageDisplayName,
+	selectPreferredLanguage
+} from '$lib/language-preference';
+import { requestConversationAnalysis } from '$lib/server/conversation-analysis-request';
+import { validateFlowCardAnswer } from '$lib/server/conversation-flow-answer';
+import {
+	isRapidVotingWindow,
+	RAPID_VOTE_COOLDOWN_MS,
+	RAPID_VOTE_THRESHOLD
+} from '$lib/server/conversation-vote-abuse';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
+import { createOrganizationEventInsert } from '$lib/server/organization-events';
+import { createAnalysisResultRepository } from '$lib/server/repositories/analysis-results';
+import {
+	createTextTranslationService,
+	type TextTranslationService
+} from '$lib/server/text-translation';
 import {
 	conversationCardSubmissions,
+	conversationClusterStates,
 	conversationFlowCards,
+	conversationParticipantActivity,
+	conversationSurfaceContent,
 	conversations,
+	metadataAnswers,
+	participantClusterAssignments,
 	participants,
 	statements,
+	statementTranslations,
+	voteAbuseIncidents,
+	voteInvalidations,
 	votes
 } from '$lib/server/db/organization/schema';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 
 export interface ResolvedParticipantConversation {
 	id: string;
 	organizationId: string;
 	slug: string;
 	title: string;
-	description: string | null;
+	votingContent: Record<string, { headerMarkdown: string | null; footerMarkdown: string | null }>;
 	accessMode: 'public_listed' | 'public_unlisted' | 'private';
 	authenticationRequired: boolean;
+	participantStatementsEnabled: boolean;
 	status: 'draft' | 'open' | 'closed' | 'archived';
+	defaultLanguage: string;
+	additionalLanguages: string[];
+	votingButtons: VotingButtonConfiguration | null;
+	preferredLanguages?: string[];
 	initialVoteTarget: number;
 }
 
-export interface StatementSelectionContext {
-	organizationId: string;
-	conversationId: string;
+export type ConversationClusterStateUpdate =
+	| { status: 'unavailable' }
+	| { status: 'processing'; targetVoteVersion: number; startedAt?: Date }
+	| { status: 'ready'; publishedVoteVersion: number; completedAt?: Date }
+	| { status: 'failed'; targetVoteVersion?: number; errorMessage: string; completedAt?: Date };
+
+export interface ParticipantClusterAssignmentInput {
 	participantId: string;
-	statements: Array<{ id: string; body: string; position: number | null; createdAt: Date }>;
-	answeredStatementIds: Set<string>;
+	voteVersion: number;
+	clusterId: string;
+	clusterLabel: string;
+	clusterSummary?: string;
+	participantCount?: number;
+	generatedAt?: Date;
 }
 
-export interface StatementSelector {
-	selectNext(
-		context: StatementSelectionContext
-	): { id: string; body: string; position: number | null } | null;
+export interface SelectedStatement {
+	id: string;
+	body: string;
+	originalLanguage: string;
+	authorName: string | null;
+	authorAvatarUrl: string | null;
+	position: number | null;
 }
 
-/** Deterministic baseline that can be replaced by the clustering selector without changing callers. */
-export const orderedStatementSelector: StatementSelector = {
-	selectNext({ statements: available, answeredStatementIds }) {
-		return (
-			available.find(
-				(statement) => statement.position === null && !answeredStatementIds.has(statement.id)
-			) ?? null
-		);
+const stableRandomRank = (value: string) => {
+	let hash = 0x811c9dc5;
+	for (let index = 0; index < value.length; index += 1) {
+		hash ^= value.charCodeAt(index);
+		hash = Math.imul(hash, 0x01000193);
 	}
+	return hash >>> 0;
+};
+
+/** Stable across query/submission while distributing fallback order between participants. */
+export const stableRandomStatementOffset = (
+	organizationId: string,
+	conversationId: string,
+	participantId: string,
+	candidateCount: number
+) => {
+	if (candidateCount <= 0) return 0;
+	return stableRandomRank(`${organizationId}:${conversationId}:${participantId}`) % candidateCount;
 };
 
 const answerMatchesCard = (answer: ConversationAnswer, card: ConversationCard) =>
 	answer.kind === card.kind;
 
+const normalizeAnswerForFingerprint = (answer: ConversationAnswer): ConversationAnswer => {
+	switch (answer.kind) {
+		case 'multiple-select':
+			return { ...answer, values: [...answer.values].sort() };
+		case 'short-text':
+		case 'long-text':
+		case 'email': {
+			const value = answer.value?.trim() || null;
+			return { ...answer, value };
+		}
+		default:
+			return answer;
+	}
+};
+
 const fingerprintAnswer = async (answer: ConversationAnswer) => {
-	const bytes = new TextEncoder().encode(JSON.stringify(answer));
+	const bytes = new TextEncoder().encode(JSON.stringify(normalizeAnswerForFingerprint(answer)));
 	const digest = await crypto.subtle.digest('SHA-256', bytes);
 	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 };
 
 export const createParticipantConversationRepository = (
 	database: OrganizationDb,
-	statementSelector: StatementSelector = orderedStatementSelector
+	translationService: TextTranslationService = createTextTranslationService()
 ) => ({
 	async findConversation(organizationId: string, conversationSlug: string) {
 		const [conversation] = await database
@@ -74,10 +141,13 @@ export const createParticipantConversationRepository = (
 				organizationId: conversations.organizationId,
 				slug: conversations.slug,
 				title: conversations.title,
-				description: conversations.description,
 				accessMode: conversations.accessMode,
 				authenticationRequired: conversations.authenticationRequired,
+				participantStatementsEnabled: conversations.participantStatementsEnabled,
 				status: conversations.status,
+				defaultLanguage: conversations.defaultLanguage,
+				additionalLanguages: conversations.additionalLanguages,
+				votingButtons: conversations.votingButtons,
 				initialVoteTarget: conversations.initialVoteTarget
 			})
 			.from(conversations)
@@ -88,7 +158,30 @@ export const createParticipantConversationRepository = (
 				)
 			)
 			.limit(1);
-		return conversation;
+		if (!conversation) return undefined;
+		const contentRows = await database
+			.select({
+				language: conversationSurfaceContent.language,
+				headerMarkdown: conversationSurfaceContent.headerMarkdown,
+				footerMarkdown: conversationSurfaceContent.footerMarkdown
+			})
+			.from(conversationSurfaceContent)
+			.where(
+				and(
+					eq(conversationSurfaceContent.organizationId, organizationId),
+					eq(conversationSurfaceContent.conversationId, conversation.id),
+					eq(conversationSurfaceContent.surface, 'voting')
+				)
+			);
+		return {
+			...conversation,
+			votingContent: Object.fromEntries(
+				contentRows.map(({ language, headerMarkdown, footerMarkdown }) => [
+					language,
+					{ headerMarkdown, footerMarkdown }
+				])
+			)
+		};
 	},
 
 	async ensureParticipant(
@@ -153,94 +246,256 @@ export const createParticipantConversationRepository = (
 		return anonymousParticipant.id;
 	},
 
+	async createParticipantStatement(
+		conversation: ResolvedParticipantConversation,
+		participantId: string,
+		body: string
+	) {
+		const [enabledConversation] = await database
+			.select({ id: conversations.id })
+			.from(conversations)
+			.where(
+				and(
+					eq(conversations.organizationId, conversation.organizationId),
+					eq(conversations.id, conversation.id),
+					eq(conversations.status, 'open'),
+					eq(conversations.participantStatementsEnabled, true)
+				)
+			)
+			.limit(1);
+		if (!enabledConversation) return undefined;
+
+		const localized = await translationService.prepareText({
+			text: body,
+			fallbackLanguage: conversation.defaultLanguage,
+			targetLanguages: [conversation.defaultLanguage, ...conversation.additionalLanguages]
+		});
+
+		// The provider call happens before persistence. Recheck mutable conversation state so a
+		// statement is not accepted after submissions were disabled while translation was running.
+		const [stillEnabled] = await database
+			.select({ id: conversations.id })
+			.from(conversations)
+			.where(
+				and(
+					eq(conversations.organizationId, conversation.organizationId),
+					eq(conversations.id, conversation.id),
+					eq(conversations.status, 'open'),
+					eq(conversations.participantStatementsEnabled, true)
+				)
+			)
+			.limit(1);
+		if (!stillEnabled) return undefined;
+
+		const id = crypto.randomUUID();
+		const occurredAt = new Date();
+		const statementInsert = database.insert(statements).values({
+			id,
+			organizationId: conversation.organizationId,
+			conversationId: conversation.id,
+			participantId,
+			body,
+			originalLanguage: localized.originalLanguage,
+			status: 'draft',
+			createdAt: occurredAt,
+			updatedAt: occurredAt
+		});
+		const translationInserts = localized.translations.map((translation) =>
+			database.insert(statementTranslations).values({
+				id: crypto.randomUUID(),
+				organizationId: conversation.organizationId,
+				conversationId: conversation.id,
+				statementId: id,
+				language: translation.language,
+				label: getLanguageDisplayName(translation.language, translation.language),
+				body: translation.text,
+				createdAt: occurredAt
+			})
+		);
+		const eventInsert = createOrganizationEventInsert(database, {
+			organizationId: conversation.organizationId,
+			conversationId: conversation.id,
+			actorType: 'participant',
+			actorId: participantId,
+			eventType: 'statement.submitted',
+			subjectType: 'statement',
+			subjectId: id,
+			data: {
+				statement: {
+					body,
+					originalLanguage: localized.originalLanguage,
+					translationLanguages: localized.translations.map((translation) => translation.language),
+					status: 'draft'
+				}
+			},
+			occurredAt
+		});
+		await database.batch([statementInsert, ...translationInserts, eventInsert]);
+		return {
+			id,
+			originalLanguage: localized.originalLanguage,
+			translationLanguages: localized.translations.map((translation) => translation.language)
+		};
+	},
+
 	async getState(
 		conversation: ResolvedParticipantConversation,
 		participantId: string
 	): Promise<ConversationVotingState> {
-		const [statementRows, voteRows, flowRows, submissionRows] = await Promise.all([
+		const [activity, activeAbuseIncident] = await Promise.all([
 			database
 				.select({
-					id: statements.id,
-					body: statements.body,
-					position: statements.position,
-					createdAt: statements.createdAt
+					availableStatementCount: sql<number>`(
+						select count(*) from ${statements}
+						where ${statements.organizationId} = ${conversation.organizationId}
+							and ${statements.conversationId} = ${conversation.id}
+							and ${statements.status} = 'published'
+					)`,
+					answeredStatementCount: sql<number>`(
+						select count(*) from ${votes}
+						where ${votes.organizationId} = ${conversation.organizationId}
+							and ${votes.conversationId} = ${conversation.id}
+							and ${votes.participantId} = ${participantId}
+					)`,
+					answeredFlowCount: sql<number>`(
+						select count(*) from ${conversationCardSubmissions}
+						where ${conversationCardSubmissions.organizationId} = ${conversation.organizationId}
+							and ${conversationCardSubmissions.conversationId} = ${conversation.id}
+							and ${conversationCardSubmissions.participantId} = ${participantId}
+							and ${conversationCardSubmissions.subjectType} = 'flow-card'
+					)`,
+					initialStageActive: sql<number>`(
+						exists (
+							select 1 from ${conversationFlowCards}
+							where ${conversationFlowCards.organizationId} = ${conversation.organizationId}
+								and ${conversationFlowCards.conversationId} = ${conversation.id}
+								and ${conversationFlowCards.status} = 'active'
+								and ${conversationFlowCards.kind} = 'cluster-result'
+						)
+						and not exists (
+							select 1 from ${conversationCardSubmissions}
+							where ${conversationCardSubmissions.organizationId} = ${conversation.organizationId}
+								and ${conversationCardSubmissions.conversationId} = ${conversation.id}
+								and ${conversationCardSubmissions.participantId} = ${participantId}
+								and ${conversationCardSubmissions.subjectType} = 'flow-card'
+								and ${conversationCardSubmissions.subjectId} in (
+									select ${conversationFlowCards.id} from ${conversationFlowCards}
+									where ${conversationFlowCards.organizationId} = ${conversation.organizationId}
+										and ${conversationFlowCards.conversationId} = ${conversation.id}
+										and ${conversationFlowCards.status} = 'active'
+										and ${conversationFlowCards.kind} = 'cluster-result'
+								)
+						)
+					)`
 				})
-				.from(statements)
+				.from(conversations)
 				.where(
 					and(
-						eq(statements.organizationId, conversation.organizationId),
-						eq(statements.conversationId, conversation.id),
-						eq(statements.status, 'published')
+						eq(conversations.organizationId, conversation.organizationId),
+						eq(conversations.id, conversation.id)
 					)
 				)
-				.orderBy(asc(statements.createdAt), asc(statements.id)),
+				.limit(1)
+				.then((rows) => rows[0]),
 			database
-				.select({ statementId: votes.statementId })
-				.from(votes)
+				.select({ blockedUntil: voteAbuseIncidents.blockedUntil })
+				.from(voteAbuseIncidents)
 				.where(
 					and(
-						eq(votes.organizationId, conversation.organizationId),
-						eq(votes.conversationId, conversation.id),
-						eq(votes.participantId, participantId)
-					)
-				),
-			database
-				.select({
-					id: conversationFlowCards.id,
-					kind: conversationFlowCards.kind,
-					position: conversationFlowCards.position,
-					config: conversationFlowCards.config,
-					createdAt: conversationFlowCards.createdAt
-				})
-				.from(conversationFlowCards)
-				.where(
-					and(
-						eq(conversationFlowCards.organizationId, conversation.organizationId),
-						eq(conversationFlowCards.conversationId, conversation.id),
-						eq(conversationFlowCards.status, 'active')
+						eq(voteAbuseIncidents.organizationId, conversation.organizationId),
+						eq(voteAbuseIncidents.conversationId, conversation.id),
+						eq(voteAbuseIncidents.participantId, participantId),
+						gt(voteAbuseIncidents.blockedUntil, new Date())
 					)
 				)
-				.orderBy(asc(conversationFlowCards.createdAt), asc(conversationFlowCards.id)),
-			database
-				.select({
-					subjectType: conversationCardSubmissions.subjectType,
-					subjectId: conversationCardSubmissions.subjectId
-				})
-				.from(conversationCardSubmissions)
-				.where(
-					and(
-						eq(conversationCardSubmissions.organizationId, conversation.organizationId),
-						eq(conversationCardSubmissions.conversationId, conversation.id),
-						eq(conversationCardSubmissions.participantId, participantId)
-					)
-				)
+				.orderBy(desc(voteAbuseIncidents.blockedUntil))
+				.limit(1)
+				.then((rows) => rows[0] ?? null)
 		]);
 
+		if (!activity) throw new Error('Conversation voting activity could not be resolved');
+
 		const summary = { id: conversation.id, title: conversation.title };
-		const answeredStatementIds = new Set(voteRows.map((vote) => vote.statementId));
-		const answeredFlowIds = new Set(
-			submissionRows
-				.filter((submission) => submission.subjectType === 'flow-card')
-				.map((submission) => submission.subjectId)
-		);
-		const clusterResultCardIds = new Set(
-			flowRows.filter((card) => card.kind === 'cluster-result').map((card) => card.id)
-		);
-		const clusterResultAcknowledged = submissionRows.some(
-			(submission) =>
-				submission.subjectType === 'flow-card' &&
-				clusterResultCardIds.has(submission.subjectId)
-		);
-		const initialStageActive = clusterResultCardIds.size > 0 && !clusterResultAcknowledged;
+		const availableStatementCount = Number(activity.availableStatementCount);
+		const answeredStatementCount = Number(activity.answeredStatementCount);
+		const answeredFlowCount = Number(activity.answeredFlowCount);
+		const initialStageActive = Boolean(activity.initialStageActive);
 		const progressTarget = initialStageActive
-			? Math.min(conversation.initialVoteTarget, statementRows.length)
-			: statementRows.length;
+			? Math.min(conversation.initialVoteTarget, availableStatementCount)
+			: availableStatementCount;
 		const progress = {
-			completed: Math.min(answeredStatementIds.size, progressTarget),
+			completed: Math.min(answeredStatementCount, progressTarget),
+			visible: initialStageActive,
 			target: progressTarget,
-			available: statementRows.length
+			available: availableStatementCount
 		};
 		const clusterResult = { status: 'unavailable' as const };
+		const buildStatementCard = async (statement: SelectedStatement): Promise<ConversationCard> => {
+			const translations = await database
+				.select({
+					language: statementTranslations.language,
+					label: statementTranslations.label,
+					body: statementTranslations.body
+				})
+				.from(statementTranslations)
+				.where(
+					and(
+						eq(statementTranslations.organizationId, conversation.organizationId),
+						eq(statementTranslations.conversationId, conversation.id),
+						eq(statementTranslations.statementId, statement.id)
+					)
+				)
+				.orderBy(asc(statementTranslations.language));
+			const originalLanguage =
+				canonicalizeLanguage(statement.originalLanguage) ?? conversation.defaultLanguage;
+			const availableLanguages = [
+				originalLanguage,
+				...translations.map((translation) => translation.language)
+			];
+			const displayedLanguage = selectPreferredLanguage(
+				conversation.preferredLanguages ?? [],
+				availableLanguages,
+				originalLanguage
+			);
+			return {
+				kind: 'statement',
+				cardInstanceId: statement.id,
+				statement: {
+					text: statement.body,
+					attribution: statement.authorName ?? '',
+					avatarUrl: statement.authorAvatarUrl ?? undefined
+				},
+				...(conversation.votingButtons
+					? {
+							votingButtons: {
+								...conversation.votingButtons,
+								defaultLanguage: conversation.defaultLanguage
+							}
+						}
+					: {}),
+				...(translations.length
+					? {
+							translation: {
+								displayedLanguage,
+								originalLanguage,
+								languages: [
+									{
+										language: originalLanguage,
+										label: getLanguageDisplayName(originalLanguage, displayedLanguage),
+										text: statement.body,
+										isOriginal: true
+									},
+									...translations.map((translation) => ({
+										language: translation.language,
+										label: translation.label,
+										text: translation.body
+									}))
+								]
+							}
+						}
+					: {})
+			};
+		};
 
 		if (conversation.status !== 'open') {
 			return {
@@ -252,21 +507,87 @@ export const createParticipantConversationRepository = (
 			};
 		}
 
-		const sequenceIndex = answeredStatementIds.size + answeredFlowIds.size;
-		const fixedStatement = statementRows.find(
-			(statement) => statement.position === sequenceIndex && !answeredStatementIds.has(statement.id)
-		);
-		const fixedFlow = flowRows.find(
-			(card) => card.position === sequenceIndex && !answeredFlowIds.has(card.id)
-		);
+		if (activeAbuseIncident) {
+			return {
+				status: 'interrupted',
+				conversation: summary,
+				progress,
+				clusterResult,
+				interruption: {
+					reason: 'spam-protection',
+					title: 'Voting paused',
+					message: 'You voted unusually quickly. Please wait a moment before continuing.',
+					retryAt: activeAbuseIncident.blockedUntil.toISOString(),
+					action: 'retry'
+				}
+			};
+		}
+
+		const sequenceIndex = answeredStatementCount + answeredFlowCount;
+		const [fixedStatement, fixedFlow] = await Promise.all([
+			database
+				.select({
+					id: statements.id,
+					body: statements.body,
+					originalLanguage: statements.originalLanguage,
+					authorName: statements.authorName,
+					authorAvatarUrl: statements.authorAvatarUrl,
+					position: statements.position
+				})
+				.from(statements)
+				.leftJoin(
+					votes,
+					and(
+						eq(votes.organizationId, statements.organizationId),
+						eq(votes.conversationId, statements.conversationId),
+						eq(votes.participantId, participantId),
+						eq(votes.statementId, statements.id)
+					)
+				)
+				.where(
+					and(
+						eq(statements.organizationId, conversation.organizationId),
+						eq(statements.conversationId, conversation.id),
+						eq(statements.status, 'published'),
+						eq(statements.position, sequenceIndex),
+						isNull(votes.id)
+					)
+				)
+				.limit(1)
+				.then((rows) => rows[0] ?? null),
+			database
+				.select({
+					id: conversationFlowCards.id,
+					kind: conversationFlowCards.kind,
+					config: conversationFlowCards.config
+				})
+				.from(conversationFlowCards)
+				.leftJoin(
+					conversationCardSubmissions,
+					and(
+						eq(conversationCardSubmissions.organizationId, conversationFlowCards.organizationId),
+						eq(conversationCardSubmissions.conversationId, conversationFlowCards.conversationId),
+						eq(conversationCardSubmissions.participantId, participantId),
+						eq(conversationCardSubmissions.subjectType, 'flow-card'),
+						eq(conversationCardSubmissions.subjectId, conversationFlowCards.id)
+					)
+				)
+				.where(
+					and(
+						eq(conversationFlowCards.organizationId, conversation.organizationId),
+						eq(conversationFlowCards.conversationId, conversation.id),
+						eq(conversationFlowCards.status, 'active'),
+						eq(conversationFlowCards.position, sequenceIndex),
+						isNull(conversationCardSubmissions.id)
+					)
+				)
+				.limit(1)
+				.then((rows) => rows[0] ?? null)
+		]);
 
 		let card: ConversationCard | null = null;
 		if (fixedStatement) {
-			card = {
-				kind: 'statement',
-				cardInstanceId: fixedStatement.id,
-				statement: { text: fixedStatement.body, attribution: 'A community participant' }
-			};
+			card = await buildStatementCard(fixedStatement);
 		} else if (fixedFlow) {
 			card = conversationCardSchema.parse({
 				...fixedFlow.config,
@@ -274,24 +595,107 @@ export const createParticipantConversationRepository = (
 				cardInstanceId: fixedFlow.id
 			});
 		} else if (progress.completed < progress.target) {
-			const selected = statementSelector.selectNext({
-				organizationId: conversation.organizationId,
-				conversationId: conversation.id,
-				participantId,
-				statements: statementRows,
-				answeredStatementIds
-			});
-			if (selected) {
-				card = {
-					kind: 'statement',
-					cardInstanceId: selected.id,
-					statement: { text: selected.body, attribution: 'A community participant' }
-				};
-			}
-		} else {
-			const endingFlow = flowRows.find(
-				(candidate) => candidate.position === null && !answeredFlowIds.has(candidate.id)
+			const clustered = await createAnalysisResultRepository(database).findNextStatement(
+				conversation.organizationId,
+				conversation.id,
+				participantId
 			);
+			let selected: SelectedStatement | null = clustered;
+
+			if (!selected) {
+				const [candidateCountRow] = await database
+					.select({ count: sql<number>`count(*)` })
+					.from(statements)
+					.leftJoin(
+						votes,
+						and(
+							eq(votes.organizationId, statements.organizationId),
+							eq(votes.conversationId, statements.conversationId),
+							eq(votes.participantId, participantId),
+							eq(votes.statementId, statements.id)
+						)
+					)
+					.where(
+						and(
+							eq(statements.organizationId, conversation.organizationId),
+							eq(statements.conversationId, conversation.id),
+							eq(statements.status, 'published'),
+							isNull(statements.position),
+							isNull(votes.id)
+						)
+					);
+				const candidateCount = Number(candidateCountRow?.count ?? 0);
+				if (candidateCount > 0) {
+					const randomOffset = stableRandomStatementOffset(
+						conversation.organizationId,
+						conversation.id,
+						participantId,
+						candidateCount
+					);
+					[selected] = await database
+						.select({
+							id: statements.id,
+							body: statements.body,
+							originalLanguage: statements.originalLanguage,
+							authorName: statements.authorName,
+							authorAvatarUrl: statements.authorAvatarUrl,
+							position: statements.position
+						})
+						.from(statements)
+						.leftJoin(
+							votes,
+							and(
+								eq(votes.organizationId, statements.organizationId),
+								eq(votes.conversationId, statements.conversationId),
+								eq(votes.participantId, participantId),
+								eq(votes.statementId, statements.id)
+							)
+						)
+						.where(
+							and(
+								eq(statements.organizationId, conversation.organizationId),
+								eq(statements.conversationId, conversation.id),
+								eq(statements.status, 'published'),
+								isNull(statements.position),
+								isNull(votes.id)
+							)
+						)
+						.orderBy(asc(statements.id))
+						.limit(1)
+						.offset(randomOffset);
+				}
+			}
+
+			if (selected) card = await buildStatementCard(selected);
+		} else {
+			const [endingFlow] = await database
+				.select({
+					id: conversationFlowCards.id,
+					kind: conversationFlowCards.kind,
+					config: conversationFlowCards.config
+				})
+				.from(conversationFlowCards)
+				.leftJoin(
+					conversationCardSubmissions,
+					and(
+						eq(conversationCardSubmissions.organizationId, conversationFlowCards.organizationId),
+						eq(conversationCardSubmissions.conversationId, conversationFlowCards.conversationId),
+						eq(conversationCardSubmissions.participantId, participantId),
+						eq(conversationCardSubmissions.subjectType, 'flow-card'),
+						eq(conversationCardSubmissions.subjectId, conversationFlowCards.id)
+					)
+				)
+				.where(
+					and(
+						eq(conversationFlowCards.organizationId, conversation.organizationId),
+						eq(conversationFlowCards.conversationId, conversation.id),
+						eq(conversationFlowCards.status, 'active'),
+						isNull(conversationFlowCards.position),
+						isNull(conversationCardSubmissions.id)
+					)
+				)
+				.orderBy(asc(conversationFlowCards.createdAt), asc(conversationFlowCards.id))
+				.limit(1);
 			if (endingFlow) {
 				card = conversationCardSchema.parse({
 					...endingFlow.config,
@@ -311,6 +715,252 @@ export const createParticipantConversationRepository = (
 			};
 		}
 		return { status: 'active', conversation: summary, progress, clusterResult, card };
+	},
+
+	async getClusterState(organizationId: string, conversationId: string) {
+		const [state] = await database
+			.select({
+				status: conversationClusterStates.status,
+				revision: conversationClusterStates.revision,
+				targetVoteVersion: conversationClusterStates.targetVoteVersion,
+				publishedVoteVersion: conversationClusterStates.publishedVoteVersion,
+				startedAt: conversationClusterStates.startedAt,
+				completedAt: conversationClusterStates.completedAt,
+				errorMessage: conversationClusterStates.errorMessage,
+				updatedAt: conversationClusterStates.updatedAt
+			})
+			.from(conversationClusterStates)
+			.where(
+				and(
+					eq(conversationClusterStates.organizationId, organizationId),
+					eq(conversationClusterStates.conversationId, conversationId)
+				)
+			)
+			.limit(1);
+		return state ?? null;
+	},
+
+	async getParticipantClusterAssignment(
+		organizationId: string,
+		conversationId: string,
+		participantId: string
+	) {
+		const [assignment] = await database
+			.select({
+				voteVersion: participantClusterAssignments.voteVersion,
+				clusterId: participantClusterAssignments.clusterId,
+				clusterLabel: participantClusterAssignments.clusterLabel,
+				clusterSummary: participantClusterAssignments.clusterSummary,
+				participantCount: participantClusterAssignments.participantCount,
+				generatedAt: participantClusterAssignments.generatedAt
+			})
+			.from(participantClusterAssignments)
+			.where(
+				and(
+					eq(participantClusterAssignments.organizationId, organizationId),
+					eq(participantClusterAssignments.conversationId, conversationId),
+					eq(participantClusterAssignments.participantId, participantId)
+				)
+			)
+			.limit(1);
+		return assignment ?? null;
+	},
+
+	async countActiveParticipants(organizationId: string, conversationId: string, now = new Date()) {
+		const [result] = await database
+			.select({ count: sql<number>`count(*)` })
+			.from(conversationParticipantActivity)
+			.where(
+				and(
+					eq(conversationParticipantActivity.organizationId, organizationId),
+					eq(conversationParticipantActivity.conversationId, conversationId),
+					gt(conversationParticipantActivity.expiresAt, now)
+				)
+			);
+		return Number(result?.count ?? 0);
+	},
+
+	async updateClusterState(
+		organizationId: string,
+		conversationId: string,
+		update: ConversationClusterStateUpdate
+	) {
+		const now = new Date();
+		const values = {
+			organizationId,
+			conversationId,
+			status: update.status,
+			revision: 1,
+			targetVoteVersion:
+				update.status === 'processing' || update.status === 'failed'
+					? (update.targetVoteVersion ?? null)
+					: null,
+			publishedVoteVersion: update.status === 'ready' ? update.publishedVoteVersion : null,
+			startedAt: update.status === 'processing' ? (update.startedAt ?? now) : null,
+			completedAt:
+				update.status === 'ready' || update.status === 'failed'
+					? (update.completedAt ?? now)
+					: null,
+			errorMessage: update.status === 'failed' ? update.errorMessage : null,
+			updatedAt: now
+		};
+		await database
+			.insert(conversationClusterStates)
+			.values(values)
+			.onConflictDoUpdate({
+				target: [
+					conversationClusterStates.organizationId,
+					conversationClusterStates.conversationId
+				],
+				set: {
+					...values,
+					revision: sql`${conversationClusterStates.revision} + 1`
+				}
+			});
+		return this.getClusterState(organizationId, conversationId);
+	},
+
+	async upsertParticipantClusterAssignment(
+		organizationId: string,
+		conversationId: string,
+		assignment: ParticipantClusterAssignmentInput
+	) {
+		await database
+			.insert(participantClusterAssignments)
+			.values({
+				id: crypto.randomUUID(),
+				organizationId,
+				conversationId,
+				participantId: assignment.participantId,
+				voteVersion: assignment.voteVersion,
+				clusterId: assignment.clusterId,
+				clusterLabel: assignment.clusterLabel,
+				clusterSummary: assignment.clusterSummary ?? null,
+				participantCount: assignment.participantCount ?? null,
+				generatedAt: assignment.generatedAt ?? new Date()
+			})
+			.onConflictDoUpdate({
+				target: [
+					participantClusterAssignments.organizationId,
+					participantClusterAssignments.conversationId,
+					participantClusterAssignments.participantId
+				],
+				set: {
+					voteVersion: assignment.voteVersion,
+					clusterId: assignment.clusterId,
+					clusterLabel: assignment.clusterLabel,
+					clusterSummary: assignment.clusterSummary ?? null,
+					participantCount: assignment.participantCount ?? null,
+					generatedAt: assignment.generatedAt ?? new Date()
+				}
+			});
+	},
+
+	async detectRapidVoting(
+		conversation: ResolvedParticipantConversation,
+		participantId: string,
+		detectedAt = new Date()
+	) {
+		const recentVotes = await database
+			.select({ id: votes.id, castAt: votes.castAt })
+			.from(votes)
+			.leftJoin(
+				voteInvalidations,
+				and(
+					eq(voteInvalidations.organizationId, votes.organizationId),
+					eq(voteInvalidations.conversationId, votes.conversationId),
+					eq(voteInvalidations.voteId, votes.id)
+				)
+			)
+			.where(
+				and(
+					eq(votes.organizationId, conversation.organizationId),
+					eq(votes.conversationId, conversation.id),
+					eq(votes.participantId, participantId),
+					isNull(voteInvalidations.voteId)
+				)
+			)
+			.orderBy(desc(votes.castAt), desc(votes.id))
+			.limit(RAPID_VOTE_THRESHOLD);
+
+		if (!isRapidVotingWindow(recentVotes.map((vote) => vote.castAt))) return false;
+
+		const incidentId = crypto.randomUUID();
+		const incidentInsert = database.insert(voteAbuseIncidents).values({
+			id: incidentId,
+			organizationId: conversation.organizationId,
+			conversationId: conversation.id,
+			participantId,
+			kind: 'rapid_voting',
+			detectedAt,
+			blockedUntil: new Date(detectedAt.getTime() + RAPID_VOTE_COOLDOWN_MS)
+		});
+		const nextAnalysisInputVersion = sql<number>`(
+			select ${conversations.analysisInputVersion} + 1
+			from ${conversations}
+			where ${conversations.organizationId} = ${conversation.organizationId}
+				and ${conversations.id} = ${conversation.id}
+		)`;
+		const invalidationInserts = recentVotes.map((vote) =>
+			database.insert(voteInvalidations).values({
+				voteId: vote.id,
+				organizationId: conversation.organizationId,
+				conversationId: conversation.id,
+				reason: 'rapid_voting',
+				abuseIncidentId: incidentId,
+				analysisInputVersion: nextAnalysisInputVersion
+			})
+		);
+		const analysisRequest = requestConversationAnalysis(database, {
+			organizationId: conversation.organizationId,
+			conversationId: conversation.id,
+			targetInputVersion: nextAnalysisInputVersion,
+			targetVoteVersion: sql`(
+				select ${conversations.voteVersion}
+				from ${conversations}
+				where ${conversations.organizationId} = ${conversation.organizationId}
+					and ${conversations.id} = ${conversation.id}
+			)`,
+			reason: 'vote-window',
+			requestedAt: detectedAt
+		});
+		const advanceAnalysisInputVersion = database
+			.update(conversations)
+			.set({ analysisInputVersion: sql`${conversations.analysisInputVersion} + 1` })
+			.where(
+				and(
+					eq(conversations.organizationId, conversation.organizationId),
+					eq(conversations.id, conversation.id)
+				)
+			);
+
+		try {
+			await database.batch([
+				incidentInsert,
+				...invalidationInserts,
+				analysisRequest.mutation,
+				advanceAnalysisInputVersion
+			]);
+		} catch (cause) {
+			// Concurrent submissions can detect the same window. The winning atomic batch owns it.
+			const [activeIncident] = await database
+				.select({ id: voteAbuseIncidents.id })
+				.from(voteAbuseIncidents)
+				.where(
+					and(
+						eq(voteAbuseIncidents.organizationId, conversation.organizationId),
+						eq(voteAbuseIncidents.conversationId, conversation.id),
+						eq(voteAbuseIncidents.participantId, participantId),
+						gt(voteAbuseIncidents.blockedUntil, detectedAt)
+					)
+				)
+				.limit(1);
+			if (activeIncident) return true;
+			throw cause;
+		}
+
+		await analysisRequest.logCommitted();
+		return true;
 	},
 
 	async submit(
@@ -351,7 +1001,26 @@ export const createParticipantConversationRepository = (
 			return {
 				state: current,
 				disposition: 'recovered',
-				validationError: { message: 'The answer does not match the current card.' }
+				validationError: {
+					code: 'answer-mismatch',
+					message: 'The answer does not match the current card.'
+				}
+			};
+		}
+
+		const flowValidation =
+			current.card.kind === 'statement' || submission.answer.kind === 'statement'
+				? undefined
+				: validateFlowCardAnswer(current.card, submission.answer);
+		if (flowValidation && !flowValidation.valid) {
+			return {
+				state: current,
+				disposition: 'recovered',
+				validationError: {
+					code: flowValidation.code,
+					message: flowValidation.message,
+					...(flowValidation.count === undefined ? {} : { count: flowValidation.count })
+				}
 			};
 		}
 
@@ -367,6 +1036,28 @@ export const createParticipantConversationRepository = (
 
 		try {
 			if (current.card.kind === 'statement' && submission.answer.kind === 'statement') {
+				const votedAt = new Date();
+				const expiresAt = new Date(votedAt.getTime() + 5 * 60 * 1000);
+				const nextVoteVersion = sql<number>`(
+					select ${conversations.voteVersion} + 1
+					from ${conversations}
+					where ${conversations.organizationId} = ${conversation.organizationId}
+						and ${conversations.id} = ${conversation.id}
+				)`;
+				const nextAnalysisInputVersion = sql<number>`(
+					select ${conversations.analysisInputVersion} + 1
+					from ${conversations}
+					where ${conversations.organizationId} = ${conversation.organizationId}
+						and ${conversations.id} = ${conversation.id}
+				)`;
+				const analysisRequest = requestConversationAnalysis(database, {
+					organizationId: conversation.organizationId,
+					conversationId: conversation.id,
+					targetInputVersion: nextAnalysisInputVersion,
+					targetVoteVersion: nextVoteVersion,
+					reason: 'vote-window',
+					requestedAt: votedAt
+				});
 				await database.batch([
 					receipt,
 					database.insert(votes).values({
@@ -376,24 +1067,55 @@ export const createParticipantConversationRepository = (
 						participantId,
 						statementId: current.card.cardInstanceId,
 						value: submission.answer.value,
-						voteVersion: sql`(
-							select ${conversations.voteVersion} + 1
-							from ${conversations}
-							where ${conversations.organizationId} = ${conversation.organizationId}
-								and ${conversations.id} = ${conversation.id}
-						)`,
+						voteVersion: nextVoteVersion,
 						idempotencyKey: submission.submissionId
 					}),
+					analysisRequest.mutation,
 					database
 						.update(conversations)
-						.set({ voteVersion: sql`${conversations.voteVersion} + 1` })
+						.set({
+							voteVersion: sql`${conversations.voteVersion} + 1`,
+							analysisInputVersion: sql`${conversations.analysisInputVersion} + 1`
+						})
 						.where(
 							and(
 								eq(conversations.organizationId, conversation.organizationId),
 								eq(conversations.id, conversation.id),
 								eq(conversations.status, 'open')
 							)
-						)
+						),
+					database
+						.insert(conversationParticipantActivity)
+						.values({
+							organizationId: conversation.organizationId,
+							conversationId: conversation.id,
+							participantId,
+							lastVotedAt: votedAt,
+							expiresAt
+						})
+						.onConflictDoUpdate({
+							target: [
+								conversationParticipantActivity.organizationId,
+								conversationParticipantActivity.conversationId,
+								conversationParticipantActivity.participantId
+							],
+							set: { lastVotedAt: votedAt, expiresAt }
+						})
+				]);
+				await analysisRequest.logCommitted();
+			} else if (flowValidation?.metadata) {
+				await database.batch([
+					receipt,
+					database.insert(metadataAnswers).values({
+						id: crypto.randomUUID(),
+						organizationId: conversation.organizationId,
+						conversationId: conversation.id,
+						participantId,
+						flowCardId: current.card.cardInstanceId,
+						submissionId: submission.submissionId,
+						kind: flowValidation.metadata.kind,
+						answer: flowValidation.metadata.answer
+					})
 				]);
 			} else {
 				await receipt;
@@ -433,6 +1155,10 @@ export const createParticipantConversationRepository = (
 				};
 			}
 			throw cause;
+		}
+
+		if (current.card.kind === 'statement') {
+			await this.detectRapidVoting(conversation, participantId);
 		}
 
 		return { state: await this.getState(conversation, participantId), disposition: 'accepted' };

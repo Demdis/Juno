@@ -1,0 +1,74 @@
+import { createControlDb } from '$lib/server/db/control/client';
+import { member } from '$lib/server/db/control/schema';
+import { createOrganizationDb } from '$lib/server/db/organization/client';
+import { conversationAccessGrants } from '$lib/server/db/organization/schema';
+import { createOrganizationAuthorization } from '$lib/server/organization-authorization';
+import { and, eq, isNull } from 'drizzle-orm';
+import { error, type RequestEvent } from '@sveltejs/kit';
+import { createOrganizationsRepository } from './organizations';
+
+type OrganizationRequest = Pick<RequestEvent, 'locals' | 'platform' | 'request' | 'url'>;
+
+/** Creates a request-bound authorization and repository pair. */
+export const createRequestOrganizationsContext = (event: OrganizationRequest) => {
+	if (!event.platform) error(503, 'Cloudflare database bindings are unavailable.');
+	const controlDatabase = createControlDb(event.platform.env.CONTROL_DB);
+	const organizationDatabase = createOrganizationDb(event.platform.env.ORG_DB);
+	const memberships = new Map<string, Promise<{ id: string; role: string } | null>>();
+	const findMembership = (organizationId: string, userId: string) => {
+		const key = `${organizationId}:${userId}`;
+		const existing = memberships.get(key);
+		if (existing) return existing;
+
+		const lookup = controlDatabase
+			.select({ id: member.id, role: member.role })
+			.from(member)
+			.where(and(eq(member.organizationId, organizationId), eq(member.userId, userId)))
+			.limit(1)
+			.then(([membership]) => membership ?? null);
+		memberships.set(key, lookup);
+		return lookup;
+	};
+	const authorization = createOrganizationAuthorization(
+		event.locals.auth,
+		event.locals.user,
+		event.request.headers,
+		event.url.pathname,
+		{
+			async listConversationGrants(organizationId, userId) {
+				const membership = await findMembership(organizationId, userId);
+				if (!membership) return [];
+
+				return organizationDatabase
+					.select({
+						conversationId: conversationAccessGrants.conversationId,
+						accessLevel: conversationAccessGrants.accessLevel
+					})
+					.from(conversationAccessGrants)
+					.where(
+						and(
+							eq(conversationAccessGrants.organizationId, organizationId),
+							eq(conversationAccessGrants.memberId, membership.id),
+							isNull(conversationAccessGrants.revokedAt)
+						)
+					);
+			}
+		},
+		{
+			async getOrganizationRole(organizationId, userId) {
+				return (await findMembership(organizationId, userId))?.role ?? null;
+			}
+		}
+	);
+	return {
+		authorization,
+		repository: createOrganizationsRepository(controlDatabase, organizationDatabase, authorization)
+	};
+};
+
+/**
+ * Creates the organization administration repository for the current request.
+ * Every protected operation enforces its permission at the repository boundary.
+ */
+export const createRequestOrganizationsRepository = (event: OrganizationRequest) =>
+	createRequestOrganizationsContext(event).repository;

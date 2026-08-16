@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_completed_title": "Minden naprakész",
+	"conversation_completed_closed": "Ez a beszélgetés lezárult. Az elküldött válaszokat elmentettük.",
+	"conversation_completed_empty": "Jelenleg nincs elérhető állítás vagy kérdés. Nézzen vissza később.",
+	"conversation_completed_answered_all": "Minden jelenleg elérhető elemre válaszolt. Később új állítások jelenhetnek meg.",
+	"conversation_completed_response_one": "1 állításra adott válasz elküldve",
+	"conversation_completed_response_many": "Elküldött válaszok száma: {count}",
+	"conversation_result_heading": "A beszélgetés eredménye",
+	"conversation_result_group": "Az Ön véleménycsoportja",
+	"conversation_result_participant_one": "Jelenleg 1 résztvevő van ebben a csoportban",
+	"conversation_result_participant_many": "A csoport jelenlegi résztvevőinek száma: {count}",
+	"conversation_result_preparing_title": "Eredményének előkészítése folyamatban",
+	"conversation_result_preparing_message": "A véleménycsoportja a feldolgozás befejezése után jelenik meg itt.",
+	"conversation_result_failed_title": "Az eredmény jelenleg nem érhető el",
+	"conversation_result_failed_message": "Nem sikerült elkészíteni a véleménycsoportját. Nézzen vissza később.",
+	"conversation_result_unavailable_title": "Még nincs csoporteredmény",
+	"conversation_result_unavailable_message": "Még nincs elegendő információ a véleménycsoport megjelenítéséhez.",
+	"conversation_interruption_paused_title": "A szavazás szünetel",
+	"conversation_interruption_spam_message": "Szokatlanul gyorsan szavazott. A folytatás előtt várjon egy pillanatot."
+}

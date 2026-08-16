@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as m from '$lib/paraglide/messages';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -16,7 +17,7 @@
 
 <section
 	data-slot="voting-question-card"
-	class="w-full max-w-[600px] rounded-[28px] border border-[#cfcfcf] bg-background shadow-[0_18px_45px_#00000014]"
+	class="w-full max-w-[600px] rounded-[28px] border border-border bg-card shadow-[0_18px_45px_#00000014]"
 >
 	<div class="flex flex-col gap-4 px-5 pt-[30px] pb-7 sm:px-[34px]">
 		<header class="flex flex-col gap-2">
@@ -26,10 +27,10 @@
 				</p>
 				<span
 					class={required
-						? 'rounded-full bg-[#fff5c7] px-2.5 py-[7px] text-xs leading-3 font-bold text-[#655400]'
+						? 'rounded-full bg-accent px-2.5 py-[7px] text-xs leading-3 font-bold text-accent-foreground'
 						: 'rounded-full bg-muted px-2.5 py-[7px] text-xs leading-3 font-bold text-muted-foreground'}
 				>
-					{required ? 'REQUIRED' : 'OPTIONAL'}
+					{required ? m.conversation_form_required() : m.conversation_form_optional()}
 				</span>
 			</div>
 			<h2 class="text-[26px] leading-[34px] font-medium tracking-[-0.008em] text-foreground">

@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_completed_title": "Máte vše hotovo",
+	"conversation_completed_closed": "Tato konverzace je nyní uzavřena. Vaše odeslané odpovědi byly uloženy.",
+	"conversation_completed_empty": "Právě nejsou k dispozici žádné výroky ani otázky. Zkuste se vrátit později.",
+	"conversation_completed_answered_all": "Odpověděli jste na vše, co je právě k dispozici. Později se mohou objevit nové výroky.",
+	"conversation_completed_response_one": "Odeslána 1 odpověď na výrok",
+	"conversation_completed_response_many": "Odesláno odpovědí na výroky: {count}",
+	"conversation_result_heading": "Výsledek konverzace",
+	"conversation_result_group": "Vaše názorová skupina",
+	"conversation_result_participant_one": "V této skupině je nyní 1 účastník",
+	"conversation_result_participant_many": "Počet účastníků nyní v této skupině: {count}",
+	"conversation_result_preparing_title": "Připravujeme váš výsledek",
+	"conversation_result_preparing_message": "Vaše názorová skupina se zobrazí po dokončení zpracování.",
+	"conversation_result_failed_title": "Váš výsledek nyní není k dispozici",
+	"conversation_result_failed_message": "Vaši názorovou skupinu se nepodařilo připravit. Zkuste se vrátit později.",
+	"conversation_result_unavailable_title": "Zatím žádný výsledek skupiny",
+	"conversation_result_unavailable_message": "Zatím není dostatek informací k zobrazení vaší názorové skupiny.",
+	"conversation_interruption_paused_title": "Hlasování pozastaveno",
+	"conversation_interruption_spam_message": "Hlasovali jste neobvykle rychle. Před pokračováním chvíli počkejte."
+}

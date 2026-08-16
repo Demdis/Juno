@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+import { createOrganizationEventRecord, type OrganizationEventInput } from './organization-events';
+
+describe('organization events', () => {
+	it('keeps conversation access grants as private permanent accountability history', () => {
+		const event = createOrganizationEventRecord({
+			organizationId: 'organization-1',
+			conversationId: 'conversation-1',
+			actorType: 'user',
+			actorId: 'admin-1',
+			eventType: 'conversation.access.granted',
+			subjectType: 'conversation',
+			subjectId: 'conversation-1',
+			data: { conversationAccess: { memberId: 'member-1', accessLevel: 'viewer' } }
+		});
+
+		expect(event.visibility).toBe('private');
+		expect(event.retentionClass).toBe('permanent');
+	});
+
+	it('keeps member role changes as private permanent accountability history', () => {
+		const event = createOrganizationEventRecord({
+			organizationId: 'organization-1',
+			actorType: 'user',
+			actorId: 'owner-1',
+			eventType: 'member.role.updated',
+			subjectType: 'member',
+			subjectId: 'member-1',
+			data: { member: { roleBefore: 'participant', roleAfter: 'moderator' } }
+		});
+
+		expect(event.visibility).toBe('private');
+		expect(event.retentionClass).toBe('permanent');
+	});
+
+	it('classifies submitted statements as private permanent participant history', () => {
+		const occurredAt = new Date('2026-08-16T10:00:00.000Z');
+		const event = createOrganizationEventRecord({
+			organizationId: 'organization-1',
+			conversationId: 'conversation-1',
+			actorType: 'participant',
+			actorId: 'participant-1',
+			eventType: 'statement.submitted',
+			subjectType: 'statement',
+			subjectId: 'statement-1',
+			data: {
+				statement: {
+					body: 'A submitted statement.',
+					originalLanguage: 'en',
+					translationLanguages: ['cs', 'sk'],
+					status: 'draft'
+				}
+			},
+			occurredAt
+		});
+
+		expect(event).toMatchObject({
+			actorType: 'participant',
+			actorId: 'participant-1',
+			visibility: 'private',
+			retentionClass: 'permanent',
+			occurredAt
+		});
+	});
+
+	it('keeps manual translation edits as private permanent history', () => {
+		const event = createOrganizationEventRecord({
+			organizationId: 'organization-1',
+			conversationId: 'conversation-1',
+			actorType: 'user',
+			actorId: 'moderator-1',
+			eventType: 'statement.translation.saved',
+			subjectType: 'statement',
+			subjectId: 'statement-1',
+			data: {
+				statementTranslation: {
+					language: 'cs',
+					bodyBefore: null,
+					bodyAfter: 'Překlad'
+				}
+			}
+		});
+
+		expect(event.visibility).toBe('private');
+		expect(event.retentionClass).toBe('permanent');
+	});
+
+	it('records flow-card replacement history as private organization data', () => {
+		const event = createOrganizationEventRecord({
+			organizationId: 'organization-1',
+			conversationId: 'conversation-1',
+			actorType: 'user',
+			actorId: 'admin-1',
+			eventType: 'conversation.flow-card.replaced',
+			subjectType: 'flow-card',
+			subjectId: 'card-1',
+			data: {
+				flowCard: {
+					replacementId: 'card-2',
+					before: {
+						kind: 'email',
+						position: 1,
+						config: { prompt: 'Email?' },
+						status: 'active'
+					},
+					after: {
+						kind: 'email',
+						position: 2,
+						config: { prompt: 'Your email address?' },
+						status: 'active'
+					}
+				}
+			}
+		});
+
+		expect(event.visibility).toBe('private');
+		expect(event.retentionClass).toBe('standard');
+	});
+
+	it('classifies approved moderation as public permanent history', () => {
+		const event = createOrganizationEventRecord({
+			organizationId: 'organization-1',
+			conversationId: 'conversation-1',
+			actorType: 'user',
+			actorId: 'user-1',
+			eventType: 'statement.moderation.approved',
+			subjectType: 'statement',
+			subjectId: 'statement-1',
+			data: {
+				statement: {
+					body: 'A submitted statement.',
+					statusBefore: 'draft',
+					statusAfter: 'published',
+					rejectionCommentBefore: null,
+					rejectionCommentAfter: null
+				}
+			}
+		});
+
+		expect(event.visibility).toBe('public');
+		expect(event.retentionClass).toBe('permanent');
+	});
+
+	const lifecycleEvents = [
+		{
+			organizationId: 'organization-1',
+			conversationId: 'conversation-1',
+			actorType: 'user',
+			actorId: 'admin-1',
+			eventType: 'conversation.opened',
+			subjectType: 'conversation',
+			subjectId: 'conversation-1',
+			data: { conversation: { statusBefore: 'closed', statusAfter: 'open' } }
+		},
+		{
+			organizationId: 'organization-1',
+			conversationId: 'conversation-1',
+			actorType: 'user',
+			actorId: 'admin-1',
+			eventType: 'conversation.closed',
+			subjectType: 'conversation',
+			subjectId: 'conversation-1',
+			data: { conversation: { statusBefore: 'draft', statusAfter: 'closed' } }
+		},
+		{
+			organizationId: 'organization-1',
+			conversationId: 'conversation-1',
+			actorType: 'user',
+			actorId: 'admin-1',
+			eventType: 'conversation.returned-to-draft',
+			subjectType: 'conversation',
+			subjectId: 'conversation-1',
+			data: { conversation: { statusBefore: 'open', statusAfter: 'draft' } }
+		}
+	] satisfies OrganizationEventInput[];
+
+	it.each(lifecycleEvents)('keeps $eventType as public permanent history', (input) => {
+		const event = createOrganizationEventRecord(input);
+
+		expect(event.visibility).toBe('public');
+		expect(event.retentionClass).toBe('permanent');
+	});
+
+	it('stores system events without a fabricated actor id', () => {
+		const event = createOrganizationEventRecord({
+			organizationId: 'organization-1',
+			actorType: 'system',
+			eventType: 'conversation.closed',
+			subjectType: 'conversation',
+			subjectId: 'conversation-1',
+			data: { conversation: { statusBefore: 'open', statusAfter: 'closed' } }
+		});
+
+		expect(event.actorId).toBeNull();
+	});
+});

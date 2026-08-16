@@ -1,5 +1,5 @@
 import type { ControlDb } from '$lib/server/db/control/client';
-import { member, organization } from '$lib/server/db/control/schema';
+import { member, organization, userPreferences } from '$lib/server/db/control/schema';
 import { and, eq } from 'drizzle-orm';
 
 export const createParticipantContextRepository = (database: ControlDb) => ({
@@ -24,6 +24,25 @@ export const createParticipantContextRepository = (database: ControlDb) => ({
 			.where(and(eq(member.organizationId, organizationId), eq(member.userId, userId)))
 			.limit(1);
 		return resolved;
+	},
+
+	async getPreferredLanguage(userId: string) {
+		const [preference] = await database
+			.select({ language: userPreferences.preferredLanguage })
+			.from(userPreferences)
+			.where(eq(userPreferences.userId, userId))
+			.limit(1);
+		return preference?.language;
+	},
+
+	async setPreferredLanguage(userId: string, language: string) {
+		await database
+			.insert(userPreferences)
+			.values({ userId, preferredLanguage: language })
+			.onConflictDoUpdate({
+				target: userPreferences.userId,
+				set: { preferredLanguage: language }
+			});
 	},
 
 	async ensureParticipantMembership(organizationId: string, userId: string) {

@@ -1,0 +1,19 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_action_agree": "Súhlasím",
+	"conversation_action_disagree": "Nesúhlasím",
+	"conversation_action_skip": "Preskočiť",
+	"conversation_action_pass": "Ďalej",
+	"conversation_action_continue": "Pokračovať",
+	"conversation_action_checking": "Kontrolujeme…",
+	"conversation_action_continue_in": "Pokračovať o {seconds} s",
+	"conversation_action_please_wait": "Počkajte prosím…",
+	"conversation_action_exit": "Opustiť konverzáciu",
+	"conversation_language_selector_label": "Jazyk: {language}",
+	"conversation_language_selector_menu": "Vyberte jazyk",
+	"conversation_language_selector_error": "Jazyk sa nepodarilo zmeniť. Skúste to prosím znova.",
+	"conversation_error_submit": "Odpoveď sa nepodarilo odoslať. Skúste to prosím znova.",
+	"conversation_error_refresh": "Konverzáciu sa nepodarilo obnoviť. Skúste to prosím znova.",
+	"conversation_error_language_unavailable": "Tento jazyk nie je k dispozícii.",
+	"conversation_error_participant_statements_disabled": "Pridávanie vyjadrení účastníkov nie je v tejto konverzácii povolené."
+}

@@ -1,9 +1,6 @@
-import { createControlDb } from '$lib/server/db/control/client';
-import { createPlatformAdminRepository } from '$lib/server/repositories/platform-admin';
+import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ platform }) => {
-	const repository = createPlatformAdminRepository(createControlDb(platform!.env.CONTROL_DB));
-
-	return { summary: await repository.getSummary() };
+export const load: PageServerLoad = () => {
+	redirect(303, '/admin/users');
 };

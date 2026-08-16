@@ -1,4 +1,5 @@
-import { getRootAdministratorUserId } from '$lib/server/auth';
+import * as m from '$lib/paraglide/messages';
+import { claimRootAdministrator, getRootAdministratorUserId } from '$lib/server/auth';
 import { createControlDb } from '$lib/server/db/control/client';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -20,28 +21,37 @@ export const actions: Actions = {
 		const passwordConfirmation = String(formData.get('passwordConfirmation') ?? '');
 
 		if (!name || !email || !password) {
-			return fail(400, { name, email, message: 'Complete every required field.' });
+			return fail(400, { name, email, message: m.auth_sign_up_error_required() });
 		}
 		if (password.length < 8) {
-			return fail(400, { name, email, message: 'Password must be at least 8 characters.' });
+			return fail(400, { name, email, message: m.auth_error_password_minimum() });
 		}
 		if (password !== passwordConfirmation) {
-			return fail(400, { name, email, message: 'Passwords do not match.' });
+			return fail(400, { name, email, message: m.auth_error_password_mismatch() });
 		}
 
-		let newUserId: string;
+		let result: Awaited<ReturnType<typeof locals.auth.api.signUpEmail>>;
 		try {
-			const result = await locals.auth.api.signUpEmail({ body: { name, email, password } });
-			newUserId = result.user.id;
+			result = await locals.auth.api.signUpEmail({
+				body: { name, email, password, callbackURL: '/account' }
+			});
 		} catch {
 			return fail(400, {
 				name,
 				email,
-				message: 'Unable to create the account. Check the details or use another email.'
+				message: m.auth_sign_up_error_create()
 			});
 		}
 
-		const rootUserId = await getRootAdministratorUserId(createControlDb(platform!.env.CONTROL_DB));
-		redirect(303, rootUserId === newUserId ? '/admin' : '/account');
+		const database = createControlDb(platform!.env.CONTROL_DB);
+		await claimRootAdministrator(database, result.user.id);
+		const rootUserId = await getRootAdministratorUserId(database);
+		if (rootUserId === result.user.id) {
+			await locals.auth.api.signInEmail({ body: { email, password } });
+			redirect(303, '/admin');
+		}
+		if (result.token) redirect(303, '/account');
+
+		return { verificationSent: true };
 	}
 };

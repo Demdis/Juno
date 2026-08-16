@@ -3,6 +3,7 @@
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import type { ParticipantClusterResult } from '$lib/conversation-voting/contracts';
+	import * as m from '$lib/paraglide/messages';
 	import VotingActionButton from './voting-action-button.svelte';
 
 	let {
@@ -22,6 +23,13 @@
 	} = $props();
 
 	const blocked = $derived(pending || disabled);
+	const participantCount = $derived(
+		result.status === 'ready' && result.cluster.participantCount !== undefined
+			? result.cluster.participantCount === 1
+				? m.conversation_result_participant_one()
+				: m.conversation_result_participant_many({ count: result.cluster.participantCount })
+			: null
+	);
 </script>
 
 <div
@@ -30,12 +38,12 @@
 	aria-busy={pending}
 >
 	<article
-		class="w-full rounded-[28px] border border-[#cfcfcf] bg-background shadow-[0_18px_45px_#00000014]"
+		class="w-full rounded-[28px] border border-border bg-card shadow-[0_18px_45px_#00000014]"
 	>
 		<div class="flex flex-col gap-5 px-5 pt-[30px] pb-7 sm:px-[34px]">
 			<header class="flex flex-col gap-2">
 				<p class="text-xs leading-3 font-bold tracking-[0.12em] text-muted-foreground uppercase">
-					Conversation result
+					{m.conversation_result_heading()}
 				</p>
 				<h2 class="text-[26px] leading-[34px] font-medium tracking-[-0.008em] text-foreground">
 					{title}
@@ -46,29 +54,25 @@
 			</header>
 
 			{#if result.status === 'ready'}
-				<div class="rounded-[18px] border border-[#ead36a] bg-[#fffbe8] p-5">
+				<div class="rounded-[18px] border border-primary/50 bg-accent p-5">
 					<div class="flex items-start gap-4">
 						<div
-							class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#f2cb05] text-black"
+							class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
 						>
 							<UsersIcon class="size-6" />
 						</div>
 						<div class="min-w-0">
-							<p class="text-xs font-bold tracking-[0.1em] text-[#655400] uppercase">
-								Your opinion group
+							<p class="text-xs font-bold tracking-[0.1em] text-accent-foreground uppercase">
+								{m.conversation_result_group()}
 							</p>
 							<h3 class="mt-1 text-2xl leading-8 font-semibold text-foreground">
 								{result.cluster.label}
 							</h3>
 							{#if result.cluster.summary}
-								<p class="mt-2 text-sm leading-6 text-[#4f4930]">{result.cluster.summary}</p>
+								<p class="mt-2 text-sm leading-6 text-foreground">{result.cluster.summary}</p>
 							{/if}
-							{#if result.cluster.participantCount !== undefined}
-								<p class="mt-3 text-xs font-medium text-[#655400]">
-									{result.cluster.participantCount}
-									{result.cluster.participantCount === 1 ? 'participant is' : 'participants are'}
-									currently in this group
-								</p>
+							{#if participantCount}
+								<p class="mt-3 text-xs font-medium text-accent-foreground">{participantCount}</p>
 							{/if}
 						</div>
 					</div>
@@ -77,9 +81,9 @@
 				<div class="flex items-start gap-3 rounded-[16px] bg-muted px-4 py-4" role="status">
 					<Loader2Icon class="mt-0.5 size-5 shrink-0 animate-spin text-muted-foreground" />
 					<div>
-						<p class="text-sm font-semibold">We’re preparing your result</p>
+						<p class="text-sm font-semibold">{m.conversation_result_preparing_title()}</p>
 						<p class="mt-1 text-sm leading-5 text-muted-foreground">
-							{result.message ?? 'Your opinion group will appear here when processing finishes.'}
+							{result.message ?? m.conversation_result_preparing_message()}
 						</p>
 					</div>
 				</div>
@@ -87,17 +91,19 @@
 				<div class="flex items-start gap-3 rounded-[16px] bg-muted px-4 py-4" role="status">
 					<TriangleAlertIcon class="mt-0.5 size-5 shrink-0 text-muted-foreground" />
 					<div>
-						<p class="text-sm font-semibold">Your result is not available right now</p>
-						<p class="mt-1 text-sm leading-5 text-muted-foreground">{result.message}</p>
+						<p class="text-sm font-semibold">{m.conversation_result_failed_title()}</p>
+						<p class="mt-1 text-sm leading-5 text-muted-foreground">
+							{m.conversation_result_failed_message()}
+						</p>
 					</div>
 				</div>
 			{:else}
 				<div class="flex items-start gap-3 rounded-[16px] bg-muted px-4 py-4" role="status">
 					<UsersIcon class="mt-0.5 size-5 shrink-0 text-muted-foreground" />
 					<div>
-						<p class="text-sm font-semibold">No group result yet</p>
+						<p class="text-sm font-semibold">{m.conversation_result_unavailable_title()}</p>
 						<p class="mt-1 text-sm leading-5 text-muted-foreground">
-							{result.message ?? 'There is not enough information to show your opinion group yet.'}
+							{result.message ?? m.conversation_result_unavailable_message()}
 						</p>
 					</div>
 				</div>

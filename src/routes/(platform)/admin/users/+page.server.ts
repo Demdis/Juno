@@ -1,14 +1,37 @@
 import { createControlDb } from '$lib/server/db/control/client';
+import * as m from '$lib/paraglide/messages';
+import { createOrganizationDb } from '$lib/server/db/organization/client';
 import { requirePlatformAdministrator } from '$lib/server/platform-authorization';
 import type { PlatformRole } from '$lib/server/platform-permissions';
 import { createPlatformAdminRepository } from '$lib/server/repositories/platform-admin';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ platform }) => {
-	const repository = createPlatformAdminRepository(createControlDb(platform!.env.CONTROL_DB));
+export const load: PageServerLoad = async ({ locals, platform, url }) => {
+	requirePlatformAdministrator(locals.user, platform?.env, url.pathname);
+	const repository = createPlatformAdminRepository(
+		createControlDb(platform!.env.CONTROL_DB),
+		createOrganizationDb(platform!.env.ORG_DB)
+	);
+	const query = url.searchParams.get('q')?.trim() ?? '';
+	const normalizedQuery = query.toLocaleLowerCase();
+	const users = await repository.listUsers();
 
-	return { users: await repository.listUsers() };
+	return {
+		query,
+		users: normalizedQuery
+			? users.filter((currentUser) =>
+					[
+						currentUser.name,
+						currentUser.email,
+						...currentUser.memberships.map((item) => item.organizationName)
+					]
+						.join(' ')
+						.toLocaleLowerCase()
+						.includes(normalizedQuery)
+				)
+			: users
+	};
 };
 
 const actionContext = (event: Parameters<Actions[string]>[0]) => {
@@ -17,7 +40,10 @@ const actionContext = (event: Parameters<Actions[string]>[0]) => {
 		event.platform?.env,
 		event.url.pathname
 	);
-	const repository = createPlatformAdminRepository(createControlDb(event.platform!.env.CONTROL_DB));
+	const repository = createPlatformAdminRepository(
+		createControlDb(event.platform!.env.CONTROL_DB),
+		createOrganizationDb(event.platform!.env.ORG_DB)
+	);
 
 	return { actor, repository };
 };
@@ -44,10 +70,10 @@ export const actions: Actions = {
 		const role = String(formData.get('role') ?? '');
 
 		if (!userId || !['user', 'platformAdmin'].includes(role)) {
-			return fail(400, { message: 'Choose a valid user and platform role.' });
+			return fail(400, { message: m.platform_admin_error_choose_user_role() });
 		}
 		if (userId === (await repository.getRootAdministratorUserId())) {
-			return fail(400, { message: 'The root administrator role cannot be changed.' });
+			return fail(400, { message: m.platform_admin_error_root_role_change() });
 		}
 
 		try {
@@ -62,7 +88,7 @@ export const actions: Actions = {
 			});
 			await repository.recordUserAction(actor.id, 'platform.user.role_changed', userId, { role });
 		} catch {
-			return fail(400, { message: 'Unable to update that platform role.' });
+			return fail(400, { message: m.platform_admin_error_update_platform_role() });
 		}
 
 		redirect(303, '/admin/users');
@@ -73,7 +99,7 @@ export const actions: Actions = {
 		const formData = await event.request.formData();
 		const userId = String(formData.get('userId') ?? '').trim();
 		const enabled = formData.get('enabled') === 'true';
-		if (!userId) return fail(400, { message: 'Choose a valid user.' });
+		if (!userId) return fail(400, { message: m.platform_admin_error_choose_user_role() });
 
 		try {
 			const currentRoles = parsePlatformRoles(await repository.getUserPlatformRole(userId));
@@ -92,7 +118,7 @@ export const actions: Actions = {
 				{ enabled }
 			);
 		} catch {
-			return fail(400, { message: 'Unable to update organization application access.' });
+			return fail(400, { message: m.platform_admin_error_update_request_access() });
 		}
 
 		redirect(303, '/admin/users');
@@ -104,10 +130,10 @@ export const actions: Actions = {
 		const userId = String(formData.get('userId') ?? '').trim();
 		const banReason = String(formData.get('banReason') ?? '').trim();
 
-		if (!userId) return fail(400, { message: 'Choose a user to ban.' });
-		if (userId === actor.id) return fail(400, { message: 'You cannot ban your own account.' });
+		if (!userId) return fail(400, { message: m.platform_admin_error_choose_member() });
+		if (userId === actor.id) return fail(400, { message: m.platform_admin_error_disable_self() });
 		if (userId === (await repository.getRootAdministratorUserId())) {
-			return fail(400, { message: 'The root administrator cannot be banned.' });
+			return fail(400, { message: m.platform_admin_error_disable_root() });
 		}
 
 		try {
@@ -119,7 +145,7 @@ export const actions: Actions = {
 				reason: banReason || undefined
 			});
 		} catch {
-			return fail(400, { message: 'Unable to ban that user.' });
+			return fail(400, { message: m.platform_admin_error_update_account_access() });
 		}
 
 		redirect(303, '/admin/users');
@@ -129,7 +155,7 @@ export const actions: Actions = {
 		const { actor, repository } = actionContext(event);
 		const userId = await targetUserId(event.request);
 
-		if (!userId) return fail(400, { message: 'Choose a user to unban.' });
+		if (!userId) return fail(400, { message: m.platform_admin_error_choose_member() });
 
 		try {
 			await event.locals.auth.api.unbanUser({
@@ -138,7 +164,7 @@ export const actions: Actions = {
 			});
 			await repository.recordUserAction(actor.id, 'platform.user.unbanned', userId);
 		} catch {
-			return fail(400, { message: 'Unable to unban that user.' });
+			return fail(400, { message: m.platform_admin_error_update_account_access() });
 		}
 
 		redirect(303, '/admin/users');

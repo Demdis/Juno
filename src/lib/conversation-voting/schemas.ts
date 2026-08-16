@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { votingButtonIconIds } from './voting-buttons';
 import type {
 	CardSubmission,
 	ConversationAnswer,
@@ -19,11 +20,34 @@ const slug = z
 	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const opaqueId = z.string().min(1).max(256);
 const optionalText = z.string().max(2_000).optional();
+const votingButtonLabelsSchema = z
+	.object({
+		agree: z.string().min(1).max(80),
+		disagree: z.string().min(1).max(80),
+		skip: z.string().min(1).max(80)
+	})
+	.strict();
 
 export const conversationLocatorSchema: z.ZodType<ConversationLocator> = z
 	.object({
 		organizationSlug: slug,
 		conversationSlug: slug
+	})
+	.strict();
+
+export const conversationLanguagePreferenceInputSchema = z
+	.object({
+		organizationSlug: slug,
+		conversationSlug: slug,
+		language: z.string().min(2).max(35)
+	})
+	.strict();
+
+export const participantStatementInputSchema = z
+	.object({
+		organizationSlug: slug,
+		conversationSlug: slug,
+		body: z.string().trim().min(10).max(220)
 	})
 	.strict();
 
@@ -44,16 +68,25 @@ export const conversationCardSchema: z.ZodType<ConversationCard> = z.discriminat
 				.object({
 					text: z.string().min(1).max(20_000),
 					attribution: z.string().min(1).max(300),
-					metadata: z.string().max(500).optional(),
 					avatarUrl: z.string().max(2_000).optional()
 				})
 				.strict(),
 			translation: z
 				.object({
-					isTranslated: z.boolean(),
 					displayedLanguage: z.string().min(2).max(35),
-					originalLanguage: z.string().min(2).max(35).optional(),
-					originalText: z.string().max(20_000).optional()
+					originalLanguage: z.string().min(2).max(35),
+					languages: z
+						.array(
+							z
+								.object({
+									language: z.string().min(2).max(35),
+									label: z.string().min(1).max(100),
+									text: z.string().min(1).max(20_000)
+								})
+								.strict()
+						)
+						.min(2)
+						.max(50)
 				})
 				.strict()
 				.optional(),
@@ -63,7 +96,28 @@ export const conversationCardSchema: z.ZodType<ConversationCard> = z.discriminat
 					asOf: z.iso.datetime()
 				})
 				.strict()
+				.optional(),
+			votingButtons: z
+				.object({
+					defaultLanguage: z.string().min(2).max(35),
+					icons: z
+						.object({
+							agree: z.enum(votingButtonIconIds),
+							disagree: z.enum(votingButtonIconIds),
+							skip: z.enum(votingButtonIconIds)
+						})
+						.strict(),
+					translations: z.record(z.string().min(2).max(35), votingButtonLabelsSchema)
+				})
+				.strict()
 				.optional()
+		})
+		.strict(),
+	z
+		.object({
+			kind: z.literal('agreement'),
+			cardInstanceId: opaqueId,
+			prompt: z.string().min(1).max(2_000)
 		})
 		.strict(),
 	z
@@ -153,6 +207,9 @@ export const conversationAnswerSchema: z.ZodType<ConversationAnswer> = z.discrim
 		z
 			.object({ kind: z.literal('statement'), value: z.enum(['agree', 'disagree', 'skip']) })
 			.strict(),
+		z
+			.object({ kind: z.literal('agreement'), value: z.enum(['agree', 'disagree', 'skip']) })
+			.strict(),
 		z.object({ kind: z.literal('single-select'), value: z.string().max(200).nullable() }).strict(),
 		z
 			.object({ kind: z.literal('multiple-select'), values: z.array(z.string().max(200)).max(100) })
@@ -190,6 +247,7 @@ const conversationSummarySchema = z
 const progressSchema = z
 	.object({
 		completed: z.number().int().nonnegative(),
+		visible: z.boolean().optional(),
 		target: z.number().int().nonnegative(),
 		available: z.number().int().nonnegative()
 	})

@@ -1,0 +1,175 @@
+import type { OrganizationDb } from '$lib/server/db/organization/client';
+import { conversationAnalysisRequests } from '$lib/server/db/organization/schema';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { useLogger } from 'evlog/sveltekit';
+
+export const ANALYSIS_WINDOW_MS = 5_000;
+
+export type ConversationAnalysisReason =
+	'vote-window' | 'manual' | 'closure' | 'algorithm-upgrade' | 'reconcile';
+
+export interface ConversationAnalysisRequestInput {
+	organizationId: string;
+	conversationId: string;
+	targetInputVersion: number | SQL;
+	targetVoteVersion: number | SQL;
+	reason: ConversationAnalysisReason;
+	desiredAlgorithmVersionId?: string;
+	publicationGeneration?: number;
+	requestedAt?: Date;
+}
+
+/**
+ * Builds the one durable clustering request mutation for any analysis-relevant domain change.
+ *
+ * Include `mutation` in the same D1 batch as the vote, invalidation, merge, or configuration write.
+ * The conversation primary key serializes competing upserts: an idle row opens one fixed window;
+ * pending/running rows retain that window and only advance their target versions. Nothing here calls
+ * Hatchet yet. `logCommitted` reads and attaches the committed coalescing state to the request-wide
+ * evlog event so the behavior can be exercised before dispatch exists.
+ */
+export function requestConversationAnalysis(
+	database: OrganizationDb,
+	input: ConversationAnalysisRequestInput
+) {
+	const requestedAt = input.requestedAt ?? new Date();
+	const candidateWindowId = crypto.randomUUID();
+	const eligibleAt = new Date(requestedAt.getTime() + ANALYSIS_WINDOW_MS);
+
+	const mutation = database
+		.insert(conversationAnalysisRequests)
+		.values({
+			organizationId: input.organizationId,
+			conversationId: input.conversationId,
+			windowId: candidateWindowId,
+			requestRevision: 1,
+			status: 'pending',
+			reason: input.reason,
+			targetInputVersion: input.targetInputVersion,
+			targetVoteVersion: input.targetVoteVersion,
+			desiredAlgorithmVersionId: input.desiredAlgorithmVersionId ?? null,
+			publicationGeneration: input.publicationGeneration ?? 0,
+			eligibleAt,
+			dispatchedAt: null,
+			hatchetRunId: null,
+			updatedAt: requestedAt
+		})
+		.onConflictDoUpdate({
+			target: [
+				conversationAnalysisRequests.organizationId,
+				conversationAnalysisRequests.conversationId
+			],
+			set: {
+				windowId: sql`case
+					when ${conversationAnalysisRequests.status} = 'idle' then excluded.window_id
+					else ${conversationAnalysisRequests.windowId}
+				end`,
+				requestRevision: sql`${conversationAnalysisRequests.requestRevision} + 1`,
+				status: sql`case
+					when ${conversationAnalysisRequests.status} = 'idle' then 'pending'
+					else ${conversationAnalysisRequests.status}
+				end`,
+				reason: sql`case
+					when ${conversationAnalysisRequests.status} = 'idle' then excluded.reason
+					else ${conversationAnalysisRequests.reason}
+				end`,
+				targetInputVersion: sql`max(
+					${conversationAnalysisRequests.targetInputVersion},
+					excluded.target_input_version
+				)`,
+				targetVoteVersion: sql`max(
+					${conversationAnalysisRequests.targetVoteVersion},
+					excluded.target_vote_version
+				)`,
+				desiredAlgorithmVersionId: sql`coalesce(
+					excluded.desired_algorithm_version_id,
+					${conversationAnalysisRequests.desiredAlgorithmVersionId}
+				)`,
+				publicationGeneration: sql`max(
+					${conversationAnalysisRequests.publicationGeneration},
+					excluded.publication_generation
+				)`,
+				eligibleAt: sql`case
+					when ${conversationAnalysisRequests.status} = 'idle' then excluded.eligible_at
+					else ${conversationAnalysisRequests.eligibleAt}
+				end`,
+				dispatchedAt: sql`case
+					when ${conversationAnalysisRequests.status} = 'idle' then null
+					else ${conversationAnalysisRequests.dispatchedAt}
+				end`,
+				hatchetRunId: sql`case
+					when ${conversationAnalysisRequests.status} = 'idle' then null
+					else ${conversationAnalysisRequests.hatchetRunId}
+				end`,
+				updatedAt: requestedAt
+			}
+		});
+
+	return {
+		mutation,
+		candidateWindowId,
+		async logCommitted() {
+			let request:
+				| {
+						windowId: string | null;
+						requestRevision: number;
+						status: 'idle' | 'pending' | 'dispatched' | 'processing';
+						reason: ConversationAnalysisReason | null;
+						targetInputVersion: number;
+						targetVoteVersion: number;
+						eligibleAt: Date | null;
+						hatchetRunId: string | null;
+				  }
+				| undefined;
+
+			try {
+				[request] = await database
+					.select({
+						windowId: conversationAnalysisRequests.windowId,
+						requestRevision: conversationAnalysisRequests.requestRevision,
+						status: conversationAnalysisRequests.status,
+						reason: conversationAnalysisRequests.reason,
+						targetInputVersion: conversationAnalysisRequests.targetInputVersion,
+						targetVoteVersion: conversationAnalysisRequests.targetVoteVersion,
+						eligibleAt: conversationAnalysisRequests.eligibleAt,
+						hatchetRunId: conversationAnalysisRequests.hatchetRunId
+					})
+					.from(conversationAnalysisRequests)
+					.where(
+						and(
+							eq(conversationAnalysisRequests.organizationId, input.organizationId),
+							eq(conversationAnalysisRequests.conversationId, input.conversationId)
+						)
+					)
+					.limit(1);
+			} catch {
+				useLogger().set({
+					analysis: {
+						action: 'clustering_requested',
+						triggerReason: input.reason,
+						status: 'state_read_failed',
+						hatchetDispatchConfigured: false
+					}
+				});
+				return null;
+			}
+
+			useLogger().set({
+				analysis: {
+					action: 'clustering_requested',
+					triggerReason: input.reason,
+					status: request?.status ?? 'state_missing',
+					windowId: request?.windowId ?? null,
+					requestRevision: request?.requestRevision ?? null,
+					targetInputVersion: request?.targetInputVersion ?? null,
+					targetVoteVersion: request?.targetVoteVersion ?? null,
+					eligibleAt: request?.eligibleAt?.toISOString() ?? null,
+					hatchetDispatchConfigured: false,
+					hatchetRunId: request?.hatchetRunId ?? null
+				}
+			});
+
+			return request ?? null;
+		}
+	};
+}

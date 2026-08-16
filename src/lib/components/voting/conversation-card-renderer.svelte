@@ -3,6 +3,7 @@
 
 	const supportedCardKinds = {
 		statement: true,
+		agreement: true,
 		'single-select': true,
 		'multiple-select': true,
 		'short-text': true,
@@ -25,6 +26,7 @@
 		ConversationProgress,
 		ParticipantClusterResult
 	} from '$lib/conversation-voting/contracts';
+	import AgreementCard from './agreement-card.svelte';
 	import ClusterResultCard from './cluster-result-card.svelte';
 	import ConsentCard from './consent-card.svelte';
 	import EmailCard from './email-card.svelte';
@@ -43,7 +45,8 @@
 		pending = false,
 		disabled = false,
 		error,
-		onanswer
+		onanswer,
+		onlanguagechange
 	}: {
 		card: ConversationCard;
 		progress: ConversationProgress;
@@ -52,6 +55,7 @@
 		disabled?: boolean;
 		error?: string;
 		onanswer?: ComponentAction<ConversationAnswer>;
+		onlanguagechange?: ComponentAction<string>;
 	} = $props();
 
 	const blocked = $derived(pending || disabled);
@@ -64,15 +68,24 @@
 			<StatementVotingCard
 				statement={card.statement.text}
 				attribution={card.statement.attribution}
-				metadata={card.statement.metadata}
 				avatarUrl={card.statement.avatarUrl}
+				translation={card.translation}
+				votingButtons={card.votingButtons}
 				liveCount={card.activity?.liveParticipantCount}
+				showProgress={progress.visible ?? true}
 				current={progress.completed}
 				total={progress.target}
-				translated={card.translation?.isTranslated}
 				{pending}
 				disabled={blocked}
 				onvote={(value) => onanswer?.({ kind: 'statement', value })}
+				{onlanguagechange}
+			/>
+		{:else if card.kind === 'agreement'}
+			<AgreementCard
+				prompt={card.prompt}
+				{pending}
+				disabled={blocked}
+				onanswer={(value) => onanswer?.({ kind: 'agreement', value })}
 			/>
 		{:else if card.kind === 'single-select'}
 			<SingleSelectCard

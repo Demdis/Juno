@@ -1,3 +1,5 @@
 {
-  "packages": ["npm:pi-mcp-adapter@2.25.0"]
+  "packages": [
+    "npm:pi-mcp-adapter@2.25.0"
+  ]
 }

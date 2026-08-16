@@ -35,7 +35,7 @@ test('inspects a user and creates an identifiable development session', async ({
 	await page.getByLabel('Password', { exact: true }).fill('development-password');
 	await page.getByLabel('Confirm password').fill('development-password');
 	await page.getByRole('button', { name: 'Create account' }).click();
-	await expect(page).toHaveURL(/\/(admin|account\/organizations\/new)$/);
+	await expect(page).toHaveURL(/\/(admin|account(?:\/organizations\/new)?)$/);
 
 	await page.goto('/__dev/users');
 	const userCard = page.locator('article').filter({ hasText: email });

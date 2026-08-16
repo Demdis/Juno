@@ -55,7 +55,7 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 		return new Response('Forbidden', { status: 403 });
 	}
 
-	event.locals.auth = createAuth(env.CONTROL_DB, env);
+	event.locals.auth = createAuth(env.CONTROL_DB, env, event.platform?.ctx);
 	const currentSession = await event.locals.auth.api.getSession({ headers: event.request.headers });
 
 	if (currentSession) {
