@@ -9,6 +9,7 @@
 	"conversation_action_continue_in": "Pokračovat za {seconds} s",
 	"conversation_action_please_wait": "Počkejte prosím…",
 	"conversation_action_exit": "Opustit konverzaci",
+	"conversation_action_butterfly_flutter": "Nechat motýla zatřepetat křídly",
 	"conversation_language_selector_label": "Jazyk: {language}",
 	"conversation_language_selector_menu": "Vyberte jazyk",
 	"conversation_language_selector_error": "Jazyk se nepodařilo změnit. Zkuste to prosím znovu.",

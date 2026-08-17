@@ -9,6 +9,7 @@
 	"conversation_action_continue_in": "Continue in {seconds}s",
 	"conversation_action_please_wait": "Please wait…",
 	"conversation_action_exit": "Exit conversation",
+	"conversation_action_butterfly_flutter": "Make the butterfly flutter",
 	"conversation_language_selector_label": "Language: {language}",
 	"conversation_language_selector_menu": "Choose language",
 	"conversation_language_selector_error": "The language could not be changed. Please try again.",

@@ -9,6 +9,7 @@
 	"conversation_action_continue_in": "Folytatás {seconds} mp múlva",
 	"conversation_action_please_wait": "Kérjük, várjon…",
 	"conversation_action_exit": "Kilépés a beszélgetésből",
+	"conversation_action_butterfly_flutter": "A pillangó megreptetése",
 	"conversation_language_selector_label": "Nyelv: {language}",
 	"conversation_language_selector_menu": "Nyelv kiválasztása",
 	"conversation_language_selector_error": "A nyelvet nem sikerült megváltoztatni. Próbálja újra.",

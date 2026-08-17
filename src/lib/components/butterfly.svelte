@@ -1,0 +1,234 @@
+<script lang="ts">
+	import { onDestroy } from 'svelte';
+
+	let {
+		size = 240,
+		motion = 'flutter',
+		label = 'Juno butterfly'
+	}: {
+		size?: number;
+		motion?: 'takeoff' | 'flutter' | 'landing' | 'perched' | 'still';
+		label?: string;
+	} = $props();
+
+	let leftWing: SVGGElement;
+	let rightWing: SVGGElement;
+	type WingMotion = 'takeoff' | 'flutter' | 'landing' | 'perched' | 'still';
+
+	let animations: Animation[] = [];
+	let activeMotion: WingMotion | undefined;
+	let transitionGeneration = 0;
+	let rateAnimationFrame: number | undefined;
+
+	const cancelAnimations = () => {
+		if (rateAnimationFrame !== undefined) cancelAnimationFrame(rateAnimationFrame);
+		rateAnimationFrame = undefined;
+		for (const animation of animations) animation.cancel();
+		animations = [];
+	};
+
+	const renderedScale = (wing: SVGGElement) => {
+		const transform = getComputedStyle(wing).transform;
+		if (transform === 'none') return 1;
+		return Math.abs(new DOMMatrixReadOnly(transform).a);
+	};
+
+	const animateBoth = (keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
+		animations = [leftWing.animate(keyframes, options), rightWing.animate(keyframes, options)];
+		return animations;
+	};
+
+	const flightRate = (wingMotion: WingMotion) => {
+		if (wingMotion === 'takeoff') return 0.62;
+		if (wingMotion === 'landing') return 0.68;
+		return 2.6;
+	};
+
+	const isFlightMotion = (wingMotion: WingMotion | undefined) =>
+		wingMotion === 'takeoff' || wingMotion === 'flutter' || wingMotion === 'landing';
+
+	function rampFlightRate(targetRate: number, duration: number, generation: number) {
+		if (rateAnimationFrame !== undefined) cancelAnimationFrame(rateAnimationFrame);
+		const controlledAnimations = [...animations];
+		const initialRates = controlledAnimations.map((animation) => animation.playbackRate);
+		const startedAt = performance.now();
+		const update = (now: number) => {
+			if (generation !== transitionGeneration) return;
+			const progress = Math.min(1, (now - startedAt) / duration);
+			const eased = progress * progress * (3 - 2 * progress);
+			controlledAnimations.forEach((animation, index) => {
+				animation.updatePlaybackRate(
+					initialRates[index] + (targetRate - initialRates[index]) * eased
+				);
+			});
+			if (progress < 1) rateAnimationFrame = requestAnimationFrame(update);
+			else rateAnimationFrame = undefined;
+		};
+		rateAnimationFrame = requestAnimationFrame(update);
+	}
+
+	async function transitionWings(nextMotion: WingMotion) {
+		const generation = ++transitionGeneration;
+
+		if (isFlightMotion(activeMotion) && isFlightMotion(nextMotion) && animations.length > 0) {
+			rampFlightRate(flightRate(nextMotion), nextMotion === 'landing' ? 700 : 480, generation);
+			activeMotion = nextMotion;
+			return;
+		}
+
+		const currentScale = leftWing ? renderedScale(leftWing) : 1;
+		cancelAnimations();
+
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || nextMotion === 'still') {
+			activeMotion = nextMotion;
+			return;
+		}
+
+		if (isFlightMotion(nextMotion)) {
+			// Continue from the rendered position, then alter playback rate without resetting phase.
+			const flightAnimations = animateBoth(
+				[
+					{ transform: `scaleX(${currentScale})` },
+					{ transform: 'scaleX(0.22)', offset: 0.48 },
+					{ transform: 'scaleX(1)' }
+				],
+				{ duration: 900, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', iterations: Infinity }
+			);
+			for (const animation of flightAnimations) animation.playbackRate = flightRate(nextMotion);
+			activeMotion = nextMotion;
+			return;
+		}
+
+		// Landing completes the current gesture with a soft final opening.
+		if (isFlightMotion(activeMotion) || currentScale < 0.98) {
+			const settling = animateBoth(
+				[{ transform: `scaleX(${currentScale})` }, { transform: 'scaleX(1)' }],
+				{ duration: 440, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+			);
+			try {
+				await Promise.all(settling.map((animation) => animation.finished));
+			} catch {
+				return;
+			}
+			if (generation !== transitionGeneration) return;
+			cancelAnimations();
+		}
+
+		// Most of this cycle is deliberately still; the end contains one quiet double-flap.
+		animateBoth(
+			[
+				{ transform: 'scaleX(1)', offset: 0 },
+				{ transform: 'scaleX(1)', offset: 0.72 },
+				{ transform: 'scaleX(0.34)', offset: 0.77 },
+				{ transform: 'scaleX(1)', offset: 0.82 },
+				{ transform: 'scaleX(0.62)', offset: 0.855 },
+				{ transform: 'scaleX(1)', offset: 0.9 },
+				{ transform: 'scaleX(1)', offset: 1 }
+			],
+			{ duration: 7200, easing: 'ease-in-out', iterations: Infinity }
+		);
+		activeMotion = nextMotion;
+	}
+
+	$effect(() => {
+		void transitionWings(motion);
+	});
+
+	onDestroy(() => {
+		transitionGeneration += 1;
+		cancelAnimations();
+	});
+</script>
+
+<div
+	class:butterfly--flutter={isFlightMotion(motion)}
+	class:butterfly--perched={motion === 'perched'}
+	class="butterfly"
+	data-motion={motion}
+	style:width={`${size}px`}
+	style:height={`${size * 0.6875}px`}
+	role="img"
+	aria-label={label}
+>
+	<svg viewBox="0 0 320 220" aria-hidden="true">
+		<g bind:this={leftWing} class="wing wing--left">
+			<path
+				class="wing-plane wing-plane--upper-left"
+				d="M143 103C119 84 88 54 60 42c-12-5-20 3-18 16 4 26 12 48 25 66 5 7 17 7 29 3l36-11c12-4 18-8 11-13Z"
+			/>
+			<path
+				class="wing-plane wing-plane--lower-left"
+				d="M139 119c-25 7-52 16-72 30-10 7-12 18-4 28 11 14 25 24 39 28 9 3 17-5 23-14l18-52c5-13 4-21-4-20Z"
+			/>
+		</g>
+
+		<g bind:this={rightWing} class="wing wing--right">
+			<g transform="translate(320 0) scale(-1 1)">
+				<path
+					class="wing-plane wing-plane--upper-right"
+					d="M143 103C119 84 88 54 60 42c-12-5-20 3-18 16 4 26 12 48 25 66 5 7 17 7 29 3l36-11c12-4 18-8 11-13Z"
+				/>
+				<path
+					class="wing-plane wing-plane--lower-right"
+					d="M139 119c-25 7-52 16-72 30-10 7-12 18-4 28 11 14 25 24 39 28 9 3 17-5 23-14l18-52c5-13 4-21-4-20Z"
+				/>
+			</g>
+		</g>
+
+		<ellipse class="body-shape" cx="160" cy="130.5" rx="10" ry="62.5" />
+	</svg>
+</div>
+
+<style>
+	.butterfly {
+		display: inline-block;
+	}
+
+	svg {
+		display: block;
+		overflow: visible;
+		width: 100%;
+		height: 100%;
+	}
+
+	.wing {
+		transform-box: view-box;
+	}
+
+	.wing--left {
+		transform-origin: 156px 112px;
+	}
+
+	.wing--right {
+		transform-origin: 164px 112px;
+	}
+
+	.wing-plane {
+		vector-effect: non-scaling-stroke;
+		stroke: var(--brand-forest, #183a2a);
+		stroke-linejoin: round;
+		stroke-width: 3;
+	}
+
+	.wing-plane--upper-left {
+		fill: var(--brand-terracotta, #c6551b);
+	}
+
+	.wing-plane--upper-right {
+		fill: var(--brand-ochre, #d19b33);
+	}
+
+	.wing-plane--lower-left {
+		fill: var(--brand-sky, #c8dce9);
+	}
+
+	.wing-plane--lower-right {
+		fill: var(--brand-sage, #7b8a4d);
+	}
+
+	.body-shape {
+		fill: var(--brand-forest, #183a2a);
+		transform: scaleX(1.25);
+		transform-origin: center;
+	}
+</style>

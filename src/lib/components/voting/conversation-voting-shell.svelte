@@ -253,8 +253,11 @@
 	class="relative grid w-full grid-cols-1 justify-items-center"
 	aria-busy={pending}
 >
-	{#if conversationState.status === 'active'}
-		<div class="col-start-1 row-start-1 w-full max-w-[600px]">
+	<div
+		class="col-start-1 row-start-1 w-full max-w-[600px]"
+		data-butterfly-anchor="active-voting-card"
+	>
+		{#if conversationState.status === 'active'}
 			{#if shellError}
 				<p
 					class="mb-4 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
@@ -275,24 +278,24 @@
 					{onlanguagechange}
 				/>
 			{/key}
-		</div>
-	{:else if conversationState.status === 'completed'}
-		<div transition:fade={{ duration: 160 }} class="col-start-1 row-start-1 w-full max-w-[600px]">
-			<ConversationCompletedState
-				title={conversationState.conversation.title}
-				progress={conversationState.progress}
-				reason={conversationState.reason}
+		{:else if conversationState.status === 'completed'}
+			<div transition:fade={{ duration: 160 }}>
+				<ConversationCompletedState
+					title={conversationState.conversation.title}
+					progress={conversationState.progress}
+					reason={conversationState.reason}
+				/>
+			</div>
+		{:else}
+			<ConversationInterruptionDialog
+				interruption={conversationState.interruption}
+				{pending}
+				error={shellError ?? undefined}
+				onretry={refreshState}
+				{onexit}
 			/>
-		</div>
-	{:else}
-		<ConversationInterruptionDialog
-			interruption={conversationState.interruption}
-			{pending}
-			error={shellError ?? undefined}
-			onretry={refreshState}
-			{onexit}
-		/>
-	{/if}
+		{/if}
+	</div>
 </section>
 
 <style>

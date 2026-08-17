@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { getLocale, isLocale, setLocale } from '$lib/paraglide/runtime';
+	import * as m from '$lib/paraglide/messages';
+	import ButterflyFlight from '$lib/components/butterfly-flight.svelte';
 	import HillsBackground from '$lib/components/hills-background.svelte';
 	import { MarkdownRenderer } from '$lib/components/markdown';
 	import { resolveConversationSurfaceContent } from '$lib/conversation-surface-content';
@@ -110,8 +112,17 @@
 </svelte:head>
 
 <div class="relative isolate min-h-screen bg-background text-foreground">
+	<ButterflyFlight
+		selector="[data-butterfly-anchor='active-voting-card']"
+		size={68}
+		entry={{ from: 'random', delayMs: 2200 }}
+		interactive
+		actionLabel={m.conversation_action_butterfly_flutter()}
+	/>
 	<HillsBackground />
-	<main class="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center px-4 py-6 pb-[clamp(240px,28vw,440px)] sm:px-8 sm:pt-16">
+	<main
+		class="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center px-4 py-6 pb-[clamp(240px,28vw,440px)] sm:px-8 sm:pt-16"
+	>
 		{#if data.conversation.languages.length > 1}
 			<div
 				class="mb-6 flex w-full justify-end lg:fixed lg:top-6 lg:right-6 lg:z-40 lg:mb-0 lg:w-auto"

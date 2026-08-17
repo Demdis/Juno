@@ -9,6 +9,7 @@
 	"conversation_action_continue_in": "Kontynuuj za {seconds} s",
 	"conversation_action_please_wait": "Proszę czekać…",
 	"conversation_action_exit": "Opuść rozmowę",
+	"conversation_action_butterfly_flutter": "Niech motyl zatrzepocze skrzydłami",
 	"conversation_language_selector_label": "Język: {language}",
 	"conversation_language_selector_menu": "Wybierz język",
 	"conversation_language_selector_error": "Nie udało się zmienić języka. Spróbuj ponownie.",
