@@ -20,7 +20,11 @@
 </script>
 
 <Sidebar.Provider>
-	<PlatformAdminSidebar currentPath={page.url.pathname} currentUser={data.currentUser} />
+	<PlatformAdminSidebar
+		currentPath={page.url.pathname}
+		currentUser={data.currentUser}
+		organizations={data.organizations}
+	/>
 	<Sidebar.Inset class="min-w-0 bg-background">
 		<header class="flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4">
 			<Sidebar.Trigger class="-ml-1" />

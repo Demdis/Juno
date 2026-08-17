@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import SidebarUserMenu from '$lib/components/sidebar-user-menu.svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import * as m from '$lib/paraglide/messages';
 	import Building2Icon from '@lucide/svelte/icons/building-2';
@@ -9,10 +10,12 @@
 
 	let {
 		currentPath,
-		currentUser
+		currentUser,
+		organizations
 	}: {
 		currentPath: string;
 		currentUser: { name: string; email: string };
+		organizations: Array<{ id: string; name: string; slug: string }>;
 	} = $props();
 
 	const navigation = $derived([
@@ -87,21 +90,16 @@
 	</Sidebar.Content>
 
 	<Sidebar.Footer>
-		<Sidebar.Menu>
-			<Sidebar.MenuItem>
-				<Sidebar.MenuButton size="lg" tooltipContent={currentUser.name}>
-					<span
-						class="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-accent text-xs font-semibold text-sidebar-accent-foreground"
-					>
-						{initials}
-					</span>
-					<span class="grid flex-1 text-left text-sm leading-tight">
-						<span class="truncate font-medium">{currentUser.name}</span>
-						<span class="truncate text-xs text-sidebar-foreground/70">{currentUser.email}</span>
-					</span>
-				</Sidebar.MenuButton>
-			</Sidebar.MenuItem>
-		</Sidebar.Menu>
+		<SidebarUserMenu
+			accountHref="/account"
+			platformAdminHref="/admin/organizations"
+			{currentUser}
+			organizations={organizations.map((organization) => ({
+				id: organization.id,
+				name: organization.name,
+				href: `/o/${organization.slug}/admin` as `/o/${string}/admin`
+			}))}
+		/>
 	</Sidebar.Footer>
 	<Sidebar.Rail />
 </Sidebar.Root>

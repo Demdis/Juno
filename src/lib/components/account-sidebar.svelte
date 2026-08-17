@@ -1,7 +1,7 @@
 <!-- Adapted from the official shadcn-svelte sidebar-07 block. -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import * as Avatar from '$lib/components/ui/avatar';
+	import SidebarUserMenu from '$lib/components/sidebar-user-menu.svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar';
 	import Building2Icon from '@lucide/svelte/icons/building-2';
 	import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
@@ -11,11 +11,15 @@
 	let {
 		currentPath,
 		currentUser,
-		canCreateOrganizationApplication
+		canCreateOrganizationApplication,
+		isPlatformAdministrator,
+		organizations
 	}: {
 		currentPath: string;
 		currentUser: { name: string; email: string };
 		canCreateOrganizationApplication: boolean;
+		isPlatformAdministrator: boolean;
+		organizations: Array<{ id: string; name: string; slug: string }>;
 	} = $props();
 
 	const navigation = [
@@ -38,14 +42,6 @@
 
 	const isActive = (item: (typeof navigation)[number]) =>
 		item.exact ? currentPath === item.href : currentPath.startsWith(item.href);
-	const initials = $derived(
-		currentUser.name
-			.split(/\s+/)
-			.slice(0, 2)
-			.map((part) => part[0])
-			.join('')
-			.toUpperCase()
-	);
 </script>
 
 <Sidebar.Root collapsible="icon" variant="inset">
@@ -96,19 +92,16 @@
 	</Sidebar.Content>
 
 	<Sidebar.Footer>
-		<Sidebar.Menu>
-			<Sidebar.MenuItem>
-				<Sidebar.MenuButton size="lg" tooltipContent={currentUser.name}>
-					<Avatar.Root class="size-8 rounded-lg">
-						<Avatar.Fallback class="rounded-lg">{initials}</Avatar.Fallback>
-					</Avatar.Root>
-					<span class="grid flex-1 text-left text-sm leading-tight">
-						<span class="truncate font-medium">{currentUser.name}</span>
-						<span class="truncate text-xs">{currentUser.email}</span>
-					</span>
-				</Sidebar.MenuButton>
-			</Sidebar.MenuItem>
-		</Sidebar.Menu>
+		<SidebarUserMenu
+			accountHref="/account"
+			platformAdminHref={isPlatformAdministrator ? '/admin/organizations' : undefined}
+			{currentUser}
+			organizations={organizations.map((organization) => ({
+				id: organization.id,
+				name: organization.name,
+				href: `/o/${organization.slug}/admin` as `/o/${string}/admin`
+			}))}
+		/>
 	</Sidebar.Footer>
 	<Sidebar.Rail />
 </Sidebar.Root>

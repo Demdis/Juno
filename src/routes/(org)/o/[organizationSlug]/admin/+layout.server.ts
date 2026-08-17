@@ -1,5 +1,6 @@
 import * as m from '$lib/paraglide/messages';
 import { listOrganizationAdministrationOptions } from '$lib/server/organization-navigation';
+import { isPlatformAdministrator } from '$lib/server/platform-authorization';
 import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
 import { error } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
@@ -54,6 +55,7 @@ export const load: LayoutServerLoad = async (event) => {
 			id: currentUser.id,
 			name: currentUser.name,
 			email: currentUser.email
-		}
+		},
+		isPlatformAdministrator: isPlatformAdministrator(currentUser, event.platform?.env)
 	};
 };

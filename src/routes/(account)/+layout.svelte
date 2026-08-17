@@ -25,6 +25,8 @@
 		currentPath={page.url.pathname}
 		currentUser={data.currentUser}
 		canCreateOrganizationApplication={data.canCreateOrganizationApplication}
+		isPlatformAdministrator={data.isPlatformAdministrator}
+		organizations={data.organizations}
 	/>
 	<Sidebar.Inset class="min-w-0 bg-muted/30">
 		<header class="flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4">

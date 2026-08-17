@@ -27,6 +27,7 @@
 		currentUser={data.currentUser}
 		organization={data.organization}
 		organizations={data.availableOrganizations}
+		isPlatformAdministrator={data.isPlatformAdministrator}
 		permissions={data.permissions}
 	/>
 	<Sidebar.Inset class="min-w-0 bg-background">

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import * as Avatar from '$lib/components/ui/avatar';
+	import SidebarUserMenu from '$lib/components/sidebar-user-menu.svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Sidebar from '$lib/components/ui/sidebar';
 	import * as m from '$lib/paraglide/messages';
@@ -16,6 +17,7 @@
 		currentUser,
 		organization,
 		organizations,
+		isPlatformAdministrator,
 		permissions
 	}: {
 		currentPath: string;
@@ -27,6 +29,7 @@
 			slug: string;
 			logo: string | null;
 		}>;
+		isPlatformAdministrator: boolean;
 		permissions: {
 			canReadWorkspace: boolean;
 			canManageMembers: boolean;
@@ -88,14 +91,6 @@
 
 	const isActive = (item: (typeof navigation)[number]) =>
 		item.exact ? currentPath === item.href : currentPath.startsWith(item.href);
-	const userInitials = $derived(
-		currentUser.name
-			.split(/\s+/)
-			.slice(0, 2)
-			.map((part) => part[0])
-			.join('')
-			.toUpperCase()
-	);
 	const initialsFor = (name: string) =>
 		name
 			.split(/\s+/)
@@ -225,19 +220,16 @@
 	</Sidebar.Content>
 
 	<Sidebar.Footer>
-		<Sidebar.Menu>
-			<Sidebar.MenuItem>
-				<Sidebar.MenuButton size="lg" tooltipContent={currentUser.name}>
-					<Avatar.Root class="size-8 rounded-lg">
-						<Avatar.Fallback class="rounded-lg">{userInitials}</Avatar.Fallback>
-					</Avatar.Root>
-					<span class="grid flex-1 text-left text-sm leading-tight">
-						<span class="truncate font-medium">{currentUser.name}</span>
-						<span class="truncate text-xs">{currentUser.email}</span>
-					</span>
-				</Sidebar.MenuButton>
-			</Sidebar.MenuItem>
-		</Sidebar.Menu>
+		<SidebarUserMenu
+			accountHref="/account"
+			platformAdminHref={isPlatformAdministrator ? '/admin/organizations' : undefined}
+			{currentUser}
+			organizations={organizations.map((option) => ({
+				id: option.id,
+				name: option.name,
+				href: `/o/${option.slug}/admin` as `/o/${string}/admin`
+			}))}
+		/>
 	</Sidebar.Footer>
 	<Sidebar.Rail />
 </Sidebar.Root>
