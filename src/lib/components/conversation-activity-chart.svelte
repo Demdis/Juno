@@ -17,8 +17,10 @@
 	const { data, xGet, width, height } = getContext<LayerCakeContext>('LayerCake');
 	const voteMaximum = $derived(Math.max(1, ...$data.map((point) => point.votes)));
 	const statementMaximum = $derived(Math.max(1, ...$data.map((point) => point.statements)));
-	const voteTicks = $derived([0, Math.round(voteMaximum / 2), voteMaximum]);
-	const statementTicks = $derived([0, Math.round(statementMaximum / 2), statementMaximum]);
+	const voteTicks = $derived([...new Set([0, Math.round(voteMaximum / 2), voteMaximum])]);
+	const statementTicks = $derived([
+		...new Set([0, Math.round(statementMaximum / 2), statementMaximum])
+	]);
 	const labelPoints = $derived(
 		$data.length < 3 ? $data : [$data[0], $data[Math.floor($data.length / 2)], $data.at(-1)!]
 	);
