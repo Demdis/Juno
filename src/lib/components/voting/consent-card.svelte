@@ -47,8 +47,8 @@
 
 		<label
 			class={checked
-				? 'flex cursor-pointer items-start gap-3.5 rounded-[14px] border-[1.5px] border-primary bg-accent p-3'
-				: 'flex cursor-pointer items-start gap-3.5 rounded-[14px] border border-border bg-background p-3'}
+				? 'flex w-full cursor-pointer items-start gap-3 rounded-[14px] border-[1.5px] border-juno-blue-strong bg-juno-blue-soft px-3.5 py-3 shadow-low transition-[border-color,background-color,box-shadow] duration-150 focus-within:ring-2 focus-within:ring-ring/30 focus-within:ring-offset-2'
+				: 'flex w-full cursor-pointer items-start gap-3 rounded-[14px] border border-border bg-background px-3.5 py-3 transition-[border-color,background-color,box-shadow] duration-150 hover:border-juno-blue/80 hover:bg-juno-blue-soft/35 focus-within:border-juno-blue-strong focus-within:ring-2 focus-within:ring-ring/30 focus-within:ring-offset-2 has-disabled:cursor-not-allowed has-disabled:opacity-50'}
 		>
 			<input
 				type="checkbox"
@@ -61,10 +61,10 @@
 			/>
 			<span
 				class={checked
-					? 'flex size-[22px] shrink-0 items-center justify-center rounded-md border-[1.5px] border-primary-foreground bg-primary'
-					: 'size-[22px] shrink-0 rounded-md border-[1.5px] border-input bg-background'}
+					? 'mt-px flex size-5 shrink-0 items-center justify-center rounded-[5px] border-[1.5px] border-juno-blue-strong bg-juno-blue-strong'
+					: 'mt-px size-5 shrink-0 rounded-[5px] border-[1.5px] border-input bg-background'}
 			>
-				{#if checked}<CheckIcon class="size-4 stroke-[3] text-primary-foreground" />{/if}
+				{#if checked}<CheckIcon class="size-4 stroke-[3] text-white" />{/if}
 			</span>
 			<span class="flex flex-col gap-1">
 				<span class="text-[15px] leading-[21px] font-bold text-foreground">{consentLabel}</span>
