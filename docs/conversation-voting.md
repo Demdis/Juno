@@ -22,6 +22,12 @@ Statement cards collect `agree`, `disagree`, or `skip` votes. Their responses:
 The first selector may choose randomly. A later selector will use clustering results. Replacing the
 selector must not change the frontend card contract, remote-function contract, or persistence flow.
 
+Participant-submitted statements begin as `pending`. Conversations show pending statements to
+participants by default, so they can be selected and voted on before review. An administrator with
+conversation-update permission may enable the moderation gate in conversation settings; when enabled,
+pending statements are excluded from participant voting until approved. Rejected statements are always
+excluded. Changing this setting is recorded in the immutable conversation-settings event.
+
 ### Non-voting flow cards
 
 Flow cards collect metadata or communicate with the participant. Supported/planned kinds are:

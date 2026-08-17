@@ -35,6 +35,9 @@ export const conversations = sqliteTable(
 		participantStatementsEnabled: integer('participant_statements_enabled', { mode: 'boolean' })
 			.default(false)
 			.notNull(),
+		pendingStatementsVisible: integer('pending_statements_visible', { mode: 'boolean' })
+			.default(true)
+			.notNull(),
 		status: text('status', { enum: ['draft', 'open', 'closed', 'archived'] })
 			.default('draft')
 			.notNull(),

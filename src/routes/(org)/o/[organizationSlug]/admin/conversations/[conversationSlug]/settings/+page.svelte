@@ -491,6 +491,23 @@
 						checked={data.conversation.participantStatementsEnabled}
 					/>
 				</div>
+
+				<div class="flex items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4">
+					<div>
+						<label for="pending-statements-visible" class="text-sm font-medium">
+							{m.organization_admin_pending_statements_visible()}
+						</label>
+						<p class="mt-1 text-xs leading-5 text-muted-foreground">
+							{m.organization_admin_pending_statements_visible_description()}
+						</p>
+					</div>
+					<Switch
+						id="pending-statements-visible"
+						name="pendingStatementsVisible"
+						value="on"
+						checked={data.conversation.pendingStatementsVisible}
+					/>
+				</div>
 			</div>
 		</section>
 

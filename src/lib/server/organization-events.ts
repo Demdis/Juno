@@ -54,6 +54,7 @@ type ConversationSettingsSnapshot = {
 	accessMode: 'public_listed' | 'public_unlisted' | 'private';
 	authenticationRequired: boolean;
 	participantStatementsEnabled: boolean;
+	pendingStatementsVisible: boolean;
 	votingButtons: VotingButtonConfiguration | null;
 };
 

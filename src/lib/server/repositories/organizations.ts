@@ -529,6 +529,7 @@ export const createOrganizationsRepository = (
 				accessMode: conversations.accessMode,
 				authenticationRequired: conversations.authenticationRequired,
 				participantStatementsEnabled: conversations.participantStatementsEnabled,
+				pendingStatementsVisible: conversations.pendingStatementsVisible,
 				votingButtons: conversations.votingButtons,
 				defaultLanguage: conversations.defaultLanguage,
 				additionalLanguages: conversations.additionalLanguages,
@@ -1191,6 +1192,7 @@ export const createOrganizationsRepository = (
 			accessMode: 'public_listed' | 'public_unlisted' | 'private';
 			authenticationRequired: boolean;
 			participantStatementsEnabled: boolean;
+			pendingStatementsVisible: boolean;
 			votingButtons: VotingButtonConfiguration | null;
 		}
 	) {
@@ -1207,6 +1209,7 @@ export const createOrganizationsRepository = (
 					accessMode: conversations.accessMode,
 					authenticationRequired: conversations.authenticationRequired,
 					participantStatementsEnabled: conversations.participantStatementsEnabled,
+					pendingStatementsVisible: conversations.pendingStatementsVisible,
 					votingButtons: conversations.votingButtons
 				})
 				.from(conversations)
@@ -1253,6 +1256,7 @@ export const createOrganizationsRepository = (
 			accessMode: values.accessMode,
 			authenticationRequired: values.authenticationRequired,
 			participantStatementsEnabled: values.participantStatementsEnabled,
+			pendingStatementsVisible: values.pendingStatementsVisible,
 			votingButtons: values.votingButtons
 		};
 		const before = { ...currentConversation, votingContent: currentVotingContent };

@@ -103,6 +103,7 @@ export const actions: Actions = {
 			accessMode: accessMode as (typeof accessModes)[number],
 			authenticationRequired: formData.get('authenticationRequired') === 'on',
 			participantStatementsEnabled: formData.get('participantStatementsEnabled') === 'on',
+			pendingStatementsVisible: formData.get('pendingStatementsVisible') === 'on',
 			votingButtons
 		});
 		event.locals.log.set({

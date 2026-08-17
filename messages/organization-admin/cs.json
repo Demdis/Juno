@@ -189,6 +189,8 @@
 	"organization_admin_authentication_require_description": "Účastníci se před připojením musí přihlásit.",
 	"organization_admin_participant_statements_allow": "Povolit výroky účastníků",
 	"organization_admin_participant_statements_allow_description": "Zobrazit editor, ve kterém mohou účastníci odeslat výroky ke kontrole.",
+	"organization_admin_pending_statements_visible": "Zobrazovat čekající výroky účastníkům",
+	"organization_admin_pending_statements_visible_description": "Po zapnutí jsou odeslané výroky dostupné k hlasování ještě před kontrolou. Vypněte tuto možnost, pokud mají být nejdříve schváleny.",
 	"organization_admin_save_changes": "Uložit změny",
 	"organization_admin_access_title": "Přístup ke konverzaci",
 	"organization_admin_access_invite": "Pozvat účastníky",

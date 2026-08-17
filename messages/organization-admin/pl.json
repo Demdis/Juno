@@ -189,6 +189,8 @@
 	"organization_admin_authentication_require_description": "Uczestnicy muszą się zalogować przed dołączeniem.",
 	"organization_admin_participant_statements_allow": "Zezwalaj na stwierdzenia uczestników",
 	"organization_admin_participant_statements_allow_description": "Pokaż edytor umożliwiający przesyłanie stwierdzeń do przeglądu.",
+	"organization_admin_pending_statements_visible": "Pokazuj uczestnikom oczekujące stwierdzenia",
+	"organization_admin_pending_statements_visible_description": "Po włączeniu przesłane stwierdzenia są dostępne do głosowania przed przeglądem. Wyłącz tę opcję, aby najpierw wymagać zatwierdzenia.",
 	"organization_admin_save_changes": "Zapisz zmiany",
 	"organization_admin_access_title": "Dostęp do konwersacji",
 	"organization_admin_access_invite": "Zaproś uczestników",

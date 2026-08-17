@@ -54,6 +54,7 @@ export interface ResolvedParticipantConversation {
 	accessMode: 'public_listed' | 'public_unlisted' | 'private';
 	authenticationRequired: boolean;
 	participantStatementsEnabled: boolean;
+	pendingStatementsVisible: boolean;
 	status: 'draft' | 'open' | 'closed' | 'archived';
 	defaultLanguage: string;
 	additionalLanguages: string[];
@@ -145,6 +146,7 @@ export const createParticipantConversationRepository = (
 				accessMode: conversations.accessMode,
 				authenticationRequired: conversations.authenticationRequired,
 				participantStatementsEnabled: conversations.participantStatementsEnabled,
+				pendingStatementsVisible: conversations.pendingStatementsVisible,
 				status: conversations.status,
 				defaultLanguage: conversations.defaultLanguage,
 				additionalLanguages: conversations.additionalLanguages,
@@ -347,6 +349,9 @@ export const createParticipantConversationRepository = (
 		conversation: ResolvedParticipantConversation,
 		participantId: string
 	): Promise<ConversationVotingState> {
+		const eligibleStatementStatus = conversation.pendingStatementsVisible
+			? sql`${statements.status} in ('draft', 'published')`
+			: eq(statements.status, 'published');
 		const [activity, activeAbuseIncident] = await Promise.all([
 			database
 				.select({
@@ -354,7 +359,7 @@ export const createParticipantConversationRepository = (
 						select count(*) from ${statements}
 						where ${statements.organizationId} = ${conversation.organizationId}
 							and ${statements.conversationId} = ${conversation.id}
-							and ${statements.status} = 'published'
+							and ${eligibleStatementStatus}
 					)`,
 					answeredStatementCount: sql<number>`(
 						select count(*) from ${votes}
@@ -553,7 +558,7 @@ export const createParticipantConversationRepository = (
 					and(
 						eq(statements.organizationId, conversation.organizationId),
 						eq(statements.conversationId, conversation.id),
-						eq(statements.status, 'published'),
+						eligibleStatementStatus,
 						eq(statements.position, sequenceIndex),
 						isNull(votes.id)
 					)
@@ -624,7 +629,7 @@ export const createParticipantConversationRepository = (
 						and(
 							eq(statements.organizationId, conversation.organizationId),
 							eq(statements.conversationId, conversation.id),
-							eq(statements.status, 'published'),
+							eligibleStatementStatus,
 							isNull(statements.position),
 							isNull(votes.id)
 						)
@@ -660,7 +665,7 @@ export const createParticipantConversationRepository = (
 							and(
 								eq(statements.organizationId, conversation.organizationId),
 								eq(statements.conversationId, conversation.id),
-								eq(statements.status, 'published'),
+								eligibleStatementStatus,
 								isNull(statements.position),
 								isNull(votes.id)
 							)
