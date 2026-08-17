@@ -1,3 +1,4 @@
+import type { OrganizationPlatformAssignableRole } from '$lib/server/auth-permissions';
 import { createControlDb } from '$lib/server/db/control/client';
 import * as m from '$lib/paraglide/messages';
 import { createOrganizationDb } from '$lib/server/db/organization/client';
@@ -6,7 +7,13 @@ import { createPlatformAdminRepository } from '$lib/server/repositories/platform
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
-const roles = ['admin', 'moderator', 'viewer', 'participant'] as const;
+const roles = [
+	'owner',
+	'admin',
+	'moderator',
+	'viewer',
+	'participant'
+] as const satisfies readonly OrganizationPlatformAssignableRole[];
 const getContext = async (event: Parameters<Actions[string]>[0]) => {
 	const actor = requirePlatformAdministrator(
 		event.locals.user,

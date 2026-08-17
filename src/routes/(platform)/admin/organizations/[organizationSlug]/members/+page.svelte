@@ -7,7 +7,17 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	const roles = ['admin', 'moderator', 'viewer', 'participant'] as const;
+	const roles = ['owner', 'admin', 'moderator', 'viewer', 'participant'] as const;
+	const roleLabel = (role: (typeof roles)[number]) =>
+		role === 'owner'
+			? m.platform_admin_role_owner()
+			: role === 'admin'
+				? m.platform_admin_role_admin()
+				: role === 'moderator'
+					? m.platform_admin_role_moderator()
+					: role === 'viewer'
+						? m.platform_admin_role_viewer()
+						: m.platform_admin_role_participant();
 </script>
 
 <svelte:head
@@ -58,14 +68,7 @@
 				>{m.platform_admin_role()}<select
 					name="role"
 					class="h-9 rounded-md border bg-transparent px-3 text-sm"
-					>{#each roles as role (role)}<option value={role}
-							>{role === 'admin'
-								? m.platform_admin_role_admin()
-								: role === 'moderator'
-									? m.platform_admin_role_moderator()
-									: role === 'viewer'
-										? m.platform_admin_role_viewer()
-										: m.platform_admin_role_participant()}</option
+					>{#each roles as role (role)}<option value={role}>{roleLabel(role)}</option
 						>{/each}</select
 				></label
 			>
@@ -118,14 +121,7 @@
 											class="h-8 rounded-md border bg-transparent px-2 text-xs"
 											>{#each roles as role (role)}<option
 													value={role}
-													selected={member.role === role}
-													>{role === 'admin'
-														? m.platform_admin_role_admin()
-														: role === 'moderator'
-															? m.platform_admin_role_moderator()
-															: role === 'viewer'
-																? m.platform_admin_role_viewer()
-																: m.platform_admin_role_participant()}</option
+													selected={member.role === role}>{roleLabel(role)}</option
 												>{/each}</select
 										><Button type="submit" size="sm" variant="outline"
 											>{m.platform_admin_save()}</Button

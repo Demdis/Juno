@@ -1,4 +1,4 @@
-import type { OrganizationAssignableRole } from '$lib/server/auth-permissions';
+import type { OrganizationPlatformAssignableRole } from '$lib/server/auth-permissions';
 import type { ControlDb } from '$lib/server/db/control/client';
 import {
 	controlAuditEvents,
@@ -239,7 +239,7 @@ export const createPlatformAdminRepository = (
 		async updateOrganizationMemberRole(
 			organizationId: string,
 			memberId: string,
-			role: OrganizationAssignableRole,
+			role: OrganizationPlatformAssignableRole,
 			actorUserId: string
 		) {
 			const [current] = await database

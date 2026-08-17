@@ -101,3 +101,6 @@ export type OrganizationAssignableRole = Extract<
 	OrganizationRole,
 	'admin' | 'moderator' | 'viewer' | 'participant'
 >;
+
+/** Platform administrators may assign the ownership role; organization administrators may not. */
+export type OrganizationPlatformAssignableRole = OrganizationRole;

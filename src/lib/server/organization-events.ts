@@ -60,7 +60,10 @@ type ConversationSettingsSnapshot = {
 
 type OrganizationEventDataMap = {
 	'member.role.updated': {
-		member: { roleBefore: string; roleAfter: 'admin' | 'moderator' | 'viewer' | 'participant' };
+		member: {
+			roleBefore: string;
+			roleAfter: 'owner' | 'admin' | 'moderator' | 'viewer' | 'participant';
+		};
 	};
 	'conversation.access.granted': {
 		conversationAccess: { memberId: string; accessLevel: 'viewer' | 'moderator' };
