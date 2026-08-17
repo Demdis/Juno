@@ -21,22 +21,34 @@ const positiveInteger = (formData: FormData, name: string, fallback: number) => 
 	const value = Number(formData.get(name));
 	return Number.isInteger(value) && value > 0 ? value : fallback;
 };
-const options = (formData: FormData) =>
-	text(formData, 'options')
+const uniqueOptionValue = (candidate: string, usedValues: Set<string>) => {
+	let value = candidate.slice(0, 200);
+	let suffixNumber = 2;
+	while (usedValues.has(value)) {
+		const suffix = `-${suffixNumber++}`;
+		value = `${candidate.slice(0, 200 - suffix.length)}${suffix}`;
+	}
+	usedValues.add(value);
+	return value;
+};
+const options = (formData: FormData) => {
+	const usedValues = new Set<string>();
+	return text(formData, 'options')
 		.split(/\r?\n/)
 		.map((line) => line.trim())
 		.filter(Boolean)
 		.map((line, index) => {
 			const [rawValue, ...labelParts] = line.split('|');
 			const label = (labelParts.length ? labelParts.join('|') : rawValue).trim();
-			const value = labelParts.length
+			const candidate = labelParts.length
 				? rawValue.trim()
 				: `option-${index + 1}-${label
 						.toLowerCase()
 						.replace(/[^a-z0-9]+/g, '-')
 						.replace(/^-|-$/g, '')}`;
-			return { value, label };
+			return { value: uniqueOptionValue(candidate, usedValues), label };
 		});
+};
 
 export const parseOrganizationFlowCard = (formData: FormData) => {
 	const kind = text(formData, 'kind') as OrganizationFlowCardKind;

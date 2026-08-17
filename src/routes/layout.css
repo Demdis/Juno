@@ -216,6 +216,7 @@
 
 @layer base {
 	html {
+		background-color: #ffffff;
 		overflow-y: scroll;
 		scrollbar-gutter: stable;
 		scrollbar-color: var(--brand-river)

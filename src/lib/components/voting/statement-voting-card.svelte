@@ -189,36 +189,44 @@
 		</div>
 	</article>
 
-	<div class="flex flex-wrap items-center justify-center gap-3 sm:gap-10">
-		<VotingActionButton
-			action="disagree"
-			color="red"
-			icon={votingButtons?.icons.disagree}
-			label={votingButtonLabels?.disagree}
-			variant="outline"
-			selected={selectedVote === 'disagree'}
-			disabled={disabled || pending || languagePending}
-			onclick={() => choose('disagree')}
-		/>
-		<VotingActionButton
-			action="skip"
-			color="neutral"
-			icon={votingButtons?.icons.skip}
-			variant="ghost"
-			label={votingButtonLabels?.skip ?? m.conversation_action_pass()}
-			selected={selectedVote === 'skip'}
-			disabled={disabled || pending || languagePending}
-			onclick={() => choose('skip')}
-		/>
-		<VotingActionButton
-			action="agree"
-			color="teal"
-			icon={votingButtons?.icons.agree}
-			label={votingButtonLabels?.agree}
-			variant="outline"
-			selected={selectedVote === 'agree'}
-			disabled={disabled || pending || languagePending}
-			onclick={() => choose('agree')}
-		/>
+	<div
+		class="grid w-full grid-cols-2 items-center gap-3 sm:flex sm:w-auto sm:justify-center sm:gap-10"
+	>
+		<div class="min-w-0 [&>button]:w-full sm:[&>button]:w-auto">
+			<VotingActionButton
+				action="disagree"
+				color="red"
+				icon={votingButtons?.icons.disagree}
+				label={votingButtonLabels?.disagree}
+				variant="outline"
+				selected={selectedVote === 'disagree'}
+				disabled={disabled || pending || languagePending}
+				onclick={() => choose('disagree')}
+			/>
+		</div>
+		<div class="order-3 col-span-2 justify-self-center sm:order-none sm:col-span-1">
+			<VotingActionButton
+				action="skip"
+				color="neutral"
+				icon={votingButtons?.icons.skip}
+				variant="ghost"
+				label={votingButtonLabels?.skip ?? m.conversation_action_pass()}
+				selected={selectedVote === 'skip'}
+				disabled={disabled || pending || languagePending}
+				onclick={() => choose('skip')}
+			/>
+		</div>
+		<div class="min-w-0 [&>button]:w-full sm:[&>button]:w-auto">
+			<VotingActionButton
+				action="agree"
+				color="teal"
+				icon={votingButtons?.icons.agree}
+				label={votingButtonLabels?.agree}
+				variant="outline"
+				selected={selectedVote === 'agree'}
+				disabled={disabled || pending || languagePending}
+				onclick={() => choose('agree')}
+			/>
+		</div>
 	</div>
 </div>

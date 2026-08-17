@@ -50,11 +50,12 @@
 	let placement = $state<'fixed' | 'ending'>(
 		untrack(() => initialPosition) === null ? 'ending' : 'fixed'
 	);
-	let nextOptionId = configuredOptions.length;
+	const startingOptions = configuredOptions.length
+		? configuredOptions
+		: [{ label: '' }, { label: '' }];
+	let nextOptionId = startingOptions.length;
 	let selectOptions = $state(
-		(configuredOptions.length ? configuredOptions : [{ label: '' }, { label: '' }]).map(
-			(option, index) => ({ ...option, id: `option-${index}` })
-		)
+		startingOptions.map((option, index) => ({ ...option, id: `option-${index}` }))
 	);
 	const serializedOptions = $derived(
 		selectOptions

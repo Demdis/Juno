@@ -23,6 +23,7 @@
 	"platform_admin_organizations_description": "Prohlédněte si všechny organizace a otevřete jejich podrobnosti na úrovni platformy.",
 	"platform_admin_organization_created": "Organizace {slug} byla vytvořena.",
 	"platform_admin_create_organization": "Vytvořit organizaci",
+	"platform_admin_create_organization_page_title": "Vytvořit organizaci · Správa platformy · Juno",
 	"platform_admin_create_organization_description": "Vytvořte organizaci a přiřaďte jejího prvního vlastníka.",
 	"platform_admin_create_organization_owner_hint": "Vlastník již musí mít registrovaný účet.",
 	"platform_admin_create_organization_submit": "Vytvořit organizaci",

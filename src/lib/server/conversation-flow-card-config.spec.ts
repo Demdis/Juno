@@ -38,6 +38,26 @@ describe('parseOrganizationFlowCard', () => {
 		});
 	});
 
+	it('keeps option values unique when a new option repeats an existing label', () => {
+		const formData = new FormData();
+		formData.set('kind', 'single-select');
+		formData.set('prompt', 'Choose one');
+		formData.set('options', 'option-2-bus|Bus\nBus');
+
+		expect(parseOrganizationFlowCard(formData)).toEqual({
+			success: true,
+			kind: 'single-select',
+			config: {
+				prompt: 'Choose one',
+				options: [
+					{ value: 'option-2-bus', label: 'Bus' },
+					{ value: 'option-2-bus-2', label: 'Bus' }
+				],
+				required: false
+			}
+		});
+	});
+
 	it('parses editable email configuration', () => {
 		const formData = new FormData();
 		formData.set('kind', 'email');

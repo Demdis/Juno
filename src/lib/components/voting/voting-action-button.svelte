@@ -111,7 +111,7 @@
 <Button
 	variant={displayedVariant}
 	size="lg"
-	class={`group h-14 rounded-full border-2 pr-[18px] ${displayedIcon ? 'pl-2' : 'pl-[18px]'} text-sm font-bold shadow-none transition-colors duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none ${shellClass}`}
+	class={`group h-14 justify-start gap-0 rounded-full border-2 pr-[18px] ${displayedIcon ? 'pl-2' : 'pl-[18px]'} text-sm font-bold shadow-none transition-colors duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none ${shellClass}`}
 	{disabled}
 	{onclick}
 	aria-pressed={action === 'continue' ? undefined : selected}
@@ -125,5 +125,5 @@
 			<VotingButtonIcon icon={displayedIcon} class="size-5 stroke-[2.5]" />
 		</span>
 	{/if}
-	{displayedLabel}
+	<span class="min-w-0 flex-1 text-center">{displayedLabel}</span>
 </Button>

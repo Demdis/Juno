@@ -168,7 +168,7 @@
 			</div>
 		{/if}
 
-		<div class="mb-8 w-full max-w-[600px] text-center">
+		<div class="mb-8 w-full max-w-[600px]">
 			<h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{data.conversation.title}</h1>
 		</div>
 
