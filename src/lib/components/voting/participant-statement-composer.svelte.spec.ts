@@ -14,9 +14,10 @@ describe('ParticipantStatementComposer', () => {
 			.element(page.getByText('Your contribution may be moderated before it appears.'))
 			.not.toBeInTheDocument();
 
-		await page
-			.getByRole('textbox', { name: 'Your statement' })
-			.fill('Public parks should stay open later.');
+		const statementInput = page.getByRole('textbox', { name: 'Your statement' });
+		await page.getByText('Is your perspective missing?', { exact: true }).click();
+		await expect.element(statementInput).toHaveFocus();
+		await statementInput.fill('Public parks should stay open later.');
 		await page.getByRole('button', { name: 'Share my statement' }).click();
 
 		await expect.element(page.getByText('Thanks for adding your perspective')).toBeVisible();

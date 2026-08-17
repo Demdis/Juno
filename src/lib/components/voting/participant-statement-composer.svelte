@@ -46,7 +46,7 @@
 
 <section data-slot="participant-statement-composer" class="w-full max-w-[600px]">
 	{#if submitted}
-		<div class="rounded-[21px] border border-border bg-card p-6 shadow-sm sm:p-7">
+		<div>
 			<div class="flex flex-col items-center rounded-xl bg-muted px-6 py-7 text-center">
 				<span
 					class="flex size-10 items-center justify-center rounded-full bg-success text-success-foreground"
@@ -66,40 +66,44 @@
 			</button>
 		</div>
 	{:else}
-		<div class="rounded-[21px] border border-border bg-card p-6 shadow-sm sm:p-7">
-			<div>
+		<div>
+			<div class="flex items-end justify-between gap-4">
 				<h2 class="font-sans text-xl font-medium tracking-tight">
-					{m.conversation_statement_missing_title()}
+					<label for="participant-statement" class="cursor-text">
+						{m.conversation_statement_missing_title()}
+					</label>
 				</h2>
-				<p class="mt-1 text-sm leading-5 text-muted-foreground">
-					{m.conversation_statement_missing_description()}
-				</p>
+				<span class="shrink-0 text-xs text-muted-foreground">
+					{body.length} / {statementBodyLimits.maxLength}
+				</span>
 			</div>
 
-			<label for="participant-statement" class="sr-only">
-				{m.conversation_statement_input_label()}
-			</label>
 			<Textarea
 				id="participant-statement"
 				bind:value={body}
+				aria-label={m.conversation_statement_input_label()}
 				placeholder={m.conversation_statement_placeholder()}
 				maxlength={statementBodyLimits.maxLength}
 				disabled={blocked}
 				aria-invalid={Boolean(error)}
 				aria-describedby={error ? 'participant-statement-error' : 'participant-statement-hint'}
-				class="mt-4 min-h-28 max-h-40 resize-none overflow-y-auto rounded-xl border-input px-4 py-3 text-base leading-6 shadow-none"
+				class="mt-2 min-h-28 max-h-40 resize-none overflow-y-auto rounded-xl border-input px-4 py-3 text-base leading-6 shadow-none"
 			/>
 
-			<div class="mt-2 flex justify-between gap-4 text-xs leading-4 text-muted-foreground">
+			<div class="mt-2 flex items-start justify-between gap-4">
 				{#if error}
-					<p id="participant-statement-error" class="text-destructive" role="alert">{error}</p>
+					<p
+						id="participant-statement-error"
+						class="text-xs leading-4 text-destructive"
+						role="alert"
+					>
+						{error}
+					</p>
 				{:else}
-					<p id="participant-statement-hint">{m.conversation_statement_hint()}</p>
+					<p id="participant-statement-hint" class="text-xs leading-4 text-muted-foreground">
+						{m.conversation_statement_hint()}
+					</p>
 				{/if}
-				<span class="ml-auto shrink-0">{body.length} / {statementBodyLimits.maxLength}</span>
-			</div>
-
-			<div class="mt-5 flex justify-end">
 				<button
 					type="button"
 					disabled={blocked || !valid}
