@@ -51,7 +51,7 @@
 			</h1>
 			<p class="mt-6 max-w-xl text-lg leading-8 text-muted-foreground">
 				The butterfly discovers tagged elements and periodically follows a curved flight path
-				between them. Click it while perched to alternate between a flap and a figure-eight.
+				between them. Click it while perched for either a flap or a natural figure-eight variant.
 			</p>
 		</div>
 
@@ -71,7 +71,7 @@
 				>
 				<button
 					class="rounded-lg border px-3 py-2 text-sm font-medium"
-					onclick={() => butterflyFlight.runRoutine('figure-eight')}>Figure eight</button
+					onclick={() => butterflyFlight.runRoutine('figure-eight')}>Figure-eight variant</button
 				>
 				<button
 					class="rounded-lg border px-3 py-2 text-sm font-medium"

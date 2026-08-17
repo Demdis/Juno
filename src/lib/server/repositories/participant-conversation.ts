@@ -296,7 +296,29 @@ export const createParticipantConversationRepository = (
 		if (!stillEnabled) return undefined;
 
 		const id = crypto.randomUUID();
+		const voteId = crypto.randomUUID();
 		const occurredAt = new Date();
+		const expiresAt = new Date(occurredAt.getTime() + 5 * 60 * 1000);
+		const nextVoteVersion = sql<number>`(
+			select ${conversations.voteVersion} + 1
+			from ${conversations}
+			where ${conversations.organizationId} = ${conversation.organizationId}
+				and ${conversations.id} = ${conversation.id}
+		)`;
+		const nextAnalysisInputVersion = sql<number>`(
+			select ${conversations.analysisInputVersion} + 1
+			from ${conversations}
+			where ${conversations.organizationId} = ${conversation.organizationId}
+				and ${conversations.id} = ${conversation.id}
+		)`;
+		const analysisRequest = requestConversationAnalysis(database, {
+			organizationId: conversation.organizationId,
+			conversationId: conversation.id,
+			targetInputVersion: nextAnalysisInputVersion,
+			targetVoteVersion: nextVoteVersion,
+			reason: 'vote-window',
+			requestedAt: occurredAt
+		});
 		const statementInsert = database.insert(statements).values({
 			id,
 			organizationId: conversation.organizationId,
@@ -340,7 +362,55 @@ export const createParticipantConversationRepository = (
 			},
 			occurredAt
 		});
-		await database.batch([statementInsert, ...translationInserts, eventInsert]);
+		await database.batch([
+			statementInsert,
+			...translationInserts,
+			eventInsert,
+			database.insert(votes).values({
+				id: voteId,
+				organizationId: conversation.organizationId,
+				conversationId: conversation.id,
+				participantId,
+				statementId: id,
+				value: 'agree',
+				voteVersion: nextVoteVersion,
+				idempotencyKey: voteId,
+				castAt: occurredAt
+			}),
+			analysisRequest.mutation,
+			database
+				.update(conversations)
+				.set({
+					voteVersion: sql`${conversations.voteVersion} + 1`,
+					analysisInputVersion: sql`${conversations.analysisInputVersion} + 1`
+				})
+				.where(
+					and(
+						eq(conversations.organizationId, conversation.organizationId),
+						eq(conversations.id, conversation.id),
+						eq(conversations.status, 'open')
+					)
+				),
+			database
+				.insert(conversationParticipantActivity)
+				.values({
+					organizationId: conversation.organizationId,
+					conversationId: conversation.id,
+					participantId,
+					lastVotedAt: occurredAt,
+					expiresAt
+				})
+				.onConflictDoUpdate({
+					target: [
+						conversationParticipantActivity.organizationId,
+						conversationParticipantActivity.conversationId,
+						conversationParticipantActivity.participantId
+					],
+					set: { lastVotedAt: occurredAt, expiresAt }
+				})
+		]);
+		await analysisRequest.logCommitted();
+		await this.detectRapidVoting(conversation, participantId);
 		return {
 			id,
 			originalLanguage: localized.originalLanguage,

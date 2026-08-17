@@ -4,10 +4,7 @@
 	import FormSelect from '$lib/components/form-select.svelte';
 	import { MarkdownEditor } from '$lib/components/markdown';
 	import VotingActionButton from '$lib/components/voting/voting-action-button.svelte';
-	import {
-		resolveVotingButtonIcon,
-		votingButtonIconOptions
-	} from '$lib/components/voting/voting-button-icons';
+	import { votingButtonIconOptions } from '$lib/components/voting/voting-button-icons';
 	import {
 		defaultVotingButtonIcons,
 		type VotingButtonIconId,
@@ -94,14 +91,15 @@
 		skip: m.conversation_action_pass(),
 		agree: m.conversation_action_agree()
 	});
-	const votingButtonIconLabel = (icon: VotingButtonIconId) =>
-		icon === 'x'
-			? m.conversation_admin_voting_buttons_icon_cross()
-			: icon === 'arrow-right'
-				? m.conversation_admin_voting_buttons_icon_arrow()
-				: icon === 'check'
-					? m.conversation_admin_voting_buttons_icon_check()
-					: m.conversation_admin_voting_buttons_icon_none();
+	const votingButtonIconLabels: Record<VotingButtonIconId, () => string> = {
+		'thumbs-down': m.conversation_admin_voting_buttons_icon_thumbs_down,
+		'thumbs-up': m.conversation_admin_voting_buttons_icon_thumbs_up,
+		x: m.conversation_admin_voting_buttons_icon_cross,
+		'arrow-right': m.conversation_admin_voting_buttons_icon_arrow,
+		check: m.conversation_admin_voting_buttons_icon_check,
+		none: m.conversation_admin_voting_buttons_icon_none
+	};
+	const votingButtonIconLabel = (icon: VotingButtonIconId) => votingButtonIconLabels[icon]();
 
 	function clearVotingButtonTranslation(language: string) {
 		for (const action of votingButtonActions) votingButtonLabels[language][action] = '';
@@ -435,7 +433,7 @@
 								{action}
 								color={action === 'agree' ? 'teal' : action === 'disagree' ? 'red' : 'neutral'}
 								variant={action === 'skip' ? 'ghost' : 'outline'}
-								icon={resolveVotingButtonIcon(votingButtonIcons[action])}
+								icon={votingButtonIcons[action]}
 								label={previewLabels?.[action]?.trim() || defaultPreviewLabels[action]}
 							/>
 						{/each}

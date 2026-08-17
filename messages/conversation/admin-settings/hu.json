@@ -11,6 +11,8 @@
 	"conversation_admin_voting_buttons_delete_translation": "Fordítás törlése",
 	"conversation_admin_voting_buttons_icons_title": "Ikonok",
 	"conversation_admin_voting_buttons_icons_description": "Válasszon a támogatott ikonkészletből, vagy rejtse el az ikont.",
+	"conversation_admin_voting_buttons_icon_thumbs_down": "Lefelé mutató hüvelykujj",
+	"conversation_admin_voting_buttons_icon_thumbs_up": "Felfelé mutató hüvelykujj",
 	"conversation_admin_voting_buttons_icon_cross": "Kereszt",
 	"conversation_admin_voting_buttons_icon_arrow": "Jobbra mutató nyíl",
 	"conversation_admin_voting_buttons_icon_check": "Pipa",

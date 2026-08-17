@@ -5,7 +5,6 @@
 	import { untrack } from 'svelte';
 	import { typeStatementCharacters } from './animations';
 	import VotingActionButton from './voting-action-button.svelte';
-	import { resolveVotingButtonIcon } from './voting-button-icons';
 	import type { ComponentAction, VoteValue } from './types';
 
 	let {
@@ -194,7 +193,7 @@
 		<VotingActionButton
 			action="disagree"
 			color="red"
-			icon={votingButtons ? resolveVotingButtonIcon(votingButtons.icons.disagree) : undefined}
+			icon={votingButtons?.icons.disagree}
 			label={votingButtonLabels?.disagree}
 			variant="outline"
 			selected={selectedVote === 'disagree'}
@@ -204,7 +203,7 @@
 		<VotingActionButton
 			action="skip"
 			color="neutral"
-			icon={votingButtons ? resolveVotingButtonIcon(votingButtons.icons.skip) : undefined}
+			icon={votingButtons?.icons.skip}
 			variant="ghost"
 			label={votingButtonLabels?.skip ?? m.conversation_action_pass()}
 			selected={selectedVote === 'skip'}
@@ -214,7 +213,7 @@
 		<VotingActionButton
 			action="agree"
 			color="teal"
-			icon={votingButtons ? resolveVotingButtonIcon(votingButtons.icons.agree) : undefined}
+			icon={votingButtons?.icons.agree}
 			label={votingButtonLabels?.agree}
 			variant="outline"
 			selected={selectedVote === 'agree'}

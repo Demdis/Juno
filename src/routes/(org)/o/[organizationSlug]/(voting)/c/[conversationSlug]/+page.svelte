@@ -42,6 +42,35 @@
 	const liveStateQuery = getConversationLiveState(locator);
 	const votingStateQuery = getConversationVotingState(locator);
 	let liveRefreshPending = false;
+	let butterflyFlight: { moveTo: (anchor: string) => boolean };
+	let butterflyIntentTimer: number | undefined;
+	const butterflyIntentDelayMs = 5_000;
+
+	function cancelButterflyIntent() {
+		if (butterflyIntentTimer !== undefined) window.clearTimeout(butterflyIntentTimer);
+		butterflyIntentTimer = undefined;
+	}
+
+	function scheduleButterflyMove(anchor: string) {
+		cancelButterflyIntent();
+		butterflyIntentTimer = window.setTimeout(() => {
+			butterflyIntentTimer = undefined;
+			butterflyFlight.moveTo(anchor);
+		}, butterflyIntentDelayMs);
+	}
+
+	function handleButterflyIntent(event: FocusEvent | PointerEvent) {
+		if (!(event.target instanceof Element)) return;
+		if (event.target.closest('[data-butterfly-statement-input]')) {
+			scheduleButterflyMove('participant-statement-input');
+			return;
+		}
+		if (event.target.closest("[data-butterfly-anchor='active-voting-card']")) {
+			scheduleButterflyMove('active-voting-card');
+			return;
+		}
+		cancelButterflyIntent();
+	}
 
 	async function refreshLiveState() {
 		if (document.visibilityState !== 'visible' || liveRefreshPending) return;
@@ -75,6 +104,7 @@
 		return () => {
 			window.clearInterval(interval);
 			document.removeEventListener('visibilitychange', handleVisibilityChange);
+			cancelButterflyIntent();
 		};
 	});
 
@@ -111,9 +141,12 @@
 	<title>{data.conversation.title} · {data.organization.name}</title>
 </svelte:head>
 
+<svelte:window onfocusin={handleButterflyIntent} onpointerdown={handleButterflyIntent} />
+
 <div class="relative isolate min-h-screen bg-background text-foreground">
 	<ButterflyFlight
-		selector="[data-butterfly-anchor='active-voting-card']"
+		bind:this={butterflyFlight}
+		selector="[data-butterfly-anchor='active-voting-card'], [data-butterfly-anchor='participant-statement-input']"
 		size={68}
 		entry={{ from: 'random', delayMs: 2200 }}
 		interactive
@@ -154,7 +187,9 @@
 
 		{#if data.conversation.participantStatementsEnabled && (conversationState.status === 'active' || conversationState.status === 'completed')}
 			<div class="mt-8 flex w-full justify-center">
-				<ParticipantStatementComposer onsubmit={submitStatement} />
+				<div class="w-full max-w-[600px]">
+					<ParticipantStatementComposer onsubmit={submitStatement} />
+				</div>
 			</div>
 		{/if}
 

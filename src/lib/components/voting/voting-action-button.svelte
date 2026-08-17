@@ -1,19 +1,16 @@
 <script lang="ts" module>
 	import type { ButtonVariant } from '$lib/components/ui/button';
-	import type { Component } from 'svelte';
+	import type { VotingButtonIconId } from '$lib/conversation-voting/voting-buttons';
 
 	export type VotingAction = 'agree' | 'disagree' | 'skip' | 'continue';
 	export type VotingActionColor = 'teal' | 'red' | 'yellow' | 'neutral';
-	export type VotingActionIcon = Component<{ class?: string }>;
 	export type VotingActionVariant = Extract<ButtonVariant, 'outline' | 'ghost'>;
 </script>
 
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
 	import * as m from '$lib/paraglide/messages';
-	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
-	import CheckIcon from '@lucide/svelte/icons/check';
-	import XIcon from '@lucide/svelte/icons/x';
+	import VotingButtonIcon from './voting-button-icon.svelte';
 
 	let {
 		action,
@@ -27,7 +24,7 @@
 	}: {
 		action: VotingAction;
 		color?: VotingActionColor;
-		icon?: VotingActionIcon | null;
+		icon?: VotingButtonIconId | null;
 		variant?: VotingActionVariant;
 		selected?: boolean;
 		disabled?: boolean;
@@ -55,10 +52,15 @@
 						? 'yellow'
 						: 'neutral')
 	);
-	const DisplayedIcon = $derived(
+	const displayedIcon = $derived(
 		icon === null
 			? null
-			: (icon ?? (action === 'agree' ? CheckIcon : action === 'disagree' ? XIcon : ArrowRightIcon))
+			: (icon ??
+					(action === 'agree'
+						? 'thumbs-up'
+						: action === 'disagree'
+							? 'thumbs-down'
+							: 'arrow-right'))
 	);
 	const displayedVariant = $derived(variant ?? (action === 'skip' ? 'ghost' : 'outline'));
 	const ghostColorClass = $derived(
@@ -89,7 +91,7 @@
 					: displayedColor === 'red'
 						? `border-destructive/30 bg-destructive/10 text-destructive enabled:hover:bg-destructive/5 enabled:hover:text-destructive ${selected ? 'ring-2 ring-destructive/20' : ''}`
 						: displayedColor === 'yellow'
-							? `border-juno-blue-strong/70 bg-juno-blue-soft text-juno-blue-strong enabled:hover:border-juno-blue-strong enabled:hover:bg-juno-blue/45 ${selected ? 'ring-2 ring-juno-blue-strong/25' : ''}`
+							? `border-juno-blue-strong/70 bg-juno-blue-soft text-juno-blue-strong enabled:hover:border-juno-blue-strong enabled:hover:bg-juno-blue/45 enabled:hover:text-juno-blue-strong ${selected ? 'ring-2 ring-juno-blue-strong/25' : ''}`
 							: `border-border bg-muted text-foreground enabled:hover:border-muted-foreground/40 enabled:hover:bg-muted/80 ${selected ? 'ring-2 ring-muted-foreground/20' : ''}`
 	);
 
@@ -109,18 +111,18 @@
 <Button
 	variant={displayedVariant}
 	size="lg"
-	class={`group h-14 rounded-full pr-[18px] ${DisplayedIcon ? 'pl-2' : 'pl-[18px]'} text-sm font-bold shadow-none transition-colors duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none ${shellClass}`}
+	class={`group h-14 rounded-full border-2 pr-[18px] ${displayedIcon ? 'pl-2' : 'pl-[18px]'} text-sm font-bold shadow-none transition-colors duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none ${shellClass}`}
 	{disabled}
 	{onclick}
 	aria-pressed={action === 'continue' ? undefined : selected}
 	data-action={action}
 	style={`view-transition-name: conversation-action-${action === 'skip' || action === 'continue' ? 'primary' : action}`}
 >
-	{#if DisplayedIcon}
+	{#if displayedIcon}
 		<span
 			class={`flex size-10 items-center justify-center rounded-full transition-colors duration-150 ease-out motion-reduce:transition-none ${iconClass}`}
 		>
-			<DisplayedIcon class="size-5 stroke-[2.5]" />
+			<VotingButtonIcon icon={displayedIcon} class="size-5 stroke-[2.5]" />
 		</span>
 	{/if}
 	{displayedLabel}

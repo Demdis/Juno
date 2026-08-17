@@ -13,6 +13,7 @@ export { default as ShortTextCard } from './short-text-card.svelte';
 export { default as SingleSelectCard } from './single-select-card.svelte';
 export { default as StatementVotingCard } from './statement-voting-card.svelte';
 export { default as TextCard } from './text-card.svelte';
+export { default as VotingButtonIcon } from './voting-button-icon.svelte';
 export { default as VotingLanguageSelector } from './voting-language-selector.svelte';
 
 export type { ComponentAction, VoteValue, VotingOption } from './types';

@@ -9,6 +9,16 @@ const statementCard = {
 };
 
 describe('statement voting button configuration', () => {
+	it('uses thumbs for the default agree and disagree actions', () => {
+		expect(defaultVotingButtonIcons).toEqual({
+			disagree: 'thumbs-down',
+			skip: 'arrow-right',
+			agree: 'thumbs-up'
+		});
+		expect(isVotingButtonIconId('thumbs-down')).toBe(true);
+		expect(isVotingButtonIconId('thumbs-up')).toBe(true);
+	});
+
 	it('accepts complete translated labels and predefined icons', () => {
 		const parsed = conversationCardSchema.parse({
 			...statementCard,

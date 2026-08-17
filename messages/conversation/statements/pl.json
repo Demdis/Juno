@@ -19,6 +19,7 @@
 	"conversation_statement_share": "Udostępnij moją wypowiedź",
 	"conversation_statement_submitting": "Wysyłanie…",
 	"conversation_statement_length_error": "Wpisz od 10 do 220 znaków.",
+	"conversation_statement_max_length": "Maksymalnie {maxLength} znaków.",
 	"conversation_statement_submit_error": "Nie udało się przesłać wypowiedzi. Spróbuj ponownie.",
 	"conversation_statement_thanks": "Dziękujemy za podzielenie się perspektywą",
 	"conversation_statement_done": "Gotowe"

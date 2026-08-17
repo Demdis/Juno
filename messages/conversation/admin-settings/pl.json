@@ -11,6 +11,8 @@
 	"conversation_admin_voting_buttons_delete_translation": "Usuń tłumaczenie",
 	"conversation_admin_voting_buttons_icons_title": "Ikony",
 	"conversation_admin_voting_buttons_icons_description": "Wybierz ikony z obsługiwanego zestawu albo je ukryj.",
+	"conversation_admin_voting_buttons_icon_thumbs_down": "Kciuk w dół",
+	"conversation_admin_voting_buttons_icon_thumbs_up": "Kciuk w górę",
 	"conversation_admin_voting_buttons_icon_cross": "Krzyżyk",
 	"conversation_admin_voting_buttons_icon_arrow": "Strzałka w prawo",
 	"conversation_admin_voting_buttons_icon_check": "Znacznik wyboru",

@@ -19,6 +19,7 @@
 	"conversation_statement_share": "Share my statement",
 	"conversation_statement_submitting": "Submitting…",
 	"conversation_statement_length_error": "Write between 10 and 220 characters.",
+	"conversation_statement_max_length": "Maximum {maxLength} characters.",
 	"conversation_statement_submit_error": "Your statement could not be submitted. Please try again.",
 	"conversation_statement_thanks": "Thanks for adding your perspective",
 	"conversation_statement_done": "Done"

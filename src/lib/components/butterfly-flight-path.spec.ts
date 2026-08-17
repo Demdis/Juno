@@ -70,6 +70,44 @@ describe('createNaturalFlightPath', () => {
 		expect(landing.at(-1)!.angle).toBe(0);
 	});
 
+	it('keeps a continuous tangent through a mostly vertical journey', () => {
+		const path = createNaturalFlightPath({ x: 640, y: 80 }, { x: 640, y: 520 }, fixedRandom, {
+			landingLoopChance: 0
+		});
+		const joinIndex = 22;
+		const incoming = Math.atan2(
+			path[joinIndex].y - path[joinIndex - 1].y,
+			path[joinIndex].x - path[joinIndex - 1].x
+		);
+		const outgoing = Math.atan2(
+			path[joinIndex + 1].y - path[joinIndex].y,
+			path[joinIndex + 1].x - path[joinIndex].x
+		);
+		const turn = Math.abs(Math.atan2(Math.sin(outgoing - incoming), Math.cos(outgoing - incoming)));
+
+		expect(turn).toBeLessThan(Math.PI / 15);
+	});
+
+	it('reserves progressively more time for the final landing approach', () => {
+		const path = createNaturalFlightPath({ x: 20, y: 40 }, { x: 620, y: 280 }, fixedRandom, {
+			landingLoopChance: 0
+		});
+		const landingStart = path[Math.floor(path.length * 0.82)];
+		const landingTimeShare = 1 - landingStart.offset;
+		let totalDistance = 0;
+		let landingDistance = 0;
+		for (let index = 1; index < path.length; index += 1) {
+			const distance = Math.hypot(
+				path[index].x - path[index - 1].x,
+				path[index].y - path[index - 1].y
+			);
+			totalDistance += distance;
+			if (index > Math.floor(path.length * 0.82)) landingDistance += distance;
+		}
+
+		expect(landingTimeShare).toBeGreaterThan(landingDistance / totalDistance);
+	});
+
 	it('allocates more time to a curved path than a straight path of similar reach', () => {
 		const straight = [
 			{ x: 0, y: 0, offset: 0, angle: 0 },
@@ -109,8 +147,8 @@ describe('createNaturalFlightPath', () => {
 		expect(Math.abs(path[1].y - path[0].y)).toBeLessThan(10);
 	});
 
-	it('creates a figure-eight that returns exactly to its anchor', () => {
-		const path = createFigureEightPath({ x: 120, y: 240 });
+	it('creates a figure-eight variant that returns exactly to its anchor', () => {
+		const path = createFigureEightPath({ x: 120, y: 240 }, 150, 82, fixedRandom);
 
 		expect(path[0]).toMatchObject({ x: 120, y: 240, offset: 0 });
 		expect(path.at(-1)).toMatchObject({ x: 120, y: 240, offset: 1 });
@@ -118,8 +156,24 @@ describe('createNaturalFlightPath', () => {
 		expect(Math.max(...path.map((point) => point.x))).toBeGreaterThan(140);
 		for (let index = 1; index < path.length; index += 1) {
 			expect(path[index].offset).toBeGreaterThan(path[index - 1].offset);
-			expect(Math.abs(path[index].angle - path[index - 1].angle)).toBeLessThan(90);
+			const circularTurn =
+				((((path[index].angle - path[index - 1].angle + 180) % 360) + 360) % 360) - 180;
+			expect(Math.abs(circularTurn)).toBeLessThan(90);
 		}
+	});
+
+	it('varies figure-eight performances while preserving the anchor', () => {
+		const values = [0.1, 0.2, 0.3, 0.4, 0.1, 0.2, 0.3];
+		let index = 0;
+		const first = createFigureEightPath({ x: 120, y: 240 }, 150, 82, () => values[index++]);
+		index = 0;
+		const second = createFigureEightPath({ x: 120, y: 240 }, 150, 82, () => 1 - values[index++]);
+
+		expect(first[0]).toMatchObject({ x: 120, y: 240, offset: 0 });
+		expect(second[0]).toMatchObject({ x: 120, y: 240, offset: 0 });
+		expect(first.at(-1)).toMatchObject({ x: 120, y: 240, offset: 1 });
+		expect(second.at(-1)).toMatchObject({ x: 120, y: 240, offset: 1 });
+		expect(first.slice(1, -1)).not.toEqual(second.slice(1, -1));
 	});
 
 	it('keeps short hops finite', () => {

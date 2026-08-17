@@ -19,6 +19,7 @@
 	let activeMotion: WingMotion | undefined;
 	let transitionGeneration = 0;
 	let rateAnimationFrame: number | undefined;
+	let flutterBaseRate = 3.35;
 
 	const cancelAnimations = () => {
 		if (rateAnimationFrame !== undefined) cancelAnimationFrame(rateAnimationFrame);
@@ -40,12 +41,28 @@
 
 	const flightRate = (wingMotion: WingMotion) => {
 		if (wingMotion === 'takeoff') return 0.62;
-		if (wingMotion === 'landing') return 0.68;
-		return 2.6;
+		if (wingMotion === 'landing') return 0.72;
+		return flutterBaseRate;
 	};
 
 	const isFlightMotion = (wingMotion: WingMotion | undefined) =>
 		wingMotion === 'takeoff' || wingMotion === 'flutter' || wingMotion === 'landing';
+
+	function animateFlutterRate(generation: number) {
+		const startedAt = performance.now();
+		const update = (now: number) => {
+			if (generation !== transitionGeneration || activeMotion !== 'flutter') return;
+			const elapsed = now - startedAt;
+			// Two slow, overlapping waves vary the cadence without producing abrupt tempo changes.
+			const rate = Math.max(
+				3.15,
+				flutterBaseRate + Math.sin(elapsed / 760) * 0.18 + Math.sin(elapsed / 1730 + 1.4) * 0.08
+			);
+			for (const animation of animations) animation.updatePlaybackRate(rate);
+			rateAnimationFrame = requestAnimationFrame(update);
+		};
+		rateAnimationFrame = requestAnimationFrame(update);
+	}
 
 	function rampFlightRate(targetRate: number, duration: number, generation: number) {
 		if (rateAnimationFrame !== undefined) cancelAnimationFrame(rateAnimationFrame);
@@ -62,6 +79,7 @@
 				);
 			});
 			if (progress < 1) rateAnimationFrame = requestAnimationFrame(update);
+			else if (activeMotion === 'flutter') animateFlutterRate(generation);
 			else rateAnimationFrame = undefined;
 		};
 		rateAnimationFrame = requestAnimationFrame(update);
@@ -71,12 +89,14 @@
 		const generation = ++transitionGeneration;
 
 		if (isFlightMotion(activeMotion) && isFlightMotion(nextMotion) && animations.length > 0) {
-			rampFlightRate(flightRate(nextMotion), nextMotion === 'landing' ? 700 : 480, generation);
+			if (nextMotion === 'flutter') flutterBaseRate = 3.25 + Math.random() * 0.25;
+			rampFlightRate(flightRate(nextMotion), nextMotion === 'landing' ? 700 : 380, generation);
 			activeMotion = nextMotion;
 			return;
 		}
 
 		const currentScale = leftWing ? renderedScale(leftWing) : 1;
+		const wasFlying = isFlightMotion(activeMotion);
 		cancelAnimations();
 
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || nextMotion === 'still') {
@@ -85,7 +105,8 @@
 		}
 
 		if (isFlightMotion(nextMotion)) {
-			// Continue from the rendered position, then alter playback rate without resetting phase.
+			// Each flight gets a subtly different fast cadence, then continuously breathes around it.
+			if (nextMotion === 'flutter') flutterBaseRate = 3.25 + Math.random() * 0.25;
 			const flightAnimations = animateBoth(
 				[
 					{ transform: `scaleX(${currentScale})` },
@@ -96,14 +117,36 @@
 			);
 			for (const animation of flightAnimations) animation.playbackRate = flightRate(nextMotion);
 			activeMotion = nextMotion;
+			if (nextMotion === 'flutter') animateFlutterRate(generation);
 			return;
 		}
 
-		// Landing completes the current gesture with a soft final opening.
-		if (isFlightMotion(activeMotion) || currentScale < 0.98) {
+		// Mark the resting mode before awaiting the final flap. A new click can interrupt this
+		// finite settling animation and correctly start a fresh infinite flight cycle.
+		activeMotion = nextMotion;
+
+		// Always finish flight with one clearly visible slow flap at touchdown.
+		if (wasFlying || currentScale < 0.98) {
 			const settling = animateBoth(
-				[{ transform: `scaleX(${currentScale})` }, { transform: 'scaleX(1)' }],
-				{ duration: 440, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+				wasFlying
+					? [
+							{
+								transform: `scaleX(${currentScale})`,
+								easing: 'cubic-bezier(0.4, 0, 0.6, 1)'
+							},
+							{
+								transform: 'scaleX(0.38)',
+								offset: 0.45,
+								easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+							},
+							{ transform: 'scaleX(1)' }
+						]
+					: [{ transform: `scaleX(${currentScale})` }, { transform: 'scaleX(1)' }],
+				{
+					duration: wasFlying ? 900 : 440,
+					easing: wasFlying ? 'linear' : 'cubic-bezier(0.16, 1, 0.3, 1)',
+					fill: 'forwards'
+				}
 			);
 			try {
 				await Promise.all(settling.map((animation) => animation.finished));

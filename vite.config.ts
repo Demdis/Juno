@@ -4,11 +4,18 @@ import adapter from '@sveltejs/adapter-cloudflare';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import evlog from 'evlog/vite';
+import { sveltePhosphorOptimize } from 'phosphor-svelte/vite';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
 	server: {
 		allowedHosts: process.env.AMP_ORB ? true : undefined
+	},
+	optimizeDeps: {
+		exclude: ['phosphor-svelte']
+	},
+	ssr: {
+		noExternal: ['phosphor-svelte']
 	},
 	plugins: [
 		evlog({
@@ -30,6 +37,7 @@ export default defineConfig({
 			},
 			experimental: { remoteFunctions: true }
 		}),
+		sveltePhosphorOptimize(),
 		paraglideVitePlugin({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',

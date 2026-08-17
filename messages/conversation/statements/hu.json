@@ -19,6 +19,7 @@
 	"conversation_statement_share": "Állítás megosztása",
 	"conversation_statement_submitting": "Küldés…",
 	"conversation_statement_length_error": "Írjon 10–220 karaktert.",
+	"conversation_statement_max_length": "Legfeljebb {maxLength} karakter.",
 	"conversation_statement_submit_error": "Az állítást nem sikerült elküldeni. Próbálja újra.",
 	"conversation_statement_thanks": "Köszönjük, hogy megosztotta nézőpontját",
 	"conversation_statement_done": "Kész"

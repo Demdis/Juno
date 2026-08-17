@@ -19,6 +19,7 @@
 	"conversation_statement_share": "Zdieľať môj výrok",
 	"conversation_statement_submitting": "Odosielanie…",
 	"conversation_statement_length_error": "Napíšte 10 až 220 znakov.",
+	"conversation_statement_max_length": "Maximálne {maxLength} znakov.",
 	"conversation_statement_submit_error": "Výrok sa nepodarilo odoslať. Skúste to prosím znova.",
 	"conversation_statement_thanks": "Ďakujeme za váš pohľad",
 	"conversation_statement_done": "Hotovo"

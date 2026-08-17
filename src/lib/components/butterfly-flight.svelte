@@ -21,8 +21,8 @@
 		anchorRoot,
 		size = 76,
 		cycleMs = null,
-		flightMs = 3200,
-		maxFlightSpeed = 170,
+		flightMs = 900,
+		maxFlightSpeed = 250,
 		interactive = false,
 		entry,
 		showPath = false,
@@ -78,7 +78,6 @@
 		let animation: Animation | undefined;
 		let activeKind: 'travel' | 'routine' | undefined;
 		let generation = 0;
-		let routineTurn = 0;
 		let stageTimers: number[] = [];
 		let entryTimer: number | undefined;
 		let stopped = false;
@@ -155,8 +154,8 @@
 		};
 
 		const keyframesFor = (path: FlightPoint[]) =>
-			path.map((point, index) => ({
-				transform: transformFor(point, index === path.length - 1 ? 0 : point.angle),
+			path.map((point) => ({
+				transform: transformFor(point, point.angle),
 				offset: point.offset
 			}));
 
@@ -175,13 +174,14 @@
 				kind === 'routine'
 					? [window.setTimeout(() => (flightMotion = 'landing'), duration * 0.76)]
 					: [
-							window.setTimeout(() => (flightMotion = 'flutter'), duration * 0.18),
-							window.setTimeout(() => (flightMotion = 'landing'), duration * 0.72)
+							window.setTimeout(() => (flightMotion = 'flutter'), duration * 0.14),
+							window.setTimeout(() => (flightMotion = 'landing'), duration * 0.76)
 						];
 			animation = flyer.animate(keyframesFor(path), {
 				duration,
-				easing:
-					kind === 'routine' ? 'cubic-bezier(0.2, 0.55, 0.25, 1)' : 'cubic-bezier(0.5, 0, 0.18, 1)',
+				// Path offsets already encode acceleration and curvature-aware speed.
+				// A second whole-animation easing made long approaches unnaturally crawl.
+				easing: 'linear',
 				fill: 'forwards'
 			});
 
@@ -238,7 +238,7 @@
 
 		routineCommand = (requestedRoutine) => {
 			if (!currentAnchor || activeKind || reducedMotion.matches) return false;
-			const routine = requestedRoutine ?? (routineTurn++ % 2 === 0 ? 'flap' : 'figure-eight');
+			const routine = requestedRoutine ?? (Math.random() < 0.5 ? 'flap' : 'figure-eight');
 			onroutine?.(routine);
 			const origin = renderedPose();
 
@@ -251,8 +251,14 @@
 				return true;
 			}
 
-			const path = createFigureEightPath(origin, Math.max(130, size * 2.1), Math.max(76, size));
-			void animatePath(path, 4100, 'routine', () => placeAt(currentAnchor!));
+			const path = createFigureEightPath(
+				origin,
+				Math.max(120, size * (1.85 + Math.random() * 0.5)),
+				Math.max(70, size * (0.88 + Math.random() * 0.28)),
+				Math.random
+			);
+			const duration = calculateFlightDuration(path, 270 + Math.random() * 25, 1400);
+			void animatePath(path, duration, 'routine', () => placeAt(currentAnchor!));
 			return true;
 		};
 

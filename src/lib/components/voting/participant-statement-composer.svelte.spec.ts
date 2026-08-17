@@ -1,6 +1,7 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { statementBodyLimits } from '$lib/statement-content';
 import ParticipantStatementComposer from './participant-statement-composer.svelte';
 
 describe('ParticipantStatementComposer', () => {
@@ -27,5 +28,25 @@ describe('ParticipantStatementComposer', () => {
 
 		await page.getByRole('button', { name: 'Done' }).click();
 		await expect.element(page.getByRole('textbox', { name: 'Your statement' })).toBeVisible();
+	});
+
+	it('shows the translated dynamic limit and marks an oversized statement', async () => {
+		await render(ParticipantStatementComposer, { onsubmit: vi.fn() });
+
+		const statementInput = page.getByRole('textbox', { name: 'Your statement' });
+		await statementInput.fill('a'.repeat(statementBodyLimits.maxLength + 1));
+
+		await expect
+			.element(page.getByText(`Maximum ${statementBodyLimits.maxLength} characters.`))
+			.toBeVisible();
+		await expect.element(statementInput).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(statementInput).toHaveClass('statement-limit-shake');
+		await expect.element(page.getByRole('button', { name: 'Share my statement' })).toBeDisabled();
+
+		await statementInput.fill('A concise statement.');
+		await expect
+			.element(page.getByText(`Maximum ${statementBodyLimits.maxLength} characters.`))
+			.not.toBeInTheDocument();
+		await expect.element(statementInput).toHaveAttribute('aria-invalid', 'false');
 	});
 });

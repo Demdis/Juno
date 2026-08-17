@@ -11,6 +11,8 @@
 	"conversation_admin_voting_buttons_delete_translation": "Smazat překlad",
 	"conversation_admin_voting_buttons_icons_title": "Ikony",
 	"conversation_admin_voting_buttons_icons_description": "Vyberte ikony z podporované sady nebo je skryjte.",
+	"conversation_admin_voting_buttons_icon_thumbs_down": "Palec dolů",
+	"conversation_admin_voting_buttons_icon_thumbs_up": "Palec nahoru",
 	"conversation_admin_voting_buttons_icon_cross": "Křížek",
 	"conversation_admin_voting_buttons_icon_arrow": "Šipka doprava",
 	"conversation_admin_voting_buttons_icon_check": "Zaškrtnutí",

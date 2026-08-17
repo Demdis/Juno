@@ -22,7 +22,7 @@ const TWO_PEAK_DISTANCE_THRESHOLD = 700;
 const smoothstep = (value: number) => value * value * (3 - 2 * value);
 const clamp = (value: number, minimum: number, maximum: number) =>
 	Math.max(minimum, Math.min(maximum, value));
-const normalizeAngle = (angle: number) => ((angle + 180) % 360) - 180;
+const normalizeAngle = (angle: number) => ((((angle + 180) % 360) + 360) % 360) - 180;
 
 function timingDistances(points: FlightPosition[]): number[] {
 	const segmentDistances = points.map((point, index) =>
@@ -43,7 +43,8 @@ function timingDistances(points: FlightPosition[]): number[] {
 		);
 		const turn = Math.acos(cosine);
 		const easedCurvature = smoothstep(clamp(turn / (Math.PI / 8), 0, 1));
-		return 1 + easedCurvature * 2;
+		// Tight turns remain visibly slower, but never turn the final approach into a crawl.
+		return 1 + easedCurvature * 0.9;
 	});
 
 	const smoothedCosts = rawCurvatureCosts.map((_, index) => {
@@ -55,7 +56,9 @@ function timingDistances(points: FlightPosition[]): number[] {
 			weightedCost += rawCurvatureCosts[sampleIndex] * weight;
 			totalWeight += weight;
 		}
-		return weightedCost / totalWeight;
+		const progress = index / Math.max(1, rawCurvatureCosts.length - 1);
+		const landingSlowdown = smoothstep(clamp((progress - 0.78) / 0.22, 0, 1));
+		return (weightedCost / totalWeight) * (1 + landingSlowdown * 0.85);
 	});
 
 	const cumulative = [0];
@@ -147,9 +150,10 @@ export function createNaturalFlightPath(
 	const takeoffControlOne = options.airborne
 		? { x: from.x + headingVector.x * 72, y: from.y + headingVector.y * 72 }
 		: { x: from.x, y: from.y - rise * 0.86 };
+	const firstCurveDistance = Math.hypot(firstPeak.x - from.x, firstPeak.y - from.y);
 	const takeoffControlTwo = {
-		x: firstPeak.x - (firstPeak.x - from.x) * 0.3,
-		y: firstPeak.y - (firstPeak.y - from.y) * 0.18
+		x: firstPeak.x - baselineX * firstCurveDistance * 0.25,
+		y: firstPeak.y - baselineY * firstCurveDistance * 0.25
 	};
 	const curveSamples = 22;
 	for (let sample = 0; sample <= curveSamples; sample += 1) {
@@ -187,37 +191,36 @@ export function createNaturalFlightPath(
 	const landingLoopChance = clamp(options.landingLoopChance ?? 0.22, 0, 1);
 	if (directDistance >= CURVE_DISTANCE_THRESHOLD && random() < landingLoopChance) {
 		const radius = Math.min(46, Math.max(30, directDistance * 0.065));
-		const loopCenter = { x: to.x - radius, y: to.y - rise * 1.28 };
+		const turnDirection = random() < 0.5 ? -1 : 1;
+		const startAngle = Math.atan2(-turnDirection * baselineX, turnDirection * baselineY);
+		const loopEntry = { x: to.x, y: to.y - rise * 1.35 };
+		const loopCenter = {
+			x: loopEntry.x - Math.cos(startAngle) * radius,
+			y: loopEntry.y - Math.sin(startAngle) * radius
+		};
 		const loopSamples = 36;
 		const loopPoints: FlightPosition[] = [];
 		for (let sample = 0; sample <= loopSamples; sample += 1) {
 			const progress = sample / loopSamples;
-			const angle = progress * Math.PI * 1.72;
+			const angle = startAngle + turnDirection * progress * Math.PI * 1.72;
 			const tighteningRadius = radius * (1 - progress * 0.48);
 			loopPoints.push({
 				x: loopCenter.x + Math.cos(angle) * tighteningRadius,
 				y: loopCenter.y + Math.sin(angle) * tighteningRadius
 			});
 		}
-
-		const loopEntry = loopPoints[0];
-		const entryTangent = {
-			x: loopPoints[1].x - loopEntry.x,
-			y: loopPoints[1].y - loopEntry.y
-		};
-		const entryLength = Math.hypot(entryTangent.x, entryTangent.y) || 1;
 		const approachSamples = 18;
 		for (let sample = 1; sample <= approachSamples; sample += 1) {
 			positions.push(
 				cubicBezier(
 					landingStart,
 					{
-						x: landingStart.x + (loopEntry.x - landingStart.x) * 0.45,
-						y: landingStart.y + (loopEntry.y - landingStart.y) * 0.32
+						x: landingStart.x + baselineX * radius * 1.1,
+						y: landingStart.y + baselineY * radius * 1.1
 					},
 					{
-						x: loopEntry.x - (entryTangent.x / entryLength) * radius * 0.72,
-						y: loopEntry.y - (entryTangent.y / entryLength) * radius * 0.72
+						x: loopEntry.x - baselineX * radius * 0.72,
+						y: loopEntry.y - baselineY * radius * 0.72
 					},
 					loopEntry,
 					sample / approachSamples
@@ -242,8 +245,12 @@ export function createNaturalFlightPath(
 				y: landingStart.y + landingExitTangent.y
 			}
 		: {
-				x: landingStart.x + (to.x - landingStart.x) * 0.2,
-				y: landingStart.y + (to.y - landingStart.y) * 0.34
+				x:
+					landingStart.x +
+					baselineX * Math.hypot(to.x - landingStart.x, to.y - landingStart.y) * 0.25,
+				y:
+					landingStart.y +
+					baselineY * Math.hypot(to.x - landingStart.x, to.y - landingStart.y) * 0.25
 			};
 	const landingControlTwo = { x: to.x, y: to.y - rise * 0.72 };
 	const landingSamples = 20;
@@ -289,8 +296,10 @@ export function createNaturalFlightPath(
 
 	return positions.map((position, index) => {
 		const distanceOffset = travelled[index] / totalLength;
+		const speedTextureEnvelope = Math.sin(distanceOffset * Math.PI) ** 2;
 		const offset = clamp(
-			distanceOffset + speedVariation * Math.sin(distanceOffset * Math.PI * 4),
+			distanceOffset +
+				speedVariation * speedTextureEnvelope * Math.sin(distanceOffset * Math.PI * 4),
 			0,
 			1
 		);
@@ -320,36 +329,38 @@ export function createNaturalFlightPath(
 	});
 }
 
-/** Creates a two-loop idle routine that returns exactly to its starting anchor. */
+/** Creates a natural figure-eight variant that returns exactly to its starting anchor. */
 export function createFigureEightPath(
 	origin: FlightPosition,
 	width = 150,
-	height = 82
+	height = 82,
+	random: () => number = Math.random
 ): FlightPoint[] {
 	const positions: FlightPosition[] = [];
 	const samples = 56;
+	const rotation = (random() - 0.5) * 0.34;
+	const lobeBias = (random() - 0.5) * 0.2;
+	const lift = 0.58 + random() * 0.16;
+	const loopHeight = 0.38 + random() * 0.12;
+	const direction = random() < 0.5 ? -1 : 1;
+	const cosine = Math.cos(rotation);
+	const sine = Math.sin(rotation);
+
 	for (let index = 0; index <= samples; index += 1) {
 		const progress = index / samples;
+		const phase = progress * Math.PI * 2 * direction;
+		const localX = Math.sin(phase) * width * 0.5 * (1 + lobeBias * Math.cos(phase));
+		const localY =
+			-Math.sin(progress * Math.PI) * height * lift + Math.sin(phase * 2) * height * loopHeight;
 		positions.push({
-			x: origin.x + Math.sin(progress * Math.PI * 2) * width * 0.5,
-			y:
-				origin.y -
-				Math.sin(progress * Math.PI) * height * 0.72 +
-				Math.sin(progress * Math.PI * 4) * height * 0.34
+			x: origin.x + localX * cosine - localY * sine,
+			y: origin.y + localX * sine + localY * cosine
 		});
 	}
 	positions[0] = { ...origin };
 	positions[positions.length - 1] = { ...origin };
 
-	const travelled = [0];
-	for (let index = 1; index < positions.length; index += 1) {
-		travelled[index] =
-			travelled[index - 1] +
-			Math.hypot(
-				positions[index].x - positions[index - 1].x,
-				positions[index].y - positions[index - 1].y
-			);
-	}
+	const travelled = timingDistances(positions);
 	const totalLength = travelled[travelled.length - 1];
 	let previousFacingAngle = 0;
 
@@ -364,10 +375,9 @@ export function createFigureEightPath(
 		previousFacingAngle = facingAngle;
 		const turnIn = smoothstep(clamp(offset / 0.14, 0, 1));
 		const turnOut = smoothstep(clamp((1 - offset) / 0.16, 0, 1));
-		return {
-			...position,
-			offset,
-			angle: facingAngle * Math.min(turnIn, turnOut)
-		};
+		const restingAngle = Math.round(facingAngle / 360) * 360;
+		const angle =
+			offset < 0.5 ? facingAngle * turnIn : restingAngle + (facingAngle - restingAngle) * turnOut;
+		return { ...position, offset, angle };
 	});
 }

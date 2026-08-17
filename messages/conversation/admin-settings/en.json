@@ -11,6 +11,8 @@
 	"conversation_admin_voting_buttons_delete_translation": "Delete translation",
 	"conversation_admin_voting_buttons_icons_title": "Icons",
 	"conversation_admin_voting_buttons_icons_description": "Choose from the supported icon set or hide an icon.",
+	"conversation_admin_voting_buttons_icon_thumbs_down": "Thumbs down",
+	"conversation_admin_voting_buttons_icon_thumbs_up": "Thumbs up",
 	"conversation_admin_voting_buttons_icon_cross": "Cross",
 	"conversation_admin_voting_buttons_icon_arrow": "Right arrow",
 	"conversation_admin_voting_buttons_icon_check": "Check mark",

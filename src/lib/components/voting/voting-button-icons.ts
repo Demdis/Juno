@@ -4,16 +4,21 @@ import CheckIcon from '@lucide/svelte/icons/check';
 import XIcon from '@lucide/svelte/icons/x';
 import type { Component } from 'svelte';
 
-export type VotingButtonIconComponent = Component<{ class?: string }>;
+export type VotingButtonIconComponent = Component<{
+	class?: string;
+	'data-icon'?: VotingButtonIconId;
+}>;
 
 export const votingButtonIconOptions: readonly VotingButtonIconId[] = [
+	'thumbs-down',
+	'thumbs-up',
 	'x',
 	'arrow-right',
 	'check',
 	'none'
 ];
 
-const icons: Record<Exclude<VotingButtonIconId, 'none'>, VotingButtonIconComponent> = {
+const icons: Partial<Record<VotingButtonIconId, VotingButtonIconComponent>> = {
 	x: XIcon,
 	'arrow-right': ArrowRightIcon,
 	check: CheckIcon
@@ -21,4 +26,4 @@ const icons: Record<Exclude<VotingButtonIconId, 'none'>, VotingButtonIconCompone
 
 export const resolveVotingButtonIcon = (
 	icon: VotingButtonIconId
-): VotingButtonIconComponent | null => (icon === 'none' ? null : icons[icon]);
+): VotingButtonIconComponent | null => icons[icon] ?? null;
