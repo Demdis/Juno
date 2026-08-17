@@ -62,7 +62,7 @@
 	const fieldName = $derived(`conversation-${card.kind}-${card.cardInstanceId}`);
 </script>
 
-<div data-slot="conversation-card-renderer">
+<div data-slot="conversation-card-renderer" style:view-transition-name="conversation-card">
 	{#key card.cardInstanceId}
 		{#if card.kind === 'statement'}
 			<StatementVotingCard

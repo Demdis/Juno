@@ -4,10 +4,16 @@
 	let {
 		size = 240,
 		motion = 'flutter',
+		landingDuration = 900,
+		touchdownFlap = false,
+		touchdownFlapDelay = 350,
 		label = 'Juno butterfly'
 	}: {
 		size?: number;
 		motion?: 'takeoff' | 'flutter' | 'landing' | 'perched' | 'still';
+		landingDuration?: number;
+		touchdownFlap?: boolean;
+		touchdownFlapDelay?: number;
 		label?: string;
 	} = $props();
 
@@ -88,18 +94,48 @@
 	async function transitionWings(nextMotion: WingMotion) {
 		const generation = ++transitionGeneration;
 
-		if (isFlightMotion(activeMotion) && isFlightMotion(nextMotion) && animations.length > 0) {
+		if (
+			activeMotion !== 'landing' &&
+			nextMotion !== 'landing' &&
+			isFlightMotion(activeMotion) &&
+			isFlightMotion(nextMotion) &&
+			animations.length > 0
+		) {
 			if (nextMotion === 'flutter') flutterBaseRate = 3.25 + Math.random() * 0.25;
-			rampFlightRate(flightRate(nextMotion), nextMotion === 'landing' ? 700 : 380, generation);
+			rampFlightRate(flightRate(nextMotion), 380, generation);
 			activeMotion = nextMotion;
 			return;
 		}
 
 		const currentScale = leftWing ? renderedScale(leftWing) : 1;
+		const wasLanding = activeMotion === 'landing';
 		const wasFlying = isFlightMotion(activeMotion);
 		cancelAnimations();
 
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || nextMotion === 'still') {
+			activeMotion = nextMotion;
+			return;
+		}
+
+		if (nextMotion === 'landing') {
+			// One complete wingbeat occupies the actual final approach and ends open at touchdown.
+			animateBoth(
+				[
+					{ transform: `scaleX(${currentScale})` },
+					{
+						transform: 'scaleX(1)',
+						offset: 0.16,
+						easing: 'cubic-bezier(0.4, 0, 0.6, 1)'
+					},
+					{
+						transform: 'scaleX(0.34)',
+						offset: 0.56,
+						easing: 'cubic-bezier(0.4, 0, 0.6, 1)'
+					},
+					{ transform: 'scaleX(1)' }
+				],
+				{ duration: landingDuration, easing: 'linear', fill: 'forwards' }
+			);
 			activeMotion = nextMotion;
 			return;
 		}
@@ -125,26 +161,36 @@
 		// finite settling animation and correctly start a fresh infinite flight cycle.
 		activeMotion = nextMotion;
 
-		// Always finish flight with one clearly visible slow flap at touchdown.
-		if (wasFlying || currentScale < 0.98) {
+		// The actor may request one normal-speed wingbeat after reaching the anchor. It is a
+		// distinct touchdown gesture and can never begin while the butterfly is still moving.
+		const needsFallbackFlap = wasFlying && !wasLanding && touchdownFlap;
+		const normalFlapDuration = 1100 / flutterBaseRate;
+		const touchdownGestureDuration = touchdownFlapDelay + normalFlapDuration;
+		if (needsFallbackFlap || currentScale < 0.98) {
 			const settling = animateBoth(
-				wasFlying
+				needsFallbackFlap
 					? [
+							{ transform: `scaleX(${currentScale})` },
 							{
-								transform: `scaleX(${currentScale})`,
-								easing: 'cubic-bezier(0.4, 0, 0.6, 1)'
+								transform: 'scaleX(1)',
+								offset: Math.min(100, touchdownFlapDelay) / touchdownGestureDuration
 							},
 							{
-								transform: 'scaleX(0.38)',
-								offset: 0.45,
-								easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+								transform: 'scaleX(1)',
+								offset: touchdownFlapDelay / touchdownGestureDuration
+							},
+							{
+								transform: 'scaleX(0.22)',
+								offset: (touchdownFlapDelay + normalFlapDuration * 0.48) / touchdownGestureDuration
 							},
 							{ transform: 'scaleX(1)' }
 						]
 					: [{ transform: `scaleX(${currentScale})` }, { transform: 'scaleX(1)' }],
 				{
-					duration: wasFlying ? 900 : 440,
-					easing: wasFlying ? 'linear' : 'cubic-bezier(0.16, 1, 0.3, 1)',
+					duration: needsFallbackFlap ? touchdownGestureDuration : 300,
+					easing: needsFallbackFlap
+						? 'cubic-bezier(0.45, 0, 0.55, 1)'
+						: 'cubic-bezier(0.16, 1, 0.3, 1)',
 					fill: 'forwards'
 				}
 			);
@@ -247,10 +293,9 @@
 	}
 
 	.wing-plane {
-		vector-effect: non-scaling-stroke;
 		stroke: var(--brand-forest, #183a2a);
 		stroke-linejoin: round;
-		stroke-width: 3;
+		stroke-width: 8;
 	}
 
 	.wing-plane--upper-left {

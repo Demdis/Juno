@@ -1,11 +1,13 @@
 # Implementation plan
 
 **Status:** Active
-**Last updated:** 2026-08-15
+**Last updated:** 2026-08-17
 **Current focus:** Conversation administration, analysis execution, and dynamic cohort planning
 
-This is Juno's running implementation checklist. Update it when work is completed, added, removed, or
-reordered. Product behavior and required validation belong in
+This is Juno's sole running implementation checklist. Before adding an unchecked item, verify that the
+work is not already implemented and that the requirement is not already represented elsewhere in this
+file. Update it when work is completed, added, removed, or reordered. Product behavior and required
+validation belong in
 [product-decisions.md](./product-decisions.md); route and context decisions belong in
 [routing.md](./routing.md).
 
@@ -241,6 +243,36 @@ worker path, or UI is implemented yet.
 - [x] Add CLI auth-state inspection without exposing session tokens or credential material.
 - [ ] Add safe control and organization database inspection commands.
 - [ ] Add explicit confirmation and environment targeting for every mutating CLI command.
+
+## 13. Organization-admin Paper fidelity
+
+The web implementation remains tracked in the sections above. This section tracks the separate work of
+keeping the `Organization Admin` page in the Paper file `Juno / Themis 3.0 — Screen map v0.1`
+faithful to the running local routes. An artboard is complete only after it has been compared with a
+local browser screenshot using realistic fixture content, the correct navigation state, and the exact
+route layout and controls. The existing Paper coverage tracker records the first two routes as verified;
+the remaining artboards exist but still require that comparison.
+
+- [x] Verify `/o/[organizationSlug]/admin` — Overview.
+- [x] Verify `/o/[organizationSlug]/admin/conversations` — Conversations.
+- [ ] Verify `/o/[organizationSlug]/admin/conversations/new` — New conversation.
+- [ ] Verify `/o/[organizationSlug]/admin/members` — Members.
+- [ ] Verify `/o/[organizationSlug]/admin/settings` — Settings.
+- [ ] Verify `/o/[organizationSlug]/admin/conversations/[conversationSlug]` — Conversation overview.
+- [ ] Verify `/o/[organizationSlug]/admin/conversations/[conversationSlug]/settings` — Conversation
+      settings.
+- [ ] Verify `/o/[organizationSlug]/admin/conversations/[conversationSlug]/access` — Conversation
+      access.
+- [ ] Verify `/o/[organizationSlug]/admin/conversations/[conversationSlug]/statements` — Statements.
+- [ ] Verify `/o/[organizationSlug]/admin/conversations/[conversationSlug]/statements/new` — New
+      statement.
+- [ ] Verify `/o/[organizationSlug]/admin/conversations/[conversationSlug]/statements/[statementId]` —
+      Edit statement.
+- [ ] Verify `/o/[organizationSlug]/admin/conversations/[conversationSlug]/flow` — Voting flow.
+- [ ] Verify `/o/[organizationSlug]/admin/conversations/[conversationSlug]/flow/new` — New flow card.
+- [ ] Verify
+      `/o/[organizationSlug]/admin/conversations/[conversationSlug]/flow/[flowCardId]` — Edit flow card.
+- [ ] Verify `/o/[organizationSlug]/admin/conversations/[conversationSlug]/report` — Report.
 
 ## Deferred product decisions
 

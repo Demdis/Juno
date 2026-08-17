@@ -33,15 +33,6 @@
 	] as const);
 
 	const isActive = (item: (typeof navigation)[number]) => currentPath.startsWith(item.href);
-
-	const initials = $derived(
-		currentUser.name
-			.split(/\s+/)
-			.slice(0, 2)
-			.map((part) => part[0])
-			.join('')
-			.toUpperCase()
-	);
 </script>
 
 <Sidebar.Root collapsible="icon" variant="inset">

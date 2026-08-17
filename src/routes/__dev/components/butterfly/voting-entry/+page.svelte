@@ -14,7 +14,7 @@
 	{#key replay}
 		<ButterflyFlight
 			selector="[data-butterfly-anchor='voting-entry-card']"
-			size={68}
+			size={58}
 			entry={{ from: 'random', delayMs: 650 }}
 			landingLoopChance={1}
 			interactive

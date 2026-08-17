@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages';
 
 	type FooterVariant = 'meadow' | 'mist' | 'contour';
@@ -11,11 +11,11 @@
 	} = $props();
 
 	const links = [
-		{ label: m.public_footer_about(), href: '#about' },
-		{ label: m.public_footer_how_it_works(), href: '#how-it-works' },
-		{ label: m.public_footer_privacy(), href: '#privacy' },
-		{ label: m.public_footer_contact(), href: '#contact' }
-	];
+		{ label: m.public_footer_about(), href: '/#about' },
+		{ label: m.public_footer_how_it_works(), href: '/#how-it-works' },
+		{ label: m.public_footer_privacy(), href: '/#privacy' },
+		{ label: m.public_footer_contact(), href: '/#contact' }
+	] as const;
 </script>
 
 <footer
@@ -56,13 +56,15 @@
 			</div>
 			<nav aria-label={m.public_footer_navigation_aria_label()}>
 				<ul class="flex flex-wrap gap-x-5 gap-y-3 text-sm font-medium">
-					{#each links as link}
-						<li><a class="footer-link" href={link.href}>{link.label}</a></li>
+					{#each links as link (link.href)}
+						<li><a class="footer-link" href={resolve(link.href)}>{link.label}</a></li>
 					{/each}
 				</ul>
 			</nav>
 		</div>
-		<div class="mt-10 flex flex-col gap-3 border-t border-primary-foreground/20 pt-5 text-xs text-primary-foreground/60 sm:flex-row sm:justify-between">
+		<div
+			class="mt-10 flex flex-col gap-3 border-t border-primary-foreground/20 pt-5 text-xs text-primary-foreground/60 sm:flex-row sm:justify-between"
+		>
 			<span>{m.public_footer_copyright()}</span>
 			<span>{m.public_footer_participation()}</span>
 		</div>

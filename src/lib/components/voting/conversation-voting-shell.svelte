@@ -304,6 +304,7 @@
 		animation: none;
 	}
 
+	:global(::view-transition-group(conversation-card)),
 	:global(::view-transition-group(conversation-action-agree)),
 	:global(::view-transition-group(conversation-action-disagree)),
 	:global(::view-transition-group(conversation-action-primary)),

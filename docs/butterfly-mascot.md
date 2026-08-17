@@ -38,15 +38,21 @@ cubic Bézier keyframes with arc-length-normalized offsets:
 
 - `createNaturalFlightPath(...)` creates rounded takeoff, travel, and landing curves. Long journeys
   use two alternating peaks. Dedicated takeoff and landing control points preserve a vertical gesture
-  without attaching visible straight stems or hooks. A small perpendicular flight texture avoids
-  rail-like movement. Curvature is converted through a bounded, smoothed timing envelope, so the
+  without attaching visible straight stems or hooks. A visible low-frequency sine drift moves
+  perpendicular to the main spline during cruise, so the butterfly continuously follows the actual
+  wave tangent instead of gliding along straight-looking rails. The drift fades out before touchdown.
+  Curvature is converted through a bounded, smoothed timing envelope, so the
   butterfly gradually slows before tight turns and accelerates as the path straightens. Every path
   also receives a smooth, progressive touchdown slowdown over its final section. A minority of landings
   add an open, tightening loop whose distinct entry and exit feed continuously into the landing
-  curve. An interrupted airborne journey continues from the current position and heading instead of
+  curve. Because the browser ultimately animates sampled keyframes rather than the analytic Bézier,
+  two light corner-cutting passes remove finite-sampling corners across every curve and loop join. An
+  interrupted airborne journey continues from the current position and heading instead of
   performing another vertical takeoff.
 - `createFigureEightPath(...)` creates a natural figure-eight that returns exactly to its origin.
-  Its direction, tilt, lobe balance, lift, proportions, and duration vary between performances.
+  Its direction, tilt, lobe balance, lift, proportions, and duration vary between performances. The
+  actor gives it a 180 ms preparation pause and smoothly accelerates through the first 22% of its
+  path before matching ordinary flight speed.
 
 The butterfly's visual front is the top of its body. Each path point therefore includes a rotation
 that follows the path tangent. Rotation eases in after takeoff and returns to the resting orientation
@@ -115,9 +121,12 @@ Clicking an interactive perched butterfly randomly chooses between:
 2. a natural figure-eight variant that lands back on the same anchor.
 
 Flying wingbeats use a slightly randomized fast base cadence with smooth ongoing tempo variation.
-The figure-eight keeps that flight cadence until its final landing phase. Figure-eight, initial-entry,
-and anchor-to-anchor journeys all decelerate through the approach, then complete one guaranteed,
-clearly visible slow flap at touchdown before resting.
+Figure-eight, initial-entry, and anchor-to-anchor journeys decelerate geometrically through their
+final path section while retaining the flight wing cadence. Only after the path animation has reached
+the anchor does the actor switch to rest. At that point there is a 50% chance that the wings settle
+open, pause for 350 ms, and perform one ordinary flight-speed touchdown flap; otherwise they simply
+settle open. The stationary `flap` routine never adds a second touchdown flap. No touchdown gesture
+can begin while the butterfly is moving.
 
 A movement command has priority over an idle routine. If movement is requested during a routine, the
 actor reads the butterfly's rendered document position and rotation, cancels the routine, and builds
@@ -130,9 +139,10 @@ routine. Explicit `moveTo` commands may redirect either kind of active movement.
 ## Participant voting integration
 
 The participant voting route renders one actor with automatic cycling disabled. When an active card
-anchor is available, the butterfly starts beyond a random viewport edge, waits 2.2 seconds, flies to
-the card, and perches over its top-right edge. Reduced-motion users see it placed directly at the card
-without the off-screen journey.
+anchor is available, the butterfly starts beyond a random viewport edge, waits 2.2 seconds, begins
+fast airborne flapping immediately, flies to the card, and perches over its top-right edge. Entry is
+explicitly treated as already airborne rather than as a slow perched takeoff. Reduced-motion users
+see it placed directly at the card without the off-screen journey.
 
 The participant statement textarea is a second anchor. Focusing it schedules a move to the textarea's
 top-right edge after 5 seconds. Interacting with the active voting card schedules the return trip after the
@@ -146,7 +156,7 @@ surface across statement and flow-card kinds. The route owns the actor and page 
 ```svelte
 <ButterflyFlight
 	selector="[data-butterfly-anchor='active-voting-card'], [data-butterfly-anchor='participant-statement-input']"
-	size={68}
+	size={58}
 	entry={{ from: 'random', delayMs: 2200 }}
 	interactive
 	actionLabel={m.conversation_action_butterfly_flutter()}

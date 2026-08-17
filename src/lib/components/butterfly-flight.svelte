@@ -53,8 +53,10 @@
 	let viewportX = $state(0);
 	let viewportY = $state(0);
 	let flightMotion = $state<'takeoff' | 'flutter' | 'landing' | 'perched'>('perched');
+	let touchdownFlap = $state(false);
 	let moveCommand: (anchor: string) => boolean = () => false;
 	let routineCommand: (routine?: ButterflyRoutine) => boolean = () => false;
+	const touchdownFlapMs = 900;
 	const previewCenterX = $derived(size / 2);
 	const previewCenterY = $derived((size * 0.6875) / 2);
 	const previewPoints = $derived(
@@ -153,32 +155,42 @@
 			return pose;
 		};
 
-		const keyframesFor = (path: FlightPoint[]) =>
-			path.map((point) => ({
-				transform: transformFor(point, point.angle),
-				offset: point.offset
-			}));
+		const keyframesFor = (path: FlightPoint[], smoothStart = false) =>
+			path.map((point) => {
+				let offset = point.offset;
+				if (smoothStart && offset > 0 && offset < 0.22) {
+					const progress = offset / 0.22;
+					// Spend extra time near rest, then converge to ordinary path speed with a
+					// matching slope so there is no acceleration kink.
+					offset += 1.5 * offset * (1 - progress) ** 2;
+				}
+				return { transform: transformFor(point, point.angle), offset };
+			});
 
 		const animatePath = async (
 			path: FlightPoint[],
 			duration: number,
 			kind: 'travel' | 'routine',
+			touchdownEligible: boolean,
+			startsAirborne: boolean,
+			startDelayMs: number,
 			onfinish: () => void
 		) => {
 			const localGeneration = ++generation;
 			previewPath = path;
 			activeKind = kind;
 			perched = false;
-			flightMotion = kind === 'routine' ? 'flutter' : 'takeoff';
+			touchdownFlap = false;
+			flightMotion = kind === 'routine' || startsAirborne ? 'flutter' : 'takeoff';
+			// The path itself decelerates into the anchor. Wings keep their flight cadence until
+			// arrival; only then does the renderer perform the distinct touchdown flap.
 			stageTimers =
-				kind === 'routine'
-					? [window.setTimeout(() => (flightMotion = 'landing'), duration * 0.76)]
-					: [
-							window.setTimeout(() => (flightMotion = 'flutter'), duration * 0.14),
-							window.setTimeout(() => (flightMotion = 'landing'), duration * 0.76)
-						];
-			animation = flyer.animate(keyframesFor(path), {
+				kind === 'travel' && !startsAirborne
+					? [window.setTimeout(() => (flightMotion = 'flutter'), duration * 0.14)]
+					: [];
+			animation = flyer.animate(keyframesFor(path, startDelayMs > 0), {
 				duration,
+				delay: startDelayMs,
 				// Path offsets already encode acceleration and curvature-aware speed.
 				// A second whole-animation easing made long approaches unnaturally crawl.
 				easing: 'linear',
@@ -196,6 +208,7 @@
 					animation?.cancel();
 					animation = undefined;
 					activeKind = undefined;
+					touchdownFlap = touchdownEligible && Math.random() < 0.5;
 					flightMotion = 'perched';
 					perched = true;
 				}
@@ -221,7 +234,7 @@
 				landingLoopChance
 			});
 			const duration = calculateFlightDuration(path, maxFlightSpeed, flightMs);
-			void animatePath(path, duration, 'travel', () => {
+			void animatePath(path, duration, 'travel', true, wasAirborne, 0, () => {
 				currentAnchor = destination;
 				placeAt(destination);
 				onarrive?.(destination.dataset.butterflyAnchor ?? '');
@@ -247,7 +260,9 @@
 					{ ...origin, angle: 0, offset: 0 },
 					{ ...origin, angle: 0, offset: 1 }
 				];
-				void animatePath(stillPath, 1100, 'routine', () => placeAt(currentAnchor!));
+				void animatePath(stillPath, 1100, 'routine', false, false, 0, () =>
+					placeAt(currentAnchor!)
+				);
 				return true;
 			}
 
@@ -258,7 +273,7 @@
 				Math.random
 			);
 			const duration = calculateFlightDuration(path, 270 + Math.random() * 25, 1400);
-			void animatePath(path, duration, 'routine', () => placeAt(currentAnchor!));
+			void animatePath(path, duration, 'routine', true, false, 180, () => placeAt(currentAnchor!));
 			return true;
 		};
 
@@ -343,7 +358,7 @@
 	disabled={!interactive || !perched}
 	onclick={() => runRoutine()}
 >
-	<Butterfly {size} motion={flightMotion} />
+	<Butterfly {size} motion={flightMotion} landingDuration={touchdownFlapMs} {touchdownFlap} />
 </button>
 
 <style>

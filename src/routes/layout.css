@@ -218,7 +218,8 @@
 	html {
 		overflow-y: scroll;
 		scrollbar-gutter: stable;
-		scrollbar-color: var(--brand-river) color-mix(in srgb, var(--background) 88%, var(--brand-river));
+		scrollbar-color: var(--brand-river)
+			color-mix(in srgb, var(--background) 88%, var(--brand-river));
 		scrollbar-width: thin;
 	}
 

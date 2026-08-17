@@ -79,6 +79,40 @@
 			]
 		},
 		{
+			id: 'custom-custom',
+			label: 'Custom card ↔ custom card',
+			description: 'Tests the card-level transition between two custom input components.',
+			states: () => [
+				activeState(
+					{
+						kind: 'single-select',
+						cardInstanceId: 'custom-single-select',
+						prompt: 'Which area best describes where you live?',
+						required: false,
+						options: [
+							{ value: 'city', label: 'A large city' },
+							{ value: 'town', label: 'A town or suburb' },
+							{ value: 'rural', label: 'A village or rural area' }
+						]
+					},
+					{ completed: 8, target: 8, available: 16 }
+				),
+				activeState(
+					{
+						kind: 'short-text',
+						cardInstanceId: 'custom-short-text',
+						prompt: 'What would make it easier to participate in local decisions?',
+						label: 'Your suggestion',
+						placeholder: 'Share a short idea',
+						hint: 'Keep it concise.',
+						maxLength: 160,
+						required: false
+					},
+					{ completed: 8, target: 8, available: 16 }
+				)
+			]
+		},
+		{
 			id: 'statement-cluster',
 			label: 'Statement ↔ cluster result',
 			description: 'Tests the first-stage result transition and the three-to-one action change.',

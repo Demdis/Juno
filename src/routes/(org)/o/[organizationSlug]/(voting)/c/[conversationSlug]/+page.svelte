@@ -147,7 +147,7 @@
 	<ButterflyFlight
 		bind:this={butterflyFlight}
 		selector="[data-butterfly-anchor='active-voting-card'], [data-butterfly-anchor='participant-statement-input']"
-		size={68}
+		size={58}
 		entry={{ from: 'random', delayMs: 2200 }}
 		interactive
 		actionLabel={m.conversation_action_butterfly_flutter()}

@@ -155,7 +155,7 @@ export function createNaturalFlightPath(
 		x: firstPeak.x - baselineX * firstCurveDistance * 0.25,
 		y: firstPeak.y - baselineY * firstCurveDistance * 0.25
 	};
-	const curveSamples = 22;
+	const curveSamples = 32;
 	for (let sample = 0; sample <= curveSamples; sample += 1) {
 		positions.push(
 			cubicBezier(from, takeoffControlOne, takeoffControlTwo, firstPeak, sample / curveSamples)
@@ -198,7 +198,7 @@ export function createNaturalFlightPath(
 			x: loopEntry.x - Math.cos(startAngle) * radius,
 			y: loopEntry.y - Math.sin(startAngle) * radius
 		};
-		const loopSamples = 36;
+		const loopSamples = 48;
 		const loopPoints: FlightPosition[] = [];
 		for (let sample = 0; sample <= loopSamples; sample += 1) {
 			const progress = sample / loopSamples;
@@ -209,7 +209,7 @@ export function createNaturalFlightPath(
 				y: loopCenter.y + Math.sin(angle) * tighteningRadius
 			});
 		}
-		const approachSamples = 18;
+		const approachSamples = 24;
 		for (let sample = 1; sample <= approachSamples; sample += 1) {
 			positions.push(
 				cubicBezier(
@@ -253,7 +253,7 @@ export function createNaturalFlightPath(
 					baselineY * Math.hypot(to.x - landingStart.x, to.y - landingStart.y) * 0.25
 			};
 	const landingControlTwo = { x: to.x, y: to.y - rise * 0.72 };
-	const landingSamples = 20;
+	const landingSamples = 28;
 	for (let sample = 1; sample <= landingSamples; sample += 1) {
 		positions.push(
 			cubicBezier(landingStart, landingControlOne, landingControlTwo, to, sample / landingSamples)
@@ -265,24 +265,50 @@ export function createNaturalFlightPath(
 	// Add a subtle perpendicular texture so long flights do not feel constrained to a rail.
 	if (directDistance >= CURVE_DISTANCE_THRESHOLD) {
 		const smoothPositions = positions.map((position) => ({ ...position }));
-		const wiggleAmplitude = Math.min(6, Math.max(2.5, directDistance * 0.008));
-		const wiggleCount = directDistance >= TWO_PEAK_DISTANCE_THRESHOLD ? 3.2 : 2.2;
+		const smoothTravelled = [0];
+		for (let index = 1; index < smoothPositions.length; index += 1) {
+			smoothTravelled[index] =
+				smoothTravelled[index - 1] +
+				Math.hypot(
+					smoothPositions[index].x - smoothPositions[index - 1].x,
+					smoothPositions[index].y - smoothPositions[index - 1].y
+				);
+		}
+		const smoothLength = smoothTravelled[smoothTravelled.length - 1] || 1;
+		const wiggleAmplitude = Math.min(18, Math.max(8, directDistance * 0.016));
+		// Roughly one lateral cycle per 220px makes the drift visibly distinct from the
+		// broad macro curve instead of being absorbed into it as another gentle bend.
+		const wiggleCount = clamp(directDistance / 220, 2.2, 6);
 		const wigglePhase = random() * Math.PI * 2;
 		for (let index = 1; index < positions.length - 1; index += 1) {
-			const progress = index / (positions.length - 1);
+			const progress = smoothTravelled[index] / smoothLength;
 			const previous = smoothPositions[index - 1];
 			const next = smoothPositions[index + 1];
 			const tangentX = next.x - previous.x;
 			const tangentY = next.y - previous.y;
 			const tangentLength = Math.hypot(tangentX, tangentY) || 1;
 			const envelope =
-				smoothstep(clamp((progress - 0.08) / 0.18, 0, 1)) *
-				smoothstep(clamp((0.7 - progress) / 0.16, 0, 1));
+				smoothstep(clamp((progress - 0.06) / 0.16, 0, 1)) *
+				smoothstep(clamp((0.78 - progress) / 0.18, 0, 1));
 			const wiggle =
 				wiggleAmplitude * envelope * Math.sin(progress * Math.PI * 2 * wiggleCount + wigglePhase);
 			positions[index] = {
 				x: smoothPositions[index].x + (-tangentY / tangentLength) * wiggle,
 				y: smoothPositions[index].y + (tangentX / tangentLength) * wiggle
+			};
+		}
+	}
+
+	// The path is assembled from several independently sampled curves. Even with matching analytic
+	// tangents, finite polyline samples can expose a small visual corner at a join. Two light
+	// corner-cutting passes preserve the route while making the rendered and animated tangent field
+	// continuous across takeoff, optional loops, sine drift, and landing.
+	for (let pass = 0; pass < 2; pass += 1) {
+		const source = positions.map((position) => ({ ...position }));
+		for (let index = 1; index < positions.length - 1; index += 1) {
+			positions[index] = {
+				x: source[index - 1].x * 0.18 + source[index].x * 0.64 + source[index + 1].x * 0.18,
+				y: source[index - 1].y * 0.18 + source[index].y * 0.64 + source[index + 1].y * 0.18
 			};
 		}
 	}

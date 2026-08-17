@@ -34,7 +34,7 @@
 
 <div class="flex h-full w-full items-center justify-center overflow-auto bg-muted/30 p-8">
 	<div class="flex max-w-3xl flex-wrap items-center justify-center gap-4">
-		{#each actions as action}
+		{#each actions as action (action)}
 			<VotingActionButton
 				{action}
 				selected={state === 'selected' && action !== 'continue'}

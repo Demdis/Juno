@@ -74,7 +74,7 @@ describe('createNaturalFlightPath', () => {
 		const path = createNaturalFlightPath({ x: 640, y: 80 }, { x: 640, y: 520 }, fixedRandom, {
 			landingLoopChance: 0
 		});
-		const joinIndex = 22;
+		const joinIndex = 32;
 		const incoming = Math.atan2(
 			path[joinIndex].y - path[joinIndex - 1].y,
 			path[joinIndex].x - path[joinIndex - 1].x
@@ -123,6 +123,35 @@ describe('createNaturalFlightPath', () => {
 		expect(calculateFlightDuration(curved, 100, 0)).toBeGreaterThan(
 			calculateFlightDuration(straight, 100, 0)
 		);
+	});
+
+	it('keeps every randomized landing-loop join tangent-continuous', () => {
+		const turnAt = (path: ReturnType<typeof createNaturalFlightPath>, index: number) => {
+			const incoming = Math.atan2(
+				path[index].y - path[index - 1].y,
+				path[index].x - path[index - 1].x
+			);
+			const outgoing = Math.atan2(
+				path[index + 1].y - path[index].y,
+				path[index + 1].x - path[index].x
+			);
+			return Math.abs(Math.atan2(Math.sin(outgoing - incoming), Math.cos(outgoing - incoming)));
+		};
+
+		for (let seed = 1; seed <= 40; seed += 1) {
+			let state = seed;
+			const random = () => {
+				state = (state * 16_807) % 2_147_483_647;
+				return (state - 1) / 2_147_483_646;
+			};
+			const path = createNaturalFlightPath({ x: 0, y: 0 }, { x: 900, y: 320 }, random, {
+				landingLoopChance: 1
+			});
+
+			for (const joinIndex of [64, 88, 136]) {
+				expect(turnAt(path, joinIndex)).toBeLessThan(Math.PI / 12);
+			}
+		}
 	});
 
 	it('can add one circular landing flourish without changing the destination', () => {

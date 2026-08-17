@@ -52,6 +52,7 @@
 	};
 	const statementCardInstanceId = 'statement-instance-7';
 	const questionCardInstanceId = 'question-instance-8';
+	const followUpCardInstanceId = 'follow-up-instance-9';
 	const textCardInstanceId = 'text-instance-introduction';
 	const clusterCardInstanceId = 'cluster-result-instance-8';
 
@@ -105,6 +106,22 @@
 				{ value: 'rural', label: 'A village or rural area' },
 				{ value: 'private', label: 'I prefer not to say' }
 			]
+		}
+	};
+	const followUpState: ConversationVotingState = {
+		status: 'active',
+		conversation: summary,
+		progress: { completed: 8, target: 8, available: 50 },
+		clusterResult: processingResult,
+		card: {
+			kind: 'short-text',
+			cardInstanceId: followUpCardInstanceId,
+			prompt: 'What would make it easier to participate in local decisions?',
+			label: 'Your suggestion',
+			placeholder: 'Share a short idea',
+			hint: 'This fixture makes the custom-card transition easy to inspect.',
+			maxLength: 160,
+			required: false
 		}
 	};
 	const informationState: ConversationVotingState = {
@@ -186,6 +203,9 @@
 			return Promise.resolve({ state: questionState, disposition: 'accepted' });
 		}
 		if (submission.cardInstanceId === questionCardInstanceId) {
+			return Promise.resolve({ state: followUpState, disposition: 'accepted' });
+		}
+		if (submission.cardInstanceId === followUpCardInstanceId) {
 			return Promise.resolve({ state: clusterReadyState, disposition: 'accepted' });
 		}
 		if (submission.cardInstanceId === textCardInstanceId) {
