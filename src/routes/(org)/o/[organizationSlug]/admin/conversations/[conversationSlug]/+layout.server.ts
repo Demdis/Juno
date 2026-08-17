@@ -12,27 +12,37 @@ export const load: LayoutServerLoad = async (event) => {
 	);
 	if (!conversation) error(404, m.organization_admin_conversation_not_found());
 
-	const [canUpdate, canPublish, canManageFlow, canModerate, canReadReport, canManageAccess] =
-		await Promise.all([
-			authorization.hasConversationPermission(organization.id, conversation.id, {
-				conversation: ['update']
-			}),
-			authorization.hasConversationPermission(organization.id, conversation.id, {
-				conversation: ['publish']
-			}),
-			authorization.hasConversationPermission(organization.id, conversation.id, {
-				flow: ['manage']
-			}),
-			authorization.hasConversationPermission(organization.id, conversation.id, {
-				statement: ['moderate']
-			}),
-			authorization.hasConversationPermission(organization.id, conversation.id, {
-				report: ['read']
-			}),
-			authorization.hasConversationPermission(organization.id, conversation.id, {
-				conversationAccess: ['manage']
-			})
-		]);
+	const [
+		canUpdate,
+		canPublish,
+		canManageFlow,
+		canModerate,
+		canReadStatements,
+		canReadReport,
+		canManageAccess
+	] = await Promise.all([
+		authorization.hasConversationPermission(organization.id, conversation.id, {
+			conversation: ['update']
+		}),
+		authorization.hasConversationPermission(organization.id, conversation.id, {
+			conversation: ['publish']
+		}),
+		authorization.hasConversationPermission(organization.id, conversation.id, {
+			flow: ['manage']
+		}),
+		authorization.hasConversationPermission(organization.id, conversation.id, {
+			statement: ['moderate']
+		}),
+		authorization.hasConversationPermission(organization.id, conversation.id, {
+			statement: ['read']
+		}),
+		authorization.hasConversationPermission(organization.id, conversation.id, {
+			report: ['read']
+		}),
+		authorization.hasConversationPermission(organization.id, conversation.id, {
+			conversationAccess: ['manage']
+		})
+	]);
 
 	return {
 		conversation: {
@@ -45,6 +55,7 @@ export const load: LayoutServerLoad = async (event) => {
 			canPublish,
 			canManageFlow,
 			canModerate,
+			canReadStatements,
 			canReadReport,
 			canManageAccess
 		}

@@ -24,6 +24,7 @@
 		return [start, Math.max(start + 1, activityTimeline.at(-1)?.at ?? start)];
 	});
 	const pendingStatements = $derived(data.pendingStatements);
+	const pendingStatementList = $derived(data.pendingStatementList);
 	const currentStatement = $derived(
 		pendingStatements.length > 0
 			? pendingStatements[queueIndex % pendingStatements.length]
@@ -410,27 +411,27 @@
 					</p>
 				</div>
 			{/if}
+		</Card.Content>
+	</Card.Root>
+{/if}
 
-			{#if pendingStatements.length > 1}
-				<div class="mt-6 border-t pt-5">
-					<p class="text-sm font-semibold">{m.organization_admin_pending_review()}</p>
-					<div class="mt-3 grid gap-2">
-						{#each pendingStatements as statement, index (`${statement.id}-${index}`)}
-							<button
-								type="button"
-								class="rounded-lg border px-3 py-2 text-left text-sm transition-colors hover:bg-muted aria-pressed:border-foreground aria-pressed:bg-muted"
-								aria-pressed={index === queueIndex % pendingStatements.length}
-								onclick={() => {
-									queueIndex = index;
-									rejecting = false;
-								}}
-							>
-								{statement.body}
-							</button>
-						{/each}
-					</div>
-				</div>
-			{/if}
+{#if pendingStatementList.length > 0}
+	<Card.Root class="mt-6">
+		<Card.Header>
+			<Card.Title>{m.organization_admin_pending_review()}</Card.Title>
+			<Card.Description>{m.organization_admin_review_description()}</Card.Description>
+		</Card.Header>
+		<Card.Content>
+			<div class="grid gap-2">
+				{#each pendingStatementList as statement, index (`${statement.id}-${index}`)}
+					<article class="rounded-lg border px-4 py-3">
+						<p class="text-sm font-medium">{statement.body}</p>
+						<p class="mt-1 text-xs text-muted-foreground">
+							{m.organization_admin_submitted_date({ date: formatDate(statement.createdAt) })}
+						</p>
+					</article>
+				{/each}
+			</div>
 		</Card.Content>
 	</Card.Root>
 {/if}

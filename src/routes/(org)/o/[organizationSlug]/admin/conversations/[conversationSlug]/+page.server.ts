@@ -41,9 +41,12 @@ const createActivityTimeline = (
 export const load: PageServerLoad = async (event) => {
 	const { organization, conversation, conversationPermissions } = await event.parent();
 	const repository = createRequestOrganizationsRepository(event);
-	const [pendingStatements, activity] = await Promise.all([
+	const [pendingStatements, statements, activity] = await Promise.all([
 		conversationPermissions.canModerate
 			? repository.listPendingStatements(organization.id, conversation.id)
+			: Promise.resolve([]),
+		conversationPermissions.canReadStatements
+			? repository.listStatements(organization.id, conversation.id)
 			: Promise.resolve([]),
 		repository.listConversationActivity(organization.id, conversation.id)
 	]);
@@ -53,7 +56,13 @@ export const load: PageServerLoad = async (event) => {
 		pendingStatements: pendingStatements.map((statement) => ({
 			...statement,
 			createdAt: statement.createdAt.toISOString()
-		}))
+		})),
+		pendingStatementList: statements
+			.filter((statement) => statement.status === 'draft')
+			.map((statement) => ({
+				...statement,
+				createdAt: statement.createdAt.toISOString()
+			}))
 	};
 };
 
