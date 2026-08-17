@@ -76,10 +76,15 @@ export const submitParticipantStatement = command(
 			organizationSlug,
 			conversationSlug
 		});
+		const author =
+			event.locals.user && !event.locals.user.isAnonymous
+				? { name: event.locals.user.name, avatarUrl: event.locals.user.image ?? null }
+				: undefined;
 		const statement = await participation.repository.createParticipantStatement(
 			participation.conversation,
 			participation.participantId,
-			body
+			body,
+			author
 		);
 		if (!statement) error(403, m.conversation_error_participant_statements_disabled());
 

@@ -252,7 +252,8 @@ export const createParticipantConversationRepository = (
 	async createParticipantStatement(
 		conversation: ResolvedParticipantConversation,
 		participantId: string,
-		body: string
+		body: string,
+		author?: { name: string; avatarUrl: string | null }
 	) {
 		const parsedBody = statementBodySchema.safeParse(body);
 		if (!parsedBody.success) return undefined;
@@ -303,6 +304,8 @@ export const createParticipantConversationRepository = (
 			participantId,
 			body,
 			originalLanguage: localized.originalLanguage,
+			authorName: author?.name ?? null,
+			authorAvatarUrl: author?.avatarUrl ?? null,
 			status: 'draft',
 			createdAt: occurredAt,
 			updatedAt: occurredAt
