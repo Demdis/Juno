@@ -1,3 +1,12 @@
 {
-	"$schema": "https://inlang.com/schema/inlang-message-format"
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"public_footer_aria_label": "Site footer",
+	"public_footer_navigation_aria_label": "Footer navigation",
+	"public_footer_tagline": "A quieter place to find common ground.",
+	"public_footer_about": "About",
+	"public_footer_how_it_works": "How it works",
+	"public_footer_privacy": "Privacy",
+	"public_footer_contact": "Contact",
+	"public_footer_copyright": "© 2026 Juno",
+	"public_footer_participation": "Made for thoughtful participation."
 }

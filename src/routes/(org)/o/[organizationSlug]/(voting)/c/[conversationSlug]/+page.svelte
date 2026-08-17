@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { getLocale, isLocale, setLocale } from '$lib/paraglide/runtime';
+	import HillsBackground from '$lib/components/hills-background.svelte';
 	import { MarkdownRenderer } from '$lib/components/markdown';
 	import { resolveConversationSurfaceContent } from '$lib/conversation-surface-content';
 	import {
@@ -108,8 +109,9 @@
 	<title>{data.conversation.title} · {data.organization.name}</title>
 </svelte:head>
 
-<div class="min-h-screen bg-[#f7f7f5] text-foreground">
-	<main class="mx-auto flex w-full max-w-5xl flex-col items-center px-4 py-6 sm:px-8 sm:py-16">
+<div class="relative isolate min-h-screen bg-background text-foreground">
+	<HillsBackground />
+	<main class="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center px-4 py-6 pb-[clamp(240px,28vw,440px)] sm:px-8 sm:pt-16">
 		{#if data.conversation.languages.length > 1}
 			<div
 				class="mb-6 flex w-full justify-end lg:fixed lg:top-6 lg:right-6 lg:z-40 lg:mb-0 lg:w-auto"
