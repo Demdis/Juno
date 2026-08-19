@@ -1,19 +1,11 @@
+import {
+	organizationFlowCardKinds,
+	type OrganizationFlowCardKind
+} from '$lib/conversation-flow/card-update-policy';
 import { conversationCardSchema } from '$lib/conversation-voting/schemas';
 import * as m from '$lib/paraglide/messages';
 
-export const organizationFlowCardKinds = [
-	'agreement',
-	'single-select',
-	'multiple-select',
-	'short-text',
-	'long-text',
-	'email',
-	'consent',
-	'text',
-	'cluster-result'
-] as const;
-
-export type OrganizationFlowCardKind = (typeof organizationFlowCardKinds)[number];
+export { organizationFlowCardKinds, type OrganizationFlowCardKind };
 
 const text = (formData: FormData, name: string) => String(formData.get(name) ?? '').trim();
 const optionalText = (formData: FormData, name: string) => text(formData, name) || undefined;

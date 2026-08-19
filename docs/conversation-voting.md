@@ -296,14 +296,18 @@ conversation_id
 kind
 status                    draft | active | archived
 position                  nullable non-negative integer
-config_json               kind-specific immutable configuration
+config_json               kind-specific configuration
 created_at
 updated_at
 ```
 
-Active card configuration should be treated as immutable. To materially change an answered/active
-card, archive it and create a new card. This preserves exact consent wording without introducing card
-revisions now.
+Ordinary edits update the same card ID and append `conversation.flow-card.updated` with before/after
+snapshots. After a card has metadata answers, presentation fields stay editable (question text,
+labels, placeholders, help text, information-card copy, and placement). The answer contract is
+locked: option values and labels, requiredness, length and selection limits, and consent wording.
+Informational `text` and `cluster-result` cards have no metadata answers, so their copy stays fully
+editable. To change a locked contract, archive the card and create a new one. Existing answers stay
+on the archived card.
 
 ### `conversation_card_submission`
 

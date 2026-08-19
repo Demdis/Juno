@@ -104,6 +104,17 @@ describe('organization repository authorization boundary', () => {
 		const expectedUpdatedAt = new Date(0);
 
 		await expect(
+			repository.updateConversationFlowCard({
+				organizationId: 'org-1',
+				conversationId: 'conversation-1',
+				flowCardId: 'card-1',
+				expectedUpdatedAt,
+				kind: 'email',
+				position: 0,
+				config: { prompt: 'Email?', required: false }
+			})
+		).rejects.toBe(denied);
+		await expect(
 			repository.replaceConversationFlowCard({
 				organizationId: 'org-1',
 				conversationId: 'conversation-1',
@@ -131,9 +142,24 @@ describe('organization repository authorization boundary', () => {
 				expectedUpdatedAt
 			})
 		).rejects.toBe(denied);
-		expect(requireConversationPermission).toHaveBeenCalledTimes(3);
+		expect(requireConversationPermission).toHaveBeenCalledTimes(4);
 		for (const call of requireConversationPermission.mock.calls) {
 			expect(call).toEqual(['org-1', 'conversation-1', { flow: ['manage'] }]);
+		}
+	});
+
+	it('protects special-card answer reads with participant data permission', async () => {
+		const { denied, repository, requireConversationPermission } = createDeniedRepository();
+
+		await expect(
+			repository.listConversationFlowCardAnswerSummaries('org-1', 'conversation-1')
+		).rejects.toBe(denied);
+		await expect(
+			repository.listConversationFlowCardAnswers('org-1', 'conversation-1', 'card-1')
+		).rejects.toBe(denied);
+		expect(requireConversationPermission).toHaveBeenCalledTimes(2);
+		for (const call of requireConversationPermission.mock.calls) {
+			expect(call).toEqual(['org-1', 'conversation-1', { participantData: ['read'] }]);
 		}
 	});
 

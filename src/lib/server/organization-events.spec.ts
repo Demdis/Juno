@@ -85,6 +85,37 @@ describe('organization events', () => {
 		expect(event.retentionClass).toBe('permanent');
 	});
 
+	it('records flow-card updates as private organization data', () => {
+		const event = createOrganizationEventRecord({
+			organizationId: 'organization-1',
+			conversationId: 'conversation-1',
+			actorType: 'user',
+			actorId: 'admin-1',
+			eventType: 'conversation.flow-card.updated',
+			subjectType: 'flow-card',
+			subjectId: 'card-1',
+			data: {
+				flowCard: {
+					before: {
+						kind: 'email',
+						position: 1,
+						config: { prompt: 'Email?' },
+						status: 'active'
+					},
+					after: {
+						kind: 'email',
+						position: 1,
+						config: { prompt: 'Your email address?' },
+						status: 'active'
+					}
+				}
+			}
+		});
+
+		expect(event.visibility).toBe('private');
+		expect(event.retentionClass).toBe('standard');
+	});
+
 	it('records flow-card replacement history as private organization data', () => {
 		const event = createOrganizationEventRecord({
 			organizationId: 'organization-1',

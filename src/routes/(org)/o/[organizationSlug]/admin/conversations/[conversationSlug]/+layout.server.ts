@@ -19,7 +19,8 @@ export const load: LayoutServerLoad = async (event) => {
 		canModerate,
 		canReadStatements,
 		canReadReport,
-		canManageAccess
+		canManageAccess,
+		canReadParticipantData
 	] = await Promise.all([
 		authorization.hasConversationPermission(organization.id, conversation.id, {
 			conversation: ['update']
@@ -41,6 +42,9 @@ export const load: LayoutServerLoad = async (event) => {
 		}),
 		authorization.hasConversationPermission(organization.id, conversation.id, {
 			conversationAccess: ['manage']
+		}),
+		authorization.hasConversationPermission(organization.id, conversation.id, {
+			participantData: ['read']
 		})
 	]);
 
@@ -57,7 +61,8 @@ export const load: LayoutServerLoad = async (event) => {
 			canModerate,
 			canReadStatements,
 			canReadReport,
-			canManageAccess
+			canManageAccess,
+			canReadParticipantData
 		}
 	};
 };

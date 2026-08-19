@@ -25,7 +25,38 @@ describe('CardForm select options', () => {
 					})
 				)
 				.toBeVisible();
-			await expect.element(page.getByRole('heading', { name: 'Preview' })).toBeVisible();
+			await expect
+				.element(page.getByRole('heading', { name: m.conversation_admin_flow_preview_title() }))
+				.toBeVisible();
 		}
 	);
+
+	it('locks options after people have answered', async () => {
+		await render(CardForm, {
+			kind: 'single-select',
+			config: {
+				prompt: 'Choose one',
+				options: [
+					{ value: 'yes', label: 'Yes' },
+					{ value: 'no', label: 'No' }
+				],
+				required: true
+			},
+			cancelHref: '/flow',
+			submitLabel: 'Save changes',
+			hasAnswers: true
+		});
+
+		await expect
+			.element(page.getByRole('button', { name: m.conversation_admin_flow_add_option() }))
+			.toBeDisabled();
+		await expect
+			.element(
+				page.getByRole('button', { name: m.conversation_admin_flow_remove_option({ number: 1 }) })
+			)
+			.toBeDisabled();
+		await expect
+			.element(page.getByText(m.conversation_admin_flow_answered_lock_note()))
+			.toBeVisible();
+	});
 });

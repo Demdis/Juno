@@ -42,7 +42,9 @@
 			})}
 		</h2>
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
-			{m.conversation_admin_flow_edit_description()}
+			{data.flowCard.hasAnswers
+				? m.conversation_admin_flow_edit_description_answered()
+				: m.conversation_admin_flow_edit_description()}
 		</p>
 	</header>
 
@@ -54,6 +56,7 @@
 		cancelHref={flowHref}
 		submitLabel={m.conversation_admin_flow_save_changes()}
 		expectedUpdatedAt={data.flowCard.updatedAt}
+		hasAnswers={data.flowCard.hasAnswers}
 		message={form?.message}
 	/>
 </div>

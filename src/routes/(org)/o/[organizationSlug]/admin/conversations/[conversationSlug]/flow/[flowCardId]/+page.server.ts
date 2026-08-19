@@ -64,7 +64,7 @@ export const actions: Actions = {
 			return fail(400, { message: m.conversation_admin_flow_step_range_error() });
 		}
 
-		const result = await repository.replaceConversationFlowCard({
+		const result = await repository.updateConversationFlowCard({
 			organizationId: organization.id,
 			conversationId: conversation.id,
 			flowCardId: current.id,
@@ -74,6 +74,12 @@ export const actions: Actions = {
 			config: parsed.config
 		});
 		if (result.status === 'not-found') error(404, m.conversation_admin_flow_card_not_found());
+		if (result.status === 'kind-change') {
+			return fail(400, { message: m.conversation_admin_flow_card_kind_change_error() });
+		}
+		if (result.status === 'locked') {
+			return fail(400, { message: m.conversation_admin_flow_answered_lock_error() });
+		}
 		if (result.status === 'stale') {
 			return fail(409, { message: m.conversation_admin_flow_card_changed_error() });
 		}
@@ -85,10 +91,9 @@ export const actions: Actions = {
 		event.locals.log.set({
 			organization: { id: organization.id, slug: organization.slug },
 			outcome: {
-				action: 'conversation_flow_card_replaced',
+				action: 'conversation_flow_card_updated',
 				conversationId: conversation.id,
-				cardId: current.id,
-				replacementCardId: result.id
+				cardId: current.id
 			}
 		});
 		redirect(

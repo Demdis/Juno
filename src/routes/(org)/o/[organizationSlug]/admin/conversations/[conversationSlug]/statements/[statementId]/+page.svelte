@@ -221,7 +221,7 @@
 				</Card.Header>
 				<Card.Content>
 					<div class="flex items-center gap-3">
-						{#if data.statement.author}
+						{#if data.statement.author?.kind === 'member'}
 							<UserAvatar
 								seed={resolveAvatarSeed({
 									id: data.statement.author.userId,

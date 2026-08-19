@@ -2,6 +2,10 @@ import {
 	normalizeConversationSurfaceContent,
 	type LocalizedConversationSurfaceContent
 } from '$lib/conversation-surface-content';
+import {
+	resolveOrganizationFlowCardUpdate,
+	type OrganizationFlowCardKind
+} from '$lib/conversation-flow/card-update-policy';
 import { statementBodySchema } from '../../statement-content';
 import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
 import { canonicalizeLanguage, getLanguageDisplayName } from '$lib/language-preference';
@@ -17,6 +21,7 @@ import {
 	conversationAccessGrants,
 	conversationCardSubmissions,
 	conversationFlowCards,
+	metadataAnswers,
 	conversationSurfaceContent,
 	conversations,
 	organizationEvents,
@@ -717,23 +722,72 @@ export const createOrganizationsRepository = (
 			);
 	},
 
-	async findConversationFlowCardById(
+	async listConversationFlowCardAnswerSummaries(organizationId: string, conversationId: string) {
+		await authorization.requireConversationPermission(organizationId, conversationId, {
+			participantData: ['read']
+		});
+		const [cards, countRows] = await Promise.all([
+			organizationDatabase
+				.select({
+					id: conversationFlowCards.id,
+					kind: conversationFlowCards.kind,
+					status: conversationFlowCards.status,
+					position: conversationFlowCards.position,
+					config: conversationFlowCards.config
+				})
+				.from(conversationFlowCards)
+				.where(
+					and(
+						eq(conversationFlowCards.organizationId, organizationId),
+						eq(conversationFlowCards.conversationId, conversationId)
+					)
+				)
+				.orderBy(
+					sql`case when ${conversationFlowCards.status} = 'active' then 0 else 1 end`,
+					sql`case when ${conversationFlowCards.position} is null then 1 else 0 end`,
+					asc(conversationFlowCards.position),
+					asc(conversationFlowCards.createdAt),
+					asc(conversationFlowCards.id)
+				),
+			organizationDatabase
+				.select({
+					flowCardId: conversationCardSubmissions.subjectId,
+					total: count()
+				})
+				.from(conversationCardSubmissions)
+				.where(
+					and(
+						eq(conversationCardSubmissions.organizationId, organizationId),
+						eq(conversationCardSubmissions.conversationId, conversationId),
+						eq(conversationCardSubmissions.subjectType, 'flow-card')
+					)
+				)
+				.groupBy(conversationCardSubmissions.subjectId)
+		]);
+		const answerCountByCardId = new Map(
+			countRows.map((row) => [row.flowCardId, Number(row.total)])
+		);
+		return cards.map((card) => ({
+			...card,
+			answerCount: answerCountByCardId.get(card.id) ?? 0
+		}));
+	},
+
+	async listConversationFlowCardAnswers(
 		organizationId: string,
 		conversationId: string,
 		flowCardId: string
 	) {
 		await authorization.requireConversationPermission(organizationId, conversationId, {
-			flow: ['read']
+			participantData: ['read']
 		});
-		const [flowCard] = await organizationDatabase
+		const [card] = await organizationDatabase
 			.select({
 				id: conversationFlowCards.id,
 				kind: conversationFlowCards.kind,
 				status: conversationFlowCards.status,
 				position: conversationFlowCards.position,
-				config: conversationFlowCards.config,
-				createdAt: conversationFlowCards.createdAt,
-				updatedAt: conversationFlowCards.updatedAt
+				config: conversationFlowCards.config
 			})
 			.from(conversationFlowCards)
 			.where(
@@ -744,8 +798,160 @@ export const createOrganizationsRepository = (
 				)
 			)
 			.limit(1);
+		if (!card) return { status: 'not-found' as const };
 
-		return flowCard;
+		const informational = card.kind === 'text' || card.kind === 'cluster-result';
+		const responseRows = informational
+			? (
+					await organizationDatabase
+						.select({
+							id: conversationCardSubmissions.id,
+							participantId: conversationCardSubmissions.participantId,
+							answeredAt: conversationCardSubmissions.submittedAt
+						})
+						.from(conversationCardSubmissions)
+						.where(
+							and(
+								eq(conversationCardSubmissions.organizationId, organizationId),
+								eq(conversationCardSubmissions.conversationId, conversationId),
+								eq(conversationCardSubmissions.subjectType, 'flow-card'),
+								eq(conversationCardSubmissions.subjectId, flowCardId)
+							)
+						)
+						.orderBy(
+							desc(conversationCardSubmissions.submittedAt),
+							asc(conversationCardSubmissions.id)
+						)
+				).map((row) => ({
+					...row,
+					kind: card.kind,
+					answer: null as Record<string, unknown> | null
+				}))
+			: await organizationDatabase
+					.select({
+						id: metadataAnswers.id,
+						participantId: metadataAnswers.participantId,
+						kind: metadataAnswers.kind,
+						answer: metadataAnswers.answer,
+						answeredAt: metadataAnswers.answeredAt
+					})
+					.from(metadataAnswers)
+					.where(
+						and(
+							eq(metadataAnswers.organizationId, organizationId),
+							eq(metadataAnswers.conversationId, conversationId),
+							eq(metadataAnswers.flowCardId, flowCardId)
+						)
+					)
+					.orderBy(desc(metadataAnswers.answeredAt), asc(metadataAnswers.id));
+
+		const participantIds = [...new Set(responseRows.map((row) => row.participantId))];
+		const participantRows =
+			participantIds.length > 0
+				? await organizationDatabase
+						.select({
+							id: participants.id,
+							memberId: participants.memberId
+						})
+						.from(participants)
+						.where(
+							and(
+								eq(participants.organizationId, organizationId),
+								inArray(participants.id, participantIds)
+							)
+						)
+				: [];
+		const memberIds = participantRows
+			.map((participant) => participant.memberId)
+			.filter((id): id is string => Boolean(id));
+		const memberRows =
+			memberIds.length > 0
+				? await controlDatabase
+						.select({
+							memberId: member.id,
+							name: user.name,
+							email: user.email
+						})
+						.from(member)
+						.innerJoin(user, eq(user.id, member.userId))
+						.where(and(eq(member.organizationId, organizationId), inArray(member.id, memberIds)))
+				: [];
+		const memberById = new Map(memberRows.map((row) => [row.memberId, row]));
+		const respondentByParticipantId = new Map(
+			participantRows.map((participant) => {
+				const resolved = participant.memberId ? memberById.get(participant.memberId) : undefined;
+				return [
+					participant.id,
+					resolved
+						? {
+								status: 'identified' as const,
+								name: resolved.name,
+								email: resolved.email
+							}
+						: { status: 'anonymous' as const, name: null, email: null }
+				];
+			})
+		);
+
+		return {
+			status: 'ok' as const,
+			card,
+			answers: responseRows.map((row) => ({
+				id: row.id,
+				kind: row.kind,
+				answer: row.answer,
+				answeredAt: row.answeredAt,
+				respondent: respondentByParticipantId.get(row.participantId) ?? {
+					status: 'anonymous' as const,
+					name: null,
+					email: null
+				}
+			}))
+		};
+	},
+
+	async findConversationFlowCardById(
+		organizationId: string,
+		conversationId: string,
+		flowCardId: string
+	) {
+		await authorization.requireConversationPermission(organizationId, conversationId, {
+			flow: ['read']
+		});
+		const [[flowCard], [answer]] = await Promise.all([
+			organizationDatabase
+				.select({
+					id: conversationFlowCards.id,
+					kind: conversationFlowCards.kind,
+					status: conversationFlowCards.status,
+					position: conversationFlowCards.position,
+					config: conversationFlowCards.config,
+					createdAt: conversationFlowCards.createdAt,
+					updatedAt: conversationFlowCards.updatedAt
+				})
+				.from(conversationFlowCards)
+				.where(
+					and(
+						eq(conversationFlowCards.organizationId, organizationId),
+						eq(conversationFlowCards.conversationId, conversationId),
+						eq(conversationFlowCards.id, flowCardId)
+					)
+				)
+				.limit(1),
+			organizationDatabase
+				.select({ id: metadataAnswers.id })
+				.from(metadataAnswers)
+				.where(
+					and(
+						eq(metadataAnswers.organizationId, organizationId),
+						eq(metadataAnswers.conversationId, conversationId),
+						eq(metadataAnswers.flowCardId, flowCardId)
+					)
+				)
+				.limit(1)
+		]);
+
+		return flowCard ? { ...flowCard, hasAnswers: Boolean(answer) } : undefined;
 	},
 
 	async findCardAtPosition(organizationId: string, conversationId: string, position: number) {
@@ -835,6 +1041,143 @@ export const createOrganizationsRepository = (
 		});
 		await organizationDatabase.batch([cardInsert, eventInsert]);
 		return id;
+	},
+
+	async updateConversationFlowCard(input: {
+		organizationId: string;
+		conversationId: string;
+		flowCardId: string;
+		expectedUpdatedAt: Date;
+		kind: OrganizationFlowCardKind;
+		position: number | null;
+		config: Record<string, unknown>;
+	}) {
+		await authorization.requireConversationPermission(input.organizationId, input.conversationId, {
+			flow: ['manage']
+		});
+		const [[current], [answer]] = await Promise.all([
+			organizationDatabase
+				.select({
+					id: conversationFlowCards.id,
+					kind: conversationFlowCards.kind,
+					status: conversationFlowCards.status,
+					position: conversationFlowCards.position,
+					config: conversationFlowCards.config,
+					updatedAt: conversationFlowCards.updatedAt
+				})
+				.from(conversationFlowCards)
+				.where(
+					and(
+						eq(conversationFlowCards.organizationId, input.organizationId),
+						eq(conversationFlowCards.conversationId, input.conversationId),
+						eq(conversationFlowCards.id, input.flowCardId),
+						eq(conversationFlowCards.status, 'active')
+					)
+				)
+				.limit(1),
+			organizationDatabase
+				.select({ id: metadataAnswers.id })
+				.from(metadataAnswers)
+				.where(
+					and(
+						eq(metadataAnswers.organizationId, input.organizationId),
+						eq(metadataAnswers.conversationId, input.conversationId),
+						eq(metadataAnswers.flowCardId, input.flowCardId)
+					)
+				)
+				.limit(1)
+		]);
+		if (!current) return { status: 'not-found' as const };
+		if (current.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()) {
+			return { status: 'stale' as const };
+		}
+
+		const resolved = resolveOrganizationFlowCardUpdate({
+			currentKind: current.kind,
+			nextKind: input.kind,
+			currentConfig: current.config,
+			nextConfig: input.config,
+			hasAnswers: Boolean(answer)
+		});
+		if (resolved.status === 'kind-change') return { status: 'kind-change' as const };
+		if (resolved.status === 'locked') return { status: 'locked' as const };
+
+		if (input.position !== null) {
+			const [[occupiedFlowCard], [occupiedStatement]] = await Promise.all([
+				organizationDatabase
+					.select({ id: conversationFlowCards.id })
+					.from(conversationFlowCards)
+					.where(
+						and(
+							eq(conversationFlowCards.organizationId, input.organizationId),
+							eq(conversationFlowCards.conversationId, input.conversationId),
+							eq(conversationFlowCards.status, 'active'),
+							eq(conversationFlowCards.position, input.position)
+						)
+					)
+					.limit(1),
+				organizationDatabase
+					.select({ id: statements.id })
+					.from(statements)
+					.where(
+						and(
+							eq(statements.organizationId, input.organizationId),
+							eq(statements.conversationId, input.conversationId),
+							eq(statements.status, 'published'),
+							eq(statements.position, input.position)
+						)
+					)
+					.limit(1)
+			]);
+			if ((occupiedFlowCard && occupiedFlowCard.id !== current.id) || occupiedStatement) {
+				return { status: 'position-occupied' as const };
+			}
+		}
+
+		const before = {
+			kind: current.kind,
+			position: current.position,
+			config: current.config,
+			status: 'active' as const
+		};
+		const after = {
+			kind: current.kind,
+			position: input.position,
+			config: resolved.config,
+			status: 'active' as const
+		};
+		if (JSON.stringify(before) === JSON.stringify(after)) {
+			return { status: 'updated' as const, id: current.id };
+		}
+
+		const occurredAt = new Date();
+		const cardUpdate = organizationDatabase
+			.update(conversationFlowCards)
+			.set({
+				position: input.position,
+				config: resolved.config,
+				updatedAt: occurredAt
+			})
+			.where(
+				and(
+					eq(conversationFlowCards.id, current.id),
+					eq(conversationFlowCards.status, 'active'),
+					eq(conversationFlowCards.updatedAt, input.expectedUpdatedAt)
+				)
+			);
+		const eventInsert = createOrganizationEventInsert(organizationDatabase, {
+			organizationId: input.organizationId,
+			conversationId: input.conversationId,
+			actorType: 'user',
+			actorId: authorization.user.id,
+			eventType: 'conversation.flow-card.updated',
+			subjectType: 'flow-card',
+			subjectId: current.id,
+			data: { flowCard: { before, after } },
+			occurredAt
+		});
+		await organizationDatabase.batch([cardUpdate, eventInsert]);
+		return { status: 'updated' as const, id: current.id };
 	},
 
 	async replaceConversationFlowCard(input: {

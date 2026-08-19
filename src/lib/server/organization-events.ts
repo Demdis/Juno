@@ -21,6 +21,7 @@ const eventPolicy: Record<
 	'conversation.created': { visibility: 'private', retentionClass: 'permanent' },
 	'conversation.settings.updated': { visibility: 'private', retentionClass: 'standard' },
 	'conversation.flow-card.created': { visibility: 'private', retentionClass: 'standard' },
+	'conversation.flow-card.updated': { visibility: 'private', retentionClass: 'standard' },
 	'conversation.flow-card.replaced': { visibility: 'private', retentionClass: 'standard' },
 	'conversation.flow-card.reordered': { visibility: 'private', retentionClass: 'standard' },
 	'conversation.flow-card.archived': { visibility: 'private', retentionClass: 'standard' },
@@ -93,6 +94,22 @@ type OrganizationEventDataMap = {
 			position: number | null;
 			config: Record<string, unknown>;
 			status: 'active';
+		};
+	};
+	'conversation.flow-card.updated': {
+		flowCard: {
+			before: {
+				kind: string;
+				position: number | null;
+				config: Record<string, unknown>;
+				status: 'active';
+			};
+			after: {
+				kind: string;
+				position: number | null;
+				config: Record<string, unknown>;
+				status: 'active';
+			};
 		};
 	};
 	'conversation.flow-card.replaced': {

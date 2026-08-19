@@ -3,6 +3,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Textarea } from '$lib/components/ui/textarea';
+	import { isFlowCardConfigFieldLocked } from '$lib/conversation-flow/card-update-policy';
 	import type { ConversationCard } from '$lib/conversation-voting/contracts';
 	import { conversationCardSchema } from '$lib/conversation-voting/schemas';
 	import * as m from '$lib/paraglide/messages';
@@ -30,6 +31,7 @@
 		cancelHref,
 		submitLabel,
 		expectedUpdatedAt,
+		hasAnswers = false,
 		message
 	}: {
 		kind: FlowKind;
@@ -39,8 +41,12 @@
 		cancelHref: string;
 		submitLabel: string;
 		expectedUpdatedAt?: string;
+		hasAnswers?: boolean;
 		message?: string;
 	} = $props();
+
+	const lock = (field: string) => isFlowCardConfigFieldLocked(kind, field, hasAnswers);
+	const lockedFieldClass = 'cursor-not-allowed bg-muted/40';
 
 	const stringValue = (name: string) =>
 		typeof config[name] === 'string' ? String(config[name]) : '';
@@ -171,25 +177,38 @@
 		}
 	};
 	const addOption = () => {
+		if (lock('options')) return;
 		selectOptions = [...selectOptions, { id: `option-${nextOptionId++}`, label: '' }];
 	};
 	const removeOption = (id: string) => {
-		if (selectOptions.length > 1) {
-			selectOptions = selectOptions.filter((option) => option.id !== id);
-		}
+		if (lock('options') || selectOptions.length <= 1) return;
+		selectOptions = selectOptions.filter((option) => option.id !== id);
 	};
 </script>
 
 {#snippet requiredToggle(help: string)}
 	<label
-		class="flex cursor-pointer items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4 transition-colors hover:bg-muted/35"
+		class="flex items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4 transition-colors {lock(
+			'required'
+		)
+			? 'cursor-not-allowed opacity-80'
+			: 'cursor-pointer hover:bg-muted/35'}"
 	>
 		<span>
 			<span class="block text-sm font-medium">{m.conversation_admin_flow_answer_required()}</span>
 			<span class="mt-1 block text-xs leading-5 text-muted-foreground">{help}</span>
 		</span>
 		<span class="relative shrink-0">
-			<input type="checkbox" name="required" bind:checked={answerRequired} class="peer sr-only" />
+			<input
+				type="checkbox"
+				name="required"
+				bind:checked={answerRequired}
+				disabled={lock('required')}
+				class="peer sr-only"
+			/>
+			{#if lock('required') && answerRequired}
+				<input type="hidden" name="required" value="on" />
+			{/if}
 			<span
 				class="block h-6 w-11 rounded-full bg-input transition-colors peer-checked:bg-foreground peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50"
 			></span>
@@ -206,6 +225,14 @@
 		role="alert"
 	>
 		{message}
+	</p>
+{/if}
+{#if hasAnswers}
+	<p
+		class="mt-5 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+		role="status"
+	>
+		{m.conversation_admin_flow_answered_lock_note()}
 	</p>
 {/if}
 
@@ -261,6 +288,8 @@
 								bind:value={option.label}
 								placeholder={m.conversation_admin_flow_option({ number: index + 1 })}
 								aria-label={m.conversation_admin_flow_option({ number: index + 1 })}
+								readonly={lock('options')}
+								class={lock('options') ? lockedFieldClass : undefined}
 								required
 							/>
 							<Button
@@ -268,7 +297,7 @@
 								variant="ghost"
 								size="icon-sm"
 								aria-label={m.conversation_admin_flow_remove_option({ number: index + 1 })}
-								disabled={selectOptions.length === 1}
+								disabled={lock('options') || selectOptions.length === 1}
 								onclick={() => removeOption(option.id)}
 							>
 								<Trash2Icon />
@@ -276,7 +305,14 @@
 						</div>
 					{/each}
 				</div>
-				<Button type="button" variant="outline" size="sm" class="w-fit" onclick={addOption}>
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					class="w-fit"
+					disabled={lock('options')}
+					onclick={addOption}
+				>
 					<PlusIcon data-icon="inline-start" />
 					{m.conversation_admin_flow_add_option()}
 				</Button>
@@ -290,6 +326,8 @@
 						min="1"
 						max={selectOptions.length}
 						bind:value={maxSelections}
+						readonly={lock('maxSelections')}
+						class={lock('maxSelections') ? lockedFieldClass : undefined}
 						required
 					/>
 				</label>
@@ -311,22 +349,49 @@
 			{#if kind !== 'email'}
 				<label class="grid gap-1.5 text-sm font-medium">
 					{m.conversation_admin_flow_maximum_length()}
-					<Input name="maxLength" type="number" min="1" bind:value={maxLength} required />
+					<Input
+						name="maxLength"
+						type="number"
+						min="1"
+						bind:value={maxLength}
+						readonly={lock('maxLength')}
+						class={lock('maxLength') ? lockedFieldClass : undefined}
+						required
+					/>
 				</label>
 			{/if}
 			{@render requiredToggle(m.conversation_admin_flow_required_answer_description())}
 		{:else if kind === 'consent'}
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_prompt_label()}
-				<Input name="prompt" bind:value={prompt} required />
+				<Input
+					name="prompt"
+					bind:value={prompt}
+					readonly={lock('prompt')}
+					class={lock('prompt') ? lockedFieldClass : undefined}
+					required
+				/>
 			</label>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_consent_description_label()}
-				<Textarea name="description" rows={6} bind:value={description} required />
+				<Textarea
+					name="description"
+					rows={6}
+					bind:value={description}
+					readonly={lock('description')}
+					class={lock('description') ? lockedFieldClass : undefined}
+					required
+				/>
 			</label>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_checkbox_wording()}
-				<Input name="consentLabel" bind:value={consentLabel} required />
+				<Input
+					name="consentLabel"
+					bind:value={consentLabel}
+					readonly={lock('consentLabel')}
+					class={lock('consentLabel') ? lockedFieldClass : undefined}
+					required
+				/>
 			</label>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_additional_help_text()}
@@ -376,21 +441,23 @@
 	</aside>
 
 	<section class="rounded-xl border bg-muted/20 p-5 xl:col-span-2">
-		<h4 class="font-semibold">Preview</h4>
+		<h4 class="font-semibold">{m.conversation_admin_flow_preview_title()}</h4>
 		<p class="mt-1 text-sm text-muted-foreground">
-			This is how the card currently looks with the values entered above.
+			{m.conversation_admin_flow_preview_description()}
 		</p>
-		<div class="mt-5 flex justify-center">
+		<div class="mt-5 grid w-full justify-items-center">
 			{#if previewCard}
-				<ConversationCardRenderer
-					card={previewCard}
-					progress={previewProgress}
-					clusterResult={previewClusterResult}
-					disabled
-				/>
+				<div class="w-full min-w-0 max-w-[600px]">
+					<ConversationCardRenderer
+						card={previewCard}
+						progress={previewProgress}
+						clusterResult={previewClusterResult}
+						disabled
+					/>
+				</div>
 			{:else}
 				<p class="rounded-xl border border-dashed px-4 py-10 text-sm text-muted-foreground">
-					Enter the required fields to preview this card.
+					{m.conversation_admin_flow_preview_empty()}
 				</p>
 			{/if}
 		</div>

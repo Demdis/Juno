@@ -11,6 +11,7 @@ export const organizationEventTypes = [
 	'conversation.created',
 	'conversation.settings.updated',
 	'conversation.flow-card.created',
+	'conversation.flow-card.updated',
 	'conversation.flow-card.replaced',
 	'conversation.flow-card.reordered',
 	'conversation.flow-card.archived',
