@@ -6,6 +6,7 @@
 	import Building2Icon from '@lucide/svelte/icons/building-2';
 	import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
 	import PlusCircleIcon from '@lucide/svelte/icons/plus-circle';
+	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import UserRoundIcon from '@lucide/svelte/icons/user-round';
 
 	let {
@@ -30,6 +31,7 @@
 
 	const navigation = [
 		{ href: '/account', label: 'Overview', icon: UserRoundIcon, exact: true },
+		{ href: '/account/settings', label: 'Settings', icon: SettingsIcon, exact: false },
 		{
 			href: '/account/organizations/new',
 			label: 'Create organization',

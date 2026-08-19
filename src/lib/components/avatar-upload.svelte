@@ -8,7 +8,8 @@
 		| { kind: 'keep'; url: string | null }
 		| { kind: 'upload'; file: File }
 		| { kind: 'delete' }
-		| { kind: 'generated'; image: GeneratedImage };
+		| { kind: 'generated'; image: GeneratedImage }
+		| { kind: 'regenerate' };
 </script>
 
 <script lang="ts">
@@ -33,6 +34,7 @@
 		fallbackContent,
 		shape = 'circle',
 		generatedImages = [],
+		allowRegenerate = false,
 		maxBytes = 2 * 1024 * 1024,
 		accept = 'image/png,image/jpeg,image/webp,image/svg+xml',
 		disabled = false,
@@ -48,6 +50,7 @@
 		fallbackContent?: Snippet;
 		shape?: 'circle' | 'square';
 		generatedImages?: GeneratedImage[];
+		allowRegenerate?: boolean;
 		maxBytes?: number;
 		accept?: string;
 		disabled?: boolean;
@@ -57,15 +60,19 @@
 	} = $props();
 
 	let input = $state<HTMLInputElement | null>(null);
-	let action = $state<'keep' | 'upload' | 'delete' | 'generated'>('keep');
+	let action = $state<'keep' | 'upload' | 'delete' | 'generated' | 'regenerate'>('keep');
+	const canRegenerate = $derived(allowRegenerate || generatedImages.length > 0);
 	let previewUrl = $state<string | null>(null);
 	let generatedImage = $state<GeneratedImage | null>(null);
 	let error = $state<string | null>(null);
 
 	const displayedImage = $derived(
-		previewUrl ?? generatedImage?.url ?? (action === 'delete' ? null : value)
+		previewUrl ??
+			generatedImage?.url ??
+			(action === 'delete' || action === 'regenerate' ? null : value)
 	);
 	const hasImage = $derived(Boolean(displayedImage));
+	const showFramelessFallback = $derived(!hasImage && Boolean(fallbackContent));
 
 	$effect(() => {
 		return () => {
@@ -110,12 +117,18 @@
 	}
 
 	function regenerateImage() {
-		if (!generatedImages.length) return;
+		if (!canRegenerate) return;
 		clearUpload();
+		error = null;
+		if (!generatedImages.length) {
+			generatedImage = null;
+			action = 'regenerate';
+			onchange?.({ kind: 'regenerate' });
+			return;
+		}
 		const choices = generatedImages.filter((image) => image.url !== generatedImage?.url);
 		generatedImage = choices[Math.floor(Math.random() * choices.length)] ?? generatedImages[0];
 		action = 'generated';
-		error = null;
 		onchange?.({ kind: 'generated', image: generatedImage });
 	}
 </script>
@@ -129,22 +142,26 @@
 					type="button"
 					variant="ghost"
 					class={cn(
-						shape === 'circle'
-							? 'group relative size-20 rounded-full p-0'
-							: 'group relative size-20 rounded-xl p-0',
+						'group relative size-20 p-0',
+						showFramelessFallback
+							? 'rounded-none bg-transparent hover:bg-transparent'
+							: shape === 'circle'
+								? 'rounded-full'
+								: 'rounded-xl',
 						className
 					)}
 					aria-label={m.common_image_change({ label: label.toLocaleLowerCase() })}
 					{disabled}
 				>
 					{#key displayedImage}
-						<Avatar.Root
-							class={cn(
-								shape === 'circle' ? 'size-20 rounded-full bg-muted' : 'size-20 rounded-xl bg-muted',
-								className
-							)}
-						>
-							{#if displayedImage}
+						{#if displayedImage}
+							<Avatar.Root
+								class={cn(
+									shape === 'circle'
+										? 'size-full rounded-full bg-muted'
+										: 'size-full rounded-xl bg-muted'
+								)}
+							>
 								<Avatar.Image
 									src={displayedImage}
 									{alt}
@@ -153,19 +170,28 @@
 										imageClass
 									)}
 								/>
-							{/if}
-							<Avatar.Fallback
-								class={shape === 'circle'
-									? 'overflow-hidden rounded-full text-lg font-semibold'
-									: 'overflow-hidden rounded-xl text-lg font-semibold'}
+							</Avatar.Root>
+						{:else if fallbackContent}
+							<span class="block size-full [&>svg]:!size-full">
+								{@render fallbackContent()}
+							</span>
+						{:else}
+							<Avatar.Root
+								class={cn(
+									shape === 'circle'
+										? 'size-full rounded-full bg-muted'
+										: 'size-full rounded-xl bg-muted'
+								)}
 							>
-								{#if fallbackContent}
-									{@render fallbackContent()}
-								{:else}
+								<Avatar.Fallback
+									class={shape === 'circle'
+										? 'rounded-full text-lg font-semibold'
+										: 'rounded-xl text-lg font-semibold'}
+								>
 									{fallback}
-								{/if}</Avatar.Fallback
-							>
-						</Avatar.Root>
+								</Avatar.Fallback>
+							</Avatar.Root>
+						{/if}
 					{/key}
 					<span
 						class={shape === 'circle'
@@ -184,7 +210,7 @@
 				<ImageUpIcon />
 				{m.common_image_upload_new()}
 			</DropdownMenu.Item>
-			{#if generatedImages.length}
+			{#if canRegenerate}
 				<DropdownMenu.Item onclick={regenerateImage}>
 					<RefreshCwIcon />
 					{m.common_image_regenerate()}

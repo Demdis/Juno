@@ -23,5 +23,6 @@ describe('UserAvatar', () => {
 			.toBeVisible();
 		await page.getByRole('button', { name: 'Change profile picture' }).click();
 		await expect.element(page.getByRole('menuitem', { name: 'Upload new' })).toBeVisible();
+		await expect.element(page.getByRole('menuitem', { name: 'Regenerate' })).toBeVisible();
 	});
 });

@@ -8,6 +8,7 @@
 
 	const sections = [
 		{ path: '/account', label: 'Overview', exact: true },
+		{ path: '/account/settings', label: 'Settings', exact: false },
 		{ path: '/account/organizations/new', label: 'Create organization', exact: false },
 		{ path: '/account/organization-applications', label: 'Applications', exact: false }
 	] as const;

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import BlobAvatar from '$lib/components/blob-avatar.svelte';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as m from '$lib/paraglide/messages';
@@ -106,8 +105,6 @@
 						<Avatar.Root class="size-10 shrink-0 overflow-hidden rounded-[10px]">
 							<Avatar.Image src={avatarUrl} alt="" class="rounded-[10px]" />
 						</Avatar.Root>
-					{:else}
-						<BlobAvatar seed={displayedAttribution} class="size-10 shrink-0 overflow-visible" />
 					{/if}
 					<p class="min-w-0 truncate text-base leading-[22px] font-normal text-muted-foreground">
 						{m.conversation_statement_attribution({ name: displayedAttribution })}
@@ -200,14 +197,14 @@
 	>
 		<div class="min-w-0 [&>button]:w-full sm:[&>button]:w-auto">
 			<VotingActionButton
-				action="disagree"
-				color="red"
-				icon={votingButtons?.icons.disagree}
-				label={votingButtonLabels?.disagree}
+				action="agree"
+				color="teal"
+				icon={votingButtons?.icons.agree}
+				label={votingButtonLabels?.agree}
 				variant="outline"
-				selected={selectedVote === 'disagree'}
+				selected={selectedVote === 'agree'}
 				disabled={disabled || pending || languagePending}
-				onclick={() => choose('disagree')}
+				onclick={() => choose('agree')}
 			/>
 		</div>
 		<div class="order-3 col-span-2 justify-self-center sm:order-none sm:col-span-1">
@@ -224,14 +221,14 @@
 		</div>
 		<div class="min-w-0 [&>button]:w-full sm:[&>button]:w-auto">
 			<VotingActionButton
-				action="agree"
-				color="teal"
-				icon={votingButtons?.icons.agree}
-				label={votingButtonLabels?.agree}
+				action="disagree"
+				color="red"
+				icon={votingButtons?.icons.disagree}
+				label={votingButtonLabels?.disagree}
 				variant="outline"
-				selected={selectedVote === 'agree'}
+				selected={selectedVote === 'disagree'}
 				disabled={disabled || pending || languagePending}
-				onclick={() => choose('agree')}
+				onclick={() => choose('disagree')}
 			/>
 		</div>
 	</div>

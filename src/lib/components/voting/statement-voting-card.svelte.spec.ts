@@ -4,6 +4,18 @@ import { render } from 'vitest-browser-svelte';
 import StatementVotingCard from './statement-voting-card.svelte';
 
 describe('StatementVotingCard', () => {
+	it('omits an avatar when the statement has no author picture', async () => {
+		const screen = await render(StatementVotingCard, {
+			statement: 'Cities should plant more trees.',
+			attribution: '',
+			current: 1,
+			total: 3
+		});
+
+		expect(screen.container.querySelector('[data-slot="blob-avatar"]')).toBeNull();
+		expect(screen.container.querySelector('img')).toBeNull();
+	});
+
 	it('renders configured wording and still submits canonical vote values', async () => {
 		const onvote = vi.fn();
 		await render(StatementVotingCard, {
@@ -21,8 +33,10 @@ describe('StatementVotingCard', () => {
 			}
 		});
 
-		await expect.element(page.getByRole('button', { name: 'Som proti' })).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Neviem' })).toBeVisible();
+		const actions = page.getByRole('button');
+		await expect.element(actions.nth(0)).toHaveAccessibleName('Som za');
+		await expect.element(actions.nth(1)).toHaveAccessibleName('Neviem');
+		await expect.element(actions.nth(2)).toHaveAccessibleName('Som proti');
 		await page.getByRole('button', { name: 'Som za' }).click();
 		expect(onvote).toHaveBeenCalledWith('agree');
 	});

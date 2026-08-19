@@ -4,6 +4,19 @@ import { render } from 'vitest-browser-svelte';
 import AvatarUpload from './avatar-upload.svelte';
 
 describe('AvatarUpload', () => {
+	it('can regenerate a fallback without generated image URLs', async () => {
+		await render(AvatarUpload, {
+			label: 'Profile picture',
+			fallback: 'AL',
+			allowRegenerate: true
+		});
+
+		await expect.element(page.getByText('AL')).toBeVisible();
+		await page.getByRole('button', { name: 'Change profile picture' }).click();
+		await expect.element(page.getByRole('menuitem', { name: 'Regenerate' })).toBeVisible();
+		await expect.element(page.getByRole('menuitem', { name: 'Upload new' })).toBeVisible();
+	});
+
 	it('supports caller-provided generation and deletion', async () => {
 		await render(AvatarUpload, {
 			label: 'Organization logo',

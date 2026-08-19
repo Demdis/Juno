@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { createAvatarSeed } from '$lib/avatar/seed';
 	import AvatarUpload, {
 		type GeneratedImage,
 		type ImageSelection
@@ -16,8 +17,9 @@
 		name = 'avatar',
 		label = 'Picture',
 		generatedImages = [],
+		allowRegenerate = true,
 		maxBytes,
-		accept,
+		accept = 'image/png,image/jpeg,image/webp',
 		disabled = false,
 		onchange
 	}: {
@@ -29,11 +31,22 @@
 		name?: string;
 		label?: string;
 		generatedImages?: GeneratedImage[];
+		allowRegenerate?: boolean;
 		maxBytes?: number;
 		accept?: string;
 		disabled?: boolean;
 		onchange?: (selection: ImageSelection) => void;
 	} = $props();
+
+	let regeneratedSeed = $state<string | null>(null);
+	const displaySeed = $derived(regeneratedSeed ?? seed);
+
+	function handleChange(selection: ImageSelection) {
+		if (selection.kind === 'regenerate') {
+			regeneratedSeed = createAvatarSeed();
+		}
+		onchange?.(selection);
+	}
 </script>
 
 {#if isModifiable}
@@ -44,17 +57,21 @@
 		alt=""
 		shape="circle"
 		{generatedImages}
+		{allowRegenerate}
 		{maxBytes}
 		{accept}
 		{disabled}
 		class={className}
 		{imageClass}
-		{onchange}
+		onchange={handleChange}
 	>
 		{#snippet fallbackContent()}
-			<BlobAvatar {seed} class="size-full" />
+			<BlobAvatar seed={displaySeed} class="size-full" />
 		{/snippet}
 	</AvatarUpload>
+	{#if regeneratedSeed}
+		<input type="hidden" name="avatarSeed" value={regeneratedSeed} />
+	{/if}
 {:else if image}
 	<Avatar.Root class={className}>
 		<Avatar.Image src={image} alt="" class={imageClass} />

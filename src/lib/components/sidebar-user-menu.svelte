@@ -43,7 +43,7 @@
 						<UserAvatar
 							seed={resolveAvatarSeed(currentUser)}
 							image={currentUser.image}
-							class="size-10"
+							class="size-8"
 						/>
 						<span class="grid flex-1 text-left text-sm leading-tight">
 							<span class="truncate font-medium">{currentUser.name}</span>

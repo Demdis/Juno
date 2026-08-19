@@ -20,7 +20,10 @@
 		<p class="mt-2 text-sm text-muted-foreground">Manage your Juno account.</p>
 	</header>
 
-	<section class="mt-8 rounded-xl border bg-background p-5 shadow-sm" aria-labelledby="avatar-heading">
+	<section
+		class="mt-8 rounded-xl border bg-background p-5 shadow-sm"
+		aria-labelledby="profile-heading"
+	>
 		<div class="flex flex-col gap-4 sm:flex-row sm:items-center">
 			<UserAvatar
 				seed={resolveAvatarSeed(data.currentUser)}
@@ -28,15 +31,10 @@
 				class="size-16"
 			/>
 			<div class="min-w-0 flex-1">
-				<h2 id="avatar-heading" class="font-semibold">Avatar</h2>
-				<p class="mt-1 text-sm text-muted-foreground">
-					Shown when you do not have an uploaded picture. Regenerating keeps your photo and only
-					changes the generated fallback.
-				</p>
+				<h2 id="profile-heading" class="truncate font-semibold">{data.currentUser.name}</h2>
+				<p class="mt-1 truncate text-sm text-muted-foreground">{data.currentUser.email}</p>
 			</div>
-			<form method="POST" action="?/regenerateAvatar">
-				<Button type="submit" variant="outline">Regenerate avatar</Button>
-			</form>
+			<Button href={resolve('/account/settings')} variant="outline">Edit profile</Button>
 		</div>
 	</section>
 
