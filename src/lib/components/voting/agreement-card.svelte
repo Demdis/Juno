@@ -43,12 +43,12 @@
 	>
 		<div class="min-w-0 [&>button]:w-full sm:[&>button]:w-auto">
 			<VotingActionButton
-				action="disagree"
-				color="red"
+				action="agree"
+				color="teal"
 				variant="outline"
-				selected={value === 'disagree'}
+				selected={value === 'agree'}
 				disabled={blocked}
-				onclick={() => choose('disagree')}
+				onclick={() => choose('agree')}
 			/>
 		</div>
 		<div class="order-3 col-span-2 justify-self-center sm:order-none sm:col-span-1">
@@ -63,12 +63,12 @@
 		</div>
 		<div class="min-w-0 [&>button]:w-full sm:[&>button]:w-auto">
 			<VotingActionButton
-				action="agree"
-				color="teal"
+				action="disagree"
+				color="red"
 				variant="outline"
-				selected={value === 'agree'}
+				selected={value === 'disagree'}
 				disabled={blocked}
-				onclick={() => choose('agree')}
+				onclick={() => choose('disagree')}
 			/>
 		</div>
 	</div>

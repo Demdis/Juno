@@ -2,9 +2,16 @@
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import { Button } from '$lib/components/ui/button';
-	import ConversationActivityChart from '$lib/components/conversation-activity-chart.svelte';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import ConversationActivityChart, {
+		type ActivityMetric
+	} from '$lib/components/conversation-activity-chart.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import { Textarea } from '$lib/components/ui/textarea';
+	import {
+		predefinedStatementRejections,
+		type StatementRejectionType
+	} from '$lib/statement-rejection';
 	import { resolveAvatarSeed } from '$lib/avatar/seed';
 	import UserAvatar from '$lib/components/user-avatar.svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
@@ -19,6 +26,21 @@
 	let { data, form }: PageProps = $props();
 	let queueIndex = $state(0);
 	let rejecting = $state(false);
+	let rejectionType = $state<StatementRejectionType>('question');
+	const activityMetrics = [
+		{ value: 'statements' as const, label: 'Statements' },
+		{ value: 'votes' as const, label: 'Votes' },
+		{ value: 'participants' as const, label: 'Participants' }
+	];
+	let visibleActivityMetrics = $state<ActivityMetric[]>(['statements', 'votes', 'participants']);
+	const toggleActivityMetric = (metric: ActivityMetric) => {
+		if (visibleActivityMetrics.includes(metric)) {
+			if (visibleActivityMetrics.length === 1) return;
+			visibleActivityMetrics = visibleActivityMetrics.filter((value) => value !== metric);
+			return;
+		}
+		visibleActivityMetrics = [...visibleActivityMetrics, metric];
+	};
 	const activityTimeline = $derived(data.activityTimeline);
 	const latestActivity = $derived(activityTimeline.at(-1));
 	const activityTimeDomain = $derived.by(() => {
@@ -39,6 +61,7 @@
 			if (result.type === 'success') {
 				queueIndex = 0;
 				rejecting = false;
+				rejectionType = 'question';
 			}
 		};
 	};
@@ -47,6 +70,7 @@
 		if (pendingStatements.length < 2) return;
 		queueIndex = (queueIndex + 1) % pendingStatements.length;
 		rejecting = false;
+		rejectionType = 'question';
 	}
 
 	const accessLabel = (accessMode: string) =>
@@ -91,6 +115,48 @@
 	const formatNumber = (value: number) => new Intl.NumberFormat(getLocale()).format(value);
 	const formatDate = (value: string) =>
 		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(new Date(value));
+
+	type LifecycleAction = 'open' | 'close' | 'draft';
+	let confirmingLifecycle = $state<LifecycleAction | null>(null);
+	const lifecycleConfirmation = $derived.by(() => {
+		if (confirmingLifecycle === 'close') {
+			return {
+				title: 'Close this conversation?',
+				description:
+					'Participants will no longer be able to open it or submit responses until it is reopened.',
+				confirmLabel: m.conversation_admin_lifecycle_close_action()
+			};
+		}
+		if (confirmingLifecycle === 'draft') {
+			return {
+				title: 'Return this conversation to draft?',
+				description:
+					'It will be hidden from participants immediately. Existing votes and statements are kept.',
+				confirmLabel: m.conversation_admin_lifecycle_draft_action()
+			};
+		}
+		if (confirmingLifecycle === 'open' && data.conversation.status === 'closed') {
+			return {
+				title: 'Reopen this conversation?',
+				description: 'Participants will be able to open it and submit responses again.',
+				confirmLabel: m.conversation_admin_lifecycle_reopen_action()
+			};
+		}
+		if (confirmingLifecycle === 'open') {
+			return {
+				title: 'Open this conversation?',
+				description: 'Participants will be able to open it and submit responses.',
+				confirmLabel: m.conversation_admin_lifecycle_open_action()
+			};
+		}
+		return null;
+	});
+	const handleLifecycle: SubmitFunction = () => {
+		return async ({ update }) => {
+			await update();
+			confirmingLifecycle = null;
+		};
+	};
 </script>
 
 {#snippet lifecycleVersion()}
@@ -118,40 +184,56 @@
 			{/if}
 			<div class="flex flex-wrap gap-2">
 				{#if data.conversation.status === 'draft'}
-					<form method="POST" action="?/open" use:enhance>
-						{@render lifecycleVersion()}
-						<Button type="submit">{m.conversation_admin_lifecycle_open_action()}</Button>
-					</form>
-					<form method="POST" action="?/close" use:enhance>
-						{@render lifecycleVersion()}
-						<Button type="submit" variant="outline"
-							>{m.conversation_admin_lifecycle_close_action()}</Button
-						>
-					</form>
+					<Button type="button" onclick={() => (confirmingLifecycle = 'open')}
+						>{m.conversation_admin_lifecycle_open_action()}</Button
+					>
+					<Button type="button" variant="outline" onclick={() => (confirmingLifecycle = 'close')}
+						>{m.conversation_admin_lifecycle_close_action()}</Button
+					>
 				{:else if data.conversation.status === 'open'}
-					<form method="POST" action="?/close" use:enhance>
-						{@render lifecycleVersion()}
-						<Button type="submit">{m.conversation_admin_lifecycle_close_action()}</Button>
-					</form>
-					<form method="POST" action="?/draft" use:enhance>
-						{@render lifecycleVersion()}
-						<Button type="submit" variant="outline"
-							>{m.conversation_admin_lifecycle_draft_action()}</Button
-						>
-					</form>
+					<Button type="button" onclick={() => (confirmingLifecycle = 'close')}
+						>{m.conversation_admin_lifecycle_close_action()}</Button
+					>
+					<Button type="button" variant="outline" onclick={() => (confirmingLifecycle = 'draft')}
+						>{m.conversation_admin_lifecycle_draft_action()}</Button
+					>
 				{:else if data.conversation.status === 'closed'}
-					<form method="POST" action="?/open" use:enhance>
-						{@render lifecycleVersion()}
-						<Button type="submit">{m.conversation_admin_lifecycle_reopen_action()}</Button>
-					</form>
+					<Button type="button" onclick={() => (confirmingLifecycle = 'open')}
+						>{m.conversation_admin_lifecycle_reopen_action()}</Button
+					>
 				{/if}
 			</div>
 		</Card.Content>
 	{/if}
 </Card.Root>
 
+{#if lifecycleConfirmation && confirmingLifecycle}
+	<Dialog.Root
+		open={true}
+		onOpenChange={(open) => {
+			if (!open) confirmingLifecycle = null;
+		}}
+	>
+		<Dialog.Content class="sm:max-w-md" showCloseButton={false}>
+			<Dialog.Header>
+				<Dialog.Title>{lifecycleConfirmation.title}</Dialog.Title>
+				<Dialog.Description>{lifecycleConfirmation.description}</Dialog.Description>
+			</Dialog.Header>
+			<Dialog.Footer>
+				<Button type="button" variant="outline" onclick={() => (confirmingLifecycle = null)}
+					>{m.organization_admin_cancel()}</Button
+				>
+				<form method="POST" action="?/{confirmingLifecycle}" use:enhance={handleLifecycle}>
+					{@render lifecycleVersion()}
+					<Button type="submit">{lifecycleConfirmation.confirmLabel}</Button>
+				</form>
+			</Dialog.Footer>
+		</Dialog.Content>
+	</Dialog.Root>
+{/if}
+
 <section
-	class="mt-6 grid gap-4 sm:grid-cols-3"
+	class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
 	aria-label={m.organization_admin_conversation_summary()}
 >
 	<Card.Root>
@@ -184,32 +266,48 @@
 			</p></Card.Content
 		>
 	</Card.Root>
+	<Card.Root>
+		<Card.Header class="pb-2"><Card.Description>Participants</Card.Description></Card.Header>
+		<Card.Content
+			><p class="text-3xl font-semibold tabular-nums">
+				{formatNumber(data.conversation.participantCount)}
+			</p></Card.Content
+		>
+	</Card.Root>
 </section>
 
-<Card.Root class="mt-6 overflow-hidden">
-	<Card.Header class="border-b bg-muted/20 sm:px-7 sm:py-6">
+<Card.Root class="mt-6">
+	<Card.Header>
 		<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 			<div>
-				<Card.Title class="text-lg">{m.organization_admin_activity_title()}</Card.Title>
+				<Card.Title>{m.organization_admin_activity_title()}</Card.Title>
 				<Card.Description class="mt-1">
 					{m.organization_admin_activity_description()}
 				</Card.Description>
 			</div>
-			<div class="flex items-center gap-4 text-xs font-medium">
-				<span class="flex items-center gap-1.5"
-					><i class="h-0.5 w-4 bg-[#f2cb05]"></i>{m.organization_admin_statement_count({
-						count: latestActivity?.statements ?? 0
-					})}</span
-				>
-				<span class="flex items-center gap-1.5"
-					><i class="h-0.5 w-4 bg-foreground"></i>{m.organization_admin_vote_count({
-						count: latestActivity?.votes ?? 0
-					})}</span
-				>
+			<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Activity metric">
+				{#each activityMetrics as metric (metric.value)}
+					<Button
+						type="button"
+						size="xs"
+						variant={visibleActivityMetrics.includes(metric.value) ? 'default' : 'outline'}
+						aria-pressed={visibleActivityMetrics.includes(metric.value)}
+						onclick={() => toggleActivityMetric(metric.value)}
+					>
+						{metric.label}
+						{formatNumber(
+							metric.value === 'statements'
+								? (latestActivity?.statements ?? 0)
+								: metric.value === 'votes'
+									? (latestActivity?.votes ?? 0)
+									: (latestActivity?.participants ?? 0)
+						)}
+					</Button>
+				{/each}
 			</div>
 		</div>
 	</Card.Header>
-	<Card.Content class="p-5 sm:p-7">
+	<Card.Content>
 		{#if activityTimeline.length > 1}
 			<div class="h-64 w-full" aria-label={m.organization_admin_activity_chart_label()}>
 				<LayerCake
@@ -219,7 +317,7 @@
 					padding={{ top: 10, right: 34, bottom: 30, left: 34 }}
 				>
 					<Svg label={m.organization_admin_activity_chart_label()}>
-						<ConversationActivityChart />
+						<ConversationActivityChart metrics={visibleActivityMetrics} />
 					</Svg>
 				</LayerCake>
 			</div>
@@ -234,11 +332,11 @@
 </Card.Root>
 
 {#if data.conversationPermissions.canModerate}
-	<Card.Root class="mt-6 overflow-hidden">
-		<Card.Header class="border-b bg-muted/20 sm:px-7 sm:py-6">
+	<Card.Root class="mt-6">
+		<Card.Header>
 			<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 				<div>
-					<Card.Title class="text-lg">{m.organization_admin_review_title()}</Card.Title>
+					<Card.Title>{m.organization_admin_review_title()}</Card.Title>
 					<Card.Description class="mt-1">
 						{m.organization_admin_review_description()}
 					</Card.Description>
@@ -264,7 +362,7 @@
 				{/if}
 			</div>
 		</Card.Header>
-		<Card.Content class="p-5 sm:p-7">
+		<Card.Content>
 			{#if form?.message}
 				<p
 					class="mb-5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
@@ -340,22 +438,46 @@
 								class="grid gap-3 border-t bg-destructive/3 p-6 sm:px-8"
 							>
 								<input type="hidden" name="statementId" value={currentStatement.id} />
+								<input type="hidden" name="rejectionType" value={rejectionType} />
 								<div>
-									<label for="rejection-comment" class="text-sm font-semibold"
-										>{m.organization_admin_reject_question()}</label
-									>
+									<p class="text-sm font-semibold">{m.organization_admin_reject_question()}</p>
 									<p class="mt-0.5 text-xs text-muted-foreground">
-										{m.organization_admin_reject_hint()}
+										Choose a predefined reason, or Other to write your own.
 									</p>
 								</div>
-								<Textarea
-									id="rejection-comment"
-									name="rejectionComment"
-									placeholder={m.organization_admin_reject_placeholder()}
-									maxlength={2000}
-									required
-									class="min-h-24 bg-background"
-								/>
+								<div class="flex flex-wrap gap-2" role="group" aria-label="Rejection reason">
+									{#each predefinedStatementRejections as reason (reason.type)}
+										<Button
+											type="button"
+											size="sm"
+											variant={rejectionType === reason.type ? 'default' : 'outline'}
+											aria-pressed={rejectionType === reason.type}
+											onclick={() => (rejectionType = reason.type)}
+										>
+											{reason.label}
+										</Button>
+									{/each}
+									<Button
+										type="button"
+										size="sm"
+										variant={rejectionType === 'other' ? 'default' : 'outline'}
+										aria-pressed={rejectionType === 'other'}
+										onclick={() => (rejectionType = 'other')}
+									>
+										Other
+									</Button>
+								</div>
+								{#if rejectionType === 'other'}
+									<label for="rejection-comment" class="text-sm font-medium">Comment</label>
+									<Textarea
+										id="rejection-comment"
+										name="rejectionComment"
+										placeholder={m.organization_admin_reject_placeholder()}
+										maxlength={2000}
+										required
+										class="min-h-24 bg-background"
+									/>
+								{/if}
 								<div class="mt-1 flex flex-wrap justify-end gap-2">
 									<Button type="button" variant="outline" onclick={() => (rejecting = false)}>
 										{m.organization_admin_cancel()}

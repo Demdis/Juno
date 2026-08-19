@@ -104,6 +104,7 @@ export const statements = sqliteTable(
 			.default('draft')
 			.notNull(),
 		rejectionComment: text('rejection_comment'),
+		rejectionType: text('rejection_type'),
 		moderatedByUserId: text('moderated_by_user_id'),
 		moderatedAt: integer('moderated_at', { mode: 'timestamp_ms' }),
 		position: integer('position'),

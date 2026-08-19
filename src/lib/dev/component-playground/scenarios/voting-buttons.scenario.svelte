@@ -23,7 +23,7 @@
 
 	let { state }: { state: string } = $props();
 
-	const actions: VotingAction[] = ['disagree', 'skip', 'agree', 'continue'];
+	const actions: VotingAction[] = ['agree', 'skip', 'disagree', 'continue'];
 	const customLabels: Record<VotingAction, string> = {
 		disagree: 'Not for me',
 		skip: 'Unsure',

@@ -1,7 +1,10 @@
 <script lang="ts">
+	import ConversationCardRenderer from '$lib/components/voting/conversation-card-renderer.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Textarea } from '$lib/components/ui/textarea';
+	import type { ConversationCard } from '$lib/conversation-voting/contracts';
+	import { conversationCardSchema } from '$lib/conversation-voting/schemas';
 	import * as m from '$lib/paraglide/messages';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
@@ -39,7 +42,8 @@
 		message?: string;
 	} = $props();
 
-	const value = (name: string) => (typeof config[name] === 'string' ? String(config[name]) : '');
+	const stringValue = (name: string) =>
+		typeof config[name] === 'string' ? String(config[name]) : '';
 	const boolValue = (name: string) => config[name] === true;
 	const numberValue = (name: string, fallback: number) =>
 		typeof config[name] === 'number' ? Number(config[name]) : fallback;
@@ -57,14 +61,115 @@
 	let selectOptions = $state(
 		startingOptions.map((option, index) => ({ ...option, id: `option-${index}` }))
 	);
+	let title = $state(untrack(() => stringValue('title')));
+	let body = $state(untrack(() => stringValue('body')));
+	let prompt = $state(untrack(() => stringValue('prompt')));
+	let label = $state(untrack(() => stringValue('label')));
+	let placeholder = $state(untrack(() => stringValue('placeholder')));
+	let description = $state(untrack(() => stringValue('description')));
+	let consentLabel = $state(untrack(() => stringValue('consentLabel')));
+	let helpText = $state(untrack(() => stringValue('helpText')));
+	let answerRequired = $state(untrack(() => boolValue('required')));
+	let maxSelections = $state(
+		untrack(() => numberValue('maxSelections', Math.min(2, startingOptions.length)))
+	);
+	let maxLength = $state(
+		untrack(() => numberValue('maxLength', kind === 'short-text' ? 500 : 2000))
+	);
 	const serializedOptions = $derived(
 		selectOptions
 			.map((option) => {
-				const label = option.label.trim();
-				return option.value ? `${option.value}|${label}` : label;
+				const optionLabel = option.label.trim();
+				return option.value ? `${option.value}|${optionLabel}` : optionLabel;
 			})
 			.join('\n')
 	);
+	const previewCard = $derived.by((): ConversationCard | null => {
+		const fallback = (value: string, placeholderText: string) => value.trim() || placeholderText;
+		const options = selectOptions
+			.map((option, index) => ({
+				value: option.value?.trim() || `option-${index + 1}`,
+				label: fallback(option.label, `Option ${index + 1}`)
+			}))
+			.slice(0, 100);
+		const parsedMaxSelections = Math.max(1, Number(maxSelections) || 1);
+		const parsedMaxLength = Math.max(1, Number(maxLength) || 1);
+		const candidate =
+			kind === 'agreement'
+				? { kind, cardInstanceId: 'admin-preview', prompt: fallback(prompt, 'Question') }
+				: kind === 'single-select'
+					? {
+							kind,
+							cardInstanceId: 'admin-preview',
+							prompt: fallback(prompt, 'Question'),
+							options,
+							required: answerRequired
+						}
+					: kind === 'multiple-select'
+						? {
+								kind,
+								cardInstanceId: 'admin-preview',
+								prompt: fallback(prompt, 'Question'),
+								options,
+								required: answerRequired,
+								maxSelections: parsedMaxSelections
+							}
+						: kind === 'short-text' || kind === 'long-text'
+							? {
+									kind,
+									cardInstanceId: 'admin-preview',
+									prompt: fallback(prompt, 'Question'),
+									label: fallback(label, 'Answer'),
+									placeholder: placeholder.trim() || undefined,
+									maxLength: parsedMaxLength,
+									required: answerRequired
+								}
+							: kind === 'email'
+								? {
+										kind,
+										cardInstanceId: 'admin-preview',
+										prompt: fallback(prompt, 'Question'),
+										label: label.trim() || undefined,
+										placeholder: placeholder.trim() || undefined,
+										required: answerRequired
+									}
+								: kind === 'consent'
+									? {
+											kind,
+											cardInstanceId: 'admin-preview',
+											prompt: fallback(prompt, 'Prompt'),
+											description: fallback(description, 'Consent description'),
+											consentLabel: fallback(consentLabel, 'I agree'),
+											helpText: helpText.trim() || undefined
+										}
+									: kind === 'text'
+										? {
+												kind,
+												cardInstanceId: 'admin-preview',
+												title: fallback(title, 'Card title'),
+												body: fallback(body, 'Card body')
+											}
+										: {
+												kind,
+												cardInstanceId: 'admin-preview',
+												title: fallback(title, 'Card title'),
+												body: body.trim() || undefined
+											};
+		const parsed = conversationCardSchema.safeParse(candidate);
+		return parsed.success && parsed.data.kind !== 'statement' ? parsed.data : null;
+	});
+	const previewProgress = { completed: 0, target: 8, available: 8, visible: false };
+	const previewClusterResult = {
+		status: 'ready' as const,
+		voteVersion: 1,
+		generatedAt: new Date(0).toISOString(),
+		cluster: {
+			id: 'preview',
+			label: 'Example group',
+			summary: 'This is sample result wording so you can check the card layout.',
+			participantCount: 24
+		}
+	};
 	const addOption = () => {
 		selectOptions = [...selectOptions, { id: `option-${nextOptionId++}`, label: '' }];
 	};
@@ -75,16 +180,16 @@
 	};
 </script>
 
-{#snippet requiredToggle(description: string)}
+{#snippet requiredToggle(help: string)}
 	<label
 		class="flex cursor-pointer items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4 transition-colors hover:bg-muted/35"
 	>
 		<span>
 			<span class="block text-sm font-medium">{m.conversation_admin_flow_answer_required()}</span>
-			<span class="mt-1 block text-xs leading-5 text-muted-foreground">{description}</span>
+			<span class="mt-1 block text-xs leading-5 text-muted-foreground">{help}</span>
 		</span>
 		<span class="relative shrink-0">
-			<input type="checkbox" name="required" checked={boolValue('required')} class="peer sr-only" />
+			<input type="checkbox" name="required" bind:checked={answerRequired} class="peer sr-only" />
 			<span
 				class="block h-6 w-11 rounded-full bg-input transition-colors peer-checked:bg-foreground peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50"
 			></span>
@@ -116,16 +221,16 @@
 		{#if kind === 'text' || kind === 'cluster-result'}
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_title_label()}
-				<Input name="title" value={value('title')} required />
+				<Input name="title" bind:value={title} required />
 			</label>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_body_label()}
-				<Textarea name="body" rows={6} value={value('body')} required={kind === 'text'} />
+				<Textarea name="body" rows={6} bind:value={body} required={kind === 'text'} />
 			</label>
 		{:else if kind === 'agreement'}
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_question_label()}
-				<Textarea name="prompt" rows={3} value={value('prompt')} required />
+				<Textarea name="prompt" rows={3} bind:value={prompt} required />
 			</label>
 			<p class="rounded-lg border bg-muted/20 p-4 text-sm text-muted-foreground">
 				{m.conversation_admin_flow_agreement_storage_note()}
@@ -133,7 +238,7 @@
 		{:else if kind === 'single-select' || kind === 'multiple-select'}
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_question_label()}
-				<Textarea name="prompt" rows={3} value={value('prompt')} required />
+				<Textarea name="prompt" rows={3} bind:value={prompt} required />
 			</label>
 			<fieldset class="grid gap-3">
 				<div>
@@ -184,7 +289,7 @@
 						type="number"
 						min="1"
 						max={selectOptions.length}
-						value={numberValue('maxSelections', Math.min(2, selectOptions.length))}
+						bind:value={maxSelections}
 						required
 					/>
 				</label>
@@ -193,45 +298,39 @@
 		{:else if kind === 'short-text' || kind === 'long-text' || kind === 'email'}
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_question_label()}
-				<Textarea name="prompt" rows={3} value={value('prompt')} required />
+				<Textarea name="prompt" rows={3} bind:value={prompt} required />
 			</label>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_field_label()}
-				<Input name="label" value={value('label')} required={kind !== 'email'} />
+				<Input name="label" bind:value={label} required={kind !== 'email'} />
 			</label>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_placeholder_label()}
-				<Input name="placeholder" value={value('placeholder')} />
+				<Input name="placeholder" bind:value={placeholder} />
 			</label>
 			{#if kind !== 'email'}
 				<label class="grid gap-1.5 text-sm font-medium">
 					{m.conversation_admin_flow_maximum_length()}
-					<Input
-						name="maxLength"
-						type="number"
-						min="1"
-						value={numberValue('maxLength', kind === 'short-text' ? 500 : 2000)}
-						required
-					/>
+					<Input name="maxLength" type="number" min="1" bind:value={maxLength} required />
 				</label>
 			{/if}
 			{@render requiredToggle(m.conversation_admin_flow_required_answer_description())}
 		{:else if kind === 'consent'}
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_prompt_label()}
-				<Input name="prompt" value={value('prompt')} required />
+				<Input name="prompt" bind:value={prompt} required />
 			</label>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_consent_description_label()}
-				<Textarea name="description" rows={6} value={value('description')} required />
+				<Textarea name="description" rows={6} bind:value={description} required />
 			</label>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_checkbox_wording()}
-				<Input name="consentLabel" value={value('consentLabel')} required />
+				<Input name="consentLabel" bind:value={consentLabel} required />
 			</label>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_additional_help_text()}
-				<Input name="helpText" value={value('helpText')} />
+				<Input name="helpText" bind:value={helpText} />
 			</label>
 		{/if}
 	</div>
@@ -275,4 +374,25 @@
 			<Button href={cancelHref} variant="outline">{m.conversation_admin_flow_cancel()}</Button>
 		</div>
 	</aside>
+
+	<section class="rounded-xl border bg-muted/20 p-5 xl:col-span-2">
+		<h4 class="font-semibold">Preview</h4>
+		<p class="mt-1 text-sm text-muted-foreground">
+			This is how the card currently looks with the values entered above.
+		</p>
+		<div class="mt-5 flex justify-center">
+			{#if previewCard}
+				<ConversationCardRenderer
+					card={previewCard}
+					progress={previewProgress}
+					clusterResult={previewClusterResult}
+					disabled
+				/>
+			{:else}
+				<p class="rounded-xl border border-dashed px-4 py-10 text-sm text-muted-foreground">
+					Enter the required fields to preview this card.
+				</p>
+			{/if}
+		</div>
+	</section>
 </form>

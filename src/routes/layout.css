@@ -246,6 +246,11 @@
 		@apply bg-background font-sans text-foreground antialiased;
 	}
 
+	::selection {
+		background-color: var(--brand-sky);
+		color: var(--foreground);
+	}
+
 	h1,
 	h2,
 	h3 {

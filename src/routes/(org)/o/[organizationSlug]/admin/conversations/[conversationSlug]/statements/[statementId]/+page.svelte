@@ -289,6 +289,9 @@
 								<dt class="text-xs font-medium text-destructive">
 									{m.organization_admin_statement_rejection_comment()}
 								</dt>
+								{#if data.statement.rejectionType}
+									<dd class="mt-1 text-xs font-medium uppercase">{data.statement.rejectionType}</dd>
+								{/if}
 								<dd class="mt-1 leading-5">{data.statement.rejectionComment}</dd>
 							</div>
 						{/if}

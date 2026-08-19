@@ -15,6 +15,7 @@ import type {
 } from '$lib/server/db/organization/events.schema';
 import {
 	conversationAccessGrants,
+	conversationCardSubmissions,
 	conversationFlowCards,
 	conversationSurfaceContent,
 	conversations,
@@ -387,7 +388,7 @@ export const createOrganizationsRepository = (
 
 	async getOverview(organizationId: string) {
 		await authorization.require(organizationId, { workspace: ['read'] });
-		const [[membershipSummary], [conversationSummary]] = await Promise.all([
+		const [[membershipSummary], [conversationSummary], currentConversations] = await Promise.all([
 			controlDatabase
 				.select({ total: count() })
 				.from(member)
@@ -400,7 +401,24 @@ export const createOrganizationsRepository = (
 					closed: sql<number>`sum(case when ${conversations.status} = 'closed' then 1 else 0 end)`
 				})
 				.from(conversations)
-				.where(eq(conversations.organizationId, organizationId))
+				.where(eq(conversations.organizationId, organizationId)),
+			organizationDatabase
+				.select({
+					id: conversations.id,
+					slug: conversations.slug,
+					title: conversations.title,
+					status: conversations.status,
+					updatedAt: conversations.updatedAt
+				})
+				.from(conversations)
+				.where(
+					and(
+						eq(conversations.organizationId, organizationId),
+						inArray(conversations.status, ['draft', 'open'])
+					)
+				)
+				.orderBy(desc(conversations.updatedAt))
+				.limit(8)
 		]);
 
 		return {
@@ -408,7 +426,8 @@ export const createOrganizationsRepository = (
 			conversations: conversationSummary?.total ?? 0,
 			draftConversations: Number(conversationSummary?.draft ?? 0),
 			openConversations: Number(conversationSummary?.open ?? 0),
-			closedConversations: Number(conversationSummary?.closed ?? 0)
+			closedConversations: Number(conversationSummary?.closed ?? 0),
+			currentConversations
 		};
 	},
 
@@ -550,45 +569,57 @@ export const createOrganizationsRepository = (
 			conversation: ['readAll']
 		});
 
-		const [[statementSummary], [voteSummary], votingContentRows] = await Promise.all([
-			organizationDatabase
-				.select({
-					total: count(),
-					pending: sql<number>`sum(case when ${statements.status} = 'draft' then 1 else 0 end)`
-				})
-				.from(statements)
-				.where(
-					and(
-						eq(statements.organizationId, organizationId),
-						eq(statements.conversationId, conversation.id)
+		const [[statementSummary], [voteSummary], [participantSummary], votingContentRows] =
+			await Promise.all([
+				organizationDatabase
+					.select({
+						total: count(),
+						pending: sql<number>`sum(case when ${statements.status} = 'draft' then 1 else 0 end)`
+					})
+					.from(statements)
+					.where(
+						and(
+							eq(statements.organizationId, organizationId),
+							eq(statements.conversationId, conversation.id)
+						)
+					),
+				organizationDatabase
+					.select({ total: count() })
+					.from(votes)
+					.leftJoin(voteInvalidations, eq(voteInvalidations.voteId, votes.id))
+					.where(
+						and(
+							eq(votes.organizationId, organizationId),
+							eq(votes.conversationId, conversation.id),
+							isNull(voteInvalidations.voteId)
+						)
+					),
+				organizationDatabase
+					.select({
+						total: sql<number>`count(distinct ${conversationCardSubmissions.participantId})`
+					})
+					.from(conversationCardSubmissions)
+					.where(
+						and(
+							eq(conversationCardSubmissions.organizationId, organizationId),
+							eq(conversationCardSubmissions.conversationId, conversation.id)
+						)
+					),
+				organizationDatabase
+					.select({
+						language: conversationSurfaceContent.language,
+						headerMarkdown: conversationSurfaceContent.headerMarkdown,
+						footerMarkdown: conversationSurfaceContent.footerMarkdown
+					})
+					.from(conversationSurfaceContent)
+					.where(
+						and(
+							eq(conversationSurfaceContent.organizationId, organizationId),
+							eq(conversationSurfaceContent.conversationId, conversation.id),
+							eq(conversationSurfaceContent.surface, 'voting')
+						)
 					)
-				),
-			organizationDatabase
-				.select({ total: count() })
-				.from(votes)
-				.leftJoin(voteInvalidations, eq(voteInvalidations.voteId, votes.id))
-				.where(
-					and(
-						eq(votes.organizationId, organizationId),
-						eq(votes.conversationId, conversation.id),
-						isNull(voteInvalidations.voteId)
-					)
-				),
-			organizationDatabase
-				.select({
-					language: conversationSurfaceContent.language,
-					headerMarkdown: conversationSurfaceContent.headerMarkdown,
-					footerMarkdown: conversationSurfaceContent.footerMarkdown
-				})
-				.from(conversationSurfaceContent)
-				.where(
-					and(
-						eq(conversationSurfaceContent.organizationId, organizationId),
-						eq(conversationSurfaceContent.conversationId, conversation.id),
-						eq(conversationSurfaceContent.surface, 'voting')
-					)
-				)
-		]);
+			]);
 
 		return {
 			...conversation,
@@ -600,7 +631,8 @@ export const createOrganizationsRepository = (
 			),
 			statementCount: statementSummary?.total ?? 0,
 			pendingStatementCount: Number(statementSummary?.pending ?? 0),
-			voteCount: voteSummary?.total ?? 0
+			voteCount: voteSummary?.total ?? 0,
+			participantCount: Number(participantSummary?.total ?? 0)
 		};
 	},
 
@@ -608,7 +640,7 @@ export const createOrganizationsRepository = (
 		await authorization.requireConversationPermission(organizationId, conversationId, {
 			analysis: ['read']
 		});
-		const [statementRows, voteRows] = await Promise.all([
+		const [statementRows, voteRows, participantRows] = await Promise.all([
 			organizationDatabase
 				.select({ createdAt: statements.createdAt })
 				.from(statements)
@@ -630,12 +662,28 @@ export const createOrganizationsRepository = (
 						isNull(voteInvalidations.voteId)
 					)
 				)
-				.orderBy(asc(votes.castAt), asc(votes.id))
+				.orderBy(asc(votes.castAt), asc(votes.id)),
+			organizationDatabase
+				.select({
+					firstSubmittedAt: sql<number>`min(${conversationCardSubmissions.submittedAt})`
+				})
+				.from(conversationCardSubmissions)
+				.where(
+					and(
+						eq(conversationCardSubmissions.organizationId, organizationId),
+						eq(conversationCardSubmissions.conversationId, conversationId)
+					)
+				)
+				.groupBy(conversationCardSubmissions.participantId)
+				.orderBy(sql`min(${conversationCardSubmissions.submittedAt})`)
 		]);
 
 		return {
 			statementCreatedAt: statementRows.map((statement) => statement.createdAt),
-			voteCastAt: voteRows.map((vote) => vote.castAt)
+			voteCastAt: voteRows.map((vote) => vote.castAt),
+			participantFirstSubmittedAt: participantRows.map(
+				(participant) => new Date(Number(participant.firstSubmittedAt))
+			)
 		};
 	},
 
@@ -1396,6 +1444,7 @@ export const createOrganizationsRepository = (
 		conversationId: string;
 		statementId: string;
 		decision: 'published' | 'rejected';
+		rejectionType: string | null;
 		rejectionComment: string | null;
 	}) {
 		await authorization.requireConversationPermission(input.organizationId, input.conversationId, {
@@ -1408,6 +1457,7 @@ export const createOrganizationsRepository = (
 				body: statements.body,
 				status: statements.status,
 				rejectionComment: statements.rejectionComment,
+				rejectionType: statements.rejectionType,
 				updatedAt: statements.updatedAt
 			})
 			.from(statements)
@@ -1422,8 +1472,10 @@ export const createOrganizationsRepository = (
 			.limit(1);
 		if (!currentStatement || currentStatement.status !== 'draft') return undefined;
 
-		if (input.decision === 'rejected' && !input.rejectionComment) return undefined;
+		if (input.decision === 'rejected' && (!input.rejectionComment || !input.rejectionType))
+			return undefined;
 		const rejectionComment = input.decision === 'rejected' ? input.rejectionComment : null;
+		const rejectionType = input.decision === 'rejected' ? input.rejectionType : null;
 		const moderatedAt = new Date();
 		const eventRecord =
 			input.decision === 'published'
@@ -1441,7 +1493,9 @@ export const createOrganizationsRepository = (
 								statusBefore: 'draft',
 								statusAfter: 'published',
 								rejectionCommentBefore: currentStatement.rejectionComment,
-								rejectionCommentAfter: null
+								rejectionCommentAfter: null,
+								rejectionTypeBefore: currentStatement.rejectionType,
+								rejectionTypeAfter: null
 							}
 						},
 						occurredAt: moderatedAt
@@ -1460,7 +1514,9 @@ export const createOrganizationsRepository = (
 								statusBefore: 'draft',
 								statusAfter: 'rejected',
 								rejectionCommentBefore: currentStatement.rejectionComment,
-								rejectionCommentAfter: input.rejectionComment!
+								rejectionCommentAfter: input.rejectionComment!,
+								rejectionTypeBefore: currentStatement.rejectionType,
+								rejectionTypeAfter: input.rejectionType!
 							}
 						},
 						occurredAt: moderatedAt
@@ -1498,6 +1554,7 @@ export const createOrganizationsRepository = (
 			.set({
 				status: input.decision,
 				rejectionComment,
+				rejectionType,
 				moderatedByUserId,
 				moderatedAt
 			})
@@ -1687,6 +1744,7 @@ export const createOrganizationsRepository = (
 				authorAvatarUrl: statements.authorAvatarUrl,
 				status: statements.status,
 				rejectionComment: statements.rejectionComment,
+				rejectionType: statements.rejectionType,
 				moderatedByUserId: statements.moderatedByUserId,
 				moderatedAt: statements.moderatedAt,
 				position: statements.position,
@@ -1708,7 +1766,13 @@ export const createOrganizationsRepository = (
 			participantData: ['read']
 		});
 		let memberAuthor:
-			| { userId: string; name: string; email: string; image: string | null; avatarSeed: string | null }
+			| {
+					userId: string;
+					name: string;
+					email: string;
+					image: string | null;
+					avatarSeed: string | null;
+			  }
 			| undefined;
 		if (canReadParticipantData && statement.participantId) {
 			const [participant] = await organizationDatabase
@@ -1789,6 +1853,7 @@ export const createOrganizationsRepository = (
 			authorName: canReadParticipantData ? statement.authorName : null,
 			authorAvatarUrl: canReadParticipantData ? statement.authorAvatarUrl : null,
 			rejectionComment: canReadParticipantData ? statement.rejectionComment : null,
+			rejectionType: canReadParticipantData ? statement.rejectionType : null,
 			moderatedByUserId: canReadParticipantData ? statement.moderatedByUserId : null,
 			author: memberAuthor
 				? { ...memberAuthor, kind: 'member' as const }
@@ -1872,6 +1937,7 @@ export const createOrganizationsRepository = (
 				authorName: statements.authorName,
 				status: statements.status,
 				rejectionComment: statements.rejectionComment,
+				rejectionType: statements.rejectionType,
 				position: statements.position,
 				createdAt: statements.createdAt
 			})
@@ -1887,7 +1953,8 @@ export const createOrganizationsRepository = (
 		return rows.map((statement) => ({
 			...statement,
 			authorName: canReadParticipantData ? statement.authorName : null,
-			rejectionComment: canReadParticipantData ? statement.rejectionComment : null
+			rejectionComment: canReadParticipantData ? statement.rejectionComment : null,
+			rejectionType: canReadParticipantData ? statement.rejectionType : null
 		}));
 	}
 });

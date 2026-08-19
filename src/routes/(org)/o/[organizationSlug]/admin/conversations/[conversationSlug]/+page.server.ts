@@ -1,4 +1,5 @@
 import * as m from '$lib/paraglide/messages';
+import { resolveStatementRejection } from '$lib/statement-rejection';
 import {
 	isConversationLifecycleStatus,
 	type ConversationLifecycleTarget
@@ -7,32 +8,36 @@ import { createRequestOrganizationsRepository } from '$lib/server/repositories/r
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
-type ActivityEvent = { at: Date; kind: 'statement' | 'vote' };
+type ActivityEvent = { at: Date; kind: 'statement' | 'vote' | 'participant' };
 
 const createActivityTimeline = (
 	conversationCreatedAt: Date,
 	activity: {
 		statementCreatedAt: Date[];
 		voteCastAt: Date[];
+		participantFirstSubmittedAt: Date[];
 	}
 ) => {
 	const events: ActivityEvent[] = [
 		...activity.statementCreatedAt.map((at) => ({ at, kind: 'statement' as const })),
-		...activity.voteCastAt.map((at) => ({ at, kind: 'vote' as const }))
+		...activity.voteCastAt.map((at) => ({ at, kind: 'vote' as const })),
+		...activity.participantFirstSubmittedAt.map((at) => ({ at, kind: 'participant' as const }))
 	].sort((left, right) => left.at.getTime() - right.at.getTime());
 	if (events.length === 0) return [];
 
 	let statements = 0;
 	let votes = 0;
-	const timeline = [{ at: conversationCreatedAt.getTime(), statements, votes }];
+	let participants = 0;
+	const timeline = [{ at: conversationCreatedAt.getTime(), statements, votes, participants }];
 	for (let index = 0; index < events.length;) {
 		const timestamp = events[index].at.getTime();
 		while (index < events.length && events[index].at.getTime() === timestamp) {
 			if (events[index].kind === 'statement') statements += 1;
-			else votes += 1;
+			else if (events[index].kind === 'vote') votes += 1;
+			else participants += 1;
 			index += 1;
 		}
-		timeline.push({ at: timestamp, statements, votes });
+		timeline.push({ at: timestamp, statements, votes, participants });
 	}
 
 	return timeline;
@@ -137,6 +142,7 @@ export const actions: Actions = {
 			conversationId: conversation.id,
 			statementId,
 			decision: 'published',
+			rejectionType: null,
 			rejectionComment: null
 		});
 		if (!statement)
@@ -162,10 +168,13 @@ export const actions: Actions = {
 
 		const formData = await event.request.formData();
 		const statementId = String(formData.get('statementId') ?? '').trim();
-		const rejectionComment = String(formData.get('rejectionComment') ?? '').trim();
+		const rejection = resolveStatementRejection(
+			String(formData.get('rejectionType') ?? ''),
+			String(formData.get('rejectionComment') ?? '')
+		);
 		if (!statementId || statementId.length > 256)
 			return fail(400, { message: m.organization_admin_statement_invalid() });
-		if (!rejectionComment || rejectionComment.length > 2_000) {
+		if (!rejection) {
 			return fail(400, { message: m.organization_admin_statement_rejection_required() });
 		}
 
@@ -174,7 +183,8 @@ export const actions: Actions = {
 			conversationId: conversation.id,
 			statementId,
 			decision: 'rejected',
-			rejectionComment
+			rejectionType: rejection.type,
+			rejectionComment: rejection.value
 		});
 		if (!statement)
 			return fail(409, { message: m.organization_admin_statement_reviewed_already() });

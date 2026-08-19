@@ -8,7 +8,16 @@ export const load: PageServerLoad = async (event) => {
 	const { organization } = await event.parent();
 	const repository = createRequestOrganizationsRepository(event);
 
-	return { summary: await repository.getOverview(organization.id) };
+	const summary = await repository.getOverview(organization.id);
+	return {
+		summary: {
+			...summary,
+			currentConversations: summary.currentConversations.map((conversation) => ({
+				...conversation,
+				updatedAt: conversation.updatedAt.toISOString()
+			}))
+		}
+	};
 };
 
 export const actions: Actions = {

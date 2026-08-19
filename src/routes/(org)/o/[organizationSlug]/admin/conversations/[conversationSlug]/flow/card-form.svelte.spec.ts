@@ -25,6 +25,7 @@ describe('CardForm select options', () => {
 					})
 				)
 				.toBeVisible();
+			await expect.element(page.getByRole('heading', { name: 'Preview' })).toBeVisible();
 		}
 	);
 });

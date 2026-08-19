@@ -111,9 +111,11 @@
 									{statement.body}
 									{#if statement.rejectionComment}
 										<span class="mt-1 block text-xs font-normal text-destructive no-underline">
-											{m.organization_admin_rejection_comment({
-												comment: statement.rejectionComment
-											})}
+											{statement.rejectionType
+												? `${statement.rejectionType}: ${statement.rejectionComment}`
+												: m.organization_admin_rejection_comment({
+														comment: statement.rejectionComment
+													})}
 										</span>
 									{/if}
 								</a>

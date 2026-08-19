@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { base } from '$app/paths';
+	import { Badge } from '$lib/components/ui/badge';
 	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import * as m from '$lib/paraglide/messages';
@@ -11,6 +12,7 @@
 	const conversationsHref = $derived(
 		`${base}/o/${encodeURIComponent(data.organization.slug)}/admin/conversations`
 	);
+	const createConversationHref = $derived(`${conversationsHref}/new`);
 	const summaryCards = $derived([
 		{ label: m.organization_admin_summary_conversations(), value: data.summary.conversations },
 		{ label: m.organization_admin_summary_open(), value: data.summary.openConversations },
@@ -63,17 +65,56 @@
 	</section>
 
 	<Card.Root class="mt-8">
-		<Card.Header>
-			<div class="flex size-10 items-center justify-center rounded-lg bg-muted">
-				<MessagesSquareIcon class="size-5" />
+		<Card.Header class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+			<div class="flex items-start gap-3">
+				<div class="flex size-10 items-center justify-center rounded-lg bg-muted">
+					<MessagesSquareIcon class="size-5" />
+				</div>
+				<div>
+					<Card.Title>{m.organization_admin_summary_conversations()}</Card.Title>
+					<Card.Description class="mt-1">
+						{m.organization_admin_overview_card_description()}
+					</Card.Description>
+				</div>
 			</div>
-			<Card.Title class="mt-2">{m.organization_admin_summary_conversations()}</Card.Title>
-			<Card.Description>
-				{m.organization_admin_overview_card_description()}
-			</Card.Description>
+			<div class="flex flex-wrap gap-2">
+				{#if data.permissions.canCreateConversation}
+					<Button href={createConversationHref} size="sm">Create conversation</Button>
+				{/if}
+				<Button href={conversationsHref} size="sm" variant="outline">See all conversations</Button>
+			</div>
 		</Card.Header>
+		<Card.Content>
+			{#if data.summary.currentConversations.length > 0}
+				<ul class="divide-y rounded-xl border">
+					{#each data.summary.currentConversations as conversation (conversation.id)}
+						<li>
+							<a
+								href={`${conversationsHref}/${encodeURIComponent(conversation.slug)}`}
+								class="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+							>
+								<span class="min-w-0">
+									<span class="block truncate font-medium">{conversation.title}</span>
+								</span>
+								<Badge variant={conversation.status === 'open' ? 'default' : 'secondary'}>
+									{conversation.status === 'open'
+										? m.organization_admin_status_open()
+										: m.organization_admin_status_draft()}
+								</Badge>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p
+					class="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground"
+				>
+					No draft or open conversations yet.
+				</p>
+			{/if}
+		</Card.Content>
 		<Card.Footer>
-			<Button href={conversationsHref}>{m.organization_admin_view_conversations()}</Button>
+			<Button href={conversationsHref} size="sm" variant="outline">See all conversations</Button>
 		</Card.Footer>
 	</Card.Root>
 </div>

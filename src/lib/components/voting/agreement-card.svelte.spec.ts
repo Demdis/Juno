@@ -12,8 +12,10 @@ describe('AgreementCard', () => {
 		});
 
 		await expect.element(page.getByText('Public transport should be free.')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Disagree' })).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Skip' })).toBeVisible();
+		const actions = page.getByRole('button');
+		await expect.element(actions.nth(0)).toHaveAccessibleName('Agree');
+		await expect.element(actions.nth(1)).toHaveAccessibleName('Skip');
+		await expect.element(actions.nth(2)).toHaveAccessibleName('Disagree');
 		await page.getByRole('button', { name: 'Agree', exact: true }).click();
 		expect(onanswer).toHaveBeenCalledWith('agree');
 	});

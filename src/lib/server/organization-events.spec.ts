@@ -132,7 +132,9 @@ describe('organization events', () => {
 					statusBefore: 'draft',
 					statusAfter: 'published',
 					rejectionCommentBefore: null,
-					rejectionCommentAfter: null
+					rejectionCommentAfter: null,
+					rejectionTypeBefore: null,
+					rejectionTypeAfter: null
 				}
 			}
 		});

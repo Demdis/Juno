@@ -1,7 +1,7 @@
 # Implementation plan
 
 **Status:** Active
-**Last updated:** 2026-08-17
+**Last updated:** 2026-08-19
 **Current focus:** Conversation administration, analysis execution, and dynamic cohort planning
 
 This is Juno's sole running implementation checklist. Before adding an unchecked item, verify that the
@@ -273,6 +273,20 @@ the remaining artboards exist but still require that comparison.
 - [ ] Verify
       `/o/[organizationSlug]/admin/conversations/[conversationSlug]/flow/[flowCardId]` — Edit flow card.
 - [ ] Verify `/o/[organizationSlug]/admin/conversations/[conversationSlug]/report` — Report.
+
+## 14. Organization admin polish
+
+Recorded locally and not started. Implement one item at a time from
+[organization-admin-polish.md](./organization-admin-polish.md). Do not mix this work into the
+in-progress schema, auth, or avatar changes already in the worktree.
+
+- [x] Swap voting controls to Agree, Skip, Disagree.
+- [x] Fix selected/highlight contrast on the organization admin dashboard.
+- [x] Add small dashboard actions for create conversation and see all conversations, plus a draft/open list.
+- [x] Show participant count on the conversation overview stat cards.
+- [x] Add participants to the activity chart and let the administrator choose the visible metric.
+- [x] Add hardcoded typed rejection reasons and keep Other as free text.
+- [x] Preview special cards in the create/edit form from the current input.
 
 ## Deferred product decisions
 

@@ -45,6 +45,7 @@ describe('organization repository authorization boundary', () => {
 				conversationId: 'conversation-1',
 				statementId: 'statement-1',
 				decision: 'published',
+				rejectionType: null,
 				rejectionComment: null
 			})
 		).rejects.toBe(denied);

@@ -120,6 +120,13 @@
 			"when": 1786901783100,
 			"tag": "0016_backfill_analysis_input_version",
 			"breakpoints": true
+		},
+		{
+			"idx": 17,
+			"version": "6",
+			"when": 1786980000000,
+			"tag": "0020_add_statement_rejection_type",
+			"breakpoints": true
 		}
 	]
 }

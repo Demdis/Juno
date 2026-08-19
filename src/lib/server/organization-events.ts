@@ -165,6 +165,8 @@ type OrganizationEventDataMap = {
 			statusAfter: 'published';
 			rejectionCommentBefore: string | null;
 			rejectionCommentAfter: null;
+			rejectionTypeBefore: string | null;
+			rejectionTypeAfter: null;
 		};
 	};
 	'statement.moderation.rejected': {
@@ -174,6 +176,8 @@ type OrganizationEventDataMap = {
 			statusAfter: 'rejected';
 			rejectionCommentBefore: string | null;
 			rejectionCommentAfter: string;
+			rejectionTypeBefore: string | null;
+			rejectionTypeAfter: string;
 		};
 	};
 	'statement.moderation.reverted': {
@@ -183,6 +187,8 @@ type OrganizationEventDataMap = {
 			statusAfter: 'draft';
 			rejectionCommentBefore: string | null;
 			rejectionCommentAfter: null;
+			rejectionTypeBefore: string | null;
+			rejectionTypeAfter: null;
 		};
 	};
 	'statement.reworded': { statement: { bodyBefore: string; bodyAfter: string; reason: string } };
