@@ -1,4 +1,6 @@
 <script lang="ts">
+	import BlobAvatar from '$lib/components/blob-avatar.svelte';
+	import * as Avatar from '$lib/components/ui/avatar';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as m from '$lib/paraglide/messages';
 	import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
@@ -101,7 +103,11 @@
 			<header class="flex items-start justify-between gap-4">
 				<div class="flex min-w-0 items-center gap-3">
 					{#if avatarUrl}
-						<img src={avatarUrl} alt="" class="size-10 shrink-0 rounded-[10px] object-cover" />
+						<Avatar.Root class="size-10 shrink-0 overflow-hidden rounded-[10px]">
+							<Avatar.Image src={avatarUrl} alt="" class="rounded-[10px]" />
+						</Avatar.Root>
+					{:else}
+						<BlobAvatar seed={displayedAttribution} class="size-10 shrink-0 overflow-visible" />
 					{/if}
 					<p class="min-w-0 truncate text-base leading-[22px] font-normal text-muted-foreground">
 						{m.conversation_statement_attribution({ name: displayedAttribution })}

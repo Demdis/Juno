@@ -127,7 +127,8 @@ export const createOrganizationsRepository = (
 				createdAt: member.createdAt,
 				name: user.name,
 				email: user.email,
-				image: user.image
+				image: user.image,
+				avatarSeed: user.avatarSeed
 			})
 			.from(member)
 			.innerJoin(user, eq(user.id, member.userId))
@@ -196,7 +197,9 @@ export const createOrganizationsRepository = (
 				role: member.role,
 				name: user.name,
 				email: user.email,
-				image: user.image
+				image: user.image,
+				userId: member.userId,
+				avatarSeed: user.avatarSeed
 			})
 			.from(member)
 			.innerJoin(user, eq(user.id, member.userId))
@@ -225,9 +228,11 @@ export const createOrganizationsRepository = (
 		const candidates = await controlDatabase
 			.select({
 				id: member.id,
+				userId: member.userId,
 				name: user.name,
 				email: user.email,
-				image: user.image
+				image: user.image,
+				avatarSeed: user.avatarSeed
 			})
 			.from(member)
 			.innerJoin(user, eq(user.id, member.userId))
@@ -1360,9 +1365,11 @@ export const createOrganizationsRepository = (
 				? await controlDatabase
 						.select({
 							memberId: member.id,
+							userId: member.userId,
 							name: user.name,
 							email: user.email,
-							image: user.image
+							image: user.image,
+							avatarSeed: user.avatarSeed
 						})
 						.from(member)
 						.innerJoin(user, eq(user.id, member.userId))
@@ -1700,7 +1707,9 @@ export const createOrganizationsRepository = (
 		const canReadParticipantData = await authorization.has(organizationId, {
 			participantData: ['read']
 		});
-		let memberAuthor: { name: string; email: string; image: string | null } | undefined;
+		let memberAuthor:
+			| { userId: string; name: string; email: string; image: string | null; avatarSeed: string | null }
+			| undefined;
 		if (canReadParticipantData && statement.participantId) {
 			const [participant] = await organizationDatabase
 				.select({ memberId: participants.memberId })
@@ -1714,7 +1723,13 @@ export const createOrganizationsRepository = (
 				.limit(1);
 			if (participant?.memberId) {
 				[memberAuthor] = await controlDatabase
-					.select({ name: user.name, email: user.email, image: user.image })
+					.select({
+						userId: user.id,
+						name: user.name,
+						email: user.email,
+						image: user.image,
+						avatarSeed: user.avatarSeed
+					})
 					.from(member)
 					.innerJoin(user, eq(user.id, member.userId))
 					.where(

@@ -16,7 +16,13 @@
 		organizations
 	}: {
 		currentPath: string;
-		currentUser: { name: string; email: string };
+		currentUser: {
+			id: string;
+			name: string;
+			email: string;
+			image: string | null;
+			avatarSeed: string | null;
+		};
 		canCreateOrganizationApplication: boolean;
 		isPlatformAdministrator: boolean;
 		organizations: Array<{ id: string; name: string; slug: string }>;

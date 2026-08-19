@@ -21,7 +21,40 @@
 		return { status: 'active', conversation, progress, clusterResult, card };
 	}
 
+	const portrait =
+		'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect width="100" height="100" fill="%232563eb"/%3E%3Ccircle cx="50" cy="39" r="18" fill="white"/%3E%3Cpath d="M18 94c4-22 17-33 32-33s28 11 32 33" fill="white"/%3E%3C/svg%3E';
+
 	const scenarios = [
+		{
+			id: 'avatar-fallback-image',
+			label: 'Generated avatar ↔ uploaded picture',
+			description: 'Compares a statement with only the generated blob against one with a photo.',
+			states: () => [
+				activeState(
+					{
+						kind: 'statement',
+						cardInstanceId: 'statement-generated-avatar',
+						statement: {
+							text: 'Local journalism deserves stronger public support.',
+							attribution: 'A community participant'
+						}
+					},
+					{ completed: 3, target: 8, available: 16 }
+				),
+				activeState(
+					{
+						kind: 'statement',
+						cardInstanceId: 'statement-uploaded-avatar',
+						statement: {
+							text: 'Local journalism deserves stronger public support.',
+							attribution: 'Maya Chen',
+							avatarUrl: portrait
+						}
+					},
+					{ completed: 4, target: 8, available: 16 }
+				)
+			]
+		},
 		{
 			id: 'short-long',
 			label: 'Short ↔ long statement',
@@ -141,7 +174,7 @@
 		}
 	] as const;
 
-	let selectedScenarioId = $state<(typeof scenarios)[number]['id']>('short-long');
+	let selectedScenarioId = $state<(typeof scenarios)[number]['id']>('avatar-fallback-image');
 	let step = $state(0);
 	const selectedScenario = $derived(
 		scenarios.find((scenario) => scenario.id === selectedScenarioId) ?? scenarios[0]

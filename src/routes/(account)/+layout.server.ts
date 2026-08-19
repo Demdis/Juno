@@ -17,7 +17,9 @@ export const load: LayoutServerLoad = async (event) => {
 		currentUser: {
 			id: locals.user.id,
 			name: locals.user.name,
-			email: locals.user.email
+			email: locals.user.email,
+			image: locals.user.image ?? null,
+			avatarSeed: locals.user.avatarSeed ?? null
 		},
 		canCreateOrganizationApplication: await canCreateOrganizationApplication(
 			locals.auth,

@@ -5,6 +5,8 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { Textarea } from '$lib/components/ui/textarea';
+	import { resolveAvatarSeed } from '$lib/avatar/seed';
+	import UserAvatar from '$lib/components/user-avatar.svelte';
 	import { getLanguageDisplayName } from '$lib/language-preference';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -50,13 +52,6 @@
 		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
 			new Date(value)
 		);
-	const initials = (name: string) =>
-		name
-			.split(/\s+/)
-			.map((part) => part[0])
-			.join('')
-			.slice(0, 2)
-			.toUpperCase();
 </script>
 
 <svelte:head>
@@ -226,17 +221,20 @@
 				</Card.Header>
 				<Card.Content>
 					<div class="flex items-center gap-3">
-						{#if data.statement.author?.image}
-							<img
-								src={data.statement.author.image}
-								alt=""
-								class="size-11 rounded-full object-cover"
+						{#if data.statement.author}
+							<UserAvatar
+								seed={resolveAvatarSeed({
+									id: data.statement.author.userId,
+									avatarSeed: data.statement.author.avatarSeed
+								})}
+								image={data.statement.author.image}
+								class="size-11"
 							/>
 						{:else}
 							<span
 								class="flex size-11 items-center justify-center rounded-full bg-muted text-sm font-semibold"
 							>
-								{data.statement.author ? initials(data.statement.author.name) : 'P'}
+								P
 							</span>
 						{/if}
 						<div class="min-w-0">

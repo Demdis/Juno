@@ -67,6 +67,15 @@ export const createAuth = (
 		baseURL: env.BETTER_AUTH_URL,
 		secret: env.BETTER_AUTH_SECRET,
 		database: drizzleAdapter(controlDatabase, { provider: 'sqlite' }),
+		user: {
+			additionalFields: {
+				avatarSeed: {
+					type: 'string',
+					required: false,
+					input: false
+				}
+			}
+		},
 		advanced: executionContext
 			? { backgroundTasks: { handler: (promise) => executionContext.waitUntil(promise) } }
 			: undefined,

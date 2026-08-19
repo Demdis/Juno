@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { resolveAvatarSeed } from '$lib/avatar/seed';
+	import { Button } from '$lib/components/ui/button';
+	import UserAvatar from '$lib/components/user-avatar.svelte';
 	import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
 	import type { PageProps } from './$types';
 
@@ -16,6 +19,26 @@
 		<h1 class="mt-1 text-3xl font-semibold tracking-tight">Overview</h1>
 		<p class="mt-2 text-sm text-muted-foreground">Manage your Juno account.</p>
 	</header>
+
+	<section class="mt-8 rounded-xl border bg-background p-5 shadow-sm" aria-labelledby="avatar-heading">
+		<div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+			<UserAvatar
+				seed={resolveAvatarSeed(data.currentUser)}
+				image={data.currentUser.image}
+				class="size-16"
+			/>
+			<div class="min-w-0 flex-1">
+				<h2 id="avatar-heading" class="font-semibold">Avatar</h2>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Shown when you do not have an uploaded picture. Regenerating keeps your photo and only
+					changes the generated fallback.
+				</p>
+			</div>
+			<form method="POST" action="?/regenerateAvatar">
+				<Button type="submit" variant="outline">Regenerate avatar</Button>
+			</form>
+		</div>
+	</section>
 
 	{#if data.canCreateOrganizationApplication}
 		<section class="mt-8 grid gap-4 sm:grid-cols-2" aria-label="Account actions">

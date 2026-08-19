@@ -5,6 +5,8 @@
 	import ConversationActivityChart from '$lib/components/conversation-activity-chart.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import { Textarea } from '$lib/components/ui/textarea';
+	import { resolveAvatarSeed } from '$lib/avatar/seed';
+	import UserAvatar from '$lib/components/user-avatar.svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import MessageSquareQuoteIcon from '@lucide/svelte/icons/message-square-quote';
@@ -60,13 +62,6 @@
 			return language.toUpperCase();
 		}
 	};
-	const initials = (name: string) =>
-		name
-			.split(/\s+/)
-			.map((part) => part[0])
-			.join('')
-			.slice(0, 2)
-			.toUpperCase();
 	const configuredConversationLanguages = $derived([
 		data.conversation.defaultLanguage,
 		...data.conversation.additionalLanguages
@@ -304,17 +299,20 @@
 								{currentStatement.body}
 							</p>
 							<div class="mt-6 flex items-center gap-3 border-t pt-5">
-								{#if currentStatement.author?.image}
-									<img
-										src={currentStatement.author.image}
-										alt=""
-										class="size-9 rounded-full object-cover"
+								{#if currentStatement.author}
+									<UserAvatar
+										seed={resolveAvatarSeed({
+											id: currentStatement.author.userId,
+											avatarSeed: currentStatement.author.avatarSeed
+										})}
+										image={currentStatement.author.image}
+										class="size-9"
 									/>
 								{:else}
 									<span
 										class="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-semibold"
 									>
-										{currentStatement.author ? initials(currentStatement.author.name) : 'P'}
+										P
 									</span>
 								{/if}
 								<div class="min-w-0">

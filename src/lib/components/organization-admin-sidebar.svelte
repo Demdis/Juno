@@ -21,7 +21,13 @@
 		permissions
 	}: {
 		currentPath: string;
-		currentUser: { name: string; email: string };
+		currentUser: {
+			id: string;
+			name: string;
+			email: string;
+			image: string | null;
+			avatarSeed: string | null;
+		};
 		organization: { id: string; name: string; slug: string; logo: string | null };
 		organizations: Array<{
 			id: string;
@@ -117,9 +123,9 @@
 										organization: organization.name
 									})}
 								>
-									<Avatar.Root class="size-8 rounded-lg">
+									<Avatar.Root class="size-8 overflow-hidden rounded-lg">
 										{#if organization.logo}
-											<Avatar.Image src={organization.logo} alt="" />
+											<Avatar.Image src={organization.logo} alt="" class="rounded-lg" />
 										{/if}
 										<Avatar.Fallback
 											class="rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"
@@ -151,9 +157,9 @@
 									<DropdownMenu.Item class="w-full gap-2 p-2">
 										{#snippet child({ props })}
 											<button {...props} type="submit">
-												<Avatar.Root class="size-6 rounded-sm after:rounded-sm">
+												<Avatar.Root class="size-6 overflow-hidden rounded-sm">
 													{#if option.logo}
-														<Avatar.Image src={option.logo} alt="" />
+														<Avatar.Image src={option.logo} alt="" class="rounded-sm" />
 													{/if}
 													<Avatar.Fallback class="rounded-sm text-[0.625rem] font-medium">
 														{initialsFor(option.name) || 'ORG'}
@@ -175,9 +181,9 @@
 					<Sidebar.MenuButton size="lg" tooltipContent={organization.name}>
 						{#snippet child({ props })}
 							<a href={resolve(homeHref)} {...props}>
-								<Avatar.Root class="size-8 rounded-lg">
+								<Avatar.Root class="size-8 overflow-hidden rounded-lg">
 									{#if organization.logo}
-										<Avatar.Image src={organization.logo} alt="" />
+										<Avatar.Image src={organization.logo} alt="" class="rounded-lg" />
 									{/if}
 									<Avatar.Fallback
 										class="rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"

@@ -13,7 +13,9 @@ export const load: LayoutServerLoad = async (event) => {
 		currentUser: {
 			id: currentUser.id,
 			name: currentUser.name,
-			email: currentUser.email
+			email: currentUser.email,
+			image: currentUser.image ?? null,
+			avatarSeed: currentUser.avatarSeed ?? null
 		},
 		organizations: await listOrganizationAdministrationOptions(event)
 	};

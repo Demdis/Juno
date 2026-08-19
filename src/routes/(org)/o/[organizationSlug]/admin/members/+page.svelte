@@ -1,8 +1,9 @@
 <script lang="ts">
-	import * as Avatar from '$lib/components/ui/avatar';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Table from '$lib/components/ui/table';
+	import { resolveAvatarSeed } from '$lib/avatar/seed';
+	import UserAvatar from '$lib/components/user-avatar.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import type { PageProps } from './$types';
@@ -15,13 +16,6 @@
 		viewer: m.organization_admin_role_viewer(),
 		participant: m.organization_admin_role_participant()
 	};
-	const initials = (name: string) =>
-		name
-			.split(/\s+/)
-			.slice(0, 2)
-			.map((part) => part[0])
-			.join('')
-			.toUpperCase();
 	const formatDate = (value: string) =>
 		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(new Date(value));
 </script>
@@ -79,10 +73,11 @@
 					<Table.Row>
 						<Table.Cell>
 							<div class="flex items-center gap-3">
-								<Avatar.Root class="size-9">
-									{#if member.image}<Avatar.Image src={member.image} alt="" />{/if}
-									<Avatar.Fallback>{initials(member.name)}</Avatar.Fallback>
-								</Avatar.Root>
+								<UserAvatar
+									seed={resolveAvatarSeed({ id: member.userId, avatarSeed: member.avatarSeed })}
+									image={member.image}
+									class="size-9"
+								/>
 								<div class="min-w-0">
 									<p class="truncate font-medium">{member.name}</p>
 									<p class="truncate text-xs text-muted-foreground">{member.email}</p>

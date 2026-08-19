@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import * as Avatar from '$lib/components/ui/avatar';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Sidebar from '$lib/components/ui/sidebar';
+	import { resolveAvatarSeed } from '$lib/avatar/seed';
+	import UserAvatar from '$lib/components/user-avatar.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import Building2Icon from '@lucide/svelte/icons/building-2';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
@@ -15,20 +16,17 @@
 		platformAdminHref,
 		organizations = []
 	}: {
-		currentUser: { name: string; email: string };
+		currentUser: {
+			id: string;
+			name: string;
+			email: string;
+			image: string | null;
+			avatarSeed: string | null;
+		};
 		accountHref: '/account';
 		platformAdminHref?: '/admin/organizations';
 		organizations?: Array<{ id: string; name: string; href: `/o/${string}/admin` }>;
 	} = $props();
-
-	const initials = $derived(
-		currentUser.name
-			.split(/\s+/)
-			.slice(0, 2)
-			.map((part) => part[0])
-			.join('')
-			.toUpperCase()
-	);
 </script>
 
 <Sidebar.Menu>
@@ -36,10 +34,17 @@
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}
-					<Sidebar.MenuButton {...props} size="lg" tooltipContent={currentUser.name}>
-						<Avatar.Root class="size-8 rounded-lg">
-							<Avatar.Fallback class="rounded-lg">{initials}</Avatar.Fallback>
-						</Avatar.Root>
+					<Sidebar.MenuButton
+						{...props}
+						size="lg"
+						class="group-data-[collapsible=icon]:size-12!"
+						tooltipContent={currentUser.name}
+					>
+						<UserAvatar
+							seed={resolveAvatarSeed(currentUser)}
+							image={currentUser.image}
+							class="size-10"
+						/>
 						<span class="grid flex-1 text-left text-sm leading-tight">
 							<span class="truncate font-medium">{currentUser.name}</span>
 							<span class="truncate text-xs text-sidebar-foreground/70">{currentUser.email}</span>

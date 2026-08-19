@@ -1,8 +1,9 @@
 <script lang="ts">
-	import * as Avatar from '$lib/components/ui/avatar';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import { resolveAvatarSeed } from '$lib/avatar/seed';
+	import UserAvatar from '$lib/components/user-avatar.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import EyeIcon from '@lucide/svelte/icons/eye';
@@ -41,13 +42,6 @@
 		viewer: m.organization_admin_role_viewer(),
 		moderator: m.organization_admin_role_moderator()
 	} as const;
-	const initials = (name: string) =>
-		name
-			.split(/\s+/)
-			.slice(0, 2)
-			.map((part) => part[0])
-			.join('')
-			.toUpperCase();
 	const formatDate = (value: string) =>
 		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(new Date(value));
 	const grantsByMember = $derived(
@@ -151,10 +145,11 @@
 				{#each candidates.current as member (member.id)}
 					<div class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:px-6">
 						<div class="flex min-w-0 flex-1 items-center gap-3">
-							<Avatar.Root class="size-10">
-								{#if member.image}<Avatar.Image src={member.image} alt="" />{/if}
-								<Avatar.Fallback>{initials(member.name)}</Avatar.Fallback>
-							</Avatar.Root>
+							<UserAvatar
+								seed={resolveAvatarSeed({ id: member.userId, avatarSeed: member.avatarSeed })}
+								image={member.image}
+								class="size-10"
+							/>
 							<div class="min-w-0">
 								<p class="truncate font-medium">{member.name}</p>
 								<p class="truncate text-xs text-muted-foreground">{member.email}</p>
@@ -215,14 +210,14 @@
 				{#each access.current as grant (grant.id)}
 					<div class="flex flex-col gap-4 border-b p-5 last:border-b-0 sm:flex-row sm:items-center">
 						<div class="flex min-w-0 flex-1 items-center gap-3">
-							<Avatar.Root class="size-10">
-								{#if grant.member?.image}<Avatar.Image src={grant.member.image} alt="" />{/if}
-								<Avatar.Fallback
-									>{initials(
-										grant.member?.name ?? m.organization_admin_participant()
-									)}</Avatar.Fallback
-								>
-							</Avatar.Root>
+							<UserAvatar
+								seed={resolveAvatarSeed({
+									id: grant.member?.userId ?? grant.memberId,
+									avatarSeed: grant.member?.avatarSeed
+								})}
+								image={grant.member?.image}
+								class="size-10"
+							/>
 							<div class="min-w-0">
 								<p class="truncate font-medium">
 									{grant.member?.name ?? m.organization_admin_access_former()}

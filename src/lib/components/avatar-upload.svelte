@@ -12,11 +12,13 @@
 </script>
 
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Input } from '$lib/components/ui/input';
 	import * as m from '$lib/paraglide/messages';
+	import { cn } from '$lib/utils';
 	import CameraIcon from '@lucide/svelte/icons/camera';
 	import ImageUpIcon from '@lucide/svelte/icons/image-up';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
@@ -28,11 +30,14 @@
 		value = null,
 		alt = '',
 		fallback = '?',
+		fallbackContent,
 		shape = 'circle',
 		generatedImages = [],
 		maxBytes = 2 * 1024 * 1024,
 		accept = 'image/png,image/jpeg,image/webp,image/svg+xml',
 		disabled = false,
+		class: className,
+		imageClass,
 		onchange
 	}: {
 		name?: string;
@@ -40,11 +45,14 @@
 		value?: string | null;
 		alt?: string;
 		fallback?: string;
+		fallbackContent?: Snippet;
 		shape?: 'circle' | 'square';
 		generatedImages?: GeneratedImage[];
 		maxBytes?: number;
 		accept?: string;
 		disabled?: boolean;
+		class?: string;
+		imageClass?: string;
 		onchange?: (selection: ImageSelection) => void;
 	} = $props();
 
@@ -120,31 +128,42 @@
 					{...props}
 					type="button"
 					variant="ghost"
-					class={shape === 'circle'
-						? 'group relative size-20 rounded-full p-0'
-						: 'group relative size-20 rounded-xl p-0'}
+					class={cn(
+						shape === 'circle'
+							? 'group relative size-20 rounded-full p-0'
+							: 'group relative size-20 rounded-xl p-0',
+						className
+					)}
 					aria-label={m.common_image_change({ label: label.toLocaleLowerCase() })}
 					{disabled}
 				>
 					{#key displayedImage}
 						<Avatar.Root
-							class={shape === 'circle'
-								? 'size-20 rounded-full border bg-muted'
-								: 'size-20 rounded-xl border bg-muted'}
+							class={cn(
+								shape === 'circle' ? 'size-20 rounded-full bg-muted' : 'size-20 rounded-xl bg-muted',
+								className
+							)}
 						>
 							{#if displayedImage}
 								<Avatar.Image
 									src={displayedImage}
 									{alt}
-									class={shape === 'circle'
-										? 'rounded-full object-cover'
-										: 'rounded-xl object-cover'}
+									class={cn(
+										shape === 'circle' ? 'rounded-full object-cover' : 'rounded-xl object-cover',
+										imageClass
+									)}
 								/>
 							{/if}
 							<Avatar.Fallback
 								class={shape === 'circle'
-									? 'rounded-full text-lg font-semibold'
-									: 'rounded-xl text-lg font-semibold'}>{fallback}</Avatar.Fallback
+									? 'overflow-hidden rounded-full text-lg font-semibold'
+									: 'overflow-hidden rounded-xl text-lg font-semibold'}
+							>
+								{#if fallbackContent}
+									{@render fallbackContent()}
+								{:else}
+									{fallback}
+								{/if}</Avatar.Fallback
 							>
 						</Avatar.Root>
 					{/key}
