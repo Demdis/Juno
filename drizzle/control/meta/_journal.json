@@ -1,27 +1,27 @@
 {
-  "version": "7",
-  "dialect": "sqlite",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "6",
-      "when": 1786709677466,
-      "tag": "0000_soft_squadron_supreme",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1786799679157,
-      "tag": "0004_add_user_preference",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1787160259360,
-      "tag": "0005_add_user_avatar_seed",
-      "breakpoints": true
-    }
-  ]
+	"version": "7",
+	"dialect": "sqlite",
+	"entries": [
+		{
+			"idx": 0,
+			"version": "6",
+			"when": 1786709677466,
+			"tag": "0000_soft_squadron_supreme",
+			"breakpoints": true
+		},
+		{
+			"idx": 1,
+			"version": "6",
+			"when": 1786799679157,
+			"tag": "0004_add_user_preference",
+			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "6",
+			"when": 1787160259360,
+			"tag": "0005_add_user_avatar_seed",
+			"breakpoints": true
+		}
+	]
 }
