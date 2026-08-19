@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { base } from '$app/paths';
+	import { base, resolve } from '$app/paths';
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Card from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
@@ -90,7 +90,9 @@
 					{#each data.summary.currentConversations as conversation (conversation.id)}
 						<li>
 							<a
-								href={`${conversationsHref}/${encodeURIComponent(conversation.slug)}`}
+								href={resolve(
+									`${conversationsHref}/${encodeURIComponent(conversation.slug)}` as `/o/${string}/admin/conversations/${string}`
+								)}
 								class="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
 							>
 								<span class="min-w-0">
