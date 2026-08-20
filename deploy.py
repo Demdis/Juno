@@ -262,6 +262,7 @@ class Publisher:
 
     def checks(self) -> None:
         click.echo("\nRunning release checks...")
+        self.run(["pnpm", "i18n:compile"])
         self.run(["pnpm", "check"])
         self.run(["pnpm", "test"])
         self.run(
