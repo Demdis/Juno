@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { getLocale, getTextDirection, isLocale, setLocale } from '$lib/paraglide/runtime';
+	import { getLocale, isLocale, setLocale } from '$lib/paraglide/runtime';
 	import * as m from '$lib/paraglide/messages';
 	import ButterflyFlight from '$lib/components/butterfly-flight.svelte';
 	import HillsBackground from '$lib/components/hills-background.svelte';
@@ -98,11 +98,10 @@
 		cancelButterflyIntent();
 	}
 
-	function applyClientLocale(language: string) {
-		if (!isLocale(language) || getLocale() === language) return;
-		document.documentElement.lang = language;
-		document.documentElement.dir = getTextDirection(language);
-		void setLocale(language, { reload: false });
+	function reloadWithLocale(language: string) {
+		if (!isLocale(language) || getLocale() === language) return false;
+		void setLocale(language);
+		return true;
 	}
 
 	$effect(() => {
@@ -132,7 +131,7 @@
 	});
 
 	onMount(() => {
-		applyClientLocale(data.uiLanguage);
+		reloadWithLocale(data.uiLanguage);
 		return () => {
 			cancelButterflyIntent();
 			cancelEligibilityRetry();
@@ -182,9 +181,9 @@
 
 	async function saveLanguagePreference(language: string) {
 		const result = await setConversationLanguagePreference({ ...locator, language });
-		applyClientLocale(result.language);
-		conversationState = await refreshConversationState();
-		selectedLanguage = result.language;
+		// Reload even when Paraglide already has this locale: the server must also
+		// render the newly selected conversation-content language.
+		if (!reloadWithLocale(result.language)) window.location.reload();
 	}
 
 	async function submit(submission: CardSubmission): Promise<SubmitConversationCardResult> {
