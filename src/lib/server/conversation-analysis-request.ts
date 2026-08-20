@@ -22,11 +22,11 @@ export interface ConversationAnalysisRequestInput {
 /**
  * Builds the one durable clustering request mutation for any analysis-relevant domain change.
  *
- * Include `mutation` in the same D1 batch as the vote, invalidation, merge, or configuration write.
+ * Include `mutation` in the same PostgreSQL transaction as the vote, invalidation, merge, or configuration write.
  * The conversation primary key serializes competing upserts: an idle row opens one fixed window;
- * pending/running rows retain that window and only advance their target versions. Nothing here calls
- * Hatchet yet. `logCommitted` reads and attaches the committed coalescing state to the request-wide
- * evlog event so the behavior can be exercised before dispatch exists.
+ * pending/running rows retain that window and only advance their target versions. `logCommitted`
+ * attaches the committed coalescing state to the request-wide evlog event. Callers then best-effort
+ * schedule the new window with Hatchet when credentials are configured.
  */
 export function requestConversationAnalysis(
 	database: OrganizationDb,
@@ -73,11 +73,11 @@ export function requestConversationAnalysis(
 					when ${conversationAnalysisRequests.status} = 'idle' then excluded.reason
 					else ${conversationAnalysisRequests.reason}
 				end`,
-				targetInputVersion: sql`max(
+				targetInputVersion: sql`greatest(
 					${conversationAnalysisRequests.targetInputVersion},
 					excluded.target_input_version
 				)`,
-				targetVoteVersion: sql`max(
+				targetVoteVersion: sql`greatest(
 					${conversationAnalysisRequests.targetVoteVersion},
 					excluded.target_vote_version
 				)`,
@@ -85,7 +85,7 @@ export function requestConversationAnalysis(
 					excluded.desired_algorithm_version_id,
 					${conversationAnalysisRequests.desiredAlgorithmVersionId}
 				)`,
-				publicationGeneration: sql`max(
+				publicationGeneration: sql`greatest(
 					${conversationAnalysisRequests.publicationGeneration},
 					excluded.publication_generation
 				)`,
@@ -108,7 +108,7 @@ export function requestConversationAnalysis(
 	return {
 		mutation,
 		candidateWindowId,
-		async logCommitted() {
+		async logCommitted(env?: Record<string, string | undefined>) {
 			let request:
 				| {
 						windowId: string | null;
@@ -143,17 +143,19 @@ export function requestConversationAnalysis(
 					)
 					.limit(1);
 			} catch {
+				const hatchetDispatchConfigured = Boolean(env?.HATCHET_CLIENT_TOKEN);
 				useLogger().set({
 					analysis: {
 						action: 'clustering_requested',
 						triggerReason: input.reason,
 						status: 'state_read_failed',
-						hatchetDispatchConfigured: false
+						hatchetDispatchConfigured
 					}
 				});
 				return null;
 			}
 
+			const hatchetDispatchConfigured = Boolean(env?.HATCHET_CLIENT_TOKEN);
 			useLogger().set({
 				analysis: {
 					action: 'clustering_requested',
@@ -164,7 +166,7 @@ export function requestConversationAnalysis(
 					targetInputVersion: request?.targetInputVersion ?? null,
 					targetVoteVersion: request?.targetVoteVersion ?? null,
 					eligibleAt: request?.eligibleAt?.toISOString() ?? null,
-					hatchetDispatchConfigured: false,
+					hatchetDispatchConfigured,
 					hatchetRunId: request?.hatchetRunId ?? null
 				}
 			});

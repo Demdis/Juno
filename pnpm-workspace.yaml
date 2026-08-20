@@ -1,4 +1,5 @@
 allowBuilds:
+  '@sentry/cli': true
   agent-browser: true
   esbuild: true
   workerd: true

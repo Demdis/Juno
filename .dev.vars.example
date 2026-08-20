@@ -1,4 +1,6 @@
 # Copy to .dev.vars for local development. Never commit the real file.
+CONTROL_DATABASE_URL="postgres://juno:juno@127.0.0.1:5432/juno_control"
+ORGANIZATION_DATABASE_URL="postgres://juno:juno@127.0.0.1:5432/juno_organization"
 BETTER_AUTH_SECRET="replace-with-at-least-32-random-characters"
 # Optional. Better Auth infers the request origin when this is omitted, which is useful in Amp orbs.
 BETTER_AUTH_URL="http://localhost:5173"
@@ -11,3 +13,13 @@ AUTH_EMAIL_FROM=""
 DEV_ROUTES_ENABLED="true"
 # Optional comma-separated Better Auth user IDs used only to bootstrap platform administrators.
 PLATFORM_ADMIN_USER_IDS=""
+# Optional. Tags server-side Sentry events. Local development defaults to "development".
+SENTRY_ENVIRONMENT="development"
+# Local Hatchet Lite. `pnpm db:up` writes HATCHET_CLIENT_TOKEN into `.dev.vars` when empty.
+HATCHET_SERVER_URL="http://127.0.0.1:8888"
+HATCHET_CLIENT_HOST_PORT="127.0.0.1:7077"
+HATCHET_CLIENT_TLS_STRATEGY="none"
+HATCHET_CLIENT_TOKEN=""
+# Python worker posts published cluster maps to this origin so SSE clients update.
+JUNO_ANALYSIS_API_URL="http://localhost:5173"
+ANALYSIS_WORKER_SECRET="local-analysis-worker"

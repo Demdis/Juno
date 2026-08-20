@@ -5,6 +5,7 @@ import type {
 	CardSubmission,
 	ConversationAnswer,
 	ConversationCard,
+	ConversationLiveEvent,
 	ConversationLiveMessage,
 	ConversationLiveSnapshot,
 	ConversationLocator,
@@ -282,14 +283,57 @@ export const participantClusterResultSchema: z.ZodType<ParticipantClusterResult>
 		z.object({ status: z.literal('failed'), message: z.string().min(1).max(2_000) }).strict()
 	]);
 
+const conversationClusterMapPointSchema = z
+	.object({
+		x: z.number().finite(),
+		y: z.number().finite(),
+		clusterId: z.string().min(1).max(200)
+	})
+	.strict();
+
+export const conversationClusterMapSchema = z
+	.object({
+		resultId: opaqueId,
+		voteVersion: z.number().int().nonnegative(),
+		generatedAt: z.iso.datetime(),
+		clusters: z.array(
+			z
+				.object({
+					id: z.string().min(1).max(200),
+					label: z.string().min(1).max(200),
+					centerX: z.number().finite(),
+					centerY: z.number().finite()
+				})
+				.strict()
+		),
+		points: z.array(conversationClusterMapPointSchema),
+		me: conversationClusterMapPointSchema.nullable()
+	})
+	.strict();
+
 export const conversationLiveSnapshotSchema: z.ZodType<ConversationLiveSnapshot> = z
 	.object({
 		revision: z.number().int().nonnegative(),
 		asOf: z.iso.datetime(),
 		clusterResult: participantClusterResultSchema.nullable(),
-		activeParticipantCount: z.number().int().nonnegative()
+		activeParticipantCount: z.number().int().nonnegative(),
+		clusterMap: conversationClusterMapSchema.nullable()
 	})
 	.strict();
+
+export const conversationLiveEventSchema: z.ZodType<ConversationLiveEvent> = z.discriminatedUnion(
+	'type',
+	[
+		z
+			.object({
+				type: z.literal('live-users'),
+				count: z.number().int().nonnegative(),
+				asOf: z.iso.datetime()
+			})
+			.strict(),
+		conversationClusterMapSchema.extend({ type: z.literal('cluster-map') }).strict()
+	]
+);
 
 export const conversationLiveMessageSchema: z.ZodType<ConversationLiveMessage> = z
 	.object({

@@ -1,25 +1,37 @@
 import { conversationLanguageOptions } from '$lib/conversation-languages';
 import { applyConversationLiveSnapshot } from '$lib/conversation-voting/live-state';
 import { selectPreferredLanguage } from '$lib/language-preference';
+import { loadPersonalizedClusterMap } from '$lib/server/conversation-live';
 import { getConversationLiveSnapshot } from '$lib/server/conversation-live-state';
 import { resolveConversationParticipation } from '$lib/server/conversation-participation';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
-	const participation = await resolveConversationParticipation(event, {
-		organizationSlug: event.params.organizationSlug,
-		conversationSlug: event.params.conversationSlug
-	});
+	const participation = await resolveConversationParticipation(
+		event,
+		{
+			organizationSlug: event.params.organizationSlug,
+			conversationSlug: event.params.conversationSlug
+		},
+		{ includeVotingContent: true }
+	);
 
-	const [state, liveSnapshot] = await Promise.all([
+	const [state, clusterMap] = await Promise.all([
 		participation.repository.getState(participation.conversation, participation.participantId),
-		getConversationLiveSnapshot(
-			event.platform!.caches.default,
-			participation.repository,
-			participation.conversation,
+		loadPersonalizedClusterMap(
+			event.platform!.env,
+			participation.conversation.organizationId,
+			participation.conversation.id,
 			participation.participantId
 		)
 	]);
+	const liveSnapshot = await getConversationLiveSnapshot(
+		event.platform!.caches.default,
+		participation.repository,
+		participation.conversation,
+		participation.participantId,
+		{ clusterMap }
+	);
 
 	const configuredLanguageCodes = [
 		participation.conversation.defaultLanguage,
@@ -46,6 +58,7 @@ export const load: PageServerLoad = async (event) => {
 				participation.conversation.status === 'open' &&
 				participation.conversation.participantStatementsEnabled
 		},
-		state: applyConversationLiveSnapshot(state, liveSnapshot)
+		state: applyConversationLiveSnapshot(state, liveSnapshot),
+		clusterMap: liveSnapshot.clusterMap
 	};
 };

@@ -1,18 +1,11 @@
 import { sql } from 'drizzle-orm';
-import {
-	check,
-	foreignKey,
-	index,
-	integer,
-	sqliteTable,
-	text,
-	uniqueIndex
-} from 'drizzle-orm/sqlite-core';
+import { timestampMs, timestampMsDefault } from '../columns';
+import { unique, check, foreignKey, index, jsonb, pgTable, text } from 'drizzle-orm/pg-core';
 import { conversationCardSubmissions, conversationFlowCards } from './conversation-flow.schema';
 import { conversations } from './conversations.schema';
 import { participants } from './participants.schema';
 
-export const metadataAnswers = sqliteTable(
+export const metadataAnswers = pgTable(
 	'metadata_answer',
 	{
 		id: text('id').primaryKey(),
@@ -32,24 +25,22 @@ export const metadataAnswers = sqliteTable(
 				'consent'
 			]
 		}).notNull(),
-		answer: text('answer_json', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
-		answeredAt: integer('answered_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull()
+		answer: jsonb('answer_json').$type<Record<string, unknown>>().notNull(),
+		answeredAt: timestampMs('answered_at').default(timestampMsDefault).notNull()
 	},
 	(table) => [
-		uniqueIndex('metadata_answer_tenant_id_uidx').on(
+		unique('metadata_answer_tenant_id_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.id
 		),
-		uniqueIndex('metadata_answer_participant_card_uidx').on(
+		unique('metadata_answer_participant_card_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.participantId,
 			table.flowCardId
 		),
-		uniqueIndex('metadata_answer_submission_uidx').on(
+		unique('metadata_answer_submission_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.submissionId
@@ -92,6 +83,6 @@ export const metadataAnswers = sqliteTable(
 			'metadata_answer_kind_check',
 			sql`${table.kind} in ('agreement', 'single-select', 'multiple-select', 'short-text', 'long-text', 'email', 'consent')`
 		),
-		check('metadata_answer_json_check', sql`json_valid(${table.answer})`)
+		check('metadata_answer_json_check', sql`jsonb_typeof(${table.answer}) is not null`)
 	]
 );

@@ -3,6 +3,8 @@ export {
 	cardSubmissionSchema,
 	conversationAnswerSchema,
 	conversationCardSchema,
+	conversationClusterMapSchema,
+	conversationLiveEventSchema,
 	conversationLiveMessageSchema,
 	conversationLiveSnapshotSchema,
 	conversationLocatorSchema,

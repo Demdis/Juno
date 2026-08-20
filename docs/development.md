@@ -6,13 +6,15 @@ the practical development loop.
 
 ## Prerequisites and initial setup
 
-Use Node.js 24 LTS or newer. Install Juno's pinned dependencies, initialize both local D1 databases,
-and install the browsers used by Playwright and the CLI:
+Use Node.js 24 LTS or newer and Docker. Install Juno's pinned dependencies, start local Postgres and
+Hatchet Lite, initialize the application databases, and install the browsers used by Playwright and
+the CLI:
 
 ```sh
 corepack enable
 pnpm install
 cp .dev.vars.example .dev.vars
+pnpm db:up
 pnpm db:migrate:local
 pnpm exec playwright install chromium
 pnpm exec agent-browser install
@@ -22,6 +24,28 @@ pnpm exec agent-browser install
 separately installed global version. `.dev.vars` contains local Worker configuration and secrets and
 must not be committed. Its example enables `DEV_ROUTES_ENABLED` for local development; never enable
 that variable in a deployed environment.
+
+`pnpm db:up` starts the Compose Postgres 18 instance and Hatchet Lite against the sibling
+`juno_hatchet` database on that same instance. It also writes `HATCHET_CLIENT_TOKEN` into `.dev.vars`
+when the value is empty. The Hatchet UI is at `http://localhost:8888` (`admin@example.com` /
+`Admin123!!`). Run the app and the Python analysis worker before exercising vote-triggered
+clustering:
+
+```sh
+pnpm dev
+pnpm analysis:worker
+pnpm db:seed:local:conversation
+pnpm db:seed:local:analysis
+```
+
+`pnpm analysis:worker` starts the Hatchet Python worker (`uv` runs `services/analysis-worker`).
+Juno only schedules a window with the conversation id and vote-version cutoff. Python loads that
+frozen snapshot from organization Postgres, runs Themis, and writes query projections plus raw
+documents (`analysis_artifact.content`) back to Postgres. Inspect the pipeline in
+[analysis-clustering.md](./analysis-clustering.md). The voting page subscribes to `/o/{org}/c/{conversation}/live`
+for `live-users` and `cluster-map` events while the tab is visible. Copy `JUNO_ANALYSIS_API_URL` and
+`ANALYSIS_WORKER_SECRET` from `.dev.vars.example` so the Python worker can notify connected browsers
+after a result is published.
 
 ## Starting the application
 
@@ -47,7 +71,7 @@ following without stopping the server. Local process state and output are kept u
 `.dev/` directory.
 
 The experimental conversation live-state Durable Object remains available as a separately deployed
-prototype, but the participant flow now uses the organization D1 read model. Run its local Wrangler
+prototype, but the participant flow now uses the organization Postgres read model. Run its local Wrangler
 server only when developing the prototype:
 
 ```sh
@@ -80,6 +104,12 @@ control audit event. Cookies, session tokens, password hashes, and account crede
 on the page. The `/__dev` boundary and login endpoint return `404` unless the explicit development
 flag is enabled. Their deployed behavior is checked through the
 [post-deployment checklist](./post-deployment-checklist.md).
+
+## Sentry
+
+Open `/__dev/sentry` to throw a paired client and server error for the staging Sentry project. The
+page is development-only. Unexpected application errors are reported automatically; see
+[logging.md](./logging.md).
 
 ## Development CLI
 
@@ -125,7 +155,7 @@ full command surface.
 ### Conversation fixture
 
 The idempotent conversation fixture seeds both the control-plane organization and its organization
-D1 conversation data:
+Postgres conversation data:
 
 ```sh
 pnpm db:seed:local:conversation
@@ -226,7 +256,7 @@ ignored `.pi/` directory.
 ## Database changes and verification
 
 This project currently uses one replaceable baseline migration per database. During initial
-development, regenerate the relevant baseline and verify it against fresh local D1 state. See the
+development, regenerate the relevant baseline and verify it against fresh local Postgres. See the
 database section of the [README](../README.md) for schema-generation commands.
 
 Use focused checks while working and the complete suite before handing off runtime or routing work:

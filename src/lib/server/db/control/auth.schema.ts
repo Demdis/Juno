@@ -1,37 +1,34 @@
-import { relations, sql } from 'drizzle-orm';
-import { sqliteTable, text, integer, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { relations } from 'drizzle-orm';
+import { timestampMs, timestampMsDefault } from '../columns';
+import { boolean, index, pgTable, text, unique } from 'drizzle-orm/pg-core';
 
-export const user = sqliteTable('user', {
+export const user = pgTable('user', {
 	id: text('id').primaryKey(),
 	name: text('name').notNull(),
 	email: text('email').notNull().unique(),
-	emailVerified: integer('email_verified', { mode: 'boolean' }).default(false).notNull(),
+	emailVerified: boolean('email_verified').default(false).notNull(),
 	image: text('image'),
-	createdAt: integer('created_at', { mode: 'timestamp_ms' })
-		.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-		.notNull(),
-	updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
-		.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+	createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
+	updatedAt: timestampMs('updated_at')
+		.default(timestampMsDefault)
 		.$onUpdate(() => /* @__PURE__ */ new Date())
 		.notNull(),
 	role: text('role'),
-	banned: integer('banned', { mode: 'boolean' }).default(false),
+	banned: boolean('banned').default(false),
 	banReason: text('ban_reason'),
-	banExpires: integer('ban_expires', { mode: 'timestamp_ms' }),
-	isAnonymous: integer('is_anonymous', { mode: 'boolean' }).default(false),
+	banExpires: timestampMs('ban_expires'),
+	isAnonymous: boolean('is_anonymous').default(false),
 	avatarSeed: text('avatar_seed')
 });
 
-export const session = sqliteTable(
+export const session = pgTable(
 	'session',
 	{
 		id: text('id').primaryKey(),
-		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+		expiresAt: timestampMs('expires_at').notNull(),
 		token: text('token').notNull().unique(),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull(),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
+		updatedAt: timestampMs('updated_at')
 			.$onUpdate(() => /* @__PURE__ */ new Date())
 			.notNull(),
 		ipAddress: text('ip_address'),
@@ -45,7 +42,7 @@ export const session = sqliteTable(
 	(table) => [index('session_userId_idx').on(table.userId)]
 );
 
-export const account = sqliteTable(
+export const account = pgTable(
 	'account',
 	{
 		id: text('id').primaryKey(),
@@ -57,52 +54,44 @@ export const account = sqliteTable(
 		accessToken: text('access_token'),
 		refreshToken: text('refresh_token'),
 		idToken: text('id_token'),
-		accessTokenExpiresAt: integer('access_token_expires_at', {
-			mode: 'timestamp_ms'
-		}),
-		refreshTokenExpiresAt: integer('refresh_token_expires_at', {
-			mode: 'timestamp_ms'
-		}),
+		accessTokenExpiresAt: timestampMs('access_token_expires_at'),
+		refreshTokenExpiresAt: timestampMs('refresh_token_expires_at'),
 		scope: text('scope'),
 		password: text('password'),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull(),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
+		updatedAt: timestampMs('updated_at')
 			.$onUpdate(() => /* @__PURE__ */ new Date())
 			.notNull()
 	},
 	(table) => [index('account_userId_idx').on(table.userId)]
 );
 
-export const verification = sqliteTable(
+export const verification = pgTable(
 	'verification',
 	{
 		id: text('id').primaryKey(),
 		identifier: text('identifier').notNull(),
 		value: text('value').notNull(),
-		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull(),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+		expiresAt: timestampMs('expires_at').notNull(),
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
+		updatedAt: timestampMs('updated_at')
+			.default(timestampMsDefault)
 			.$onUpdate(() => /* @__PURE__ */ new Date())
 			.notNull()
 	},
 	(table) => [index('verification_identifier_idx').on(table.identifier)]
 );
 
-export const organization = sqliteTable('organization', {
+export const organization = pgTable('organization', {
 	id: text('id').primaryKey(),
 	name: text('name').notNull(),
 	slug: text('slug').notNull().unique(),
 	logo: text('logo'),
-	createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+	createdAt: timestampMs('created_at').notNull(),
 	metadata: text('metadata')
 });
 
-export const member = sqliteTable(
+export const member = pgTable(
 	'member',
 	{
 		id: text('id').primaryKey(),
@@ -113,16 +102,16 @@ export const member = sqliteTable(
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' }),
 		role: text('role').default('member').notNull(),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull()
+		createdAt: timestampMs('created_at').notNull()
 	},
 	(table) => [
 		index('member_organizationId_idx').on(table.organizationId),
 		index('member_userId_idx').on(table.userId),
-		uniqueIndex('member_organization_user_uidx').on(table.organizationId, table.userId)
+		unique('member_organization_user_uidx').on(table.organizationId, table.userId)
 	]
 );
 
-export const invitation = sqliteTable(
+export const invitation = pgTable(
 	'invitation',
 	{
 		id: text('id').primaryKey(),
@@ -132,10 +121,8 @@ export const invitation = sqliteTable(
 		email: text('email').notNull(),
 		role: text('role'),
 		status: text('status').default('pending').notNull(),
-		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull(),
+		expiresAt: timestampMs('expires_at').notNull(),
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
 		inviterId: text('inviter_id')
 			.notNull()
 			.references(() => user.id, { onDelete: 'cascade' })

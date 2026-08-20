@@ -1,8 +1,9 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { timestampMs, timestampMsDefault } from '../columns';
+import { unique, check, index, jsonb, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { organization, user } from './auth.schema';
 
-export const platformBootstrap = sqliteTable(
+export const platformBootstrap = pgTable(
 	'platform_bootstrap',
 	{
 		id: text('id').primaryKey(),
@@ -10,14 +11,12 @@ export const platformBootstrap = sqliteTable(
 			.notNull()
 			.unique()
 			.references(() => user.id, { onDelete: 'restrict' }),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull()
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull()
 	},
 	(table) => [check('platform_bootstrap_id_check', sql`${table.id} = 'root-administrator'`)]
 );
 
-export const organizationRegistrationRequests = sqliteTable(
+export const organizationRegistrationRequests = pgTable(
 	'organization_registration_request',
 	{
 		id: text('id').primaryKey(),
@@ -37,17 +36,15 @@ export const organizationRegistrationRequests = sqliteTable(
 		reviewedByUserId: text('reviewed_by_user_id').references(() => user.id, {
 			onDelete: 'restrict'
 		}),
-		reviewedAt: integer('reviewed_at', { mode: 'timestamp_ms' }),
+		reviewedAt: timestampMs('reviewed_at'),
 		decisionNote: text('decision_note'),
 		organizationId: text('organization_id').references(() => organization.id, {
 			onDelete: 'restrict'
 		}),
 		lastErrorCode: text('last_error_code'),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull(),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
+		updatedAt: timestampMs('updated_at')
+			.default(timestampMsDefault)
 			.$onUpdate(() => new Date())
 			.notNull()
 	},
@@ -72,7 +69,7 @@ export const organizationRegistrationRequests = sqliteTable(
 	]
 );
 
-export const organizationDomains = sqliteTable(
+export const organizationDomains = pgTable(
 	'organization_domain',
 	{
 		id: text('id').primaryKey(),
@@ -80,21 +77,16 @@ export const organizationDomains = sqliteTable(
 			.notNull()
 			.references(() => organization.id, { onDelete: 'cascade' }),
 		domain: text('domain').notNull(),
-		verifiedAt: integer('verified_at', { mode: 'timestamp_ms' }),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull()
+		verifiedAt: timestampMs('verified_at'),
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull()
 	},
 	(table) => [
-		uniqueIndex('organization_domain_organization_domain_uidx').on(
-			table.organizationId,
-			table.domain
-		),
+		unique('organization_domain_organization_domain_uidx').on(table.organizationId, table.domain),
 		index('organization_domain_domain_idx').on(table.domain)
 	]
 );
 
-export const identityLinkOperations = sqliteTable(
+export const identityLinkOperations = pgTable(
 	'identity_link_operation',
 	{
 		id: text('id').primaryKey(),
@@ -105,19 +97,17 @@ export const identityLinkOperations = sqliteTable(
 		})
 			.default('pending_confirmation')
 			.notNull(),
-		confirmedAt: integer('confirmed_at', { mode: 'timestamp_ms' }),
-		completedAt: integer('completed_at', { mode: 'timestamp_ms' }),
+		confirmedAt: timestampMs('confirmed_at'),
+		completedAt: timestampMs('completed_at'),
 		lastErrorCode: text('last_error_code'),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull(),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
+		updatedAt: timestampMs('updated_at')
+			.default(timestampMsDefault)
 			.$onUpdate(() => new Date())
 			.notNull()
 	},
 	(table) => [
-		uniqueIndex('identity_link_operation_users_uidx').on(table.anonymousUserId, table.targetUserId),
+		unique('identity_link_operation_users_uidx').on(table.anonymousUserId, table.targetUserId),
 		index('identity_link_operation_status_idx').on(table.status, table.createdAt),
 		check(
 			'identity_link_operation_distinct_users_check',
@@ -130,15 +120,15 @@ export const identityLinkOperations = sqliteTable(
 	]
 );
 
-export const userPreferences = sqliteTable(
+export const userPreferences = pgTable(
 	'user_preference',
 	{
 		userId: text('user_id')
 			.primaryKey()
 			.references(() => user.id, { onDelete: 'cascade' }),
 		preferredLanguage: text('preferred_language').notNull(),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+		updatedAt: timestampMs('updated_at')
+			.default(timestampMsDefault)
 			.$onUpdate(() => new Date())
 			.notNull()
 	},
@@ -150,7 +140,7 @@ export const userPreferences = sqliteTable(
 	]
 );
 
-export const controlAuditEvents = sqliteTable(
+export const controlAuditEvents = pgTable(
 	'control_audit_event',
 	{
 		id: text('id').primaryKey(),
@@ -159,10 +149,8 @@ export const controlAuditEvents = sqliteTable(
 		action: text('action').notNull(),
 		targetType: text('target_type').notNull(),
 		targetId: text('target_id'),
-		metadata: text('metadata', { mode: 'json' }).$type<Record<string, unknown>>(),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull()
+		metadata: jsonb('metadata').$type<Record<string, unknown>>(),
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull()
 	},
 	(table) => [
 		index('control_audit_event_organization_created_idx').on(table.organizationId, table.createdAt),

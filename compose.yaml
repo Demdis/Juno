@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: juno
+      POSTGRES_PASSWORD: juno
+      POSTGRES_DB: postgres
+      TZ: UTC
+      PGTZ: UTC
+    command: ['postgres', '-c', 'timezone=UTC']
+    ports:
+      - '${JUNO_POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - juno_postgres:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U juno -d postgres']
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  hatchet:
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.103.2
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '${JUNO_HATCHET_UI_PORT:-8888}:8888'
+      - '${JUNO_HATCHET_GRPC_PORT:-7077}:7077'
+    environment:
+      DATABASE_URL: postgresql://juno:juno@postgres:5432/juno_hatchet?sslmode=disable
+      DATABASE_POSTGRES_SSL_MODE: disable
+      DATABASE_ENFORCE_UTC_TIMEZONE: 't'
+      SERVER_MSGQUEUE_KIND: postgres
+      SERVER_AUTH_COOKIE_DOMAIN: localhost
+      SERVER_AUTH_COOKIE_INSECURE: 't'
+      SERVER_AUTH_SET_EMAIL_VERIFIED: 't'
+      SERVER_AUTH_COOKIE_SECRETS: '0123456789abcdef0123456789abcdef 0123456789abcdef0123456789abcdee'
+      SERVER_GRPC_BIND_ADDRESS: '0.0.0.0'
+      SERVER_GRPC_INSECURE: 't'
+      SERVER_GRPC_BROADCAST_ADDRESS: localhost:7077
+      SERVER_GRPC_PORT: '7077'
+      SERVER_URL: http://localhost:8888
+      SERVER_INTERNAL_CLIENT_BASE_STRATEGY: none
+      SERVER_LOGGER_LEVEL: warn
+      SERVER_LOGGER_FORMAT: console
+      DATABASE_LOGGER_LEVEL: warn
+    volumes:
+      - juno_hatchet_config:/config
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8888/api/ready']
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 25s
+
+volumes:
+  juno_postgres:
+  juno_hatchet_config:

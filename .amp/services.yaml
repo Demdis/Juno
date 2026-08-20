@@ -3,4 +3,4 @@ services:
     command: .agents/start-dev
     portal:
       title: Juno
-      description: SvelteKit development server with local Cloudflare D1 bindings.
+      description: SvelteKit development server with local Docker Postgres.

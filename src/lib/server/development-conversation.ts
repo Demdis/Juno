@@ -1,3 +1,5 @@
+import { getRequestEvent } from '$app/server';
+import { finalizeConversationAnalysisRequest } from '$lib/server/analysis/dispatch';
 import { requestConversationAnalysis } from '$lib/server/conversation-analysis-request';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import { conversations, participants, statements, votes } from '$lib/server/db/organization/schema';
@@ -204,7 +206,21 @@ export async function castDevelopmentVote(
 				)
 			)
 	]);
-	await analysisRequest.logCommitted();
+	let env: Record<string, string | undefined> | undefined;
+	try {
+		env = getRequestEvent().platform?.env;
+	} catch {
+		env = process.env;
+	}
+	await finalizeConversationAnalysisRequest(
+		database,
+		analysisRequest,
+		{
+			organizationId: developmentConversation.organizationId,
+			conversationId: developmentConversation.conversationId
+		},
+		env
+	);
 
 	return 'accepted';
 }

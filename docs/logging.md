@@ -49,6 +49,23 @@ throw createError({
 
 SvelteKit's evlog `handleError` records unexpected errors in the request-wide event.
 
+## Error monitoring
+
+Unexpected client and server errors are also sent to Sentry. evlog remains the request-wide log;
+Sentry is for issue grouping, stack traces, and traces. The SDK is initialized for the Cloudflare
+SvelteKit adapter in `src/hooks.server.ts` and `src/hooks.client.ts`.
+
+Deployed events are tagged `environment: staging` until a production project is split out. Local Vite
+events are tagged `development`. Authenticated events include the Better Auth user id only. Session
+Replay, Sentry logs, and HTTP bodies are off so participant conversation content is not recorded.
+
+Source-map upload runs during `vite build` only when `SENTRY_AUTH_TOKEN` is set. Store that token
+outside the repo, for example in `.env.sentry-build-plugin` or the deploy environment. The DSN is
+public client configuration and is not a secret.
+
+To verify the integration locally, open `/__dev/sentry` and trigger the example error. That route is
+behind `DEV_ROUTES_ENABLED` and must stay disabled in deployed environments.
+
 ## Browser logging
 
 The Vite integration initializes `evlog/client` and transports selected browser events to
@@ -101,3 +118,4 @@ References:
 - [Client logging](https://www.evlog.dev/use-cases/client-logging)
 - [Best practices](https://www.evlog.dev/reference/best-practices)
 - [Structured errors](https://www.evlog.dev/learn/structured-errors)
+- [SvelteKit on Cloudflare](https://docs.sentry.io/platforms/javascript/guides/cloudflare/frameworks/sveltekit/)

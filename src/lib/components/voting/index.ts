@@ -1,4 +1,5 @@
 export { default as AgreementCard } from './agreement-card.svelte';
+export { default as ClusterMap } from './cluster-map.svelte';
 export { default as ClusterResultCard } from './cluster-result-card.svelte';
 export { default as ConsentCard } from './consent-card.svelte';
 export { default as ConversationCardRenderer } from './conversation-card-renderer.svelte';
@@ -16,6 +17,7 @@ export { default as TextCard } from './text-card.svelte';
 export { default as VotingButtonIcon } from './voting-button-icon.svelte';
 export { default as VotingLanguageSelector } from './voting-language-selector.svelte';
 
+export type { ClusterMapCluster, ClusterMapData, ClusterMapPoint } from './cluster-map';
 export type { ComponentAction, VoteValue, VotingOption } from './types';
 export type {
 	CardSubmission,

@@ -1,4 +1,5 @@
 import type {
+	ConversationClusterMap,
 	ConversationLiveSnapshot,
 	ParticipantClusterResult
 } from '$lib/conversation-voting/contracts';
@@ -47,7 +48,8 @@ const serializeClusterState = (state: ClusterState): CachedClusterState =>
 async function getCachedClusterState(
 	cache: CloudflareCache,
 	repository: ParticipantConversationRepository,
-	conversation: ResolvedParticipantConversation
+	conversation: ResolvedParticipantConversation,
+	allowDatabase = true
 ): Promise<CachedClusterState> {
 	const cacheKey = clusterCacheKey(conversation.organizationId, conversation.id);
 	try {
@@ -56,6 +58,8 @@ async function getCachedClusterState(
 	} catch {
 		// The database remains authoritative when the regional cache is unavailable.
 	}
+
+	if (!allowDatabase) return null;
 
 	const state = serializeClusterState(
 		await repository.getClusterState(conversation.organizationId, conversation.id)
@@ -110,11 +114,15 @@ export async function getConversationLiveSnapshot(
 	cache: CloudflareCache,
 	repository: ParticipantConversationRepository,
 	conversation: ResolvedParticipantConversation,
-	participantId: string
+	participantId: string,
+	options?: { allowDatabase?: boolean; clusterMap?: ConversationClusterMap | null }
 ): Promise<ConversationLiveSnapshot> {
+	const allowDatabase = options?.allowDatabase !== false;
 	const [clusterState, activeParticipantCount] = await Promise.all([
-		getCachedClusterState(cache, repository, conversation),
-		repository.countActiveParticipants(conversation.organizationId, conversation.id)
+		getCachedClusterState(cache, repository, conversation, allowDatabase),
+		allowDatabase
+			? repository.countActiveParticipants(conversation.organizationId, conversation.id)
+			: Promise.resolve(0)
 	]);
 
 	let clusterResult: ParticipantClusterResult;
@@ -152,6 +160,7 @@ export async function getConversationLiveSnapshot(
 		revision: clusterState?.revision ?? 0,
 		asOf: new Date().toISOString(),
 		clusterResult,
-		activeParticipantCount
+		activeParticipantCount,
+		clusterMap: options?.clusterMap ?? null
 	});
 }

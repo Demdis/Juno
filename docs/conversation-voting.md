@@ -154,37 +154,29 @@ returns an active statement again.
 
 ## Processing-result and live-state delivery
 
-Organization D1 is the authoritative live-state read model. The initial conversation load, each
-accepted card response, and a lightweight browser poll return:
+The voting page opens an authorized SSE stream at `/o/{org}/c/{conversation}/live` while the tab is
+visible and closes it on hide or leave. Named events:
 
 ```ts
-{
-	revision: number;
-	asOf: string;
-	clusterResult: ParticipantClusterResult | null;
-	activeParticipantCount: number;
-}
+{ type: 'live-users'; count: number; asOf: string }
+{ type: 'cluster-map'; resultId; voteVersion; generatedAt; clusters; points; me }
 ```
 
-`conversation_cluster_state` stores one conversation-wide unavailable, processing, ready, or failed
-state. Processing therefore describes the clustering run for the whole conversation, not an
-individual participant. `participant_cluster_assignment` stores each participant's assignment from
-a completed run. The participant-facing projection combines these records: a ready conversation
-returns the participant's assignment when one exists and otherwise returns unavailable.
+`cluster-map` is the published `cluster_result_*` projection. Other participants are anonymous
+`{ x, y, clusterId }` points; `me` is this participant's point or `null`. Votes and participant ids
+are not sent.
 
-The public conversation clustering row is cached regionally for two minutes while processing and
-fifteen minutes while unavailable, ready, or failed. Every application-owned clustering-state write
-explicitly deletes that cache entry, so the TTL is a fallback rather than the expected publication
-delay. Participant assignments are never put in the shared cache.
+A process-local hub holds the current live-user count and stored map (with participant ids only in
+memory) and personalizes each SSE subscriber. Statement votes publish `live-users` after the activity
+lease upsert. The Python worker best-effort POSTs `/api/internal/live/published` after a successful
+result so connected tabs receive `cluster-map` without polling.
 
-Accepted statement votes upsert a five-minute lease in
-`conversation_participant_activity` within the existing D1 vote batch. A subsequent vote moves the
-same participant's expiry forward; multiple tabs therefore do not inflate the count. Active count is
-an indexed `expires_at > now` count read directly from D1 every 15 seconds while the page is visible.
-Expired leases can be deleted asynchronously because they do not affect the query result.
+The initial page load still hydrates `clusterResult` (assignment card) and `clusterMap` (scatter)
+from organization Postgres. `conversation_cluster_state` remains the assignment-card source until
+that reader switches fully to `conversation_analysis_publication`.
 
-The experimental Durable Object sidecar is no longer part of the production participant flow. It can
-remain as a prototype until removed or repurposed for future high-frequency fan-out requirements.
+Accepted statement votes upsert a five-minute lease in `conversation_participant_activity`. A later
+vote moves the same participant's expiry forward; multiple tabs do not inflate the count.
 
 ## Completion and dynamic statements
 
@@ -404,6 +396,22 @@ card is acknowledged, and conversations without a cutover never show it. The inf
 playground. Every conversation state also carries a `clusterResult` snapshot with an explicit
 `unavailable`, `processing`, `ready`, or `failed` status. A ready snapshot exposes only the
 participant's frontend-safe cluster assignment and its source vote version—not raw participant data.
+
+The scatter map is `ClusterMap` (`src/lib/components/voting/cluster-map.svelte`), shown on the voting
+page and updated from the conversation SSE `cluster-map` event. Inspect isolated states at
+`/__dev/components?scenario=cluster-map`. The renderer needs only:
+
+```ts
+{
+  clusters: { id, label, centerX, centerY }[];
+  points: { x, y, clusterId }[]; // other participants; no ids
+  me?: { x, y, clusterId } | null;
+}
+```
+
+That is the published `cluster_result_cluster` / `cluster_result_participant` projection, minus
+other people's participant ids. Do not send votes, PCA matrices, or full result documents to the
+browser.
 
 ## Language selection
 

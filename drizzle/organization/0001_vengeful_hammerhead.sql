@@ -1,0 +1,1 @@
+ALTER TABLE "analysis_artifact" ADD COLUMN "content" text;

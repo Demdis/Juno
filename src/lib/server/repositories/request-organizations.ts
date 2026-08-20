@@ -1,6 +1,5 @@
-import { createControlDb } from '$lib/server/db/control/client';
+import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import { member } from '$lib/server/db/control/schema';
-import { createOrganizationDb } from '$lib/server/db/organization/client';
 import { conversationAccessGrants } from '$lib/server/db/organization/schema';
 import { createOrganizationAuthorization } from '$lib/server/organization-authorization';
 import { and, eq, isNull } from 'drizzle-orm';
@@ -11,9 +10,9 @@ type OrganizationRequest = Pick<RequestEvent, 'locals' | 'platform' | 'request' 
 
 /** Creates a request-bound authorization and repository pair. */
 export const createRequestOrganizationsContext = (event: OrganizationRequest) => {
-	if (!event.platform) error(503, 'Cloudflare database bindings are unavailable.');
-	const controlDatabase = createControlDb(event.platform.env.CONTROL_DB);
-	const organizationDatabase = createOrganizationDb(event.platform.env.ORG_DB);
+	if (!event.platform) error(503, 'Application platform bindings are unavailable.');
+	const controlDatabase = controlDbFromEnv(event.platform.env);
+	const organizationDatabase = organizationDbFromEnv(event.platform.env);
 	const memberships = new Map<string, Promise<{ id: string; role: string } | null>>();
 	const findMembership = (organizationId: string, userId: string) => {
 		const key = `${organizationId}:${userId}`;

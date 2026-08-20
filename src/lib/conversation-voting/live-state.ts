@@ -1,4 +1,8 @@
-import type { ConversationLiveSnapshot, ConversationVotingState } from './contracts';
+import type {
+	ConversationLiveSnapshot,
+	ConversationLiveUsersEvent,
+	ConversationVotingState
+} from './contracts';
 
 export function applyConversationLiveSnapshot(
 	state: ConversationVotingState,
@@ -17,6 +21,23 @@ export function applyConversationLiveSnapshot(
 			activity: {
 				liveParticipantCount: snapshot.activeParticipantCount,
 				asOf: snapshot.asOf
+			}
+		}
+	};
+}
+
+export function applyLiveUsersEvent(
+	state: ConversationVotingState,
+	event: ConversationLiveUsersEvent
+): ConversationVotingState {
+	if (state.status !== 'active' || state.card.kind !== 'statement') return state;
+	return {
+		...state,
+		card: {
+			...state.card,
+			activity: {
+				liveParticipantCount: event.count,
+				asOf: event.asOf
 			}
 		}
 	};

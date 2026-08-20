@@ -1,5 +1,6 @@
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { playwright } from '@vitest/browser-playwright';
+import { sentrySvelteKit } from '@sentry/sveltekit';
 import adapter from '@sveltejs/adapter-cloudflare';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
@@ -27,15 +28,26 @@ export default defineConfig({
 				transport: { enabled: true, endpoint: '/api/_evlog/ingest' }
 			}
 		}),
+		sentrySvelteKit({
+			org: 'demdis',
+			project: 'juno',
+			authToken: process.env.SENTRY_AUTH_TOKEN,
+			adapter: 'cloudflare',
+			autoUploadSourceMaps: Boolean(process.env.SENTRY_AUTH_TOKEN)
+		}),
 		tailwindcss(),
 		sveltekit({
 			adapter: adapter(),
+			paths: { relative: false },
 			compilerOptions: {
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
 				experimental: { async: true }
 			},
-			experimental: { remoteFunctions: true }
+			experimental: {
+				remoteFunctions: true,
+				tracing: { server: true }
+			}
 		}),
 		sveltePhosphorOptimize(),
 		paraglideVitePlugin({

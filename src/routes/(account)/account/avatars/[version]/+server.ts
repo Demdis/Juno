@@ -1,4 +1,4 @@
-import { createControlDb } from '$lib/server/db/control/client';
+import { controlDbFromEnv } from '$lib/server/db/env';
 import { user } from '$lib/server/db/control/schema';
 import { userAvatarObjectKey, userAvatarPath } from '$lib/server/user-avatar';
 import { error } from '@sveltejs/kit';
@@ -9,7 +9,7 @@ export const GET: RequestHandler = async (event) => {
 	if (!event.platform) error(503, 'Cloudflare storage bindings are unavailable.');
 
 	const expectedPath = userAvatarPath(event.params.version);
-	const [resolved] = await createControlDb(event.platform.env.CONTROL_DB)
+	const [resolved] = await controlDbFromEnv(event.platform.env)
 		.select({ id: user.id })
 		.from(user)
 		.where(eq(user.image, expectedPath))

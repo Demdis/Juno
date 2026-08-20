@@ -1,3 +1,4 @@
+import { getRequestEvent } from '$app/server';
 import { statementBodySchema } from '../../statement-content';
 import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
 import type {
@@ -13,6 +14,7 @@ import {
 	getLanguageDisplayName,
 	selectPreferredLanguage
 } from '$lib/language-preference';
+import { finalizeConversationAnalysisRequest } from '$lib/server/analysis/dispatch';
 import { requestConversationAnalysis } from '$lib/server/conversation-analysis-request';
 import { validateFlowCardAnswer } from '$lib/server/conversation-flow-answer';
 import {
@@ -23,11 +25,13 @@ import {
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import { createOrganizationEventInsert } from '$lib/server/organization-events';
 import { createAnalysisResultRepository } from '$lib/server/repositories/analysis-results';
+import { traced } from '$lib/server/tracing';
 import {
 	createTextTranslationService,
 	type TextTranslationService
 } from '$lib/server/text-translation';
 import {
+	conversationAnalysisPublications,
 	conversationCardSubmissions,
 	conversationClusterStates,
 	conversationFlowCards,
@@ -136,7 +140,11 @@ export const createParticipantConversationRepository = (
 	database: OrganizationDb,
 	translationService: TextTranslationService = createTextTranslationService()
 ) => ({
-	async findConversation(organizationId: string, conversationSlug: string) {
+	async findConversation(
+		organizationId: string,
+		conversationSlug: string,
+		options?: { includeVotingContent?: boolean }
+	) {
 		const [conversation] = await database
 			.select({
 				id: conversations.id,
@@ -162,6 +170,9 @@ export const createParticipantConversationRepository = (
 			)
 			.limit(1);
 		if (!conversation) return undefined;
+		if (options?.includeVotingContent !== true) {
+			return { ...conversation, votingContent: {} };
+		}
 		const contentRows = await database
 			.select({
 				language: conversationSurfaceContent.language,
@@ -409,7 +420,15 @@ export const createParticipantConversationRepository = (
 					set: { lastVotedAt: occurredAt, expiresAt }
 				})
 		]);
-		await analysisRequest.logCommitted();
+		await finalizeConversationAnalysisRequest(
+			database,
+			analysisRequest,
+			{
+				organizationId: conversation.organizationId,
+				conversationId: conversation.id
+			},
+			getRequestEvent().platform?.env
+		);
 		await this.detectRapidVoting(conversation, participantId);
 		return {
 			id,
@@ -446,6 +465,13 @@ export const createParticipantConversationRepository = (
 							and ${conversationCardSubmissions.conversationId} = ${conversation.id}
 							and ${conversationCardSubmissions.participantId} = ${participantId}
 							and ${conversationCardSubmissions.subjectType} = 'flow-card'
+					)`,
+					hasPublishedAnalysis: sql<number>`(
+						exists (
+							select 1 from ${conversationAnalysisPublications}
+							where ${conversationAnalysisPublications.organizationId} = ${conversation.organizationId}
+								and ${conversationAnalysisPublications.conversationId} = ${conversation.id}
+						)
 					)`,
 					initialStageActive: sql<number>`(
 						exists (
@@ -678,16 +704,29 @@ export const createParticipantConversationRepository = (
 				cardInstanceId: fixedFlow.id
 			});
 		} else if (progress.completed < progress.target) {
-			const clustered = await createAnalysisResultRepository(database).findNextStatement(
-				conversation.organizationId,
-				conversation.id,
-				participantId
-			);
-			let selected: SelectedStatement | null = clustered;
+			let selected: SelectedStatement | null = Number(activity.hasPublishedAnalysis)
+				? await createAnalysisResultRepository(database).findNextStatement(
+						conversation.organizationId,
+						conversation.id,
+						participantId
+					)
+				: null;
 
 			if (!selected) {
-				const [candidateCountRow] = await database
-					.select({ count: sql<number>`count(*)` })
+				const seed = stableRandomRank(
+					`${conversation.organizationId}:${conversation.id}:${participantId}`
+				);
+				const unansweredPool = database
+					.select({
+						id: statements.id,
+						body: statements.body,
+						originalLanguage: statements.originalLanguage,
+						authorName: statements.authorName,
+						authorAvatarUrl: statements.authorAvatarUrl,
+						position: statements.position,
+						rn: sql<number>`row_number() over (order by ${statements.id})`.as('rn'),
+						total: sql<number>`count(*) over ()`.as('total')
+					})
 					.from(statements)
 					.leftJoin(
 						votes,
@@ -706,47 +745,20 @@ export const createParticipantConversationRepository = (
 							isNull(statements.position),
 							isNull(votes.id)
 						)
-					);
-				const candidateCount = Number(candidateCountRow?.count ?? 0);
-				if (candidateCount > 0) {
-					const randomOffset = stableRandomStatementOffset(
-						conversation.organizationId,
-						conversation.id,
-						participantId,
-						candidateCount
-					);
-					[selected] = await database
-						.select({
-							id: statements.id,
-							body: statements.body,
-							originalLanguage: statements.originalLanguage,
-							authorName: statements.authorName,
-							authorAvatarUrl: statements.authorAvatarUrl,
-							position: statements.position
-						})
-						.from(statements)
-						.leftJoin(
-							votes,
-							and(
-								eq(votes.organizationId, statements.organizationId),
-								eq(votes.conversationId, statements.conversationId),
-								eq(votes.participantId, participantId),
-								eq(votes.statementId, statements.id)
-							)
-						)
-						.where(
-							and(
-								eq(statements.organizationId, conversation.organizationId),
-								eq(statements.conversationId, conversation.id),
-								eligibleStatementStatus,
-								isNull(statements.position),
-								isNull(votes.id)
-							)
-						)
-						.orderBy(asc(statements.id))
-						.limit(1)
-						.offset(randomOffset);
-				}
+					)
+					.as('unanswered_pool');
+				[selected] = await database
+					.select({
+						id: unansweredPool.id,
+						body: unansweredPool.body,
+						originalLanguage: unansweredPool.originalLanguage,
+						authorName: unansweredPool.authorName,
+						authorAvatarUrl: unansweredPool.authorAvatarUrl,
+						position: unansweredPool.position
+					})
+					.from(unansweredPool)
+					.where(sql`${unansweredPool.rn} = ((${seed} % greatest(${unansweredPool.total}, 1)) + 1)`)
+					.limit(1);
 			}
 
 			if (selected) card = await buildStatementCard(selected);
@@ -1042,7 +1054,15 @@ export const createParticipantConversationRepository = (
 			throw cause;
 		}
 
-		await analysisRequest.logCommitted();
+		await finalizeConversationAnalysisRequest(
+			database,
+			analysisRequest,
+			{
+				organizationId: conversation.organizationId,
+				conversationId: conversation.id
+			},
+			getRequestEvent().platform?.env
+		);
 		return true;
 	},
 
@@ -1052,23 +1072,9 @@ export const createParticipantConversationRepository = (
 		submission: CardSubmission
 	): Promise<SubmitConversationCardResult> {
 		const fingerprint = await fingerprintAnswer(submission.answer);
-		const [replay] = await database
-			.select({ answerFingerprint: conversationCardSubmissions.answerFingerprint })
-			.from(conversationCardSubmissions)
-			.where(
-				and(
-					eq(conversationCardSubmissions.organizationId, conversation.organizationId),
-					eq(conversationCardSubmissions.conversationId, conversation.id),
-					eq(conversationCardSubmissions.id, submission.submissionId)
-				)
-			)
-			.limit(1);
-		if (replay) {
-			if (replay.answerFingerprint !== fingerprint) throw new Error('Idempotency conflict');
-			return { state: await this.getState(conversation, participantId), disposition: 'replayed' };
-		}
-
-		const current = await this.getState(conversation, participantId);
+		const current = await traced('conversation.getState.current', 'db', () =>
+			this.getState(conversation, participantId)
+		);
 		if (current.status !== 'active' || current.card.cardInstanceId !== submission.cardInstanceId) {
 			return {
 				state: current,
@@ -1185,7 +1191,15 @@ export const createParticipantConversationRepository = (
 							set: { lastVotedAt: votedAt, expiresAt }
 						})
 				]);
-				await analysisRequest.logCommitted();
+				await finalizeConversationAnalysisRequest(
+					database,
+					analysisRequest,
+					{
+						organizationId: conversation.organizationId,
+						conversationId: conversation.id
+					},
+					getRequestEvent().platform?.env
+				);
 			} else if (flowValidation?.metadata) {
 				await database.batch([
 					receipt,
@@ -1241,10 +1255,24 @@ export const createParticipantConversationRepository = (
 		}
 
 		if (current.card.kind === 'statement') {
-			await this.detectRapidVoting(conversation, participantId);
+			const rapidVoteCheck = traced('conversation.detectRapidVoting', 'db', () =>
+				this.detectRapidVoting(conversation, participantId)
+			);
+			try {
+				const executionContext = getRequestEvent().platform?.ctx;
+				if (executionContext) executionContext.waitUntil(rapidVoteCheck);
+				else await rapidVoteCheck;
+			} catch {
+				await rapidVoteCheck;
+			}
 		}
 
-		return { state: await this.getState(conversation, participantId), disposition: 'accepted' };
+		return {
+			state: await traced('conversation.getState.next', 'db', () =>
+				this.getState(conversation, participantId)
+			),
+			disposition: 'accepted'
+		};
 	}
 });
 

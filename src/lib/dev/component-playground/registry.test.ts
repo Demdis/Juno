@@ -11,6 +11,7 @@ describe('component playground registry', () => {
 				'avatar-upload',
 				'markdown',
 				'button',
+				'cluster-map',
 				'conversation-flow',
 				'voting-cards'
 			])

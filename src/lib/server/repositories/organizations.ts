@@ -1553,7 +1553,7 @@ export const createOrganizationsRepository = (
 					retentionClass: sql<OrganizationEventRetentionClass>`${eventRecord.retentionClass}`.as(
 						'retention_class'
 					),
-					data: sql<Record<string, unknown>>`${JSON.stringify(eventRecord.data)}`.as('data'),
+					data: sql<Record<string, unknown>>`${JSON.stringify(eventRecord.data)}::jsonb`.as('data'),
 					occurredAt: sql<Date>`${eventRecord.occurredAt.getTime()}`.as('occurred_at')
 				})
 				.from(conversations)
@@ -1886,7 +1886,7 @@ export const createOrganizationsRepository = (
 					retentionClass: sql<OrganizationEventRetentionClass>`${eventRecord.retentionClass}`.as(
 						'retention_class'
 					),
-					data: sql<Record<string, unknown>>`${JSON.stringify(eventRecord.data)}`.as('data'),
+					data: sql<Record<string, unknown>>`${JSON.stringify(eventRecord.data)}::jsonb`.as('data'),
 					occurredAt: sql<Date>`${eventRecord.occurredAt.getTime()}`.as('occurred_at')
 				})
 				.from(statements)

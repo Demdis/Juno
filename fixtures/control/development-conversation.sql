@@ -3,7 +3,7 @@ VALUES (
 	'org_demo',
 	'Juno Demo',
 	'demo',
-	cast(unixepoch('subsecond') * 1000 as integer)
+	floor(extract(epoch from clock_timestamp()) * 1000)::bigint
 )
 ON CONFLICT (id) DO UPDATE SET
 	name = excluded.name,

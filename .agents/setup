@@ -31,10 +31,13 @@ pnpm install --frozen-lockfile
 if [[ ! -f .dev.vars ]]; then
 	echo '[juno setup] creating local Better Auth configuration'
 	secret="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))")"
-	printf 'BETTER_AUTH_SECRET="%s"\nBETTER_AUTH_URL="http://localhost:5173"\n' "$secret" > .dev.vars
+	printf 'CONTROL_DATABASE_URL="postgres://juno:juno@127.0.0.1:5432/juno_control"\nORGANIZATION_DATABASE_URL="postgres://juno:juno@127.0.0.1:5432/juno_organization"\nBETTER_AUTH_SECRET="%s"\nBETTER_AUTH_URL="http://localhost:5173"\nDEV_ROUTES_ENABLED="true"\n' "$secret" > .dev.vars
 fi
 
-echo '[juno setup] applying local D1 migrations'
+echo '[juno setup] starting local Postgres'
+pnpm db:up
+
+echo '[juno setup] applying local Postgres migrations'
 pnpm db:migrate:local
 
 echo '[juno setup] ensuring Playwright Chromium is available'

@@ -7,36 +7,55 @@ import {
 } from '$lib/conversation-voting/schemas';
 import { applyConversationLiveSnapshot } from '$lib/conversation-voting/live-state';
 import * as m from '$lib/paraglide/messages';
+import {
+	loadPersonalizedClusterMap,
+	publishConversationLiveUsers
+} from '$lib/server/conversation-live';
 import { getConversationLiveSnapshot } from '$lib/server/conversation-live-state';
 import {
 	resolveConversationParticipation,
 	setLanguagePreference
 } from '$lib/server/conversation-participation';
+import { traced } from '$lib/server/tracing';
 import { error } from '@sveltejs/kit';
 
 export const getConversationVotingState = query(conversationLocatorSchema, async (locator) => {
 	const event = getRequestEvent();
 	const participation = await resolveConversationParticipation(event, locator);
-	const [state, liveSnapshot] = await Promise.all([
+	const [state, clusterMap] = await Promise.all([
 		participation.repository.getState(participation.conversation, participation.participantId),
-		getConversationLiveSnapshot(
-			event.platform!.caches.default,
-			participation.repository,
-			participation.conversation,
+		loadPersonalizedClusterMap(
+			event.platform!.env,
+			participation.conversation.organizationId,
+			participation.conversation.id,
 			participation.participantId
 		)
 	]);
+	const liveSnapshot = await getConversationLiveSnapshot(
+		event.platform!.caches.default,
+		participation.repository,
+		participation.conversation,
+		participation.participantId,
+		{ clusterMap }
+	);
 	return applyConversationLiveSnapshot(state, liveSnapshot);
 });
 
 export const getConversationLiveState = query(conversationLocatorSchema, async (locator) => {
 	const event = getRequestEvent();
 	const participation = await resolveConversationParticipation(event, locator);
+	const clusterMap = await loadPersonalizedClusterMap(
+		event.platform!.env,
+		participation.conversation.organizationId,
+		participation.conversation.id,
+		participation.participantId
+	);
 	const snapshot = await getConversationLiveSnapshot(
 		event.platform!.caches.default,
 		participation.repository,
 		participation.conversation,
-		participation.participantId
+		participation.participantId,
+		{ clusterMap }
 	);
 	event.locals.log.set({
 		conversation: {
@@ -100,22 +119,26 @@ export const submitConversationCard = command(
 	submitConversationCardInputSchema,
 	async ({ organizationSlug, conversationSlug, ...submission }) => {
 		const event = getRequestEvent();
-		const participation = await resolveConversationParticipation(event, {
-			organizationSlug,
-			conversationSlug
-		});
-		const result = await participation.repository.submit(
-			participation.conversation,
-			participation.participantId,
-			submission
+		const participation = await traced('resolveConversationParticipation', 'function', () =>
+			resolveConversationParticipation(event, {
+				organizationSlug,
+				conversationSlug
+			})
 		);
-		const liveSnapshot = await getConversationLiveSnapshot(
-			event.platform!.caches.default,
-			participation.repository,
-			participation.conversation,
-			participation.participantId
+		const result = await traced('conversation.submit', 'db', () =>
+			participation.repository.submit(
+				participation.conversation,
+				participation.participantId,
+				submission
+			)
 		);
-		result.state = applyConversationLiveSnapshot(result.state, liveSnapshot);
+		if (submission.answer.kind === 'statement') {
+			await publishConversationLiveUsers(
+				participation.repository,
+				participation.conversation.organizationId,
+				participation.conversation.id
+			);
+		}
 		event.locals.log.set({
 			conversation: {
 				id: participation.conversation.id,

@@ -1,7 +1,6 @@
 import type { OrganizationPlatformAssignableRole } from '$lib/server/auth-permissions';
-import { createControlDb } from '$lib/server/db/control/client';
+import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import * as m from '$lib/paraglide/messages';
-import { createOrganizationDb } from '$lib/server/db/organization/client';
 import { requirePlatformAdministrator } from '$lib/server/platform-authorization';
 import { createPlatformAdminRepository } from '$lib/server/repositories/platform-admin';
 import { error, fail, redirect } from '@sveltejs/kit';
@@ -21,8 +20,8 @@ const getContext = async (event: Parameters<Actions[string]>[0]) => {
 		event.url.pathname
 	);
 	const repository = createPlatformAdminRepository(
-		createControlDb(event.platform!.env.CONTROL_DB),
-		createOrganizationDb(event.platform!.env.ORG_DB)
+		controlDbFromEnv(event.platform!.env),
+		organizationDbFromEnv(event.platform!.env)
 	);
 	const organization = await repository.getOrganizationBySlug(event.params.organizationSlug);
 	if (!organization) error(404, m.platform_admin_error_organization_not_found());
@@ -32,8 +31,8 @@ const getContext = async (event: Parameters<Actions[string]>[0]) => {
 export const load: PageServerLoad = async ({ locals, params, platform, url }) => {
 	requirePlatformAdministrator(locals.user, platform?.env, url.pathname);
 	const repository = createPlatformAdminRepository(
-		createControlDb(platform!.env.CONTROL_DB),
-		createOrganizationDb(platform!.env.ORG_DB)
+		controlDbFromEnv(platform!.env),
+		organizationDbFromEnv(platform!.env)
 	);
 	const organization = await repository.getOrganizationBySlug(params.organizationSlug);
 	if (!organization) error(404, m.platform_admin_error_organization_not_found());

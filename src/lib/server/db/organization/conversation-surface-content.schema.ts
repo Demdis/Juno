@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
-import { check, foreignKey, index, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { unique, check, foreignKey, index, pgTable, text } from 'drizzle-orm/pg-core';
 import { conversations } from './conversations.schema';
 
-export const conversationSurfaceContent = sqliteTable(
+export const conversationSurfaceContent = pgTable(
 	'conversation_surface_content',
 	{
 		organizationId: text('organization_id').notNull(),
@@ -13,7 +13,7 @@ export const conversationSurfaceContent = sqliteTable(
 		footerMarkdown: text('footer_markdown')
 	},
 	(table) => [
-		uniqueIndex('conversation_surface_content_scope_uidx').on(
+		unique('conversation_surface_content_scope_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.surface,

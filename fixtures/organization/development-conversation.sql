@@ -1,5 +1,6 @@
-INSERT OR IGNORE INTO organization_state (organization_id)
-VALUES ('org_demo');
+INSERT INTO organization_state (organization_id)
+VALUES ('org_demo')
+ON CONFLICT (organization_id) DO NOTHING;
 
 INSERT INTO conversation (
 	id,
@@ -21,10 +22,10 @@ VALUES (
 	'Media and democracy',
 	'Internal demonstration conversation for testing the participant voting experience.',
 	'public_unlisted',
-	0,
+	false,
 	'open',
 	'en',
-	'[]',
+	'[]'::jsonb,
 	8
 )
 ON CONFLICT (id) DO UPDATE SET
@@ -33,7 +34,7 @@ ON CONFLICT (id) DO UPDATE SET
 	status = excluded.status,
 	default_language = excluded.default_language,
 	additional_languages = excluded.additional_languages,
-	updated_at = cast(unixepoch('subsecond') * 1000 as integer);
+	updated_at = floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
 
 DELETE FROM conversation_surface_content
 WHERE conversation_id = 'conversation_demo_media' AND language <> 'en';
@@ -93,7 +94,7 @@ ON CONFLICT (id) DO UPDATE SET
 	author_avatar_url = excluded.author_avatar_url,
 	status = excluded.status,
 	position = excluded.position,
-	updated_at = cast(unixepoch('subsecond') * 1000 as integer);
+	updated_at = floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
 
 INSERT INTO conversation_flow_card (
 	id,
@@ -111,7 +112,7 @@ VALUES (
 	'cluster-result',
 	'active',
 	8,
-	json_object(
+	jsonb_build_object(
 		'title', 'See where you fit in the conversation',
 		'body', 'Your opinion group will appear here when conversation processing is connected.'
 	)
@@ -120,7 +121,7 @@ ON CONFLICT (id) DO UPDATE SET
 	status = excluded.status,
 	position = excluded.position,
 	config = excluded.config,
-	updated_at = cast(unixepoch('subsecond') * 1000 as integer);
+	updated_at = floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
 
 INSERT INTO conversation (
 	id,
@@ -141,7 +142,7 @@ VALUES (
 	'Public life across languages',
 	'Explore shared public life while switching each statement between English, Spanish, and Czech.',
 	'public_unlisted',
-	0,
+	false,
 	'open',
 	'en',
 	16
@@ -152,7 +153,7 @@ ON CONFLICT (id) DO UPDATE SET
 	status = excluded.status,
 	default_language = excluded.default_language,
 	initial_vote_target = excluded.initial_vote_target,
-	updated_at = cast(unixepoch('subsecond') * 1000 as integer);
+	updated_at = floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
 
 INSERT INTO statement (
 	id,
@@ -187,7 +188,7 @@ ON CONFLICT (id) DO UPDATE SET
 	author_avatar_url = excluded.author_avatar_url,
 	status = excluded.status,
 	position = excluded.position,
-	updated_at = cast(unixepoch('subsecond') * 1000 as integer);
+	updated_at = floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
 
 INSERT INTO statement_translation (
 	id,
@@ -256,7 +257,7 @@ VALUES (
 	'How should our city grow?',
 	'A complete test discussion with sixteen statements and every custom participant card.',
 	'public_unlisted',
-	0,
+	false,
 	'open',
 	'en',
 	8
@@ -267,7 +268,7 @@ ON CONFLICT (id) DO UPDATE SET
 	status = excluded.status,
 	default_language = excluded.default_language,
 	initial_vote_target = excluded.initial_vote_target,
-	updated_at = cast(unixepoch('subsecond') * 1000 as integer);
+	updated_at = floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
 
 INSERT INTO statement (
 	id,
@@ -302,7 +303,7 @@ ON CONFLICT (id) DO UPDATE SET
 	author_avatar_url = excluded.author_avatar_url,
 	status = excluded.status,
 	position = excluded.position,
-	updated_at = cast(unixepoch('subsecond') * 1000 as integer);
+	updated_at = floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
 
 INSERT INTO conversation_flow_card (
 	id,
@@ -321,7 +322,7 @@ VALUES
 		'text',
 		'active',
 		0,
-		json_object(
+		jsonb_build_object(
 			'title', 'Help shape the future of our city',
 			'body', 'You will respond to sixteen community statements and a few short questions. There are no right or wrong answers.'
 		)
@@ -333,15 +334,15 @@ VALUES
 		'single-select',
 		'active',
 		1,
-		json_object(
+		jsonb_build_object(
 			'prompt', 'Which part of the city do you know best?',
-			'options', json_array(
-				json_object('value', 'centre', 'label', 'City centre'),
-				json_object('value', 'inner', 'label', 'Inner neighbourhoods'),
-				json_object('value', 'outer', 'label', 'Outer neighbourhoods'),
-				json_object('value', 'region', 'label', 'Wider region')
+			'options', jsonb_build_array(
+				jsonb_build_object('value', 'centre', 'label', 'City centre'),
+				jsonb_build_object('value', 'inner', 'label', 'Inner neighbourhoods'),
+				jsonb_build_object('value', 'outer', 'label', 'Outer neighbourhoods'),
+				jsonb_build_object('value', 'region', 'label', 'Wider region')
 			),
-			'required', json('true')
+			'required', true
 		)
 	),
 	(
@@ -351,16 +352,16 @@ VALUES
 		'multiple-select',
 		'active',
 		10,
-		json_object(
+		jsonb_build_object(
 			'prompt', 'Which topics matter most to you?',
-			'options', json_array(
-				json_object('value', 'housing', 'label', 'Housing'),
-				json_object('value', 'transport', 'label', 'Transport'),
-				json_object('value', 'nature', 'label', 'Nature and climate'),
-				json_object('value', 'services', 'label', 'Public services'),
-				json_object('value', 'economy', 'label', 'Local economy')
+			'options', jsonb_build_array(
+				jsonb_build_object('value', 'housing', 'label', 'Housing'),
+				jsonb_build_object('value', 'transport', 'label', 'Transport'),
+				jsonb_build_object('value', 'nature', 'label', 'Nature and climate'),
+				jsonb_build_object('value', 'services', 'label', 'Public services'),
+				jsonb_build_object('value', 'economy', 'label', 'Local economy')
 			),
-			'required', json('true'),
+			'required', true,
 			'maxSelections', 3
 		)
 	),
@@ -371,13 +372,13 @@ VALUES
 		'short-text',
 		'active',
 		11,
-		json_object(
+		jsonb_build_object(
 			'prompt', 'Describe your neighbourhood in one phrase.',
 			'label', 'Your phrase',
 			'placeholder', 'For example: lively and well connected',
 			'hint', 'Keep it brief—we will use this only to understand the discussion context.',
 			'maxLength', 120,
-			'required', json('false')
+			'required', false
 		)
 	),
 	(
@@ -387,7 +388,7 @@ VALUES
 		'cluster-result',
 		'active',
 		12,
-		json_object(
+		jsonb_build_object(
 			'title', 'You share priorities with practical city builders',
 			'body', 'This is a preview of where your first eight responses place you. Continue to refine the result.'
 		)
@@ -399,13 +400,13 @@ VALUES
 		'long-text',
 		'active',
 		13,
-		json_object(
+		jsonb_build_object(
 			'prompt', 'What is one change that would most improve daily life in your area?',
 			'label', 'Your idea',
 			'placeholder', 'Tell us what should change and why…',
 			'hint', 'A few sentences are plenty.',
 			'maxLength', 1000,
-			'required', json('true')
+			'required', true
 		)
 	),
 	(
@@ -415,11 +416,11 @@ VALUES
 		'email',
 		'active',
 		14,
-		json_object(
+		jsonb_build_object(
 			'prompt', 'Would you like to receive a summary of this discussion?',
 			'label', 'Email address',
 			'placeholder', 'you@example.com',
-			'required', json('false')
+			'required', false
 		)
 	),
 	(
@@ -429,7 +430,7 @@ VALUES
 		'consent',
 		'active',
 		15,
-		json_object(
+		jsonb_build_object(
 			'prompt', 'Before you continue',
 			'description', 'Your responses may be combined with others and shown as anonymous discussion results.',
 			'consentLabel', 'I understand how my responses will be used.',
@@ -441,4 +442,4 @@ ON CONFLICT (id) DO UPDATE SET
 	status = excluded.status,
 	position = excluded.position,
 	config = excluded.config,
-	updated_at = cast(unixepoch('subsecond') * 1000 as integer);
+	updated_at = floor(extract(epoch from clock_timestamp()) * 1000)::bigint;

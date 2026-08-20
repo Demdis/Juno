@@ -1,4 +1,4 @@
-import { createControlDb } from '$lib/server/db/control/client';
+import { controlDbFromEnv } from '$lib/server/db/env';
 import { organization } from '$lib/server/db/control/schema';
 import { organizationLogoObjectKey, organizationLogoPath } from '$lib/server/organization-logo';
 import { error } from '@sveltejs/kit';
@@ -8,7 +8,7 @@ import type { RequestHandler } from './$types';
 export const GET: RequestHandler = async (event) => {
 	if (!event.platform) error(503, 'Cloudflare storage bindings are unavailable.');
 	const expectedPath = organizationLogoPath(event.params.organizationSlug, event.params.version);
-	const [resolved] = await createControlDb(event.platform.env.CONTROL_DB)
+	const [resolved] = await controlDbFromEnv(event.platform.env)
 		.select({ id: organization.id })
 		.from(organization)
 		.where(

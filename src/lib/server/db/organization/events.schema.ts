@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { timestampMs, timestampMsDefault } from '../columns';
+import { check, index, jsonb, pgTable, text } from 'drizzle-orm/pg-core';
 import { conversations } from './conversations.schema';
 import { organizationState } from './tenancy.schema';
 
@@ -39,7 +40,7 @@ export type OrganizationEventSubjectType = 'member' | 'conversation' | 'flow-car
  * Append-only organization-domain history. Operational diagnostics belong in
  * evlog; this table records durable product actions and accountability history.
  */
-export const organizationEvents = sqliteTable(
+export const organizationEvents = pgTable(
 	'organization_event',
 	{
 		id: text('id').primaryKey(),
@@ -56,10 +57,8 @@ export const organizationEvents = sqliteTable(
 		subjectId: text('subject_id'),
 		visibility: text('visibility').$type<OrganizationEventVisibility>().notNull(),
 		retentionClass: text('retention_class').$type<OrganizationEventRetentionClass>().notNull(),
-		data: text('data', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
-		occurredAt: integer('occurred_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull()
+		data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+		occurredAt: timestampMs('occurred_at').default(timestampMsDefault).notNull()
 	},
 	(table) => [
 		index('organization_event_organization_occurred_idx').on(

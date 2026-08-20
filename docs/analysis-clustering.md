@@ -1,28 +1,52 @@
 # Analysis and clustering persistence
 
-**Status:** Target schema implemented; orchestration and Python worker not yet implemented
-**Last updated:** 2026-08-15
+**Status:** Local Hatchet + Python worker implemented against organization Postgres
+**Last updated:** 2026-08-20
 
-This document defines the persistence contract between Juno, Hatchet, the future Python clustering
-worker, D1, and R2. It is also the porting guide for moving the clustering behavior preserved under
-`reference/themis-clustering/` into the deployed worker.
+This document is the clustering runbook for the current local implementation: how a vote becomes a
+stored result, what Python owns, and which Postgres tables to inspect. Cohort analysis remains
+future work; see [cohort-analysis.md](./cohort-analysis.md).
 
-This contract currently describes the canonical conversation-wide result that may influence
-participant voting. Dynamic draft and saved cohort analyses reuse the execution foundation but have
-separate request and publication semantics; their implementation plan is defined in
-[cohort-analysis.md](./cohort-analysis.md).
+## How a run works
+
+```text
+Vote (or invalidation) in the same Postgres transaction
+  → upsert conversation_analysis_request (5s coalescing window)
+  → if this commit opened the window, Juno best-effort triggers Hatchet
+       workflow conversation-analysis { organizationId, conversationId, windowId,
+         eligibleAt, targetInputVersion, targetVoteVersion }
+  → Python worker waits until eligibleAt, then reads the request row
+  → loads votes with vote_version ≤ request.target_vote_version
+       (omit invalidations that were effective at that input version)
+  → runs Themis (sparse filters, PCA, k-means, coefficients, ranks)
+  → writes job/attempt, artifact documents, projections, publication pointer
+```
+
+After a successful publication the worker best-effort notifies Juno at
+`POST /api/internal/live/published`. Connected voting tabs receive a `cluster-map` SSE event with
+anonymous points plus `me`. Live participant counts are a separate `live-users` event published from
+the vote path.
+
+Juno never sends the vote matrix through Hatchet. The payload is only identity plus the version
+cutoff. At execution Python re-reads `conversation_analysis_request` so votes that arrived during
+the five-second window are included, and votes after the cutoff are not.
+
+Code:
+
+- coalescing: `src/lib/server/conversation-analysis-request.ts`
+- dispatch: `src/lib/server/analysis/dispatch.ts`
+- worker: `services/analysis-worker/` (`algorithm.py` from Themis, `persist.py` for Postgres)
 
 ## Ownership boundaries
 
-- Organization D1 owns votes, analysis input versions, durable processing intent, domain job/result
-  metadata, the active publication pointer, and compact query projections.
-- Hatchet PostgreSQL owns workflow runs, task scheduling, retries, and detailed execution history.
-- R2 stores immutable input snapshots and complete output artifacts.
-- The Python worker never receives D1 credentials and cannot directly make a result active.
-- Juno's TypeScript data layer validates and publishes worker output.
-
-The complete result is not reconstructed from D1 projections. R2 is the durable complete artifact;
-D1 projections exist for fast product queries.
+- Organization Postgres (`juno_organization`) owns votes, analysis versions, the request/outbox,
+  domain jobs, raw artifact documents, query projections, and the active publication pointer.
+- `juno_hatchet` on the same Postgres instance owns Hatchet workflow/task history. Hatchet is not
+  given product-table credentials.
+- The Python worker uses `ORGANIZATION_DATABASE_URL`. It loads the frozen vote cutoff and writes
+  results. Juno's request path only records that analysis is needed and schedules Hatchet.
+- Live queries use `conversation_analysis_publication` plus `cluster_result_*` projections. Raw
+  browseable documents live in `analysis_artifact.content`, keyed by `object_key`.
 
 ## Version model
 
@@ -44,7 +68,7 @@ development rows migrated with version `0` are legacy/unversioned and must not b
 historically reproducible. Participant-merge processing must similarly record its conversation-level
 analysis input version when that workflow is implemented.
 
-## D1 tables
+## Organization analysis tables
 
 The Drizzle definitions live in
 `src/lib/server/db/organization/analysis.schema.ts`.
@@ -57,9 +81,9 @@ The Drizzle definitions live in
   state for a conversation.
 - `analysis_job` is Juno's product-domain job identity and outcome. It does not duplicate Hatchet's
   task ledger.
-- `analysis_job_attempt` stores only Juno claim leases and fencing-token hashes required to reject
-  stale workers.
-- `analysis_artifact` records immutable R2 keys, media/schema metadata, exact byte size, and SHA-256.
+- `analysis_job_attempt` records each worker attempt for a job.
+- `analysis_artifact` stores browseable documents in `content` (input snapshot, flat result,
+  Themis diagnostics, manifests) plus `object_key`, byte size, and SHA-256.
 - `analysis_result` records one validated candidate result, aggregate counts, projection cardinality,
   and retention metadata.
 - `conversation_analysis_publication` is the atomic pointer to the active result.
@@ -74,7 +98,7 @@ The Drizzle definitions live in
 - `cluster_result_cluster_statement` stores per-cluster vote aggregates, defining coefficients, and
   cluster-specific statement selection ranks.
 
-All projection primary keys include `result_id`. A new result can therefore be staged in bounded D1
+All projection primary keys include `result_id`. A new result can therefore be staged in bounded
 batches while readers continue using the old active result. Only the final
 `conversation_analysis_publication.active_result_id` update makes the staged rows visible.
 
@@ -101,7 +125,7 @@ runs are implemented. A cohort result must never be accepted by participant-faci
 
 Every domain operation that changes effective clustering input uses
 `requestConversationAnalysis(...)` from `src/lib/server/conversation-analysis-request.ts`. The helper
-returns a Drizzle mutation that must be included in the same D1 batch as the domain write.
+returns a Drizzle mutation that must be included in the same PostgreSQL transaction as the domain write.
 
 The conversation primary key and upsert implement the coalescing rules:
 
@@ -118,18 +142,19 @@ conversation closure, statement archival, and algorithm upgrades must call the s
 write paths are implemented. Publishing a new statement currently needs no recomputation because it
 has no votes yet; its first accepted vote creates the request.
 
-Hatchet dispatch is intentionally not connected yet. After a committed request, the current request
-state is attached to the request-wide evlog event under `analysis`, including the window, revision,
-target versions, eligibility time, and `hatchetDispatchConfigured: false`. Exercise voting locally and
-inspect it with:
+After a committed request that opens a new window, Juno best-effort schedules the
+`conversation-analysis` Hatchet workflow when `HATCHET_CLIENT_TOKEN` is configured. Later votes keep
+the same window and only advance target versions. The worker also reconciles pending eligible windows
+in case the post-commit trigger is lost. The request-wide evlog event under `analysis` still records
+the window, revision, target versions, eligibility time, and whether dispatch is configured.
 
 ```sh
+pnpm analysis:worker
 ./dev-cli logs --expand
 ./dev-cli logs --route /o/demo/c/media-and-democracy --expand
 ```
 
-This logging is temporary observability for validating coalescing; it does not replace the durable D1
-request row.
+This logging does not replace the durable `conversation_analysis_request` row.
 
 ## Fast next-statement query
 
@@ -205,9 +230,26 @@ and unrestricted point sets are private. Participant-facing APIs may return the 
 cluster centers, and privacy-safe aggregates; public reports require suppression or anonymized density
 projections.
 
-## R2 keys
+## Insufficient data and failures
 
-Keys are server-derived and immutable:
+Themis first drops statements that are ≥85% missing and participants with fewer than six votes, then
+requires at least three eligible participants and two statements. If that fails it raises
+`NotEnoughVotesError`.
+
+| Outcome | `analysis_job.status` | What is stored |
+| ------- | --------------------- | -------------- |
+| Enough data | `succeeded` | artifacts, projections, publication pointer |
+| Too little data | `insufficient-data` | input snapshot, `error_code` / `error_message` on job and attempt |
+| Other exception | `failed` | input snapshot, exception text on job and attempt |
+
+Failed and insufficient runs do not move `conversation_analysis_publication`. A previous ready
+result stays active. The request row records `last_error_code` / `last_error_message` and either
+returns to `idle` or opens the next window if a newer input version already exists.
+
+## Artifact documents
+
+Documents are stored on `analysis_artifact.content`. `object_key` is the stable identity, not an
+object-store URL:
 
 ```text
 analysis/{organizationId}/{conversationId}/{inputVersion}/{algorithmVersion}/input.ndjson
@@ -217,12 +259,18 @@ analysis/{organizationId}/{conversationId}/{inputVersion}/{algorithmVersion}/att
 analysis/{organizationId}/{conversationId}/{inputVersion}/{algorithmVersion}/attempts/{attemptId}/diagnostics.json
 ```
 
-Signed URLs are temporary capabilities and are never persisted. SHA-256 covers the exact stored bytes
-and is the integrity authority; an R2 ETag is advisory metadata only.
+`kind` values currently written:
+
+- `input-data` — effective vote NDJSON at the cutoff
+- `result-data` — flat Juno result used to stage projections
+- `result-manifest` — counts and checksum of `result-data`
+- `diagnostics` — raw Themis nested result
+
+SHA-256 covers the exact stored bytes in `content`.
 
 ### `input.ndjson`
 
-UTF-8 NDJSON contains one effective vote per line, already filtered and identity-resolved by Juno:
+UTF-8 NDJSON contains one effective vote per line at the job's vote-version cutoff:
 
 ```json
 {
@@ -270,7 +318,7 @@ NDJSON records.
 
 ### `result.json`
 
-The desired wire result uses flat arrays. This maps cleanly to bounded D1 projection batches and avoids
+The desired wire result uses flat arrays. This maps cleanly to bounded projection batches and avoids
 the nested, repeated center children used by the initial Themis-derived Pydantic contract.
 
 ```json
@@ -368,21 +416,15 @@ Themis algorithm. Cluster IDs are stable only inside one result; labels are disp
 }
 ```
 
-Juno validates the actual object size/hash, identity, schema version, referenced participant/statement
-IDs, finite/ranged values, expected cardinalities, and privacy constraints before staging projections.
-
 ## Publication sequence
 
 ```text
-Python writes attempt result and manifest to immutable R2 keys
-  -> Juno validates the artifacts
+Python writes analysis_artifact rows (input, result, diagnostics)
   -> create analysis_result(status = staging)
-  -> stage result-scoped projection rows in bounded idempotent batches
-  -> verify projection counts against the manifest
+  -> insert result-scoped projection rows
   -> mark analysis_result ready
-  -> atomically advance conversation_analysis_publication.active_result_id
+  -> advance conversation_analysis_publication.active_result_id
   -> mark the previous result superseded
-  -> invalidate caches
 ```
 
 Readers always begin at the active pointer. Partial staging and stale worker attempts are invisible.
@@ -391,36 +433,34 @@ Readers always begin at the active pointer. Partial staging and stale worker att
 
 History has separate layers:
 
-- Hatchet PostgreSQL keeps detailed operational workflow/task history according to Hatchet retention.
-- D1 keeps domain job/result metadata and the active pointer.
-- R2 keeps complete reproducible artifacts according to the result retention class.
-- D1 projection rows are retained only while needed for active, rollback, or pinned results.
+- `juno_hatchet` keeps detailed operational workflow/task history according to Hatchet retention.
+- Organization Postgres keeps domain job/result metadata, artifact documents, projections, and the
+  active pointer.
+- Projection rows are retained only while needed for active, rollback, or pinned results.
 
 `analysis_result.retention_class` is one of `transient`, `standard`, `milestone`, or `final`.
 `pinned_at`, `superseded_at`, and `delete_after` drive cleanup.
 
 An initial policy should keep the active result, the previous result for a short rollback grace period,
-and every pinned milestone/final result. Routine five-second projections should not remain in D1
-forever. Their metadata and R2 artifacts may have a longer policy, while published reports and final
-conversation results remain pinned for as long as the product requires reproducibility.
+and every pinned milestone/final result.
 
 ## Differences from Themis
 
 The preserved Themis implementation used Celery/Redis and wrote directly through SQLAlchemy into
 PostgreSQL tables. Juno deliberately changes the boundary:
 
-| Themis                                             | Juno                                                                           |
-| -------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Celery task and Redis debounce                     | Hatchet workflow plus D1 transactional request/outbox                          |
-| Worker queries mutable PostgreSQL votes            | Juno exports immutable, version-cutoff R2 input                                |
-| Python has direct database publication authority   | Python writes artifacts; Juno validates and publishes                          |
-| Full result materialized only in relational tables | Complete result in R2 plus compact result-scoped D1 projections                |
-| Current result inferred with `valid_till IS NULL`  | Explicit atomic `conversation_analysis_publication` pointer                    |
-| Old child rows deleted when replacing results      | Result-scoped rows permit rollback/history; retention cleans them deliberately |
-| No durable failure/job model                       | Hatchet execution state plus D1 product-domain job/result metadata             |
-| Cluster name used as identity                      | Result-local `clusterId` is identity; label is display text                    |
-| Nested centers contain participants/statements     | Flat wire arrays support validation and bounded projection writes              |
-| Coefficients only                                  | Coefficients plus deterministic selection scores/ranks for fast voting queries |
+| Themis                                             | Juno                                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Celery task and Redis debounce                     | Hatchet workflow plus organization-Postgres transactional request/outbox |
+| Worker queries current mutable votes               | Worker loads a vote-version cutoff from organization Postgres            |
+| Direct SQLAlchemy publication                      | Python writes versioned jobs, artifact documents, and projections        |
+| Full result only in nested relational tables       | Complete documents on `analysis_artifact` plus compact projections       |
+| Current result inferred with `valid_till IS NULL`  | Explicit atomic `conversation_analysis_publication` pointer                     |
+| Old child rows deleted when replacing results      | Result-scoped rows permit rollback/history; retention cleans them deliberately  |
+| No durable failure/job model                       | Hatchet execution state plus product-domain job/result metadata                 |
+| Cluster name used as identity                      | Result-local `clusterId` is identity; label is display text                     |
+| Nested centers contain participants/statements     | Flat wire arrays support validation and bounded projection writes               |
+| Coefficients only                                  | Coefficients plus deterministic selection scores/ranks for fast voting queries  |
 
 When porting, preserve the numerical filtering, matrix imputation, PCA, K-means, cluster statistics,
 and conversation metrics first. Add ranking as a separately versioned selection strategy and

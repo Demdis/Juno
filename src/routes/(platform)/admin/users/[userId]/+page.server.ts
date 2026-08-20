@@ -1,6 +1,5 @@
-import { createControlDb } from '$lib/server/db/control/client';
+import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import * as m from '$lib/paraglide/messages';
-import { createOrganizationDb } from '$lib/server/db/organization/client';
 import { requirePlatformAdministrator } from '$lib/server/platform-authorization';
 import type { PlatformRole } from '$lib/server/platform-permissions';
 import { createPlatformAdminRepository } from '$lib/server/repositories/platform-admin';
@@ -18,16 +17,16 @@ const parsePlatformRoles = (value: string | null | undefined): PlatformRole[] =>
 const context = (event: Parameters<Actions[string]>[0]) => ({
 	actor: requirePlatformAdministrator(event.locals.user, event.platform?.env, event.url.pathname),
 	repository: createPlatformAdminRepository(
-		createControlDb(event.platform!.env.CONTROL_DB),
-		createOrganizationDb(event.platform!.env.ORG_DB)
+		controlDbFromEnv(event.platform!.env),
+		organizationDbFromEnv(event.platform!.env)
 	)
 });
 
 export const load: PageServerLoad = async ({ locals, params, platform, url }) => {
 	requirePlatformAdministrator(locals.user, platform?.env, url.pathname);
 	const repository = createPlatformAdminRepository(
-		createControlDb(platform!.env.CONTROL_DB),
-		createOrganizationDb(platform!.env.ORG_DB)
+		controlDbFromEnv(platform!.env),
+		organizationDbFromEnv(platform!.env)
 	);
 	const currentUser = await repository.getUser(params.userId);
 	if (!currentUser) error(404, m.platform_admin_error_user_not_found());

@@ -1,6 +1,5 @@
-import { createControlDb } from '$lib/server/db/control/client';
+import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import * as m from '$lib/paraglide/messages';
-import { createOrganizationDb } from '$lib/server/db/organization/client';
 import {
 	approveOrganizationRegistration,
 	rejectOrganizationRegistration
@@ -13,8 +12,8 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, platform, url }) => {
 	requirePlatformAdministrator(locals.user, platform?.env, url.pathname);
 	const repository = createPlatformAdminRepository(
-		createControlDb(platform!.env.CONTROL_DB),
-		createOrganizationDb(platform!.env.ORG_DB)
+		controlDbFromEnv(platform!.env),
+		organizationDbFromEnv(platform!.env)
 	);
 	const query = url.searchParams.get('q')?.trim() ?? '';
 	const status = url.searchParams.get('status')?.trim() ?? 'pending';
@@ -62,8 +61,8 @@ export const actions: Actions = {
 		try {
 			const organizationId = await approveOrganizationRegistration(
 				event.locals.auth,
-				createControlDb(event.platform!.env.CONTROL_DB),
-				createOrganizationDb(event.platform!.env.ORG_DB),
+				controlDbFromEnv(event.platform!.env),
+				organizationDbFromEnv(event.platform!.env),
 				{ requestId, reviewerUserId: reviewer.id, decisionNote }
 			);
 			event.locals.log.set({
@@ -84,7 +83,7 @@ export const actions: Actions = {
 		try {
 			await rejectOrganizationRegistration(
 				event.locals.auth,
-				createControlDb(event.platform!.env.CONTROL_DB),
+				controlDbFromEnv(event.platform!.env),
 				{ requestId, reviewerUserId: reviewer.id, decisionNote }
 			);
 			event.locals.log.set({

@@ -28,6 +28,41 @@ export type ParticipantClusterResult =
 	  }
 	| { status: 'failed'; message: string };
 
+export interface ConversationClusterMapPoint {
+	x: number;
+	y: number;
+	clusterId: string;
+}
+
+export interface ConversationClusterMapCluster {
+	id: string;
+	label: string;
+	centerX: number;
+	centerY: number;
+}
+
+/** Browser-safe published map. Other participants have no ids. */
+export interface ConversationClusterMap {
+	resultId: string;
+	voteVersion: number;
+	generatedAt: string;
+	clusters: ConversationClusterMapCluster[];
+	points: ConversationClusterMapPoint[];
+	me: ConversationClusterMapPoint | null;
+}
+
+export type ConversationLiveUsersEvent = {
+	type: 'live-users';
+	count: number;
+	asOf: string;
+};
+
+export type ConversationClusterMapEvent = ConversationClusterMap & {
+	type: 'cluster-map';
+};
+
+export type ConversationLiveEvent = ConversationLiveUsersEvent | ConversationClusterMapEvent;
+
 /** A transport snapshot from the per-conversation live coordinator. */
 export interface ConversationLiveSnapshot {
 	revision: number;
@@ -35,6 +70,7 @@ export interface ConversationLiveSnapshot {
 	/** Null until a clustering result has been published. */
 	clusterResult: ParticipantClusterResult | null;
 	activeParticipantCount: number;
+	clusterMap: ConversationClusterMap | null;
 }
 
 export interface ConversationLiveMessage {

@@ -23,6 +23,7 @@ validation belong in
 - [x] Add Better Auth's global admin plugin and the `platformAdmin` role.
 - [x] Disable direct self-service organization creation.
 - [x] Record product, routing, active-organization, and participant-identity decisions.
+- [x] Report unexpected client and server errors to Sentry for the staging environment.
 
 ## 2. Routing and context
 
@@ -136,10 +137,12 @@ validation belong in
 
 ## 9. Analysis and clustering
 
-Canonical persistence and vote-window coalescing are implemented, while dispatch, orchestration,
-R2 integration, publication, and the Python worker remain pending. Dynamic draft and saved cohort
-analysis is planned in [cohort-analysis.md](./cohort-analysis.md); no cohort persistence, repository,
-worker path, or UI is implemented yet.
+Canonical persistence, vote-window coalescing, local Hatchet Lite, post-commit dispatch, and the
+Python analysis worker are implemented locally. Python loads a vote-version cutoff from organization
+Postgres and writes artifact documents, projections, and publication state there. Production Hatchet
+and result UI remain pending. Dynamic draft and saved cohort analysis is planned in
+[cohort-analysis.md](./cohort-analysis.md); no cohort persistence, repository, worker path, or UI is
+implemented yet.
 
 ### 9.1 Shared execution foundation
 
@@ -147,13 +150,16 @@ worker path, or UI is implemented yet.
 - [x] Implement canonical conversation-level vote-change coalescing.
 - [ ] Finalize purpose-aware canonical/cohort job identities, run-specification hashes, manifests,
       R2 keys, and publication constraints.
-- [ ] Provision Hatchet Lite/PostgreSQL, R2 bindings, and separate dispatch, worker, reconciliation,
-      and operator credentials.
-- [ ] Implement post-commit dispatch, reconciliation, claims, leases, fencing, heartbeats, retries,
-      cancellation, and terminal-state repair.
-- [ ] Implement exact immutable snapshot export, artifact checksum verification, result validation,
-      bounded projection staging, and purpose-specific activation.
-- [ ] Port and regression-test the preserved clustering algorithm behind the versioned flat contract.
+- [x] Provision local Hatchet Lite on the shared Compose Postgres instance (`juno_hatchet`).
+- [ ] Provision production R2 bindings and separate dispatch, worker, reconciliation, and operator
+      credentials.
+- [x] Implement local post-commit Hatchet dispatch and Python reconciliation of pending windows.
+- [x] Python loads the vote-version cutoff, runs Themis, and writes jobs, artifact documents,
+      projections, and publication.
+- [x] Record `insufficient-data` and `failed` jobs without moving the publication pointer.
+- [ ] Harden retries, cancellation, and terminal-state repair for stuck `running` jobs.
+- [ ] Regression-test Themis numerical output against preserved fixtures.
+- [ ] Result UI / participant display of published clusters.
 - [ ] Ensure participant merges advance analysis input and request canonical recomputation.
 - [ ] Switch participant reads fully to canonical result-scoped publications and remove prototype live
       cluster tables only after publication is proven.

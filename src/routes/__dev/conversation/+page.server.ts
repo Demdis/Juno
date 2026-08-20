@@ -1,5 +1,5 @@
 import { dev } from '$app/environment';
-import { createOrganizationDb } from '$lib/server/db/organization/client';
+import { organizationDbFromEnv } from '$lib/server/db/env';
 import {
 	createDevelopmentParticipantId,
 	developmentConversation,
@@ -34,7 +34,7 @@ export const load: PageServerLoad = async ({ cookies, platform }) => {
 		});
 	}
 
-	const database = createOrganizationDb(platform.env.ORG_DB);
+	const database = organizationDbFromEnv(platform.env);
 	await ensureDevelopmentParticipant(database, participantId);
 	const fixture = await loadDevelopmentConversation(database, participantId);
 	if (!fixture) {

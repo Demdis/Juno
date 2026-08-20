@@ -56,7 +56,7 @@ export const claimRootAdministrator = async (
 };
 
 export const createAuth = (
-	database: D1Database,
+	database: string,
 	env: AuthEnvironment,
 	executionContext?: { waitUntil(promise: Promise<unknown>): void }
 ) => {
@@ -66,7 +66,7 @@ export const createAuth = (
 	return betterAuth({
 		baseURL: env.BETTER_AUTH_URL,
 		secret: env.BETTER_AUTH_SECRET,
-		database: drizzleAdapter(controlDatabase, { provider: 'sqlite' }),
+		database: drizzleAdapter(controlDatabase, { provider: 'pg' }),
 		user: {
 			additionalFields: {
 				avatarSeed: {

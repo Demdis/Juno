@@ -1,110 +1,108 @@
 {
-	"version": "6",
-	"dialect": "sqlite",
-	"id": "f46dda7c-64c1-4395-9e30-5526f0c5918c",
+	"id": "217e168a-092f-4698-a073-573679786987",
 	"prevId": "00000000-0000-0000-0000-000000000000",
+	"version": "7",
+	"dialect": "postgresql",
 	"tables": {
-		"account": {
+		"public.account": {
 			"name": "account",
+			"schema": "",
 			"columns": {
 				"id": {
 					"name": "id",
 					"type": "text",
 					"primaryKey": true,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"account_id": {
 					"name": "account_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"provider_id": {
 					"name": "provider_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"user_id": {
 					"name": "user_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"access_token": {
 					"name": "access_token",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"refresh_token": {
 					"name": "refresh_token",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"id_token": {
 					"name": "id_token",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"access_token_expires_at": {
 					"name": "access_token_expires_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"refresh_token_expires_at": {
 					"name": "refresh_token_expires_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"scope": {
 					"name": "scope",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"password": {
 					"name": "password",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"created_at": {
 					"name": "created_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				},
 				"updated_at": {
 					"name": "updated_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				}
 			},
 			"indexes": {
 				"account_userId_idx": {
 					"name": "account_userId_idx",
-					"columns": ["user_id"],
-					"isUnique": false
+					"columns": [
+						{
+							"expression": "user_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
@@ -120,80 +118,95 @@
 			},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {},
-			"checkConstraints": {}
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
 		},
-		"invitation": {
+		"public.invitation": {
 			"name": "invitation",
+			"schema": "",
 			"columns": {
 				"id": {
 					"name": "id",
 					"type": "text",
 					"primaryKey": true,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"organization_id": {
 					"name": "organization_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"email": {
 					"name": "email",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"role": {
 					"name": "role",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"status": {
 					"name": "status",
 					"type": "text",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
 					"default": "'pending'"
 				},
 				"expires_at": {
 					"name": "expires_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"created_at": {
 					"name": "created_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				},
 				"inviter_id": {
 					"name": "inviter_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				}
 			},
 			"indexes": {
 				"invitation_organizationId_idx": {
 					"name": "invitation_organizationId_idx",
-					"columns": ["organization_id"],
-					"isUnique": false
+					"columns": [
+						{
+							"expression": "organization_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				},
 				"invitation_email_idx": {
 					"name": "invitation_email_idx",
-					"columns": ["email"],
-					"isUnique": false
+					"columns": [
+						{
+							"expression": "email",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
@@ -218,63 +231,76 @@
 			},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {},
-			"checkConstraints": {}
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
 		},
-		"member": {
+		"public.member": {
 			"name": "member",
+			"schema": "",
 			"columns": {
 				"id": {
 					"name": "id",
 					"type": "text",
 					"primaryKey": true,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"organization_id": {
 					"name": "organization_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"user_id": {
 					"name": "user_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"role": {
 					"name": "role",
 					"type": "text",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
 					"default": "'member'"
 				},
 				"created_at": {
 					"name": "created_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				}
 			},
 			"indexes": {
 				"member_organizationId_idx": {
 					"name": "member_organizationId_idx",
-					"columns": ["organization_id"],
-					"isUnique": false
+					"columns": [
+						{
+							"expression": "organization_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				},
 				"member_userId_idx": {
 					"name": "member_userId_idx",
-					"columns": ["user_id"],
-					"isUnique": false
-				},
-				"member_organization_user_uidx": {
-					"name": "member_organization_user_uidx",
-					"columns": ["organization_id", "user_id"],
-					"isUnique": true
+					"columns": [
+						{
+							"expression": "user_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
@@ -298,152 +324,153 @@
 				}
 			},
 			"compositePrimaryKeys": {},
-			"uniqueConstraints": {},
-			"checkConstraints": {}
+			"uniqueConstraints": {
+				"member_organization_user_uidx": {
+					"name": "member_organization_user_uidx",
+					"nullsNotDistinct": false,
+					"columns": ["organization_id", "user_id"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
 		},
-		"organization": {
+		"public.organization": {
 			"name": "organization",
+			"schema": "",
 			"columns": {
 				"id": {
 					"name": "id",
 					"type": "text",
 					"primaryKey": true,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"name": {
 					"name": "name",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"slug": {
 					"name": "slug",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"logo": {
 					"name": "logo",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"created_at": {
 					"name": "created_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"metadata": {
 					"name": "metadata",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				}
 			},
-			"indexes": {
-				"organization_slug_unique": {
-					"name": "organization_slug_unique",
-					"columns": ["slug"],
-					"isUnique": true
-				}
-			},
+			"indexes": {},
 			"foreignKeys": {},
 			"compositePrimaryKeys": {},
-			"uniqueConstraints": {},
-			"checkConstraints": {}
+			"uniqueConstraints": {
+				"organization_slug_unique": {
+					"name": "organization_slug_unique",
+					"nullsNotDistinct": false,
+					"columns": ["slug"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
 		},
-		"session": {
+		"public.session": {
 			"name": "session",
+			"schema": "",
 			"columns": {
 				"id": {
 					"name": "id",
 					"type": "text",
 					"primaryKey": true,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"expires_at": {
 					"name": "expires_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"token": {
 					"name": "token",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"created_at": {
 					"name": "created_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				},
 				"updated_at": {
 					"name": "updated_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"ip_address": {
 					"name": "ip_address",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"user_agent": {
 					"name": "user_agent",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"user_id": {
 					"name": "user_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"impersonated_by": {
 					"name": "impersonated_by",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"active_organization_id": {
 					"name": "active_organization_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				}
 			},
 			"indexes": {
-				"session_token_unique": {
-					"name": "session_token_unique",
-					"columns": ["token"],
-					"isUnique": true
-				},
 				"session_userId_idx": {
 					"name": "session_userId_idx",
-					"columns": ["user_id"],
-					"isUnique": false
+					"columns": [
+						{
+							"expression": "user_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
@@ -458,337 +485,386 @@
 				}
 			},
 			"compositePrimaryKeys": {},
-			"uniqueConstraints": {},
-			"checkConstraints": {}
+			"uniqueConstraints": {
+				"session_token_unique": {
+					"name": "session_token_unique",
+					"nullsNotDistinct": false,
+					"columns": ["token"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
 		},
-		"user": {
+		"public.user": {
 			"name": "user",
+			"schema": "",
 			"columns": {
 				"id": {
 					"name": "id",
 					"type": "text",
 					"primaryKey": true,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"name": {
 					"name": "name",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"email": {
 					"name": "email",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"email_verified": {
 					"name": "email_verified",
-					"type": "integer",
+					"type": "boolean",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
 					"default": false
 				},
 				"image": {
 					"name": "image",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"created_at": {
 					"name": "created_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				},
 				"updated_at": {
 					"name": "updated_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				},
 				"role": {
 					"name": "role",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"banned": {
 					"name": "banned",
-					"type": "integer",
+					"type": "boolean",
 					"primaryKey": false,
 					"notNull": false,
-					"autoincrement": false,
 					"default": false
 				},
 				"ban_reason": {
 					"name": "ban_reason",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"ban_expires": {
 					"name": "ban_expires",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"is_anonymous": {
 					"name": "is_anonymous",
-					"type": "integer",
+					"type": "boolean",
 					"primaryKey": false,
 					"notNull": false,
-					"autoincrement": false,
 					"default": false
+				},
+				"avatar_seed": {
+					"name": "avatar_seed",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
 				}
 			},
-			"indexes": {
-				"user_email_unique": {
-					"name": "user_email_unique",
-					"columns": ["email"],
-					"isUnique": true
-				}
-			},
+			"indexes": {},
 			"foreignKeys": {},
 			"compositePrimaryKeys": {},
-			"uniqueConstraints": {},
-			"checkConstraints": {}
+			"uniqueConstraints": {
+				"user_email_unique": {
+					"name": "user_email_unique",
+					"nullsNotDistinct": false,
+					"columns": ["email"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
 		},
-		"verification": {
+		"public.verification": {
 			"name": "verification",
+			"schema": "",
 			"columns": {
 				"id": {
 					"name": "id",
 					"type": "text",
 					"primaryKey": true,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"identifier": {
 					"name": "identifier",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"value": {
 					"name": "value",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"expires_at": {
 					"name": "expires_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"created_at": {
 					"name": "created_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				},
 				"updated_at": {
 					"name": "updated_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				}
 			},
 			"indexes": {
 				"verification_identifier_idx": {
 					"name": "verification_identifier_idx",
-					"columns": ["identifier"],
-					"isUnique": false
+					"columns": [
+						{
+							"expression": "identifier",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {},
-			"checkConstraints": {}
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
 		},
-		"control_audit_event": {
+		"public.control_audit_event": {
 			"name": "control_audit_event",
+			"schema": "",
 			"columns": {
 				"id": {
 					"name": "id",
 					"type": "text",
 					"primaryKey": true,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"organization_id": {
 					"name": "organization_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"actor_user_id": {
 					"name": "actor_user_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"action": {
 					"name": "action",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"target_type": {
 					"name": "target_type",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"target_id": {
 					"name": "target_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"metadata": {
 					"name": "metadata",
-					"type": "text",
+					"type": "jsonb",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"created_at": {
 					"name": "created_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				}
 			},
 			"indexes": {
 				"control_audit_event_organization_created_idx": {
 					"name": "control_audit_event_organization_created_idx",
-					"columns": ["organization_id", "created_at"],
-					"isUnique": false
+					"columns": [
+						{
+							"expression": "organization_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				},
 				"control_audit_event_actor_created_idx": {
 					"name": "control_audit_event_actor_created_idx",
-					"columns": ["actor_user_id", "created_at"],
-					"isUnique": false
+					"columns": [
+						{
+							"expression": "actor_user_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {},
-			"checkConstraints": {}
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
 		},
-		"identity_link_operation": {
+		"public.identity_link_operation": {
 			"name": "identity_link_operation",
+			"schema": "",
 			"columns": {
 				"id": {
 					"name": "id",
 					"type": "text",
 					"primaryKey": true,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"anonymous_user_id": {
 					"name": "anonymous_user_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"target_user_id": {
 					"name": "target_user_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"status": {
 					"name": "status",
 					"type": "text",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
 					"default": "'pending_confirmation'"
 				},
 				"confirmed_at": {
 					"name": "confirmed_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"completed_at": {
 					"name": "completed_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"last_error_code": {
 					"name": "last_error_code",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"created_at": {
 					"name": "created_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				},
 				"updated_at": {
 					"name": "updated_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				}
 			},
 			"indexes": {
-				"identity_link_operation_users_uidx": {
-					"name": "identity_link_operation_users_uidx",
-					"columns": ["anonymous_user_id", "target_user_id"],
-					"isUnique": true
-				},
 				"identity_link_operation_status_idx": {
 					"name": "identity_link_operation_status_idx",
-					"columns": ["status", "created_at"],
-					"isUnique": false
+					"columns": [
+						{
+							"expression": "status",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {},
 			"compositePrimaryKeys": {},
-			"uniqueConstraints": {},
+			"uniqueConstraints": {
+				"identity_link_operation_users_uidx": {
+					"name": "identity_link_operation_users_uidx",
+					"nullsNotDistinct": false,
+					"columns": ["anonymous_user_id", "target_user_id"]
+				}
+			},
+			"policies": {},
 			"checkConstraints": {
 				"identity_link_operation_distinct_users_check": {
 					"name": "identity_link_operation_distinct_users_check",
@@ -798,58 +874,60 @@
 					"name": "identity_link_operation_status_check",
 					"value": "\"identity_link_operation\".\"status\" in ('pending_confirmation', 'processing', 'completed', 'cancelled', 'failed')"
 				}
-			}
+			},
+			"isRLSEnabled": false
 		},
-		"organization_domain": {
+		"public.organization_domain": {
 			"name": "organization_domain",
+			"schema": "",
 			"columns": {
 				"id": {
 					"name": "id",
 					"type": "text",
 					"primaryKey": true,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"organization_id": {
 					"name": "organization_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"domain": {
 					"name": "domain",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"verified_at": {
 					"name": "verified_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"created_at": {
 					"name": "created_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				}
 			},
 			"indexes": {
-				"organization_domain_organization_domain_uidx": {
-					"name": "organization_domain_organization_domain_uidx",
-					"columns": ["organization_id", "domain"],
-					"isUnique": true
-				},
 				"organization_domain_domain_idx": {
 					"name": "organization_domain_domain_idx",
-					"columns": ["domain"],
-					"isUnique": false
+					"columns": [
+						{
+							"expression": "domain",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
@@ -864,125 +942,152 @@
 				}
 			},
 			"compositePrimaryKeys": {},
-			"uniqueConstraints": {},
-			"checkConstraints": {}
+			"uniqueConstraints": {
+				"organization_domain_organization_domain_uidx": {
+					"name": "organization_domain_organization_domain_uidx",
+					"nullsNotDistinct": false,
+					"columns": ["organization_id", "domain"]
+				}
+			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
 		},
-		"organization_registration_request": {
+		"public.organization_registration_request": {
 			"name": "organization_registration_request",
+			"schema": "",
 			"columns": {
 				"id": {
 					"name": "id",
 					"type": "text",
 					"primaryKey": true,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"applicant_user_id": {
 					"name": "applicant_user_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"proposed_name": {
 					"name": "proposed_name",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"proposed_slug": {
 					"name": "proposed_slug",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"contact_email": {
 					"name": "contact_email",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"message": {
 					"name": "message",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
+				},
+				"logo": {
+					"name": "logo",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
 				},
 				"status": {
 					"name": "status",
 					"type": "text",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
 					"default": "'pending'"
 				},
 				"reviewed_by_user_id": {
 					"name": "reviewed_by_user_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"reviewed_at": {
 					"name": "reviewed_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"decision_note": {
 					"name": "decision_note",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"organization_id": {
 					"name": "organization_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"last_error_code": {
 					"name": "last_error_code",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": false,
-					"autoincrement": false
+					"notNull": false
 				},
 				"created_at": {
 					"name": "created_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				},
 				"updated_at": {
 					"name": "updated_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				}
 			},
 			"indexes": {
 				"organization_registration_request_active_slug_uidx": {
 					"name": "organization_registration_request_active_slug_uidx",
-					"columns": ["proposed_slug"],
+					"columns": [
+						{
+							"expression": "proposed_slug",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
 					"isUnique": true,
-					"where": "\"organization_registration_request\".\"status\" in ('pending', 'provisioning', 'failed')"
+					"where": "\"organization_registration_request\".\"status\" in ('pending', 'provisioning', 'failed')",
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				},
 				"organization_registration_request_status_created_idx": {
 					"name": "organization_registration_request_status_created_idx",
-					"columns": ["status", "created_at"],
-					"isUnique": false
+					"columns": [
+						{
+							"expression": "status",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
@@ -1016,6 +1121,7 @@
 			},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {},
+			"policies": {},
 			"checkConstraints": {
 				"organization_registration_request_status_check": {
 					"name": "organization_registration_request_status_check",
@@ -1025,41 +1131,34 @@
 					"name": "organization_registration_request_state_check",
 					"value": "(\n\t\t\t\t(\"organization_registration_request\".\"status\" = 'pending' and \"organization_registration_request\".\"reviewed_by_user_id\" is null and \"organization_registration_request\".\"reviewed_at\" is null and \"organization_registration_request\".\"organization_id\" is null)\n\t\t\t\tor (\"organization_registration_request\".\"status\" in ('provisioning', 'failed') and \"organization_registration_request\".\"reviewed_by_user_id\" is not null and \"organization_registration_request\".\"reviewed_at\" is not null)\n\t\t\t\tor (\"organization_registration_request\".\"status\" = 'approved' and \"organization_registration_request\".\"reviewed_by_user_id\" is not null and \"organization_registration_request\".\"reviewed_at\" is not null and \"organization_registration_request\".\"organization_id\" is not null)\n\t\t\t\tor (\"organization_registration_request\".\"status\" = 'rejected' and \"organization_registration_request\".\"reviewed_by_user_id\" is not null and \"organization_registration_request\".\"reviewed_at\" is not null and \"organization_registration_request\".\"organization_id\" is null)\n\t\t\t)"
 				}
-			}
+			},
+			"isRLSEnabled": false
 		},
-		"platform_bootstrap": {
+		"public.platform_bootstrap": {
 			"name": "platform_bootstrap",
+			"schema": "",
 			"columns": {
 				"id": {
 					"name": "id",
 					"type": "text",
 					"primaryKey": true,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"root_user_id": {
 					"name": "root_user_id",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true,
-					"autoincrement": false
+					"notNull": true
 				},
 				"created_at": {
 					"name": "created_at",
-					"type": "integer",
+					"type": "bigint",
 					"primaryKey": false,
 					"notNull": true,
-					"autoincrement": false,
-					"default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
 				}
 			},
-			"indexes": {
-				"platform_bootstrap_root_user_id_unique": {
-					"name": "platform_bootstrap_root_user_id_unique",
-					"columns": ["root_user_id"],
-					"isUnique": true
-				}
-			},
+			"indexes": {},
 			"foreignKeys": {
 				"platform_bootstrap_root_user_id_user_id_fk": {
 					"name": "platform_bootstrap_root_user_id_user_id_fk",
@@ -1072,23 +1171,79 @@
 				}
 			},
 			"compositePrimaryKeys": {},
-			"uniqueConstraints": {},
+			"uniqueConstraints": {
+				"platform_bootstrap_root_user_id_unique": {
+					"name": "platform_bootstrap_root_user_id_unique",
+					"nullsNotDistinct": false,
+					"columns": ["root_user_id"]
+				}
+			},
+			"policies": {},
 			"checkConstraints": {
 				"platform_bootstrap_id_check": {
 					"name": "platform_bootstrap_id_check",
 					"value": "\"platform_bootstrap\".\"id\" = 'root-administrator'"
 				}
-			}
+			},
+			"isRLSEnabled": false
+		},
+		"public.user_preference": {
+			"name": "user_preference",
+			"schema": "",
+			"columns": {
+				"user_id": {
+					"name": "user_id",
+					"type": "text",
+					"primaryKey": true,
+					"notNull": true
+				},
+				"preferred_language": {
+					"name": "preferred_language",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "bigint",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {
+				"user_preference_user_id_user_id_fk": {
+					"name": "user_preference_user_id_user_id_fk",
+					"tableFrom": "user_preference",
+					"tableTo": "user",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {
+				"user_preference_language_check": {
+					"name": "user_preference_language_check",
+					"value": "length(\"user_preference\".\"preferred_language\") between 2 and 35"
+				}
+			},
+			"isRLSEnabled": false
 		}
 	},
-	"views": {},
 	"enums": {},
+	"schemas": {},
+	"sequences": {},
+	"roles": {},
+	"policies": {},
+	"views": {},
 	"_meta": {
+		"columns": {},
 		"schemas": {},
-		"tables": {},
-		"columns": {}
-	},
-	"internal": {
-		"indexes": {}
+		"tables": {}
 	}
 }

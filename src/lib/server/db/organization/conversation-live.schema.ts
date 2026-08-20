@@ -1,25 +1,26 @@
 import { sql } from 'drizzle-orm';
+import { timestampMs, timestampMsDefault } from '../columns';
 import {
+	unique,
 	check,
 	foreignKey,
 	index,
 	integer,
+	pgTable,
 	primaryKey,
-	sqliteTable,
-	text,
-	uniqueIndex
-} from 'drizzle-orm/sqlite-core';
+	text
+} from 'drizzle-orm/pg-core';
 import { conversations } from './conversations.schema';
 import { participants } from './participants.schema';
 
-export const conversationParticipantActivity = sqliteTable(
+export const conversationParticipantActivity = pgTable(
 	'conversation_participant_activity',
 	{
 		organizationId: text('organization_id').notNull(),
 		conversationId: text('conversation_id').notNull(),
 		participantId: text('participant_id').notNull(),
-		lastVotedAt: integer('last_voted_at', { mode: 'timestamp_ms' }).notNull(),
-		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull()
+		lastVotedAt: timestampMs('last_voted_at').notNull(),
+		expiresAt: timestampMs('expires_at').notNull()
 	},
 	(table) => [
 		primaryKey({
@@ -48,7 +49,7 @@ export const conversationParticipantActivity = sqliteTable(
 	]
 );
 
-export const conversationClusterStates = sqliteTable(
+export const conversationClusterStates = pgTable(
 	'conversation_cluster_state',
 	{
 		organizationId: text('organization_id').notNull(),
@@ -59,11 +60,11 @@ export const conversationClusterStates = sqliteTable(
 		revision: integer('revision').default(0).notNull(),
 		targetVoteVersion: integer('target_vote_version'),
 		publishedVoteVersion: integer('published_vote_version'),
-		startedAt: integer('started_at', { mode: 'timestamp_ms' }),
-		completedAt: integer('completed_at', { mode: 'timestamp_ms' }),
+		startedAt: timestampMs('started_at'),
+		completedAt: timestampMs('completed_at'),
 		errorMessage: text('error_message'),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+		updatedAt: timestampMs('updated_at')
+			.default(timestampMsDefault)
 			.$onUpdate(() => new Date())
 			.notNull()
 	},
@@ -93,7 +94,7 @@ export const conversationClusterStates = sqliteTable(
 	]
 );
 
-export const participantClusterAssignments = sqliteTable(
+export const participantClusterAssignments = pgTable(
 	'participant_cluster_assignment',
 	{
 		id: text('id').primaryKey(),
@@ -105,15 +106,15 @@ export const participantClusterAssignments = sqliteTable(
 		clusterLabel: text('cluster_label').notNull(),
 		clusterSummary: text('cluster_summary'),
 		participantCount: integer('participant_count'),
-		generatedAt: integer('generated_at', { mode: 'timestamp_ms' }).notNull()
+		generatedAt: timestampMs('generated_at').notNull()
 	},
 	(table) => [
-		uniqueIndex('participant_cluster_assignment_tenant_id_uidx').on(
+		unique('participant_cluster_assignment_tenant_id_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.id
 		),
-		uniqueIndex('participant_cluster_assignment_participant_uidx').on(
+		unique('participant_cluster_assignment_participant_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.participantId

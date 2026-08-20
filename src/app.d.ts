@@ -15,6 +15,17 @@ declare global {
 			PLATFORM_ADMIN_USER_IDS?: string;
 			CLOUDFLARE_ACCESS_AUD?: string;
 			CLOUDFLARE_ACCESS_TEAM_DOMAIN?: string;
+			CONTROL_DATABASE_URL?: string;
+			ORGANIZATION_DATABASE_URL?: string;
+			HATCHET_CLIENT_TOKEN?: string;
+			HATCHET_SERVER_URL?: string;
+			HATCHET_CLIENT_HOST_PORT?: string;
+			HATCHET_CLIENT_TLS_STRATEGY?: string;
+			HATCHET_TENANT_ID?: string;
+			ANALYSIS_WORKER_SECRET?: string;
+			JUNO_ANALYSIS_API_URL?: string;
+			CONTROL_HYPERDRIVE?: Hyperdrive;
+			ORGANIZATION_HYPERDRIVE?: Hyperdrive;
 		}
 
 		interface Platform {

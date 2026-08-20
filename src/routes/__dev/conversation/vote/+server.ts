@@ -1,5 +1,5 @@
 import { cardSubmissionSchema } from '$lib/conversation-voting';
-import { createOrganizationDb } from '$lib/server/db/organization/client';
+import { organizationDbFromEnv } from '$lib/server/db/env';
 import {
 	castDevelopmentVote,
 	developmentConversation,
@@ -39,7 +39,7 @@ export const POST: RequestHandler = async ({ cookies, locals, platform, request 
 	});
 
 	try {
-		const disposition = await castDevelopmentVote(createOrganizationDb(platform.env.ORG_DB), {
+		const disposition = await castDevelopmentVote(organizationDbFromEnv(platform.env), {
 			participantId,
 			statementId: parsed.data.cardInstanceId,
 			value: parsed.data.answer.value,

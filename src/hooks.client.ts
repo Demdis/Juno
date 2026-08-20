@@ -1,3 +1,5 @@
+import { sentryInitOptions } from '$lib/sentry';
+import * as Sentry from '@sentry/sveltekit';
 import { initLog, log } from 'evlog/client';
 import type { HandleClientError } from '@sveltejs/kit';
 
@@ -6,7 +8,9 @@ initLog({
 	transport: { enabled: true, endpoint: '/api/_evlog/ingest', credentials: 'same-origin' }
 });
 
-export const handleError: HandleClientError = ({ error, status, message }) => {
+Sentry.init(sentryInitOptions);
+
+const handleClientError: HandleClientError = ({ error, status, message }) => {
 	const normalized = error instanceof Error ? error : new Error(String(error));
 
 	log.error({
@@ -22,3 +26,5 @@ export const handleError: HandleClientError = ({ error, status, message }) => {
 
 	return { message };
 };
+
+export const handleError = Sentry.handleErrorWithSentry(handleClientError);

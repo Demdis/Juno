@@ -1,16 +1,9 @@
 import { sql } from 'drizzle-orm';
-import {
-	check,
-	foreignKey,
-	index,
-	integer,
-	sqliteTable,
-	text,
-	uniqueIndex
-} from 'drizzle-orm/sqlite-core';
+import { timestampMs, timestampMsDefault } from '../columns';
+import { unique, check, foreignKey, index, pgTable, text } from 'drizzle-orm/pg-core';
 import { statements } from './conversations.schema';
 
-export const statementTranslations = sqliteTable(
+export const statementTranslations = pgTable(
 	'statement_translation',
 	{
 		id: text('id').primaryKey(),
@@ -20,12 +13,10 @@ export const statementTranslations = sqliteTable(
 		language: text('language').notNull(),
 		label: text('label').notNull(),
 		body: text('body').notNull(),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull()
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull()
 	},
 	(table) => [
-		uniqueIndex('statement_translation_statement_language_uidx').on(
+		unique('statement_translation_statement_language_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.statementId,

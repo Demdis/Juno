@@ -1,30 +1,22 @@
 # Themis clustering reference
 
-This folder preserves the relevant vote-processing code from the sibling Themis repository because
-online development environments will not have access to that local checkout. It is reference code,
-not a runnable service or a finished Juno implementation.
+This folder preserves the original Themis vote-processing algorithm. The runnable Juno worker lives
+under `services/analysis-worker/` and copies `algorithm.py` / `contracts.py` as its clustering core.
 
 `algorithm.py` contains the filtering, matrix imputation, PCA, K-means selection, participant
-clustering, cluster-level statement statistics, and conversation statement metrics. `contracts.py`
-shows the proposed algorithm-level input and output records materialized after a worker reads the
-snapshot; it is not the Hatchet workflow envelope, which contains only job and object references.
-The reference uses NumPy, pandas, scikit-learn, and Pydantic.
+clustering, cluster-level statement statistics, and conversation statement metrics. It requires
+NumPy, pandas, scikit-learn, and Pydantic.
 
-The original Themis worker also handled Celery scheduling, Redis debounce state, SQLAlchemy queries,
-and PostgreSQL persistence. Those pieces were deliberately not copied because Juno will replace
-them rather than port them:
+Scheduling and persistence were not copied from Themis. Juno replaces those pieces:
 
-- Celery and Redis → self-hosted Hatchet Lite backed by dedicated PostgreSQL;
-- the Themis worker process → a long-running Python Hatchet worker;
-- PostgreSQL and SQLAlchemy product-data access → Juno's authenticated internal API and D1 data layer;
-- mutable database input/output → immutable R2 vote snapshots and clustering results;
-- direct publication by Python → version-checked publication through Juno's internal API.
+- Celery and Redis → self-hosted Hatchet Lite on the same Postgres instance (`juno_hatchet`);
+- the Themis worker process → `services/analysis-worker` (Python Hatchet worker);
+- live SQLAlchemy queries of current votes → a vote-version cutoff loaded from organization Postgres;
+- nested SQLAlchemy result tables → `analysis_artifact.content` documents plus `cluster_result_*`
+  projections and `conversation_analysis_publication`.
 
-When clustering is implemented, use this code as a behavioral starting point rather than importing
-it directly. Add representative fixtures, settle the JSON/NDJSON contract, and regression-test the
-new implementation against Themis before changing the algorithm.
+The worker also emits Juno selection ranks on top of the Themis coefficients. Regression tests
+against representative Themis fixtures are still outstanding.
 
-The target orchestration is documented in
-[`ARCHITECTURE.md`](../../ARCHITECTURE.md#14-clustering-pipeline). The concrete D1 tables, final flat
-R2 contracts, retention model, and field-by-field differences to account for during the port are in
-[`docs/analysis-clustering.md`](../../docs/analysis-clustering.md).
+Orchestration is in [`ARCHITECTURE.md`](../../ARCHITECTURE.md#14-clustering-pipeline). Tables and
+document shapes are in [`docs/analysis-clustering.md`](../../docs/analysis-clustering.md).

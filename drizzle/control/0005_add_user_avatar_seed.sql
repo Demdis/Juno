@@ -1,1 +1,0 @@
-ALTER TABLE `user` ADD `avatar_seed` text;

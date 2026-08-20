@@ -29,9 +29,10 @@ UI-library integration. Product schemas and screens will be added deliberately i
 - Cloudflare's Vitest integration for tests that must execute in `workerd`
 - Playwright end-to-end tests against the production Cloudflare build
 - ESLint, Prettier, `svelte-check`, and one aggregate verification command
-- Drizzle ORM over separate control-plane and organization Cloudflare D1 bindings
+- Drizzle ORM over separate control-plane and organization PostgreSQL databases
 - Better Auth in the control database, initially configured for email/password authentication
 - Tailwind CSS 4 and source-owned shadcn-svelte components
+- Sentry error monitoring and tracing for the Cloudflare SvelteKit worker, currently targeting staging
 
 Remote functions are still experimental in SvelteKit. The opt-in is intentionally isolated in
 `vite.config.ts`; upgrades must review the SvelteKit remote-functions changelog.
@@ -39,17 +40,18 @@ Remote functions are still experimental in SvelteKit. The opt-in is intentionall
 ## Vote clustering
 
 The relevant vote-processing code from the previous Themis project is preserved under
-[`reference/themis-clustering`](./reference/themis-clustering). This is intentionally reference
-material rather than a runnable service. It keeps the algorithm available to hosted development
-environments while documenting how Celery, Redis, SQLAlchemy, and direct PostgreSQL result
-publication will be replaced by self-hosted Hatchet Lite, a dedicated Hatchet PostgreSQL database,
-long-running Python workers, Juno's D1 data layer, and immutable R2 artifacts. This processing plane
-is the target architecture and is not implemented in the current development setup yet.
+[`reference/themis-clustering`](./reference/themis-clustering). Local development now runs Hatchet
+Lite on the same Compose Postgres instance (`juno_hatchet`) as the control and organization
+databases. `pnpm db:up` starts Postgres and Hatchet; `pnpm analysis:worker` runs the Python Hatchet
+worker. Juno only schedules a version-cutoff window. Python loads those votes from organization
+Postgres, runs Themis, and writes both query projections and raw result documents back to Postgres.
+Result UI is still later work.
 
 ## Requirements
 
 - Node.js 24 LTS or newer
 - Corepack, included with supported Node releases
+- Docker, for the local Postgres instance and Hatchet Lite
 
 Activate the pinned pnpm version and install dependencies:
 
@@ -57,6 +59,7 @@ Activate the pinned pnpm version and install dependencies:
 corepack enable
 pnpm install
 cp .dev.vars.example .dev.vars
+pnpm db:up
 pnpm db:migrate:local
 ```
 
@@ -83,7 +86,7 @@ expected names. Non-secret local binding configuration belongs in `wrangler.json
 The repository is ready for development in an Amp orb:
 
 - `.agents/setup` installs the pinned dependencies, creates an orb-local Better Auth secret,
-  applies local D1 migrations, and installs Playwright Chromium.
+  starts local Postgres, applies migrations, and installs Playwright Chromium.
 - `.agents/resume` quickly repairs the local secret if a resumed snapshot does not contain it.
 - `.amp/services.yaml` runs the Vite development server as a supervised portaled service.
 
@@ -99,12 +102,22 @@ request origin before starting Vite.
 
 ## Database and authentication
 
-`CONTROL_DB` owns platform-wide records and Better Auth. `ORG_DB` is reserved for
-organization-owned product records. Keep their schemas and migrations separate:
+Local development uses Docker Compose Postgres 18 with three databases on one instance:
+`juno_control` for platform identity and Better Auth, `juno_organization` for tenant-owned product
+records, and `juno_hatchet` for Hatchet workflow/task state. Keep the application schemas and
+migrations separate from Hatchet's owned tables:
 
 ```text
 src/lib/server/db/control/       drizzle/control/
 src/lib/server/db/organization/  drizzle/organization/
+```
+
+Start the database and apply migrations with:
+
+```sh
+pnpm db:up
+pnpm db:migrate:local
+pnpm db:seed:local:conversation
 ```
 
 After changing Better Auth configuration, regenerate its Drizzle schema and migration:
@@ -122,15 +135,13 @@ pnpm db:generate
 pnpm db:migrate:local
 ```
 
-Drizzle Kit defines schemas and generates SQL; Wrangler applies that SQL to D1. Remote migrations
-are intentionally environment-specific and are never run by install, development, or verification
-commands. Apply the staging databases with `pnpm db:migrate:staging`.
+Drizzle Kit defines schemas and applies SQL to Postgres. Staging uses the Neon project `Juno` in
+`aws-eu-central-1`, default branch `staging`, databases `juno_control` and `juno_organization`,
+behind Cloudflare Hyperdrive on the **direct** (unpooled) endpoint. Hyperdrive owns pooling, so the
+Neon pooler hostname must not be used. Production remains a separate future Neon project or
+protected branch; it is not configured yet.
 
-The top-level D1 IDs in `wrangler.jsonc` are local-development placeholders. The `staging`
-environment has separate EU-jurisdiction Cloudflare databases. Production resources and commands
-remain deliberately unconfigured until the production hostname and access policy are decided.
-
-Better Auth is created per request from `event.platform.env.CONTROL_DB`; runtime code must use
+Better Auth is created per request from the control-plane Postgres connection; runtime code must use
 `event.locals.auth`. The static instance in `auth.cli.ts` exists only for schema generation.
 
 Juno uses [Resend](https://resend.com/) for account verification and password-recovery email. Email
@@ -196,18 +207,20 @@ pnpm cf-typegen
 ```
 
 Staging deployment is intentionally explicit and runs verification and staging migrations first.
-Configure its secrets before the first deployment:
+Neon credentials live in ignored `.env.staging`. Configure Worker secrets before the first
+deployment:
 
 ```sh
 wrangler secret put BETTER_AUTH_SECRET --env staging
 wrangler secret put RESEND_API_KEY --env staging
 wrangler r2 bucket create juno-organization-assets-staging --jurisdiction eu # first deployment only
+pnpm db:migrate:staging
 pnpm deploy:staging
 ```
 
-The `ORGANIZATION_ASSETS` R2 binding stores organization logos now and is reserved for immutable
-analysis artifacts later. Hatchet dispatch remains disabled, so Hatchet and its PostgreSQL database
-are not prerequisites for deploying the web application.
+The `ORGANIZATION_ASSETS` R2 binding stores organization logos. Staging can deploy the web
+application without Hatchet; local clustering requires the Compose Hatchet Lite service and
+`pnpm analysis:worker`.
 
 The staging `workers.dev` hostname is publicly reachable and uses Juno's Better Auth boundary for
 account, organization, and platform administration. The initial root administrator must be created

@@ -1,8 +1,7 @@
 import { dev } from '$app/environment';
 import type { ConversationLocator } from '$lib/conversation-voting/contracts';
 import { canonicalizeLanguage, parseAcceptLanguage } from '$lib/language-preference';
-import { createControlDb } from '$lib/server/db/control/client';
-import { createOrganizationDb } from '$lib/server/db/organization/client';
+import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import { createParticipantContextRepository } from '$lib/server/repositories/participant-context';
 import { createParticipantConversationRepository } from '$lib/server/repositories/participant-conversation';
 import {
@@ -11,9 +10,23 @@ import {
 } from '$lib/server/text-translation';
 import { error, type Cookies } from '@sveltejs/kit';
 
-const participantCookie = 'juno_participant_identity';
+export const participantCookie = 'juno_participant_identity';
 const languageCookie = 'juno_language';
 const anonymousIdentityPattern = /^[0-9a-f-]{36}$/;
+
+export const ensureAnonymousParticipantCookie = (cookies: Cookies) => {
+	const existing = cookies.get(participantCookie);
+	if (existing && anonymousIdentityPattern.test(existing)) return existing;
+	const identity = crypto.randomUUID();
+	cookies.set(participantCookie, identity, {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'lax',
+		secure: !dev,
+		maxAge: 60 * 60 * 24 * 365
+	});
+	return identity;
+};
 
 async function participantIdForOrganization(organizationId: string, identity: string) {
 	const digest = new Uint8Array(
@@ -34,30 +47,48 @@ interface ParticipationRequest {
 
 export async function resolveConversationParticipation(
 	event: ParticipationRequest,
-	locator: ConversationLocator
+	locator: ConversationLocator,
+	options?: { includeVotingContent?: boolean }
 ) {
-	if (!event.platform) error(503, 'Cloudflare database bindings are unavailable.');
+	if (!event.platform) error(503, 'Application platform bindings are unavailable.');
 
 	const contextRepository = createParticipantContextRepository(
-		createControlDb(event.platform.env.CONTROL_DB)
+		controlDbFromEnv(event.platform.env)
 	);
 	const organization = await contextRepository.findOrganizationBySlug(locator.organizationSlug);
 	if (!organization) error(404, 'Organization not found.');
 
 	const repository = createParticipantConversationRepository(
-		createOrganizationDb(event.platform.env.ORG_DB),
+		organizationDbFromEnv(event.platform.env),
 		createTextTranslationService(dev ? developmentTextTranslationProvider : undefined)
 	);
-	const conversation = await repository.findConversation(organization.id, locator.conversationSlug);
+	const permanentUser =
+		event.locals.user && !event.locals.user.isAnonymous ? event.locals.user : null;
+	const anonymousIdentity = event.cookies.get(participantCookie);
+	if (!anonymousIdentity || !anonymousIdentityPattern.test(anonymousIdentity)) {
+		error(400, 'Participant identity is unavailable.');
+	}
+
+	const [conversation, existingMembership, storedLanguage, anonymousParticipantId] =
+		await Promise.all([
+			repository.findConversation(organization.id, locator.conversationSlug, {
+				includeVotingContent: options?.includeVotingContent === true
+			}),
+			permanentUser
+				? contextRepository.findMembership(organization.id, permanentUser.id)
+				: Promise.resolve(undefined),
+			permanentUser
+				? contextRepository.getPreferredLanguage(permanentUser.id)
+				: Promise.resolve(canonicalizeLanguage(event.cookies.get(languageCookie) ?? '')),
+			permanentUser
+				? Promise.resolve(undefined)
+				: participantIdForOrganization(organization.id, anonymousIdentity).then((participantId) =>
+						repository.ensureParticipant(organization.id, { participantId })
+					)
+		]);
 	if (!conversation || conversation.status === 'draft' || conversation.status === 'archived') {
 		error(404, 'Conversation not found.');
 	}
-
-	const permanentUser =
-		event.locals.user && !event.locals.user.isAnonymous ? event.locals.user : null;
-	const existingMembership = permanentUser
-		? await contextRepository.findMembership(organization.id, permanentUser.id)
-		: undefined;
 
 	if (conversation.accessMode === 'private' && !existingMembership) {
 		error(permanentUser ? 403 : 401, {
@@ -78,26 +109,9 @@ export async function resolveConversationParticipation(
 			memberId: membership.id
 		});
 	} else {
-		const cookieValue = event.cookies.get(participantCookie);
-		const identity =
-			cookieValue && anonymousIdentityPattern.test(cookieValue) ? cookieValue : crypto.randomUUID();
-		participantId = await repository.ensureParticipant(organization.id, {
-			participantId: await participantIdForOrganization(organization.id, identity)
-		});
-		if (cookieValue !== identity) {
-			event.cookies.set(participantCookie, identity, {
-				path: '/',
-				httpOnly: true,
-				sameSite: 'lax',
-				secure: !dev,
-				maxAge: 60 * 60 * 24 * 365
-			});
-		}
+		if (!anonymousParticipantId) throw new Error('Anonymous participant could not be resolved');
+		participantId = anonymousParticipantId;
 	}
-
-	const storedLanguage = permanentUser
-		? await contextRepository.getPreferredLanguage(permanentUser.id)
-		: canonicalizeLanguage(event.cookies.get(languageCookie) ?? '');
 	const preferredLanguages = [
 		...(storedLanguage ? [storedLanguage] : []),
 		...parseAcceptLanguage(event.request.headers.get('accept-language'))
@@ -130,10 +144,8 @@ export async function setLanguagePreference(event: ParticipationRequest, languag
 	});
 
 	if (event.locals.user && !event.locals.user.isAnonymous) {
-		if (!event.platform) error(503, 'Cloudflare database bindings are unavailable.');
-		const repository = createParticipantContextRepository(
-			createControlDb(event.platform.env.CONTROL_DB)
-		);
+		if (!event.platform) error(503, 'Application platform bindings are unavailable.');
+		const repository = createParticipantContextRepository(controlDbFromEnv(event.platform.env));
 		await repository.setPreferredLanguage(event.locals.user.id, canonicalLanguage);
 	}
 

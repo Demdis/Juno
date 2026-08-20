@@ -1,17 +1,10 @@
 import { sql } from 'drizzle-orm';
-import {
-	check,
-	foreignKey,
-	index,
-	integer,
-	sqliteTable,
-	text,
-	uniqueIndex
-} from 'drizzle-orm/sqlite-core';
+import { timestampMs, timestampMsDefault } from '../columns';
+import { unique, check, foreignKey, index, integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { conversations, statements } from './conversations.schema';
 import { participantMerges, participants } from './participants.schema';
 
-export const votes = sqliteTable(
+export const votes = pgTable(
 	'vote',
 	{
 		id: text('id').primaryKey(),
@@ -22,28 +15,26 @@ export const votes = sqliteTable(
 		value: text('value', { enum: ['agree', 'disagree', 'skip'] }).notNull(),
 		voteVersion: integer('vote_version').notNull(),
 		idempotencyKey: text('idempotency_key').notNull(),
-		castAt: integer('cast_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull()
+		castAt: timestampMs('cast_at').default(timestampMsDefault).notNull()
 	},
 	(table) => [
-		uniqueIndex('vote_organization_conversation_id_uidx').on(
+		unique('vote_organization_conversation_id_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.id
 		),
-		uniqueIndex('vote_participant_statement_uidx').on(
+		unique('vote_participant_statement_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.participantId,
 			table.statementId
 		),
-		uniqueIndex('vote_conversation_version_uidx').on(
+		unique('vote_conversation_version_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.voteVersion
 		),
-		uniqueIndex('vote_conversation_idempotency_uidx').on(
+		unique('vote_conversation_idempotency_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.idempotencyKey
@@ -69,7 +60,7 @@ export const votes = sqliteTable(
 	]
 );
 
-export const voteAbuseIncidents = sqliteTable(
+export const voteAbuseIncidents = pgTable(
 	'vote_abuse_incident',
 	{
 		id: text('id').primaryKey(),
@@ -77,11 +68,11 @@ export const voteAbuseIncidents = sqliteTable(
 		conversationId: text('conversation_id').notNull(),
 		participantId: text('participant_id').notNull(),
 		kind: text('kind', { enum: ['rapid_voting'] }).notNull(),
-		detectedAt: integer('detected_at', { mode: 'timestamp_ms' }).notNull(),
-		blockedUntil: integer('blocked_until', { mode: 'timestamp_ms' }).notNull()
+		detectedAt: timestampMs('detected_at').notNull(),
+		blockedUntil: timestampMs('blocked_until').notNull()
 	},
 	(table) => [
-		uniqueIndex('vote_abuse_incident_organization_id_uidx').on(table.organizationId, table.id),
+		unique('vote_abuse_incident_organization_id_uidx').on(table.organizationId, table.id),
 		index('vote_abuse_incident_active_idx').on(
 			table.organizationId,
 			table.conversationId,
@@ -103,7 +94,7 @@ export const voteAbuseIncidents = sqliteTable(
 	]
 );
 
-export const voteInvalidations = sqliteTable(
+export const voteInvalidations = pgTable(
 	'vote_invalidation',
 	{
 		voteId: text('vote_id').primaryKey(),
@@ -114,9 +105,7 @@ export const voteInvalidations = sqliteTable(
 		abuseIncidentId: text('abuse_incident_id'),
 		reason: text('reason', { enum: ['account_merge', 'rapid_voting'] }).notNull(),
 		analysisInputVersion: integer('analysis_input_version').default(0).notNull(),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull()
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull()
 	},
 	(table) => [
 		index('vote_invalidation_superseded_by_idx').on(table.supersededByVoteId),

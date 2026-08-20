@@ -1,5 +1,5 @@
 import { canCreateOrganizationApplication } from '$lib/server/account-authorization';
-import { createControlDb } from '$lib/server/db/control/client';
+import { controlDbFromEnv } from '$lib/server/db/env';
 import {
 	getBlockingOrganizationRegistrationForApplicant,
 	OrganizationRegistrationError,
@@ -28,7 +28,7 @@ const requirePermanentUser = (locals: App.Locals, pathname: string) => {
 
 export const load: PageServerLoad = async ({ locals, platform, url }) => {
 	const currentUser = requirePermanentUser(locals, url.pathname);
-	const database = createControlDb(platform!.env.CONTROL_DB);
+	const database = controlDbFromEnv(platform!.env);
 	const mayCreateOrganizationApplication = await canCreateOrganizationApplication(
 		locals.auth,
 		currentUser.id
@@ -45,7 +45,7 @@ export const load: PageServerLoad = async ({ locals, platform, url }) => {
 export const actions: Actions = {
 	default: async ({ locals, platform, request, url }) => {
 		const currentUser = requirePermanentUser(locals, url.pathname);
-		const database = createControlDb(platform!.env.CONTROL_DB);
+		const database = controlDbFromEnv(platform!.env);
 		if (!(await canCreateOrganizationApplication(locals.auth, currentUser.id))) {
 			return fail(403, {
 				name: '',

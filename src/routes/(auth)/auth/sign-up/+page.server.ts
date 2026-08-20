@@ -1,11 +1,11 @@
 import * as m from '$lib/paraglide/messages';
 import { claimRootAdministrator, getRootAdministratorUserId } from '$lib/server/auth';
-import { createControlDb } from '$lib/server/db/control/client';
+import { controlDbFromEnv } from '$lib/server/db/env';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ platform }) => {
-	const database = createControlDb(platform!.env.CONTROL_DB);
+	const database = controlDbFromEnv(platform!.env);
 
 	return { isInitialSetup: !(await getRootAdministratorUserId(database)) };
 };
@@ -43,7 +43,7 @@ export const actions: Actions = {
 			});
 		}
 
-		const database = createControlDb(platform!.env.CONTROL_DB);
+		const database = controlDbFromEnv(platform!.env);
 		await claimRootAdministrator(database, result.user.id);
 		const rootUserId = await getRootAdministratorUserId(database);
 		if (rootUserId === result.user.id) {

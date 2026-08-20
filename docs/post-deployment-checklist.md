@@ -9,11 +9,11 @@ living checklist: add representative checks as new user-facing or operational ca
 - [ ] The intended revision and environment were deployed.
 - [ ] All control and organization database migrations completed successfully.
 - [ ] The home page and application health checks respond without server errors.
-- [ ] No unexpected error spike appears in the deployment logs.
+- [ ] No unexpected error spike appears in the deployment logs or the staging Sentry project.
 
 ## Security boundaries
 
-- [ ] `GET /__dev`, `GET /__dev/users`, `GET /__dev/components`, and
+- [ ] `GET /__dev`, `GET /__dev/users`, `GET /__dev/components`, `GET /__dev/sentry`, and
       `POST /__dev/auth/login` each return `404`.
 - [ ] No development-login or browser-session credentials are present in deployed configuration.
 - [ ] Authentication cookies are secure and are not exposed in responses, logs, or application UI.

@@ -1,0 +1,739 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import urllib.error
+import urllib.request
+import uuid
+from datetime import datetime, timezone
+from typing import Any
+
+import psycopg
+from psycopg.rows import dict_row
+
+from analysis_worker.algorithm import NotEnoughVotesError, run_clustering
+from analysis_worker.contracts import ClusteringInput, Vote, VoteValue
+from analysis_worker.flatten import flatten_clustering_result
+
+ALGORITHM_VERSION = "2026-08-a"
+ALGORITHM_VERSION_ID = "algorithm_clustering_2026-08-a"
+SELECTION_STRATEGY_VERSION = "cluster-rank/v1"
+WINDOW_MS = 5_000
+
+
+def _now_ms() -> int:
+    return int(datetime.now(timezone.utc).timestamp() * 1000)
+
+
+def _sha256(body: str) -> str:
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def _connect() -> psycopg.Connection:
+    url = os.environ.get("ORGANIZATION_DATABASE_URL")
+    if not url:
+        raise RuntimeError("ORGANIZATION_DATABASE_URL is required for the analysis worker.")
+    return psycopg.connect(url, row_factory=dict_row)
+
+
+def _ensure_algorithm(conn: psycopg.Connection) -> None:
+    configuration = "{}"
+    conn.execute(
+        """
+        insert into analysis_algorithm_version (
+            id, kind, version, publication_generation, input_schema_version,
+            output_schema_version, selection_strategy_version, worker_image_digest,
+            configuration, configuration_sha256
+        ) values (
+            %s, 'clustering', %s, 1, 1, 1, %s, 'sha256:local-analysis-worker',
+            %s::jsonb, %s
+        ) on conflict (id) do nothing
+        """,
+        (
+            ALGORITHM_VERSION_ID,
+            ALGORITHM_VERSION,
+            SELECTION_STRATEGY_VERSION,
+            configuration,
+            _sha256(configuration),
+        ),
+    )
+
+
+def process_window(
+    *,
+    organization_id: str,
+    conversation_id: str,
+    window_id: str,
+    hatchet_run_id: str | None,
+) -> dict[str, Any]:
+    with _connect() as conn:
+        _ensure_algorithm(conn)
+        request = conn.execute(
+            """
+            select * from conversation_analysis_request
+            where organization_id = %s and conversation_id = %s and window_id = %s
+            """,
+            (organization_id, conversation_id, window_id),
+        ).fetchone()
+        if not request or request["status"] not in ("pending", "dispatched"):
+            return {"status": "ignored", "reason": "window-not-claimable"}
+
+        eligible_at = int(request["eligible_at"] or 0)
+        now = _now_ms()
+        if eligible_at > now:
+            return {"status": "ignored", "reason": "window-not-eligible", "eligibleAt": eligible_at}
+
+        target_input = int(request["target_input_version"])
+        target_vote = int(request["target_vote_version"])
+        job_id = f"job_{organization_id}_{conversation_id}_{target_input}_{ALGORITHM_VERSION_ID}"
+
+        existing_result = conn.execute(
+            """
+            select id, status from analysis_result
+            where job_id = %s
+            order by generated_at desc
+            limit 1
+            """,
+            (job_id,),
+        ).fetchone()
+        existing_job = conn.execute(
+            "select * from analysis_job where id = %s", (job_id,)
+        ).fetchone()
+        if (existing_result and existing_result["status"] == "ready") or (
+            existing_job and existing_job["status"] in ("succeeded", "insufficient-data")
+        ):
+            _close_or_reopen(conn, request, target_input, now)
+            conn.commit()
+            return {"status": "reused", "jobId": job_id, "resultId": (existing_result or {}).get("id")}
+
+        attempt_id = f"attempt_{uuid.uuid4()}"
+        latest = conn.execute(
+            """
+            select coalesce(max(attempt_number), 0) as n
+            from analysis_job_attempt
+            where job_id = %s
+            """,
+            (job_id,),
+        ).fetchone()
+        attempt_number = int(latest["n"]) + 1
+        fencing = uuid.uuid4().hex + uuid.uuid4().hex
+
+        conn.execute(
+            """
+            insert into analysis_job (
+                id, organization_id, conversation_id, window_id, request_revision,
+                analysis_input_version, source_vote_version, algorithm_version_id,
+                publication_generation, status, hatchet_run_id, started_at, updated_at
+            ) values (
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, 'running', %s, %s, %s
+            )
+            on conflict (id) do update set
+                status = 'running',
+                hatchet_run_id = excluded.hatchet_run_id,
+                started_at = excluded.started_at,
+                updated_at = excluded.updated_at,
+                error_code = null,
+                error_message = null,
+                completed_at = null
+            """,
+            (
+                job_id,
+                organization_id,
+                conversation_id,
+                window_id,
+                request["request_revision"],
+                target_input,
+                target_vote,
+                ALGORITHM_VERSION_ID,
+                request["publication_generation"],
+                hatchet_run_id,
+                now,
+                now,
+            ),
+        )
+        conn.execute(
+            """
+            insert into analysis_job_attempt (
+                id, organization_id, conversation_id, job_id, attempt_number, status,
+                fencing_token_sha256, lease_expires_at, claimed_at, heartbeat_at
+            ) values (%s, %s, %s, %s, %s, 'active', %s, %s, %s, %s)
+            """,
+            (
+                attempt_id,
+                organization_id,
+                conversation_id,
+                job_id,
+                attempt_number,
+                _sha256(fencing),
+                now + 10 * 60 * 1000,
+                now,
+                now,
+            ),
+        )
+        conn.execute(
+            """
+            update conversation_analysis_request
+            set status = 'processing',
+                dispatched_at = coalesce(dispatched_at, %s),
+                hatchet_run_id = coalesce(%s, hatchet_run_id),
+                updated_at = %s
+            where organization_id = %s and conversation_id = %s
+            """,
+            (now, hatchet_run_id, now, organization_id, conversation_id),
+        )
+
+        vote_rows = conn.execute(
+            """
+            select v.participant_id, v.statement_id, v.value, v.cast_at, v.vote_version,
+                   i.analysis_input_version as invalidation_version
+            from vote v
+            left join vote_invalidation i on i.vote_id = v.id
+            where v.organization_id = %s
+              and v.conversation_id = %s
+              and v.vote_version <= %s
+            """,
+            (organization_id, conversation_id, target_vote),
+        ).fetchall()
+        effective = []
+        for row in vote_rows:
+            invalidation = row["invalidation_version"]
+            if invalidation is None:
+                effective.append(row)
+            elif int(invalidation) != 0 and int(invalidation) > target_input:
+                effective.append(row)
+
+        input_votes = [
+            {
+                "participantId": row["participant_id"],
+                "statementId": row["statement_id"],
+                "value": row["value"],
+                "castAt": datetime.fromtimestamp(int(row["cast_at"]) / 1000, tz=timezone.utc).isoformat(),
+                "voteVersion": int(row["vote_version"]),
+            }
+            for row in effective
+        ]
+        input_body = "" if not input_votes else "\n".join(json.dumps(vote) for vote in input_votes) + "\n"
+        input_key = f"analysis/{organization_id}/{conversation_id}/{target_input}/{ALGORITHM_VERSION}/input.ndjson"
+        _insert_artifact(
+            conn,
+            kind="input-data",
+            organization_id=organization_id,
+            conversation_id=conversation_id,
+            job_id=job_id,
+            attempt_id=None,
+            object_key=input_key,
+            media_type="application/x-ndjson",
+            body=input_body,
+            row_count=len(input_votes),
+            now=now,
+        )
+
+        votes = [
+            Vote(
+                participant_id=row["participant_id"],
+                statement_id=row["statement_id"],
+                value=VoteValue(row["value"]),
+                cast_at=datetime.fromtimestamp(int(row["cast_at"]) / 1000, tz=timezone.utc),
+            )
+            for row in effective
+        ]
+        try:
+            raw = run_clustering(
+                ClusteringInput(
+                    job_id=job_id,
+                    organization_id=organization_id,
+                    conversation_id=conversation_id,
+                    vote_version=max(target_vote, 1),
+                    algorithm_version=ALGORITHM_VERSION,
+                    votes=votes,
+                )
+            )
+        except NotEnoughVotesError as error:
+            _fail_job(conn, job_id, attempt_id, request, target_input, now, "insufficient-data", str(error))
+            conn.commit()
+            return {"status": "insufficient-data", "jobId": job_id, "errorMessage": str(error)}
+        except Exception as error:
+            _fail_job(conn, job_id, attempt_id, request, target_input, now, "processing-failed", str(error))
+            conn.commit()
+            return {"status": "failed", "jobId": job_id, "errorMessage": str(error)}
+
+        try:
+            published = _publish_result(
+                conn,
+                raw=raw,
+                organization_id=organization_id,
+                conversation_id=conversation_id,
+                request=request,
+                job_id=job_id,
+                attempt_id=attempt_id,
+                target_input=target_input,
+                target_vote=target_vote,
+            )
+        except Exception as error:
+            _fail_job(conn, job_id, attempt_id, request, target_input, _now_ms(), "processing-failed", str(error))
+            conn.commit()
+            return {"status": "failed", "jobId": job_id, "errorMessage": str(error)}
+
+        if published.get("status") == "succeeded":
+            _notify_live_publication(organization_id, conversation_id)
+        return published
+
+
+def _notify_live_publication(organization_id: str, conversation_id: str) -> None:
+    base_url = os.environ.get("JUNO_ANALYSIS_API_URL") or os.environ.get("BETTER_AUTH_URL")
+    secret = os.environ.get("ANALYSIS_WORKER_SECRET")
+    if not base_url or not secret:
+        return
+    request = urllib.request.Request(
+        f"{base_url.rstrip('/')}/api/internal/live/published",
+        data=json.dumps(
+            {"organizationId": organization_id, "conversationId": conversation_id}
+        ).encode(),
+        headers={
+            "content-type": "application/json",
+            "authorization": f"Bearer {secret}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            response.read()
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return
+
+
+def _publish_result(
+    conn: psycopg.Connection,
+    *,
+    raw: Any,
+    organization_id: str,
+    conversation_id: str,
+    request: dict[str, Any],
+    job_id: str,
+    attempt_id: str,
+    target_input: int,
+    target_vote: int,
+) -> dict[str, Any]:
+        flat = flatten_clustering_result(raw)
+        result_id = f"result_{uuid.uuid4()}"
+        generated_at = _now_ms()
+        result_body = {
+            "schemaVersion": 1,
+            "jobId": job_id,
+            "attemptId": attempt_id,
+            "organizationId": organization_id,
+            "conversationId": conversation_id,
+            "analysisInputVersion": target_input,
+            "sourceVoteVersion": target_vote,
+            "algorithmVersion": ALGORITHM_VERSION,
+            "selectionStrategyVersion": SELECTION_STRATEGY_VERSION,
+            "generatedAt": datetime.fromtimestamp(generated_at / 1000, tz=timezone.utc).isoformat(),
+            **flat,
+        }
+        result_json = json.dumps(result_body, indent="\t") + "\n"
+        diagnostics_json = json.dumps(raw.model_dump(mode="json", by_alias=True), indent="\t") + "\n"
+        result_key = f"analysis/{organization_id}/{conversation_id}/{target_input}/{ALGORITHM_VERSION}/attempts/{attempt_id}/result.json"
+        diagnostics_key = f"analysis/{organization_id}/{conversation_id}/{target_input}/{ALGORITHM_VERSION}/attempts/{attempt_id}/diagnostics.json"
+        result_artifact_id = _insert_artifact(
+            conn,
+            kind="result-data",
+            organization_id=organization_id,
+            conversation_id=conversation_id,
+            job_id=job_id,
+            attempt_id=attempt_id,
+            object_key=result_key,
+            media_type="application/json",
+            body=result_json,
+            row_count=len(flat["participants"]),
+            now=generated_at,
+        )
+        manifest_body = json.dumps(
+            {
+                "schemaVersion": 1,
+                "jobId": job_id,
+                "attemptId": attempt_id,
+                "analysisInputVersion": target_input,
+                "sourceVoteVersion": target_vote,
+                "algorithmVersion": ALGORITHM_VERSION,
+                "resultObjectKey": result_key,
+                "generatedAt": result_body["generatedAt"],
+                "byteSize": len(result_json.encode()),
+                "sha256": _sha256(result_json),
+                "counts": {
+                    "clusters": len(flat["clusters"]),
+                    "participants": len(flat["participants"]),
+                    "statements": len(flat["statements"]),
+                    "clusterStatements": len(flat["clusterStatements"]),
+                },
+            },
+            indent="\t",
+        ) + "\n"
+        manifest_id = _insert_artifact(
+            conn,
+            kind="result-manifest",
+            organization_id=organization_id,
+            conversation_id=conversation_id,
+            job_id=job_id,
+            attempt_id=attempt_id,
+            object_key=f"analysis/{organization_id}/{conversation_id}/{target_input}/{ALGORITHM_VERSION}/attempts/{attempt_id}/result-manifest.json",
+            media_type="application/json",
+            body=manifest_body,
+            row_count=None,
+            now=generated_at,
+        )
+        _insert_artifact(
+            conn,
+            kind="diagnostics",
+            organization_id=organization_id,
+            conversation_id=conversation_id,
+            job_id=job_id,
+            attempt_id=attempt_id,
+            object_key=diagnostics_key,
+            media_type="application/json",
+            body=diagnostics_json,
+            row_count=None,
+            now=generated_at,
+        )
+
+        last_vote_at = None
+        if flat["summary"]["lastVoteAt"]:
+            last_vote_at = int(
+                datetime.fromisoformat(flat["summary"]["lastVoteAt"].replace("Z", "+00:00")).timestamp()
+                * 1000
+            )
+        conn.execute(
+            """
+            insert into analysis_result (
+                id, organization_id, conversation_id, job_id, attempt_id, status,
+                analysis_input_version, source_vote_version, algorithm_version_id,
+                publication_generation, result_artifact_id, result_manifest_artifact_id,
+                participant_count, participants_clustered, vote_count, statement_count,
+                cluster_count, expected_cluster_projection_count,
+                expected_participant_projection_count, expected_statement_projection_count,
+                expected_cluster_statement_projection_count, last_vote_at, generated_at,
+                validated_at
+            ) values (
+                %s, %s, %s, %s, %s, 'staging', %s, %s, %s, %s, %s, %s,
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+            )
+            """,
+            (
+                result_id,
+                organization_id,
+                conversation_id,
+                job_id,
+                attempt_id,
+                target_input,
+                target_vote,
+                ALGORITHM_VERSION_ID,
+                request["publication_generation"],
+                result_artifact_id,
+                manifest_id,
+                flat["summary"]["participantCount"],
+                flat["summary"]["participantsClustered"],
+                flat["summary"]["voteCount"],
+                flat["summary"]["statementCount"],
+                len(flat["clusters"]),
+                len(flat["clusters"]),
+                len(flat["participants"]),
+                len(flat["statements"]),
+                len(flat["clusterStatements"]),
+                last_vote_at,
+                generated_at,
+                generated_at,
+            ),
+        )
+        for cluster in flat["clusters"]:
+            conn.execute(
+                """
+                insert into cluster_result_cluster (
+                    organization_id, conversation_id, result_id, cluster_id, label, summary,
+                    participant_count, center_x, center_y
+                ) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    organization_id,
+                    conversation_id,
+                    result_id,
+                    cluster["id"],
+                    cluster["label"],
+                    cluster["summary"],
+                    cluster["participantCount"],
+                    cluster["centerX"],
+                    cluster["centerY"],
+                ),
+            )
+        for participant in flat["participants"]:
+            conn.execute(
+                """
+                insert into cluster_result_participant (
+                    organization_id, conversation_id, result_id, participant_id, cluster_id, x, y
+                ) values (%s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    organization_id,
+                    conversation_id,
+                    result_id,
+                    participant["participantId"],
+                    participant["clusterId"],
+                    participant["x"],
+                    participant["y"],
+                ),
+            )
+        for statement in flat["statements"]:
+            conn.execute(
+                """
+                insert into cluster_result_statement (
+                    organization_id, conversation_id, result_id, statement_id,
+                    mean_agreement_percentage, consensus_points, polarization_measurement,
+                    consensus_rank, polarization_rank, global_selection_score, global_selection_rank
+                ) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    organization_id,
+                    conversation_id,
+                    result_id,
+                    statement["statementId"],
+                    statement["meanAgreementPercentage"],
+                    statement["consensusPoints"],
+                    statement["polarizationMeasurement"],
+                    statement["consensusRank"],
+                    statement["polarizationRank"],
+                    statement["globalSelectionScore"],
+                    statement["globalSelectionRank"],
+                ),
+            )
+        for row in flat["clusterStatements"]:
+            conn.execute(
+                """
+                insert into cluster_result_cluster_statement (
+                    organization_id, conversation_id, result_id, cluster_id, statement_id,
+                    agreement_count, disagreement_count, skip_count, unseen_count,
+                    agreement_percentage, cluster_defining_pos_coefficient,
+                    cluster_defining_neg_coefficient, cluster_defining_skip_coefficient,
+                    selection_score, selection_rank
+                ) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    organization_id,
+                    conversation_id,
+                    result_id,
+                    row["clusterId"],
+                    row["statementId"],
+                    row["agreementCount"],
+                    row["disagreementCount"],
+                    row["skipCount"],
+                    row["unseenCount"],
+                    row["agreementPercentage"],
+                    row["clusterDefiningPosCoefficient"],
+                    row["clusterDefiningNegCoefficient"],
+                    row["clusterDefiningSkipCoefficient"],
+                    row["selectionScore"],
+                    row["selectionRank"],
+                ),
+            )
+
+        published_at = _now_ms()
+        conn.execute(
+            "update analysis_result set status = 'ready', projection_verified_at = %s where id = %s",
+            (published_at, result_id),
+        )
+        publication = conn.execute(
+            """
+            select * from conversation_analysis_publication
+            where organization_id = %s and conversation_id = %s
+            """,
+            (organization_id, conversation_id),
+        ).fetchone()
+        if publication:
+            conn.execute(
+                "update analysis_result set superseded_at = %s where id = %s",
+                (published_at, publication["active_result_id"]),
+            )
+            conn.execute(
+                """
+                update conversation_analysis_publication
+                set active_result_id = %s, revision = revision + 1, published_at = %s, updated_at = %s
+                where organization_id = %s and conversation_id = %s
+                """,
+                (result_id, published_at, published_at, organization_id, conversation_id),
+            )
+        else:
+            conn.execute(
+                """
+                insert into conversation_analysis_publication (
+                    organization_id, conversation_id, active_result_id, revision, published_at, updated_at
+                ) values (%s, %s, %s, 1, %s, %s)
+                """,
+                (organization_id, conversation_id, result_id, published_at, published_at),
+            )
+        conn.execute(
+            """
+            update analysis_job
+            set status = 'succeeded', completed_at = %s, updated_at = %s
+            where id = %s
+            """,
+            (published_at, published_at, job_id),
+        )
+        conn.execute(
+            """
+            update analysis_job_attempt
+            set status = 'succeeded', completed_at = %s
+            where id = %s
+            """,
+            (published_at, attempt_id),
+        )
+        _close_or_reopen(conn, request, target_input, published_at)
+        conn.commit()
+        return {
+            "status": "succeeded",
+            "jobId": job_id,
+            "resultId": result_id,
+            "analysisInputVersion": target_input,
+            "sourceVoteVersion": target_vote,
+        }
+
+
+def list_eligible_windows() -> list[dict[str, Any]]:
+    now = _now_ms()
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            select organization_id, conversation_id, window_id, hatchet_run_id, eligible_at
+            from conversation_analysis_request
+            where status in ('pending', 'dispatched')
+              and window_id is not null
+              and eligible_at <= %s
+            """,
+            (now,),
+        ).fetchall()
+        return list(rows)
+
+
+def _insert_artifact(
+    conn: psycopg.Connection,
+    *,
+    kind: str,
+    organization_id: str,
+    conversation_id: str,
+    job_id: str,
+    attempt_id: str | None,
+    object_key: str,
+    media_type: str,
+    body: str,
+    row_count: int | None,
+    now: int,
+) -> str:
+    artifact_id = f"artifact_{uuid.uuid4()}"
+    conn.execute(
+        """
+        insert into analysis_artifact (
+            id, organization_id, conversation_id, job_id, attempt_id, kind, object_key,
+            schema_version, media_type, content, byte_size, sha256, row_count, created_at, verified_at
+        ) values (%s, %s, %s, %s, %s, %s, %s, 1, %s, %s, %s, %s, %s, %s, %s)
+        on conflict (object_key) do nothing
+        """,
+        (
+            artifact_id,
+            organization_id,
+            conversation_id,
+            job_id,
+            attempt_id,
+            kind,
+            object_key,
+            media_type,
+            body,
+            len(body.encode()),
+            _sha256(body),
+            row_count,
+            now,
+            now,
+        ),
+    )
+    existing = conn.execute(
+        "select id from analysis_artifact where object_key = %s", (object_key,)
+    ).fetchone()
+    return existing["id"] if existing else artifact_id
+
+
+def _fail_job(
+    conn: psycopg.Connection,
+    job_id: str,
+    attempt_id: str,
+    request: dict[str, Any],
+    target_input: int,
+    now: int,
+    error_code: str,
+    error_message: str,
+) -> None:
+    status = "insufficient-data" if error_code == "insufficient-data" else "failed"
+    conn.execute(
+        """
+        update analysis_job
+        set status = %s, completed_at = %s, error_code = %s, error_message = %s, updated_at = %s
+        where id = %s
+        """,
+        (status, now, error_code, error_message, now, job_id),
+    )
+    conn.execute(
+        """
+        update analysis_job_attempt
+        set status = 'failed', completed_at = %s, error_code = %s, error_message = %s
+        where id = %s
+        """,
+        (now, error_code, error_message, attempt_id),
+    )
+    _close_or_reopen(conn, request, target_input, now, error_code, error_message)
+
+
+def _close_or_reopen(
+    conn: psycopg.Connection,
+    request: dict[str, Any],
+    completed_input: int,
+    now: int,
+    error_code: str | None = None,
+    error_message: str | None = None,
+) -> None:
+    if int(request["target_input_version"]) > completed_input:
+        conn.execute(
+            """
+            update conversation_analysis_request
+            set window_id = %s, request_revision = request_revision + 1, status = 'pending',
+                reason = 'vote-window', eligible_at = %s, dispatched_at = null, hatchet_run_id = null,
+                last_completed_input_version = %s, last_completed_at = %s,
+                last_error_code = %s, last_error_message = %s, updated_at = %s
+            where organization_id = %s and conversation_id = %s
+            """,
+            (
+                str(uuid.uuid4()),
+                now + WINDOW_MS,
+                completed_input,
+                now,
+                error_code,
+                error_message,
+                now,
+                request["organization_id"],
+                request["conversation_id"],
+            ),
+        )
+        return
+    conn.execute(
+        """
+        update conversation_analysis_request
+        set window_id = null, status = 'idle', reason = null, eligible_at = null,
+            dispatched_at = null, hatchet_run_id = null,
+            last_completed_input_version = %s, last_completed_at = %s,
+            last_error_code = %s, last_error_message = %s, updated_at = %s
+        where organization_id = %s and conversation_id = %s
+        """,
+        (
+            completed_input,
+            now,
+            error_code,
+            error_message,
+            now,
+            request["organization_id"],
+            request["conversation_id"],
+        ),
+    )

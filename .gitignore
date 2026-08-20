@@ -1,4 +1,7 @@
 node_modules
+.venv
+**/__pycache__/
+*.py[cod]
 
 # Generated output
 /.svelte-kit
@@ -15,6 +18,7 @@ node_modules
 .env
 .env.*
 !.env.example
+!.env.staging.example
 !.env.test
 .dev.vars
 .dev.vars.*

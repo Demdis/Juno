@@ -1,5 +1,5 @@
 import { requirePermanentAccountUser } from '$lib/server/account-authorization';
-import { createControlDb } from '$lib/server/db/control/client';
+import { controlDbFromEnv } from '$lib/server/db/env';
 import { createAvatarSeed } from '$lib/avatar/seed';
 import {
 	detectUserAvatarContentType,
@@ -67,7 +67,7 @@ export const actions: Actions = {
 			image = userAvatarPath(version);
 		}
 
-		const database = createControlDb(event.platform.env.CONTROL_DB);
+		const database = controlDbFromEnv(event.platform.env);
 		try {
 			await updateUserProfile(database, currentUser.id, {
 				name,

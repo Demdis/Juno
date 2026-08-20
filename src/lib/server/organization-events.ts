@@ -249,7 +249,7 @@ export const createOrganizationEventRecord = (input: OrganizationEventInput) => 
 	};
 };
 
-/** Builds the one canonical insert used by repositories and atomic D1 batches. */
+/** Builds the one canonical insert used by repositories and atomic transactions. */
 export const createOrganizationEventInsert = (
 	database: OrganizationDb,
 	input: OrganizationEventInput
@@ -258,4 +258,4 @@ export const createOrganizationEventInsert = (
 export const appendOrganizationEvent = async (
 	database: OrganizationDb,
 	input: OrganizationEventInput
-) => createOrganizationEventInsert(database, input).run();
+) => createOrganizationEventInsert(database, input);

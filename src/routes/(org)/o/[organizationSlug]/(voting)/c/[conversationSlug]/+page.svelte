@@ -7,17 +7,19 @@
 	import { MarkdownRenderer } from '$lib/components/markdown';
 	import { resolveConversationSurfaceContent } from '$lib/conversation-surface-content';
 	import {
+		ClusterMap,
 		ConversationVotingShell,
 		ParticipantStatementComposer,
 		VotingLanguageSelector
 	} from '$lib/components/voting';
 	import type {
 		CardSubmission,
+		ConversationClusterMap,
 		SubmitConversationCardResult
 	} from '$lib/conversation-voting/contracts';
-	import { applyConversationLiveSnapshot } from '$lib/conversation-voting/live-state';
+	import { applyLiveUsersEvent } from '$lib/conversation-voting/live-state';
+	import { subscribeConversationLive } from '$lib/conversation-voting/live-stream';
 	import {
-		getConversationLiveState,
 		getConversationVotingState,
 		setConversationLanguagePreference,
 		submitConversationCard,
@@ -27,6 +29,7 @@
 
 	let { data }: { data: PageData } = $props();
 	let conversationState = $state(untrack(() => data.state));
+	let clusterMap = $state<ConversationClusterMap | null>(untrack(() => data.clusterMap));
 	let selectedLanguage = $state(untrack(() => data.uiLanguage));
 	const votingContent = $derived(
 		resolveConversationSurfaceContent(
@@ -39,9 +42,7 @@
 		organizationSlug: data.organization.slug,
 		conversationSlug: data.conversation.slug
 	}));
-	const liveStateQuery = getConversationLiveState(locator);
 	const votingStateQuery = getConversationVotingState(locator);
-	let liveRefreshPending = false;
 	let butterflyFlight: { moveTo: (anchor: string) => boolean };
 	let butterflyIntentTimer: number | undefined;
 	const butterflyIntentDelayMs = 5_000;
@@ -72,38 +73,31 @@
 		cancelButterflyIntent();
 	}
 
-	async function refreshLiveState() {
-		if (document.visibilityState !== 'visible' || liveRefreshPending) return;
-		liveRefreshPending = true;
-		try {
-			await liveStateQuery.refresh();
-			if (liveStateQuery.ready) {
-				conversationState = applyConversationLiveSnapshot(
-					conversationState,
-					liveStateQuery.current
-				);
-			}
-		} catch {
-			// A later poll or card submission will recover the non-critical live projection.
-		} finally {
-			liveRefreshPending = false;
-		}
-	}
-
 	onMount(() => {
 		if (isLocale(data.uiLanguage) && getLocale() !== data.uiLanguage) {
 			void setLocale(data.uiLanguage);
 			return;
 		}
 
-		const interval = window.setInterval(() => void refreshLiveState(), 15_000);
-		const handleVisibilityChange = () => {
-			if (document.visibilityState === 'visible') void refreshLiveState();
-		};
-		document.addEventListener('visibilitychange', handleVisibilityChange);
+		const stopLive = subscribeConversationLive(
+			`/o/${locator.organizationSlug}/c/${locator.conversationSlug}/live`,
+			(event) => {
+				if (event.type === 'live-users') {
+					conversationState = applyLiveUsersEvent(conversationState, event);
+					return;
+				}
+				clusterMap = {
+					resultId: event.resultId,
+					voteVersion: event.voteVersion,
+					generatedAt: event.generatedAt,
+					clusters: event.clusters,
+					points: event.points,
+					me: event.me
+				};
+			}
+		);
 		return () => {
-			window.clearInterval(interval);
-			document.removeEventListener('visibilitychange', handleVisibilityChange);
+			stopLive();
 			cancelButterflyIntent();
 		};
 	});
@@ -168,15 +162,14 @@
 			</div>
 		{/if}
 
-		<div class="mb-8 w-full max-w-[600px]">
+		<div class="mb-8 w-full max-w-[640px]">
 			<h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{data.conversation.title}</h1>
+			{#if votingContent.headerMarkdown}
+				<div class="mt-4">
+					<MarkdownRenderer markdown={votingContent.headerMarkdown} />
+				</div>
+			{/if}
 		</div>
-
-		{#if votingContent.headerMarkdown}
-			<div class="mb-8 w-full max-w-[600px] rounded-xl border bg-background p-5 shadow-sm">
-				<MarkdownRenderer markdown={votingContent.headerMarkdown} />
-			</div>
-		{/if}
 
 		<ConversationVotingShell
 			bind:state={conversationState}
@@ -190,6 +183,12 @@
 				<div class="w-full max-w-[600px]">
 					<ParticipantStatementComposer onsubmit={submitStatement} />
 				</div>
+			</div>
+		{/if}
+
+		{#if clusterMap}
+			<div class="mt-8 flex w-full justify-center">
+				<ClusterMap clusters={clusterMap.clusters} points={clusterMap.points} me={clusterMap.me} />
 			</div>
 		{/if}
 

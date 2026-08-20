@@ -1,17 +1,19 @@
 import { sql } from 'drizzle-orm';
+import { timestampMs, timestampMsDefault } from '../columns';
 import {
+	unique,
 	check,
 	foreignKey,
 	index,
 	integer,
-	sqliteTable,
-	text,
-	uniqueIndex
-} from 'drizzle-orm/sqlite-core';
+	jsonb,
+	pgTable,
+	text
+} from 'drizzle-orm/pg-core';
 import { conversations } from './conversations.schema';
 import { participants } from './participants.schema';
 
-export const conversationFlowCards = sqliteTable(
+export const conversationFlowCards = pgTable(
 	'conversation_flow_card',
 	{
 		id: text('id').primaryKey(),
@@ -34,17 +36,15 @@ export const conversationFlowCards = sqliteTable(
 			.default('draft')
 			.notNull(),
 		position: integer('position'),
-		config: text('config', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull(),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+		config: jsonb('config').$type<Record<string, unknown>>().notNull(),
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
+		updatedAt: timestampMs('updated_at')
+			.default(timestampMsDefault)
 			.$onUpdate(() => new Date())
 			.notNull()
 	},
 	(table) => [
-		uniqueIndex('conversation_flow_card_tenant_id_uidx').on(
+		unique('conversation_flow_card_tenant_id_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.id
@@ -74,11 +74,11 @@ export const conversationFlowCards = sqliteTable(
 			'conversation_flow_card_position_check',
 			sql`${table.position} is null or ${table.position} >= 0`
 		),
-		check('conversation_flow_card_config_check', sql`json_valid(${table.config})`)
+		check('conversation_flow_card_config_check', sql`jsonb_typeof(${table.config}) is not null`)
 	]
 );
 
-export const conversationCardSubmissions = sqliteTable(
+export const conversationCardSubmissions = pgTable(
 	'conversation_card_submission',
 	{
 		id: text('id').primaryKey(),
@@ -88,17 +88,15 @@ export const conversationCardSubmissions = sqliteTable(
 		subjectType: text('subject_type', { enum: ['statement', 'flow-card'] }).notNull(),
 		subjectId: text('subject_id').notNull(),
 		answerFingerprint: text('answer_fingerprint').notNull(),
-		submittedAt: integer('submitted_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull()
+		submittedAt: timestampMs('submitted_at').default(timestampMsDefault).notNull()
 	},
 	(table) => [
-		uniqueIndex('conversation_card_submission_tenant_id_uidx').on(
+		unique('conversation_card_submission_tenant_id_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.id
 		),
-		uniqueIndex('conversation_card_submission_subject_uidx').on(
+		unique('conversation_card_submission_subject_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.participantId,

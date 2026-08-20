@@ -26,7 +26,8 @@ function initialSnapshot(): ConversationLiveSnapshot {
 		revision: 0,
 		asOf: new Date().toISOString(),
 		clusterResult: null,
-		activeParticipantCount: randomParticipantCount()
+		activeParticipantCount: randomParticipantCount(),
+		clusterMap: null
 	};
 }
 

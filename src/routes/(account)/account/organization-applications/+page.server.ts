@@ -1,4 +1,4 @@
-import { createControlDb } from '$lib/server/db/control/client';
+import { controlDbFromEnv } from '$lib/server/db/env';
 import {
 	deleteOrganizationRegistrationForApplicant,
 	listOrganizationRegistrationsForApplicant,
@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ locals, platform, url }) => {
 	const currentUser = requirePermanentUser(locals, url.pathname);
 	return {
 		applications: await listOrganizationRegistrationsForApplicant(
-			createControlDb(platform!.env.CONTROL_DB),
+			controlDbFromEnv(platform!.env),
 			currentUser.id
 		)
 	};
@@ -31,7 +31,7 @@ export const actions: Actions = {
 
 		try {
 			await deleteOrganizationRegistrationForApplicant(
-				createControlDb(platform!.env.CONTROL_DB),
+				controlDbFromEnv(platform!.env),
 				requestId,
 				currentUser.id
 			);

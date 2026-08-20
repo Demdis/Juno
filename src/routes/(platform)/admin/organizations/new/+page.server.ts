@@ -1,6 +1,5 @@
-import { createControlDb } from '$lib/server/db/control/client';
+import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import * as m from '$lib/paraglide/messages';
-import { createOrganizationDb } from '$lib/server/db/organization/client';
 import {
 	approveOrganizationRegistration,
 	submitOrganizationRegistration
@@ -39,10 +38,10 @@ export const actions: Actions = {
 			});
 		}
 
-		const controlDatabase = createControlDb(event.platform!.env.CONTROL_DB);
+		const controlDatabase = controlDbFromEnv(event.platform!.env);
 		const repository = createPlatformAdminRepository(
 			controlDatabase,
-			createOrganizationDb(event.platform!.env.ORG_DB)
+			organizationDbFromEnv(event.platform!.env)
 		);
 		const owner = await repository.findOrganizationOwnerByEmail(ownerEmail);
 		if (!owner) {
@@ -65,7 +64,7 @@ export const actions: Actions = {
 			const organizationId = await approveOrganizationRegistration(
 				event.locals.auth,
 				controlDatabase,
-				createOrganizationDb(event.platform!.env.ORG_DB),
+				organizationDbFromEnv(event.platform!.env),
 				{ requestId: request.id, reviewerUserId: actor.id }
 			);
 			event.locals.log.set({

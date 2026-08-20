@@ -1,18 +1,21 @@
 import { sql } from 'drizzle-orm';
+import { timestampMs, timestampMsDefault, jsonbArrayDefault } from '../columns';
 import {
+	unique,
+	boolean,
 	check,
 	foreignKey,
 	index,
 	integer,
-	sqliteTable,
-	text,
-	uniqueIndex
-} from 'drizzle-orm/sqlite-core';
+	jsonb,
+	pgTable,
+	text
+} from 'drizzle-orm/pg-core';
 import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
 import { participants } from './participants.schema';
 import { organizationState } from './tenancy.schema';
 
-export const conversations = sqliteTable(
+export const conversations = pgTable(
 	'conversation',
 	{
 		id: text('id').primaryKey(),
@@ -29,38 +32,32 @@ export const conversations = sqliteTable(
 		})
 			.default('public_unlisted')
 			.notNull(),
-		authenticationRequired: integer('authentication_required', { mode: 'boolean' })
+		authenticationRequired: boolean('authentication_required').default(false).notNull(),
+		participantStatementsEnabled: boolean('participant_statements_enabled')
 			.default(false)
 			.notNull(),
-		participantStatementsEnabled: integer('participant_statements_enabled', { mode: 'boolean' })
-			.default(false)
-			.notNull(),
-		pendingStatementsVisible: integer('pending_statements_visible', { mode: 'boolean' })
-			.default(true)
-			.notNull(),
+		pendingStatementsVisible: boolean('pending_statements_visible').default(true).notNull(),
 		status: text('status', { enum: ['draft', 'open', 'closed', 'archived'] })
 			.default('draft')
 			.notNull(),
 		defaultLanguage: text('default_language').default('en').notNull(),
-		additionalLanguages: text('additional_languages', { mode: 'json' })
+		additionalLanguages: jsonb('additional_languages')
 			.$type<string[]>()
-			.default(sql`'[]'`)
+			.default(jsonbArrayDefault)
 			.notNull(),
-		votingButtons: text('voting_buttons', { mode: 'json' }).$type<VotingButtonConfiguration>(),
+		votingButtons: jsonb('voting_buttons').$type<VotingButtonConfiguration>(),
 		initialVoteTarget: integer('initial_vote_target').default(8).notNull(),
 		voteVersion: integer('vote_version').default(0).notNull(),
 		analysisInputVersion: integer('analysis_input_version').default(0).notNull(),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull(),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
+		updatedAt: timestampMs('updated_at')
+			.default(timestampMsDefault)
 			.$onUpdate(() => new Date())
 			.notNull()
 	},
 	(table) => [
-		uniqueIndex('conversation_organization_id_uidx').on(table.organizationId, table.id),
-		uniqueIndex('conversation_organization_slug_uidx').on(table.organizationId, table.slug),
+		unique('conversation_organization_id_uidx').on(table.organizationId, table.id),
+		unique('conversation_organization_slug_uidx').on(table.organizationId, table.slug),
 		index('conversation_organization_status_idx').on(table.organizationId, table.status),
 		index('conversation_public_directory_idx').on(
 			table.accessMode,
@@ -77,11 +74,11 @@ export const conversations = sqliteTable(
 		),
 		check(
 			'conversation_additional_languages_json_check',
-			sql`json_valid(${table.additionalLanguages}) and json_type(${table.additionalLanguages}) = 'array'`
+			sql`jsonb_typeof(${table.additionalLanguages}) = 'array'`
 		),
 		check(
 			'conversation_voting_buttons_json_check',
-			sql`${table.votingButtons} is null or (json_valid(${table.votingButtons}) and json_type(${table.votingButtons}) = 'object')`
+			sql`${table.votingButtons} is null or (jsonb_typeof(${table.votingButtons}) = 'object')`
 		),
 		check('conversation_initial_vote_target_check', sql`${table.initialVoteTarget} >= 0`),
 		check('conversation_vote_version_check', sql`${table.voteVersion} >= 0`),
@@ -89,7 +86,7 @@ export const conversations = sqliteTable(
 	]
 );
 
-export const statements = sqliteTable(
+export const statements = pgTable(
 	'statement',
 	{
 		id: text('id').primaryKey(),
@@ -106,18 +103,16 @@ export const statements = sqliteTable(
 		rejectionComment: text('rejection_comment'),
 		rejectionType: text('rejection_type'),
 		moderatedByUserId: text('moderated_by_user_id'),
-		moderatedAt: integer('moderated_at', { mode: 'timestamp_ms' }),
+		moderatedAt: timestampMs('moderated_at'),
 		position: integer('position'),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull(),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
+		updatedAt: timestampMs('updated_at')
+			.default(timestampMsDefault)
 			.$onUpdate(() => new Date())
 			.notNull()
 	},
 	(table) => [
-		uniqueIndex('statement_organization_conversation_id_uidx').on(
+		unique('statement_organization_conversation_id_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.id

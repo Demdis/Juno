@@ -1,6 +1,5 @@
-import { createControlDb } from '$lib/server/db/control/client';
+import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import { member, organization, session, user } from '$lib/server/db/control/schema';
-import { createOrganizationDb } from '$lib/server/db/organization/client';
 import { participants } from '$lib/server/db/organization/schema';
 import { requireDevelopmentRoutes } from '$lib/server/development';
 import { asc, eq, gt } from 'drizzle-orm';
@@ -10,8 +9,8 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ platform }) => {
 	requireDevelopmentRoutes(platform?.env);
 
-	const controlDatabase = createControlDb(platform!.env.CONTROL_DB);
-	const organizationDatabase = createOrganizationDb(platform!.env.ORG_DB);
+	const controlDatabase = controlDbFromEnv(platform!.env);
+	const organizationDatabase = organizationDbFromEnv(platform!.env);
 	const [users, memberships, activeSessions, participantRows] = await Promise.all([
 		controlDatabase
 			.select({

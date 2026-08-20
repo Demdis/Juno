@@ -1,21 +1,24 @@
 import { sql } from 'drizzle-orm';
+import { timestampMs, timestampMsDefault } from '../columns';
 import {
+	unique,
 	check,
 	foreignKey,
 	index,
 	integer,
+	jsonb,
+	pgTable,
 	primaryKey,
 	real,
-	sqliteTable,
 	text,
 	uniqueIndex
-} from 'drizzle-orm/sqlite-core';
+} from 'drizzle-orm/pg-core';
 import { conversations, statements } from './conversations.schema';
 import { participants } from './participants.schema';
 
-const currentTimestamp = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
+const currentTimestamp = timestampMsDefault;
 
-export const analysisAlgorithmVersions = sqliteTable(
+export const analysisAlgorithmVersions = pgTable(
 	'analysis_algorithm_version',
 	{
 		id: text('id').primaryKey(),
@@ -26,14 +29,14 @@ export const analysisAlgorithmVersions = sqliteTable(
 		outputSchemaVersion: integer('output_schema_version').notNull(),
 		selectionStrategyVersion: text('selection_strategy_version').notNull(),
 		workerImageDigest: text('worker_image_digest').notNull(),
-		configuration: text('configuration', { mode: 'json' }).$type<Record<string, unknown>>(),
+		configuration: jsonb('configuration').$type<Record<string, unknown>>(),
 		configurationSha256: text('configuration_sha256').notNull(),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' }).default(currentTimestamp).notNull(),
-		retiredAt: integer('retired_at', { mode: 'timestamp_ms' })
+		createdAt: timestampMs('created_at').default(currentTimestamp).notNull(),
+		retiredAt: timestampMs('retired_at')
 	},
 	(table) => [
-		uniqueIndex('analysis_algorithm_version_kind_version_uidx').on(table.kind, table.version),
-		uniqueIndex('analysis_algorithm_version_generation_uidx').on(table.publicationGeneration),
+		unique('analysis_algorithm_version_kind_version_uidx').on(table.kind, table.version),
+		unique('analysis_algorithm_version_generation_uidx').on(table.publicationGeneration),
 		check('analysis_algorithm_version_kind_check', sql`${table.kind} = 'clustering'`),
 		check(
 			'analysis_algorithm_version_publication_generation_check',
@@ -41,16 +44,16 @@ export const analysisAlgorithmVersions = sqliteTable(
 		),
 		check(
 			'analysis_algorithm_version_configuration_json_check',
-			sql`${table.configuration} is null or json_valid(${table.configuration})`
+			sql`${table.configuration} is null or jsonb_typeof(${table.configuration}) is not null`
 		),
 		check(
 			'analysis_algorithm_version_configuration_sha256_check',
-			sql`length(${table.configurationSha256}) = 64 and ${table.configurationSha256} not glob '*[^0-9a-f]*'`
+			sql`length(${table.configurationSha256}) = 64 and ${table.configurationSha256} !~ '[^0-9a-f]'`
 		)
 	]
 );
 
-export const conversationAnalysisRequests = sqliteTable(
+export const conversationAnalysisRequests = pgTable(
 	'conversation_analysis_request',
 	{
 		organizationId: text('organization_id').notNull(),
@@ -70,14 +73,14 @@ export const conversationAnalysisRequests = sqliteTable(
 			{ onDelete: 'restrict' }
 		),
 		publicationGeneration: integer('publication_generation').notNull(),
-		eligibleAt: integer('eligible_at', { mode: 'timestamp_ms' }),
-		dispatchedAt: integer('dispatched_at', { mode: 'timestamp_ms' }),
+		eligibleAt: timestampMs('eligible_at'),
+		dispatchedAt: timestampMs('dispatched_at'),
 		hatchetRunId: text('hatchet_run_id'),
 		lastCompletedInputVersion: integer('last_completed_input_version'),
-		lastCompletedAt: integer('last_completed_at', { mode: 'timestamp_ms' }),
+		lastCompletedAt: timestampMs('last_completed_at'),
 		lastErrorCode: text('last_error_code'),
 		lastErrorMessage: text('last_error_message'),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+		updatedAt: timestampMs('updated_at')
 			.default(currentTimestamp)
 			.$onUpdate(() => new Date())
 			.notNull()
@@ -161,7 +164,7 @@ export const conversationAnalysisRequests = sqliteTable(
 	]
 );
 
-export const analysisJobs = sqliteTable(
+export const analysisJobs = pgTable(
 	'analysis_job',
 	{
 		id: text('id').primaryKey(),
@@ -187,23 +190,19 @@ export const analysisJobs = sqliteTable(
 			]
 		}).notNull(),
 		hatchetRunId: text('hatchet_run_id'),
-		startedAt: integer('started_at', { mode: 'timestamp_ms' }),
-		completedAt: integer('completed_at', { mode: 'timestamp_ms' }),
+		startedAt: timestampMs('started_at'),
+		completedAt: timestampMs('completed_at'),
 		errorCode: text('error_code'),
 		errorMessage: text('error_message'),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' }).default(currentTimestamp).notNull(),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+		createdAt: timestampMs('created_at').default(currentTimestamp).notNull(),
+		updatedAt: timestampMs('updated_at')
 			.default(currentTimestamp)
 			.$onUpdate(() => new Date())
 			.notNull()
 	},
 	(table) => [
-		uniqueIndex('analysis_job_tenant_id_uidx').on(
-			table.organizationId,
-			table.conversationId,
-			table.id
-		),
-		uniqueIndex('analysis_job_domain_identity_uidx').on(
+		unique('analysis_job_tenant_id_uidx').on(table.organizationId, table.conversationId, table.id),
+		unique('analysis_job_domain_identity_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.analysisInputVersion,
@@ -241,7 +240,7 @@ export const analysisJobs = sqliteTable(
 	]
 );
 
-export const analysisJobAttempts = sqliteTable(
+export const analysisJobAttempts = pgTable(
 	'analysis_job_attempt',
 	{
 		id: text('id').primaryKey(),
@@ -253,21 +252,21 @@ export const analysisJobAttempts = sqliteTable(
 			enum: ['active', 'succeeded', 'failed', 'expired', 'cancelled']
 		}).notNull(),
 		fencingTokenSha256: text('fencing_token_sha256').notNull(),
-		leaseExpiresAt: integer('lease_expires_at', { mode: 'timestamp_ms' }).notNull(),
-		claimedAt: integer('claimed_at', { mode: 'timestamp_ms' }).notNull(),
-		heartbeatAt: integer('heartbeat_at', { mode: 'timestamp_ms' }).notNull(),
-		completedAt: integer('completed_at', { mode: 'timestamp_ms' }),
+		leaseExpiresAt: timestampMs('lease_expires_at').notNull(),
+		claimedAt: timestampMs('claimed_at').notNull(),
+		heartbeatAt: timestampMs('heartbeat_at').notNull(),
+		completedAt: timestampMs('completed_at'),
 		errorCode: text('error_code'),
 		errorMessage: text('error_message')
 	},
 	(table) => [
-		uniqueIndex('analysis_job_attempt_tenant_job_id_uidx').on(
+		unique('analysis_job_attempt_tenant_job_id_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.jobId,
 			table.id
 		),
-		uniqueIndex('analysis_job_attempt_number_uidx').on(
+		unique('analysis_job_attempt_number_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.jobId,
@@ -292,12 +291,12 @@ export const analysisJobAttempts = sqliteTable(
 		),
 		check(
 			'analysis_job_attempt_fencing_token_sha256_check',
-			sql`length(${table.fencingTokenSha256}) = 64 and ${table.fencingTokenSha256} not glob '*[^0-9a-f]*'`
+			sql`length(${table.fencingTokenSha256}) = 64 and ${table.fencingTokenSha256} !~ '[^0-9a-f]'`
 		)
 	]
 );
 
-export const analysisArtifacts = sqliteTable(
+export const analysisArtifacts = pgTable(
 	'analysis_artifact',
 	{
 		id: text('id').primaryKey(),
@@ -312,16 +311,17 @@ export const analysisArtifacts = sqliteTable(
 		schemaVersion: integer('schema_version').notNull(),
 		mediaType: text('media_type').notNull(),
 		contentEncoding: text('content_encoding'),
+		content: text('content'),
 		byteSize: integer('byte_size').notNull(),
 		sha256: text('sha256').notNull(),
 		etag: text('etag'),
 		rowCount: integer('row_count'),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' }).default(currentTimestamp).notNull(),
-		verifiedAt: integer('verified_at', { mode: 'timestamp_ms' })
+		createdAt: timestampMs('created_at').default(currentTimestamp).notNull(),
+		verifiedAt: timestampMs('verified_at')
 	},
 	(table) => [
-		uniqueIndex('analysis_artifact_object_key_uidx').on(table.objectKey),
-		uniqueIndex('analysis_artifact_tenant_job_id_uidx').on(
+		unique('analysis_artifact_object_key_uidx').on(table.objectKey),
+		unique('analysis_artifact_tenant_job_id_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.jobId,
@@ -356,7 +356,7 @@ export const analysisArtifacts = sqliteTable(
 		check('analysis_artifact_byte_size_check', sql`${table.byteSize} >= 0`),
 		check(
 			'analysis_artifact_sha256_check',
-			sql`length(${table.sha256}) = 64 and ${table.sha256} not glob '*[^0-9a-f]*'`
+			sql`length(${table.sha256}) = 64 and ${table.sha256} !~ '[^0-9a-f]'`
 		),
 		check(
 			'analysis_artifact_row_count_check',
@@ -372,7 +372,7 @@ export const analysisArtifacts = sqliteTable(
 	]
 );
 
-export const analysisResults = sqliteTable(
+export const analysisResults = pgTable(
 	'analysis_result',
 	{
 		id: text('id').primaryKey(),
@@ -400,10 +400,10 @@ export const analysisResults = sqliteTable(
 		expectedClusterStatementProjectionCount: integer(
 			'expected_cluster_statement_projection_count'
 		).notNull(),
-		lastVoteAt: integer('last_vote_at', { mode: 'timestamp_ms' }),
-		generatedAt: integer('generated_at', { mode: 'timestamp_ms' }).notNull(),
-		validatedAt: integer('validated_at', { mode: 'timestamp_ms' }),
-		projectionVerifiedAt: integer('projection_verified_at', { mode: 'timestamp_ms' }),
+		lastVoteAt: timestampMs('last_vote_at'),
+		generatedAt: timestampMs('generated_at').notNull(),
+		validatedAt: timestampMs('validated_at'),
+		projectionVerifiedAt: timestampMs('projection_verified_at'),
 		rejectionCode: text('rejection_code'),
 		rejectionMessage: text('rejection_message'),
 		retentionClass: text('retention_class', {
@@ -411,17 +411,17 @@ export const analysisResults = sqliteTable(
 		})
 			.default('standard')
 			.notNull(),
-		pinnedAt: integer('pinned_at', { mode: 'timestamp_ms' }),
-		supersededAt: integer('superseded_at', { mode: 'timestamp_ms' }),
-		deleteAfter: integer('delete_after', { mode: 'timestamp_ms' })
+		pinnedAt: timestampMs('pinned_at'),
+		supersededAt: timestampMs('superseded_at'),
+		deleteAfter: timestampMs('delete_after')
 	},
 	(table) => [
-		uniqueIndex('analysis_result_tenant_id_uidx').on(
+		unique('analysis_result_tenant_id_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.id
 		),
-		uniqueIndex('analysis_result_job_attempt_uidx').on(
+		unique('analysis_result_job_attempt_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.jobId,
@@ -514,15 +514,15 @@ export const analysisResults = sqliteTable(
 	]
 );
 
-export const conversationAnalysisPublications = sqliteTable(
+export const conversationAnalysisPublications = pgTable(
 	'conversation_analysis_publication',
 	{
 		organizationId: text('organization_id').notNull(),
 		conversationId: text('conversation_id').notNull(),
 		activeResultId: text('active_result_id').notNull(),
 		revision: integer('revision').notNull(),
-		publishedAt: integer('published_at', { mode: 'timestamp_ms' }).notNull(),
-		updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+		publishedAt: timestampMs('published_at').notNull(),
+		updatedAt: timestampMs('updated_at')
 			.default(currentTimestamp)
 			.$onUpdate(() => new Date())
 			.notNull()
@@ -550,7 +550,7 @@ export const conversationAnalysisPublications = sqliteTable(
 	]
 );
 
-export const clusterResultClusters = sqliteTable(
+export const clusterResultClusters = pgTable(
 	'cluster_result_cluster',
 	{
 		organizationId: text('organization_id').notNull(),
@@ -581,7 +581,7 @@ export const clusterResultClusters = sqliteTable(
 	]
 );
 
-export const clusterResultParticipants = sqliteTable(
+export const clusterResultParticipants = pgTable(
 	'cluster_result_participant',
 	{
 		organizationId: text('organization_id').notNull(),
@@ -637,7 +637,7 @@ export const clusterResultParticipants = sqliteTable(
 	]
 );
 
-export const clusterResultStatements = sqliteTable(
+export const clusterResultStatements = pgTable(
 	'cluster_result_statement',
 	{
 		organizationId: text('organization_id').notNull(),
@@ -657,19 +657,19 @@ export const clusterResultStatements = sqliteTable(
 			name: 'cluster_result_statement_pk',
 			columns: [table.organizationId, table.conversationId, table.resultId, table.statementId]
 		}),
-		uniqueIndex('cluster_result_statement_consensus_rank_uidx').on(
+		unique('cluster_result_statement_consensus_rank_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.resultId,
 			table.consensusRank
 		),
-		uniqueIndex('cluster_result_statement_polarization_rank_uidx').on(
+		unique('cluster_result_statement_polarization_rank_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.resultId,
 			table.polarizationRank
 		),
-		uniqueIndex('cluster_result_statement_global_selection_rank_uidx').on(
+		unique('cluster_result_statement_global_selection_rank_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.resultId,
@@ -707,7 +707,7 @@ export const clusterResultStatements = sqliteTable(
 	]
 );
 
-export const clusterResultClusterStatements = sqliteTable(
+export const clusterResultClusterStatements = pgTable(
 	'cluster_result_cluster_statement',
 	{
 		organizationId: text('organization_id').notNull(),
@@ -737,7 +737,7 @@ export const clusterResultClusterStatements = sqliteTable(
 				table.statementId
 			]
 		}),
-		uniqueIndex('cluster_result_cluster_statement_selection_rank_uidx').on(
+		unique('cluster_result_cluster_statement_selection_rank_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.resultId,

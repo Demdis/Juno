@@ -1,5 +1,7 @@
 import type { OrganizationDb } from '$lib/server/db/organization/client';
+import type { StoredClusterMap } from '$lib/server/conversation-live-hub';
 import {
+	analysisResults,
 	clusterResultClusters,
 	clusterResultClusterStatements,
 	clusterResultParticipants,
@@ -162,6 +164,86 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 			)
 			.orderBy(asc(clusterResultStatements.consensusRank))
 			.limit(boundedLimit(limit));
+	},
+
+	async getPublishedClusterMap(
+		organizationId: string,
+		conversationId: string
+	): Promise<StoredClusterMap | null> {
+		const [published] = await database
+			.select({
+				resultId: conversationAnalysisPublications.activeResultId,
+				voteVersion: analysisResults.sourceVoteVersion,
+				generatedAt: analysisResults.generatedAt
+			})
+			.from(conversationAnalysisPublications)
+			.innerJoin(
+				analysisResults,
+				and(
+					eq(analysisResults.organizationId, conversationAnalysisPublications.organizationId),
+					eq(analysisResults.conversationId, conversationAnalysisPublications.conversationId),
+					eq(analysisResults.id, conversationAnalysisPublications.activeResultId)
+				)
+			)
+			.where(
+				and(
+					eq(conversationAnalysisPublications.organizationId, organizationId),
+					eq(conversationAnalysisPublications.conversationId, conversationId)
+				)
+			)
+			.limit(1);
+		if (!published) return null;
+
+		const [clusters, points] = await Promise.all([
+			database
+				.select({
+					id: clusterResultClusters.clusterId,
+					label: clusterResultClusters.label,
+					centerX: clusterResultClusters.centerX,
+					centerY: clusterResultClusters.centerY
+				})
+				.from(clusterResultClusters)
+				.where(
+					and(
+						eq(clusterResultClusters.organizationId, organizationId),
+						eq(clusterResultClusters.conversationId, conversationId),
+						eq(clusterResultClusters.resultId, published.resultId)
+					)
+				),
+			database
+				.select({
+					participantId: clusterResultParticipants.participantId,
+					clusterId: clusterResultParticipants.clusterId,
+					x: clusterResultParticipants.x,
+					y: clusterResultParticipants.y
+				})
+				.from(clusterResultParticipants)
+				.where(
+					and(
+						eq(clusterResultParticipants.organizationId, organizationId),
+						eq(clusterResultParticipants.conversationId, conversationId),
+						eq(clusterResultParticipants.resultId, published.resultId)
+					)
+				)
+		]);
+
+		if (clusters.length === 0 || points.length === 0) return null;
+
+		return {
+			resultId: published.resultId,
+			voteVersion: published.voteVersion,
+			generatedAt: published.generatedAt.toISOString(),
+			clusters: clusters.map((cluster) => ({
+				...cluster,
+				centerX: Number(cluster.centerX),
+				centerY: Number(cluster.centerY)
+			})),
+			points: points.map((point) => ({
+				...point,
+				x: Number(point.x),
+				y: Number(point.y)
+			}))
+		};
 	},
 
 	async getParticipantProjection(

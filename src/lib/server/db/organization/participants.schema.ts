@@ -1,16 +1,9 @@
 import { sql } from 'drizzle-orm';
-import {
-	check,
-	foreignKey,
-	index,
-	integer,
-	sqliteTable,
-	text,
-	uniqueIndex
-} from 'drizzle-orm/sqlite-core';
+import { timestampMs, timestampMsDefault } from '../columns';
+import { unique, check, foreignKey, index, integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { organizationState } from './tenancy.schema';
 
-export const participants = sqliteTable(
+export const participants = pgTable(
 	'participant',
 	{
 		id: text('id').primaryKey(),
@@ -22,14 +15,12 @@ export const participants = sqliteTable(
 			.default('active')
 			.notNull(),
 		mergedIntoId: text('merged_into_id'),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull(),
-		linkedAt: integer('linked_at', { mode: 'timestamp_ms' })
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
+		linkedAt: timestampMs('linked_at')
 	},
 	(table) => [
-		uniqueIndex('participant_organization_id_uidx').on(table.organizationId, table.id),
-		uniqueIndex('participant_organization_member_uidx').on(table.organizationId, table.memberId),
+		unique('participant_organization_id_uidx').on(table.organizationId, table.id),
+		unique('participant_organization_member_uidx').on(table.organizationId, table.memberId),
 		index('participant_organization_status_idx').on(table.organizationId, table.status),
 		foreignKey({
 			name: 'participant_merged_into_fk',
@@ -52,7 +43,7 @@ export const participants = sqliteTable(
 	]
 );
 
-export const participantMerges = sqliteTable(
+export const participantMerges = pgTable(
 	'participant_merge',
 	{
 		id: text('id').primaryKey(),
@@ -62,20 +53,12 @@ export const participantMerges = sqliteTable(
 		sourceParticipantId: text('source_participant_id').notNull(),
 		targetParticipantId: text('target_participant_id').notNull(),
 		participantVersion: integer('participant_version').notNull(),
-		createdAt: integer('created_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull()
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull()
 	},
 	(table) => [
-		uniqueIndex('participant_merge_organization_id_uidx').on(table.organizationId, table.id),
-		uniqueIndex('participant_merge_source_uidx').on(
-			table.organizationId,
-			table.sourceParticipantId
-		),
-		uniqueIndex('participant_merge_version_uidx').on(
-			table.organizationId,
-			table.participantVersion
-		),
+		unique('participant_merge_organization_id_uidx').on(table.organizationId, table.id),
+		unique('participant_merge_source_uidx').on(table.organizationId, table.sourceParticipantId),
+		unique('participant_merge_version_uidx').on(table.organizationId, table.participantVersion),
 		foreignKey({
 			name: 'participant_merge_source_fk',
 			columns: [table.organizationId, table.sourceParticipantId],

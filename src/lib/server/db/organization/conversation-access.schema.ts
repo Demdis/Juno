@@ -1,9 +1,10 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { timestampMs, timestampMsDefault } from '../columns';
+import { unique, check, index, pgTable, text } from 'drizzle-orm/pg-core';
 import { conversations } from './conversations.schema';
 import { organizationState } from './tenancy.schema';
 
-export const conversationAccessGrants = sqliteTable(
+export const conversationAccessGrants = pgTable(
 	'conversation_access_grant',
 	{
 		id: text('id').primaryKey(),
@@ -16,14 +17,12 @@ export const conversationAccessGrants = sqliteTable(
 		memberId: text('member_id').notNull(),
 		accessLevel: text('access_level').$type<'viewer' | 'moderator'>().default('viewer').notNull(),
 		grantedByUserId: text('granted_by_user_id').notNull(),
-		grantedAt: integer('granted_at', { mode: 'timestamp_ms' })
-			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-			.notNull(),
+		grantedAt: timestampMs('granted_at').default(timestampMsDefault).notNull(),
 		revokedByUserId: text('revoked_by_user_id'),
-		revokedAt: integer('revoked_at', { mode: 'timestamp_ms' })
+		revokedAt: timestampMs('revoked_at')
 	},
 	(table) => [
-		uniqueIndex('conversation_access_grant_member_uidx').on(
+		unique('conversation_access_grant_member_uidx').on(
 			table.organizationId,
 			table.conversationId,
 			table.memberId
