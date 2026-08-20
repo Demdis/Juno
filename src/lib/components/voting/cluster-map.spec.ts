@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { clusterColor, clusterDotRadius, layoutClusterMap, type ClusterMapData } from './cluster-map';
+import {
+	clusterColor,
+	clusterDotRadius,
+	convexHull,
+	layoutClusterMap,
+	separateOverlappingRings,
+	type ClusterMapData
+} from './cluster-map';
 
 const threeGroups: ClusterMapData = {
 	clusters: [
@@ -33,6 +40,52 @@ describe('layoutClusterMap', () => {
 	it('shrinks dots as the crowd grows', () => {
 		expect(clusterDotRadius(10)).toBeGreaterThan(clusterDotRadius(100));
 		expect(clusterDotRadius(100)).toBeGreaterThan(clusterDotRadius(5000));
+	});
+
+	it('keeps labels and you inside the plot', () => {
+		const layout = layoutClusterMap(threeGroups);
+		const insetX = 200;
+		const insetY = 150;
+		for (const label of layout?.labels ?? []) {
+			expect(Math.abs(label.cx)).toBeLessThanOrEqual(insetX);
+			expect(Math.abs(label.cy)).toBeLessThanOrEqual(insetY);
+		}
+		expect(layout?.you).not.toBeNull();
+		expect(Math.abs(layout!.you!.cx)).toBeLessThanOrEqual(insetX);
+		expect(Math.abs(layout!.you!.labelY)).toBeLessThanOrEqual(insetY);
+	});
+
+	it('skips overlay when the crowd is small', () => {
+		expect(layoutClusterMap(threeGroups)?.outlines).toEqual([]);
+	});
+
+	it('clips overlapping hulls so they only touch', () => {
+		const left = [
+			{ cx: 0, cy: 0 },
+			{ cx: 2, cy: 0 },
+			{ cx: 2, cy: 2 },
+			{ cx: 0, cy: 2 }
+		];
+		const right = [
+			{ cx: 1, cy: 0 },
+			{ cx: 3, cy: 0 },
+			{ cx: 3, cy: 2 },
+			{ cx: 1, cy: 2 }
+		];
+		const [a, b] = separateOverlappingRings([left, right]);
+		expect(a?.some((point) => point.cx > 1.6)).toBe(false);
+		expect(b?.some((point) => point.cx < 1.4)).toBe(false);
+	});
+
+	it('builds a convex hull', () => {
+		const hull = convexHull([
+			{ cx: 0, cy: 0 },
+			{ cx: 2, cy: 0 },
+			{ cx: 2, cy: 2 },
+			{ cx: 0, cy: 2 },
+			{ cx: 1, cy: 1 }
+		]);
+		expect(hull).toHaveLength(4);
 	});
 
 	it('assigns stable palette colors by cluster order', () => {

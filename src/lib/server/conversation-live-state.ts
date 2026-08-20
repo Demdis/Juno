@@ -156,6 +156,22 @@ export async function getConversationLiveSnapshot(
 			: { status: 'unavailable' };
 	}
 
+	const publishedMe = options?.clusterMap?.me;
+	if (publishedMe) {
+		const publishedCluster = options.clusterMap?.clusters.find(
+			(cluster) => cluster.id === publishedMe.clusterId
+		);
+		clusterResult = {
+			status: 'ready',
+			voteVersion: options.clusterMap?.voteVersion ?? 0,
+			generatedAt: options.clusterMap?.generatedAt ?? new Date().toISOString(),
+			cluster: {
+				id: publishedMe.clusterId,
+				label: publishedCluster?.label ?? publishedMe.clusterId
+			}
+		};
+	}
+
 	return conversationLiveSnapshotSchema.parse({
 		revision: clusterState?.revision ?? 0,
 		asOf: new Date().toISOString(),

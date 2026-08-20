@@ -4,6 +4,7 @@
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import type { ParticipantClusterResult } from '$lib/conversation-voting/contracts';
 	import * as m from '$lib/paraglide/messages';
+	import { CLUSTER_MAP_ELEMENT_ID } from './cluster-map';
 	import VotingActionButton from './voting-action-button.svelte';
 
 	let {
@@ -66,11 +67,17 @@
 								{m.conversation_result_group()}
 							</p>
 							<h3 class="mt-1 text-2xl leading-8 font-semibold text-foreground">
-								{result.cluster.label}
+								Congratulations — you're clustered
 							</h3>
-							{#if result.cluster.summary}
-								<p class="mt-2 text-sm leading-6 text-foreground">{result.cluster.summary}</p>
-							{/if}
+							<p class="mt-2 text-sm leading-6 text-foreground">
+								You're with {result.cluster.label}. Look below to see where you sit on the graph.
+							</p>
+							<a
+								href={`#${CLUSTER_MAP_ELEMENT_ID}`}
+								class="mt-4 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline"
+							>
+								See you on the graph
+							</a>
 							{#if participantCount}
 								<p class="mt-3 text-xs font-medium text-accent-foreground">{participantCount}</p>
 							{/if}

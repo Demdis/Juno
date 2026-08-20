@@ -40,17 +40,11 @@ export const resolveAnalysisEnv = (env?: Record<string, string | undefined>) =>
 export const finalizeConversationAnalysisRequest = async (
 	database: OrganizationDb,
 	analysisRequest: ReturnType<typeof requestConversationAnalysis>,
-	ids: { organizationId: string; conversationId: string },
+	_ids: { organizationId: string; conversationId: string },
 	env?: Record<string, string | undefined>
 ) => {
 	const resolvedEnv = resolveAnalysisEnv(env);
-	const request = await analysisRequest.logCommitted(resolvedEnv);
-	return scheduleConversationAnalysisIfNeeded(database, resolvedEnv, {
-		organizationId: ids.organizationId,
-		conversationId: ids.conversationId,
-		candidateWindowId: analysisRequest.candidateWindowId,
-		request
-	});
+	return analysisRequest.logCommitted(resolvedEnv);
 };
 
 const triggerWorkflow = async (

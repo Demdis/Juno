@@ -17,5 +17,11 @@
 	"conversation_result_unavailable_title": "Még nincs csoporteredmény",
 	"conversation_result_unavailable_message": "Még nincs elegendő információ a véleménycsoport megjelenítéséhez.",
 	"conversation_interruption_paused_title": "A szavazás szünetel",
-	"conversation_interruption_spam_message": "Szokatlanul gyorsan szavazott. A folytatás előtt várjon egy pillanatot."
+	"conversation_interruption_spam_message": "Szokatlanul gyorsan szavazott. A folytatás előtt várjon egy pillanatot.",
+	"conversation_cluster_map_title": "Hol helyezkednek el a résztvevők",
+	"conversation_cluster_map_description": "Minden pont egy résztvevő. A közeli pontok hasonlóan szavaztak. Az Ön helyét az Ön felirat jelöli.",
+	"conversation_cluster_map_you": "Ön",
+	"conversation_cluster_map_hide_overlay": "Átfedés elrejtése",
+	"conversation_cluster_map_show_overlay": "Átfedés megjelenítése",
+	"conversation_cluster_map_empty": "Még nincs elég résztvevő a csoportok megjelenítéséhez."
 }

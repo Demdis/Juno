@@ -3,13 +3,13 @@ import type { StoredClusterMap } from '$lib/server/conversation-live-hub';
 import {
 	analysisResults,
 	clusterResultClusters,
-	clusterResultClusterStatements,
 	clusterResultParticipants,
 	clusterResultStatements,
 	conversationAnalysisPublications,
 	statements,
 	votes
 } from '$lib/server/db/organization/schema';
+import { pickWeightedRandom } from '$lib/server/analysis/weighted-pick';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
 export interface AnalysisStatementCandidate {
@@ -22,7 +22,7 @@ export interface AnalysisStatementCandidate {
 	resultId: string;
 	rank: number;
 	score: number;
-	source: 'participant-cluster';
+	source: 'polarization-weighted';
 }
 
 const boundedLimit = (limit: number) => Math.max(1, Math.min(Math.trunc(limit), 100));
@@ -31,8 +31,7 @@ const boundedLimit = (limit: number) => Math.max(1, Math.min(Math.trunc(limit), 
  * Query-only access to the currently published clustering projections.
  *
  * Every query begins at conversation_analysis_publication, so staged and superseded result rows are
- * never visible. Ranked statement queries use persisted integer ranks rather than sorting computed
- * floating-point coefficients at request time.
+ * never visible. Next-statement choice is a seeded weighted draw on persisted polarization.
  */
 export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 	async findNextStatement(
@@ -40,85 +39,82 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 		conversationId: string,
 		participantId: string
 	): Promise<AnalysisStatementCandidate | null> {
-		const [active] = await database
+		const weights = await database
 			.select({
 				resultId: conversationAnalysisPublications.activeResultId,
-				clusterId: clusterResultParticipants.clusterId
+				id: clusterResultStatements.statementId,
+				score: clusterResultStatements.polarizationMeasurement
 			})
 			.from(conversationAnalysisPublications)
-			.leftJoin(
-				clusterResultParticipants,
+			.innerJoin(
+				clusterResultStatements,
 				and(
+					eq(clusterResultStatements.organizationId, conversationAnalysisPublications.organizationId),
 					eq(
-						clusterResultParticipants.organizationId,
-						conversationAnalysisPublications.organizationId
-					),
-					eq(
-						clusterResultParticipants.conversationId,
+						clusterResultStatements.conversationId,
 						conversationAnalysisPublications.conversationId
 					),
-					eq(clusterResultParticipants.resultId, conversationAnalysisPublications.activeResultId),
-					eq(clusterResultParticipants.participantId, participantId)
+					eq(clusterResultStatements.resultId, conversationAnalysisPublications.activeResultId)
+				)
+			)
+			.innerJoin(
+				statements,
+				and(
+					eq(statements.organizationId, clusterResultStatements.organizationId),
+					eq(statements.conversationId, clusterResultStatements.conversationId),
+					eq(statements.id, clusterResultStatements.statementId),
+					eq(statements.status, 'published'),
+					isNull(statements.position)
+				)
+			)
+			.leftJoin(
+				votes,
+				and(
+					eq(votes.organizationId, clusterResultStatements.organizationId),
+					eq(votes.conversationId, clusterResultStatements.conversationId),
+					eq(votes.participantId, participantId),
+					eq(votes.statementId, clusterResultStatements.statementId)
 				)
 			)
 			.where(
 				and(
 					eq(conversationAnalysisPublications.organizationId, organizationId),
-					eq(conversationAnalysisPublications.conversationId, conversationId)
+					eq(conversationAnalysisPublications.conversationId, conversationId),
+					isNull(votes.id)
 				)
-			)
-			.limit(1);
+			);
 
-		if (!active?.clusterId) return null;
+		const resultId = weights[0]?.resultId;
+		const pickedId = resultId
+			? pickWeightedRandom(
+					`${organizationId}:${conversationId}:${participantId}:${resultId}`,
+					weights.map((row) => ({ id: row.id, weight: Number(row.score) }))
+				)
+			: null;
+		if (!pickedId || !resultId) return null;
 
-		const [candidate] = await database
+		const [statement] = await database
 			.select({
 				id: statements.id,
 				body: statements.body,
 				originalLanguage: statements.originalLanguage,
 				authorName: statements.authorName,
 				authorAvatarUrl: statements.authorAvatarUrl,
-				position: statements.position,
-				resultId: clusterResultClusterStatements.resultId,
-				rank: clusterResultClusterStatements.selectionRank,
-				score: clusterResultClusterStatements.selectionScore
+				position: statements.position
 			})
-			.from(clusterResultClusterStatements)
-			.innerJoin(
-				statements,
-				and(
-					eq(statements.organizationId, clusterResultClusterStatements.organizationId),
-					eq(statements.conversationId, clusterResultClusterStatements.conversationId),
-					eq(statements.id, clusterResultClusterStatements.statementId)
-				)
-			)
-			.leftJoin(
-				votes,
-				and(
-					eq(votes.organizationId, clusterResultClusterStatements.organizationId),
-					eq(votes.conversationId, clusterResultClusterStatements.conversationId),
-					eq(votes.participantId, participantId),
-					eq(votes.statementId, clusterResultClusterStatements.statementId)
-				)
-			)
+			.from(statements)
 			.where(
 				and(
-					eq(clusterResultClusterStatements.organizationId, organizationId),
-					eq(clusterResultClusterStatements.conversationId, conversationId),
-					eq(clusterResultClusterStatements.resultId, active.resultId),
-					eq(clusterResultClusterStatements.clusterId, active.clusterId),
-					eq(statements.status, 'published'),
-					isNull(statements.position),
-					isNull(votes.id)
+					eq(statements.organizationId, organizationId),
+					eq(statements.conversationId, conversationId),
+					eq(statements.id, pickedId)
 				)
 			)
-			.orderBy(
-				asc(clusterResultClusterStatements.selectionRank),
-				asc(clusterResultClusterStatements.statementId)
-			)
 			.limit(1);
+		if (!statement) return null;
 
-		return candidate ? { ...candidate, source: 'participant-cluster' } : null;
+		const score = Number(weights.find((row) => row.id === pickedId)?.score ?? 0);
+		return { ...statement, resultId, rank: 0, score, source: 'polarization-weighted' };
 	},
 
 	async listConsensusStatements(organizationId: string, conversationId: string, limit = 20) {

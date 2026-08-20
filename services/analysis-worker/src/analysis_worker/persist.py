@@ -695,7 +695,15 @@ def _close_or_reopen(
     error_code: str | None = None,
     error_message: str | None = None,
 ) -> None:
-    if int(request["target_input_version"]) > completed_input:
+    current = conn.execute(
+        """
+        select target_input_version from conversation_analysis_request
+        where organization_id = %s and conversation_id = %s
+        """,
+        (request["organization_id"], request["conversation_id"]),
+    ).fetchone()
+    target_input = int((current or request)["target_input_version"])
+    if target_input > completed_input:
         conn.execute(
             """
             update conversation_analysis_request

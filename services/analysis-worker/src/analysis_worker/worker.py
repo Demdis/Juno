@@ -45,13 +45,6 @@ workflow = hatchet.workflow(name="conversation-analysis", input_validator=Window
 
 @workflow.task(name="process-window", execution_timeout=timedelta(minutes=10))
 def process_conversation_window(window: WindowInput, ctx: Context) -> dict:
-    if window.eligible_at:
-        from datetime import datetime
-
-        eligible = datetime.fromisoformat(window.eligible_at.replace("Z", "+00:00"))
-        wait_seconds = max(eligible.timestamp() - time.time() + 0.05, 0)
-        if wait_seconds:
-            time.sleep(wait_seconds)
     return process_window(
         organization_id=window.organization_id,
         conversation_id=window.conversation_id,
@@ -83,7 +76,7 @@ def main() -> None:
                 reconcile_once()
             except Exception as error:  # noqa: BLE001
                 print(f"analysis reconciliation failed: {error}")
-            time.sleep(5)
+            time.sleep(1)
 
     import threading
 

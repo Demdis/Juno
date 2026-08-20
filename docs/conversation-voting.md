@@ -119,10 +119,12 @@ async function selectNextCard(context) {
 ```
 
 Every path excludes cards already answered or acknowledged by the canonical participant. Fixed cards
-are never adaptive candidates. Cluster selection reads the active result's persisted per-cluster
-rank through an indexed query. Without a participant assignment or remaining ranked candidate, the
-fallback uses a participant-seeded deterministic offset rather than SQL `random()`, ensuring a page
-query and its subsequent submission resolve the same canonical card.
+are never adaptive candidates. After a published clustering result exists, adaptive statements are a
+seeded weighted draw on persisted `polarizationMeasurement` (Themis’s weight: max−min group
+agreement, default 0.5). The draw is O(unanswered statements) over precomputed floats in one query;
+it does not recluster. The same seed and candidate set are used for the page load and its submission.
+Without a published result, the fallback uses a participant-seeded deterministic offset rather than
+SQL `random()`.
 
 The voting-state query does not hydrate the full conversation. One aggregate query returns statement
 availability, answered counts, and initial-stage state. Indexed lookups then fetch at most the fixed

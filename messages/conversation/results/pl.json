@@ -17,5 +17,11 @@
 	"conversation_result_unavailable_title": "Brak wyniku grupy",
 	"conversation_result_unavailable_message": "Nie ma jeszcze wystarczających informacji, aby pokazać Twoją grupę opinii.",
 	"conversation_interruption_paused_title": "Głosowanie wstrzymane",
-	"conversation_interruption_spam_message": "Głosowanie przebiegało nietypowo szybko. Poczekaj chwilę przed kontynuowaniem."
+	"conversation_interruption_spam_message": "Głosowanie przebiegało nietypowo szybko. Poczekaj chwilę przed kontynuowaniem.",
+	"conversation_cluster_map_title": "Gdzie są uczestnicy",
+	"conversation_cluster_map_description": "Każda kropka to uczestnik. Bliskie kropki głosowały bardziej podobnie. Twoje miejsce jest oznaczone etykietą Ty.",
+	"conversation_cluster_map_you": "Ty",
+	"conversation_cluster_map_hide_overlay": "Ukryj nakładkę",
+	"conversation_cluster_map_show_overlay": "Pokaż nakładkę",
+	"conversation_cluster_map_empty": "Za mało uczestników, aby pokazać grupy."
 }

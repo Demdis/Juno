@@ -17,5 +17,11 @@
 	"conversation_result_unavailable_title": "Zatiaľ žiadny výsledok skupiny",
 	"conversation_result_unavailable_message": "Zatiaľ nie je dostatok informácií na zobrazenie vašej názorovej skupiny.",
 	"conversation_interruption_paused_title": "Hlasovanie pozastavené",
-	"conversation_interruption_spam_message": "Hlasovali ste nezvyčajne rýchlo. Pred pokračovaním chvíľu počkajte."
+	"conversation_interruption_spam_message": "Hlasovali ste nezvyčajne rýchlo. Pred pokračovaním chvíľu počkajte.",
+	"conversation_cluster_map_title": "Kde sa účastníci nachádzajú",
+	"conversation_cluster_map_description": "Každý bod je účastník. Blízke body hlasovali podobnejšie. Vaše miesto je označené nápisom Vy.",
+	"conversation_cluster_map_you": "Vy",
+	"conversation_cluster_map_hide_overlay": "Skryť prekrytie",
+	"conversation_cluster_map_show_overlay": "Zobraziť prekrytie",
+	"conversation_cluster_map_empty": "Zatiaľ nie je dostatok účastníkov na zobrazenie skupín."
 }
