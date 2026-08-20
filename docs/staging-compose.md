@@ -52,7 +52,7 @@ The command follows the same local-release model as Praktik: it verifies `gh` an
 
 Authenticate `gh` with `repo` and `write:packages` access before the first release. Set `SENTRY_AUTH_TOKEN` to upload web source maps during the build; the runtime image never retains source maps. Override `BUILD_PLATFORM`, `JUNO_WEB_IMAGE`, or `JUNO_ANALYSIS_WORKER_IMAGE` only when intentionally publishing elsewhere. Run only one publisher at a time. Use `--skip-web`, `--skip-worker`, or `--skip-checks` only for recovery from a known partial release, and use `./deploy.py verify-version <version>` to recheck an already-pushed release without moving its tags.
 
-The initial Compose configuration still builds from source. Convert its two application services to `image:` references only after a release has been published and the Coolify host can authenticate to the private packages.
+Staging Compose pulls those images. Set `JUNO_IMAGE_TAG` to the published version (currently `0.1.0`). The Coolify host must already be logged in to `ghcr.io` as root so it can pull the private packages. After publishing a new version, bump `JUNO_IMAGE_TAG` and redeploy; do not rebuild the app on the VPS.
 
 ## Coolify / VPS
 
@@ -64,10 +64,11 @@ then serves. `hatchet-token` writes a client token on first boot and then stays 
 it as a normal service. The web container waits for that file, migrates, then serves.
 
 1. Set `ORIGIN` and `BETTER_AUTH_URL` to the public URL Coolify assigns (`https://…`).
-2. Set `JUNO_S3_ENDPOINT` / `JUNO_S3_BUCKET` / `JUNO_S3_ACCESS_KEY` / `JUNO_S3_SECRET_KEY` for R2.
-3. Set `SERVER_URL` / `SERVER_AUTH_COOKIE_DOMAIN` if you expose the Hatchet UI.
-4. Keep `DEV_ROUTES_ENABLED` empty.
-5. Assign the web service a Coolify domain targeting container port `3000`; do not publish that port directly on the host. Configure the proxy not to buffer streaming
+2. Set `JUNO_IMAGE_TAG` to the published GHCR version, for example `0.1.0`.
+3. Set `JUNO_S3_ENDPOINT` / `JUNO_S3_BUCKET` / `JUNO_S3_ACCESS_KEY` / `JUNO_S3_SECRET_KEY` for R2.
+4. Set `SERVER_URL` / `SERVER_AUTH_COOKIE_DOMAIN` if you expose the Hatchet UI.
+5. Keep `DEV_ROUTES_ENABLED` empty.
+6. Assign the web service a Coolify domain targeting container port `3000`; do not publish that port directly on the host. Configure the proxy not to buffer streaming
    responses and give live-query connections a long idle timeout. For nginx, use
    `proxy_buffering off` and an appropriate `proxy_read_timeout` (for example, `1h`).
 

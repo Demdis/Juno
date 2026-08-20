@@ -78,9 +78,7 @@ services:
     restart: unless-stopped
 
   web:
-    build:
-      context: .
-      dockerfile: docker/web/Dockerfile
+    image: ghcr.io/demdis/juno-web:${JUNO_IMAGE_TAG:-0.1.0}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -117,9 +115,7 @@ services:
       - staging_hatchet_token:/run/hatchet:ro
 
   analysis-worker:
-    build:
-      context: .
-      dockerfile: docker/analysis-worker/Dockerfile
+    image: ghcr.io/demdis/juno-analysis-worker:${JUNO_IMAGE_TAG:-0.1.0}
     restart: unless-stopped
     depends_on:
       postgres:
