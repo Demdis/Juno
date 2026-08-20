@@ -65,6 +65,9 @@ services:
         condition: service_healthy
     environment:
       HATCHET_TENANT_ID: 707d0855-80ab-4e1f-a156-f1c4546cbf52
+      DATABASE_URL: postgresql://${POSTGRES_USER:-juno}:${POSTGRES_PASSWORD}@postgres:5432/juno_hatchet?sslmode=disable
+      DATABASE_POSTGRES_SSL_MODE: disable
+      DATABASE_ENFORCE_UTC_TIMEZONE: 't'
     volumes:
       - staging_hatchet_config:/config
       - staging_hatchet_token:/token
