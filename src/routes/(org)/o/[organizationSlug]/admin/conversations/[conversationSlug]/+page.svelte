@@ -342,23 +342,13 @@
 					</Card.Description>
 				</div>
 				{#if pendingStatements.length > 0}
-					<div class="flex items-center gap-3">
-						<div class="flex gap-1" aria-hidden="true">
-							{#each pendingStatements as statement, index (`${statement.id}-${index}`)}
-								<span
-									class="h-1.5 rounded-full transition-all {index ===
-									queueIndex % pendingStatements.length
-										? 'w-6 bg-foreground'
-										: 'w-1.5 bg-border'}"
-								></span>
-							{/each}
-						</div>
-						<span
-							class="rounded-full border bg-background px-2.5 py-1 text-xs font-medium tabular-nums"
-						>
-							{(queueIndex % pendingStatements.length) + 1} / {pendingStatements.length}
-						</span>
-					</div>
+					<span
+						class="shrink-0 rounded-full border bg-background px-2.5 py-1 text-xs font-medium tabular-nums"
+					>
+						{formatNumber((queueIndex % pendingStatements.length) + 1)}/{formatNumber(
+							pendingStatements.length
+						)}
+					</span>
 				{/if}
 			</div>
 		</Card.Header>
