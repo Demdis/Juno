@@ -169,6 +169,53 @@ describe('assembleClusterStatementResults', () => {
 		});
 	});
 
+	it('reuses the only displayable statement rather than leaving a group empty', () => {
+		const results = assembleClusterStatementResults({
+			resultId: 'result_1',
+			voteVersion: 12,
+			generatedAt: '2026-08-20T12:00:00.000Z',
+			clusters,
+			limit: 1,
+			metrics: [
+				{
+					statementId: 'shared',
+					body: 'Shared contrast',
+					meanAgreementPercentage: 0.5,
+					consensusPoints: 3,
+					consensusRank: 1,
+					polarizationMeasurement: 0.7
+				}
+			],
+			aggregates: [
+				{
+					clusterId: 'A',
+					statementId: 'shared',
+					agreementPercentage: 0.8,
+					clusterDefiningPosCoefficient: 1,
+					clusterDefiningNegCoefficient: 0
+				},
+				{
+					clusterId: 'B',
+					statementId: 'shared',
+					agreementPercentage: 0.2,
+					clusterDefiningPosCoefficient: 0,
+					clusterDefiningNegCoefficient: 2
+				}
+			]
+		});
+
+		expect(results?.groups).toEqual([
+			expect.objectContaining({
+				clusterId: 'A',
+				statements: [expect.objectContaining({ statementId: 'shared' })]
+			}),
+			expect.objectContaining({
+				clusterId: 'B',
+				statements: [expect.objectContaining({ statementId: 'shared' })]
+			})
+		]);
+	});
+
 	it('does not let unavailable statements consume a group display slot', () => {
 		const results = assembleClusterStatementResults({
 			resultId: 'result_1',

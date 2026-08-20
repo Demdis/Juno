@@ -91,6 +91,19 @@ function selectGroupDefiningRows(
 		usedStatements.add(row.statementId);
 	}
 
+	// Prefer unique statements across groups, but do not leave a group empty when its
+	// only displayable defining statement also defines another group.
+	for (const cluster of clusters) {
+		const current = selected.get(cluster.id);
+		if (!current || current.length >= limit) continue;
+		for (const row of ranked) {
+			if (row.clusterId !== cluster.id) continue;
+			if (current.some((selectedRow) => selectedRow.statementId === row.statementId)) continue;
+			current.push(row);
+			if (current.length >= limit) break;
+		}
+	}
+
 	return selected;
 }
 
