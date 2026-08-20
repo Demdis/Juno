@@ -189,7 +189,7 @@ const ingest = async (env: Record<string, string>) => {
 				case c.state when 'PUBLIC' then 'open' when 'DRAFT' then 'draft' else 'closed' end,
 				coalesce(lang.default_language, 'sk'),
 				coalesce(lang.additional, '[]'::jsonb),
-				coalesce(c.statement_congratuation_number, 8),
+				coalesce(c.statement_congratuation_number, 10),
 				0,
 				0,
 				(extract(epoch from c.created_at) * 1000)::bigint,
@@ -394,27 +394,46 @@ const ingest = async (env: Record<string, string>) => {
 			where c.id = v.conversation_id
 		`);
 
+		// A non-null legacy threshold enables the cutover card. NULL disabled it; the
+		// numeric Juno target remains populated but has no effect without an active card.
 		await org.unsafe(`
 			insert into conversation_flow_card (
 				id, organization_id, conversation_id, kind, status, position, config, created_at, updated_at
 			)
 			select
-				'themis_flow_cluster_' || replace(c.id, 'themis_c_', ''),
+				'themis_flow_cluster_' || legacy.id::text,
 				c.organization_id,
 				c.id,
 				'cluster-result',
 				'active',
-				coalesce((
-					select max(s.position) + 1 from statement s
-					where s.conversation_id = c.id and s.position is not null
-				), 0),
+				c.initial_vote_target,
 				jsonb_build_object(
 					'title', 'See where you fit in the conversation',
 					'body', 'Your opinion group appears here after clustering.'
 				),
 				c.created_at,
 				c.updated_at
+			from dblink('${dblinkConn}', $q$
+				select id from conversations
+				where valid_till is null and statement_congratuation_number is not null
+			$q$) as legacy(id int)
+			join conversation c on c.id = 'themis_c_' || legacy.id::text
+		`);
+
+		// Reserve the configured cutover position instead of placing the card after every
+		// imported statement has been answered.
+		await org.unsafe(`
+			update statement s
+			set position = s.position + 1
 			from conversation c
+			join conversation_flow_card f
+				on f.organization_id = c.organization_id
+				and f.conversation_id = c.id
+				and f.kind = 'cluster-result'
+				and f.status = 'active'
+			where c.id = s.conversation_id
+				and c.organization_id = s.organization_id
+				and s.position >= f.position
 		`);
 
 		console.log('Inserting latest clustering result per conversation');
