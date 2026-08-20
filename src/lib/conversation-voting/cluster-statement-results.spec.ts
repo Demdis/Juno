@@ -169,6 +169,46 @@ describe('assembleClusterStatementResults', () => {
 		});
 	});
 
+	it('does not let unavailable statements consume a group display slot', () => {
+		const results = assembleClusterStatementResults({
+			resultId: 'result_1',
+			voteVersion: 12,
+			generatedAt: '2026-08-20T12:00:00.000Z',
+			clusters: [{ id: 'A', label: 'Group A' }],
+			limit: 1,
+			metrics: [
+				{
+					statementId: 'published',
+					body: 'Published statement',
+					meanAgreementPercentage: 0.6,
+					consensusPoints: 4,
+					consensusRank: 1,
+					polarizationMeasurement: 0.8
+				}
+			],
+			aggregates: [
+				{
+					clusterId: 'A',
+					statementId: 'unavailable',
+					agreementPercentage: 0.95,
+					clusterDefiningPosCoefficient: 2,
+					clusterDefiningNegCoefficient: 0
+				},
+				{
+					clusterId: 'A',
+					statementId: 'published',
+					agreementPercentage: 0.8,
+					clusterDefiningPosCoefficient: 1,
+					clusterDefiningNegCoefficient: 0
+				}
+			]
+		});
+
+		expect(results?.groups[0]?.statements).toEqual([
+			expect.objectContaining({ statementId: 'published', text: 'Published statement' })
+		]);
+	});
+
 	it('uses the selected statement translation with original-text fallback', () => {
 		const statement = {
 			text: 'Public transport should come first.',

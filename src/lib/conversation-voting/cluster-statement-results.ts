@@ -126,7 +126,10 @@ export function assembleClusterStatementResults(
 		}));
 
 	const metricByStatement = new Map(input.metrics.map((metric) => [metric.statementId, metric]));
-	const selectedByCluster = selectGroupDefiningRows(clusters, input.aggregates, limit);
+	const displayableAggregates = input.aggregates.filter((row) =>
+		metricByStatement.has(row.statementId)
+	);
+	const selectedByCluster = selectGroupDefiningRows(clusters, displayableAggregates, limit);
 	const groups: ClusterDefiningStatementGroup[] = clusters.map((cluster) => ({
 		clusterId: cluster.id,
 		label: cluster.label,
