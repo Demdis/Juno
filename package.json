@@ -54,6 +54,7 @@
 		"db:migrate:staging:organization": "tsx scripts/db.ts migrate-staging",
 		"db:migrate:staging": "tsx scripts/db.ts migrate-staging",
 		"build:node": "JUNO_ADAPTER=node vite build",
+		"publish:version": "./deploy.py publish-version",
 		"staging:up": "docker compose -f compose.staging.yaml --env-file docker/staging.env up -d --build",
 		"staging:down": "docker compose -f compose.staging.yaml --env-file docker/staging.env down",
 		"staging:logs": "docker compose -f compose.staging.yaml --env-file docker/staging.env logs -f"

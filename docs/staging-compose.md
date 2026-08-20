@@ -37,6 +37,23 @@ Stop with:
 docker compose -f compose.staging.yaml --env-file docker/staging.env down
 ```
 
+## Publishing release images
+
+Juno publishes two immutable, semantic-versioned GHCR images from a clean local checkout:
+
+```sh
+./deploy.py publish-version 0.1.0
+```
+
+The command follows the same local-release model as Praktik: it verifies `gh` and Docker authentication, refuses to overwrite an existing version tag, runs the release checks, builds Linux/amd64 images, pushes them, and confirms that both resulting packages are private and visible in GHCR:
+
+- `ghcr.io/demdis/juno-web:<version>`
+- `ghcr.io/demdis/juno-analysis-worker:<version>`
+
+Authenticate `gh` with `repo` and `write:packages` access before the first release. Set `SENTRY_AUTH_TOKEN` to upload web source maps during the build; the runtime image never retains source maps. Override `BUILD_PLATFORM`, `JUNO_WEB_IMAGE`, or `JUNO_ANALYSIS_WORKER_IMAGE` only when intentionally publishing elsewhere. Run only one publisher at a time. Use `--skip-web`, `--skip-worker`, or `--skip-checks` only for recovery from a known partial release, and use `./deploy.py verify-version <version>` to recheck an already-pushed release without moving its tags.
+
+The initial Compose configuration still builds from source. Convert its two application services to `image:` references only after a release has been published and the Coolify host can authenticate to the private packages.
+
 ## Coolify / VPS
 
 Point Coolify at `compose.staging.yaml` and configure the values from `docker/staging.env.example` in Coolify's environment-variable UI. Keep **exactly one** `web` replica and

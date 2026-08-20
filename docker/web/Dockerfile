@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1
+
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 ENV PNPM_HOME=/usr/local/share/pnpm
@@ -7,8 +9,14 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY services/analysis-worker/pyproject.toml services/analysis-worker/pyproject.toml
 RUN pnpm install --frozen-lockfile
 COPY . .
+ARG SOURCE_COMMIT=unknown
+ARG RELEASE_VERSION=development
+ARG SENTRY_UPLOAD_ENABLED=0
 ENV JUNO_ADAPTER=node
-RUN pnpm build
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
+	SENTRY_RELEASE="$RELEASE_VERSION" pnpm build && \
+	find /app/build -type f -name '*.map' -delete && \
+	echo "Built $SOURCE_COMMIT as $RELEASE_VERSION (Sentry upload: $SENTRY_UPLOAD_ENABLED)"
 
 FROM node:24-bookworm-slim
 WORKDIR /app
