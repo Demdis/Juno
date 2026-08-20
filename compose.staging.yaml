@@ -13,7 +13,9 @@ services:
     command: ['postgres', '-c', 'timezone=UTC']
     volumes:
       - staging_postgres:/var/lib/postgresql
-      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    configs:
+      - source: postgres_init
+        target: /docker-entrypoint-initdb.d/01-databases.sql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-juno} -d postgres']
       interval: 2s
@@ -26,8 +28,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    ports:
-      - '${JUNO_HATCHET_UI_PORT:-8888}:8888'
+    expose:
+      - '7077'
+      - '8888'
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-juno}:${POSTGRES_PASSWORD}@postgres:5432/juno_hatchet?sslmode=disable
       DATABASE_POSTGRES_SSL_MODE: disable
@@ -36,7 +39,7 @@ services:
       SERVER_AUTH_COOKIE_DOMAIN: ${SERVER_AUTH_COOKIE_DOMAIN:-localhost}
       SERVER_AUTH_COOKIE_INSECURE: ${SERVER_AUTH_COOKIE_INSECURE:-t}
       SERVER_AUTH_SET_EMAIL_VERIFIED: 't'
-      SERVER_AUTH_COOKIE_SECRETS: ${SERVER_AUTH_COOKIE_SECRETS:-0123456789abcdef0123456789abcdef 0123456789abcdef0123456789abcdee}
+      SERVER_AUTH_COOKIE_SECRETS: ${SERVER_AUTH_COOKIE_SECRETS:?set SERVER_AUTH_COOKIE_SECRETS to two persistent secrets}
       SERVER_GRPC_BIND_ADDRESS: '0.0.0.0'
       SERVER_GRPC_INSECURE: 't'
       SERVER_GRPC_BROADCAST_ADDRESS: hatchet:7077
@@ -65,7 +68,9 @@ services:
     volumes:
       - staging_hatchet_config:/config
       - staging_hatchet_token:/token
-      - ./docker/staging/create-hatchet-token.sh:/create-hatchet-token.sh:ro
+    configs:
+      - source: create_hatchet_token
+        target: /create-hatchet-token.sh
     entrypoint: ['/bin/sh', '/create-hatchet-token.sh']
     restart: unless-stopped
 
@@ -81,14 +86,16 @@ services:
         condition: service_healthy
       hatchet-token:
         condition: service_started
-    ports:
-      - '${JUNO_WEB_PORT:-3000}:3000'
+    expose:
+      - '3000'
     environment:
       ORIGIN: ${ORIGIN:-http://localhost:3000}
       HOST: 0.0.0.0
       PORT: '3000'
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in docker/staging.env}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
       CONTROL_DATABASE_URL: postgres://${POSTGRES_USER:-juno}:${POSTGRES_PASSWORD}@postgres:5432/juno_control
       ORGANIZATION_DATABASE_URL: postgres://${POSTGRES_USER:-juno}:${POSTGRES_PASSWORD}@postgres:5432/juno_organization
       HATCHET_SERVER_URL: http://hatchet:8888
@@ -134,3 +141,9 @@ volumes:
   staging_postgres:
   staging_hatchet_config:
   staging_hatchet_token:
+
+configs:
+  postgres_init:
+    file: ./docker/postgres/init/01-databases.sql
+  create_hatchet_token:
+    file: ./docker/staging/create-hatchet-token.sh

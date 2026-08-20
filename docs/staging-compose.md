@@ -2,7 +2,8 @@
 
 This is a VPS-oriented staging stack that does **not** use Cloudflare Workers. The web app is
 SvelteKit on Node (`JUNO_ADAPTER=node`), with Postgres, Hatchet Lite, and the Python analysis
-worker on the same Compose network. Hosting (Caddy, nginx, TLS, a hostname) can be added later.
+worker on the same Compose network. The web and Hatchet ports are exposed only to that network;
+a reverse proxy such as Coolify's Traefik, Caddy, or nginx provides public access and TLS.
 
 Local `compose.yaml` is unchanged: it still only runs Postgres and Hatchet for `pnpm dev`.
 
@@ -28,7 +29,7 @@ cp docker/staging.env.example docker/staging.env
 docker compose -f compose.staging.yaml --env-file docker/staging.env up -d --build
 ```
 
-Then open `http://localhost:3000` (or your `ORIGIN`). Hatchet UI is `http://localhost:8888`.
+The services remain private on the Compose network by default. Assign the web service a reverse-proxy domain targeting container port `3000`. Assign Hatchet a separate protected domain targeting container port `8888` only when its UI is needed.
 
 Stop with:
 
@@ -38,7 +39,7 @@ docker compose -f compose.staging.yaml --env-file docker/staging.env down
 
 ## Coolify / VPS
 
-Point Coolify at `compose.staging.yaml` and `docker/staging.env`. Keep **exactly one** `web` replica and
+Point Coolify at `compose.staging.yaml` and configure the values from `docker/staging.env.example` in Coolify's environment-variable UI. Keep **exactly one** `web` replica and
 do not run Node through cluster mode or a multi-worker process manager. The process-local live-update
 bus requires every live-query connection and invalidation request to reach that process; Postgres is
 still authoritative across reconnects and restarts. Each web start applies pending Drizzle migrations,
@@ -49,7 +50,7 @@ it as a normal service. The web container waits for that file, migrates, then se
 2. Set `JUNO_S3_ENDPOINT` / `JUNO_S3_BUCKET` / `JUNO_S3_ACCESS_KEY` / `JUNO_S3_SECRET_KEY` for R2.
 3. Set `SERVER_URL` / `SERVER_AUTH_COOKIE_DOMAIN` if you expose the Hatchet UI.
 4. Keep `DEV_ROUTES_ENABLED` empty.
-5. Put Coolify’s proxy/TLS in front of port `3000`. Configure the proxy not to buffer streaming
+5. Assign the web service a Coolify domain targeting container port `3000`; do not publish that port directly on the host. Configure the proxy not to buffer streaming
    responses and give live-query connections a long idle timeout. For nginx, use
    `proxy_buffering off` and an appropriate `proxy_read_timeout` (for example, `1h`).
 
