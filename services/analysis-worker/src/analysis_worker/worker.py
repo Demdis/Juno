@@ -25,8 +25,15 @@ class WindowInput(BaseModel):
 
 
 def load_dev_vars() -> None:
-    path = Path(__file__).resolve().parents[4] / ".dev.vars"
-    if not path.exists():
+    path = next(
+        (
+            candidate
+            for parent in Path(__file__).resolve().parents
+            if (candidate := parent / ".dev.vars").is_file()
+        ),
+        None,
+    )
+    if path is None:
         return
     for line in path.read_text().splitlines():
         if "=" not in line or line.lstrip().startswith("#"):
