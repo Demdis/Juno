@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import misinformationMap from './fixtures/misinformation-cluster-map.json';
 import {
+	buildClusterTerritories,
 	clusterColor,
 	clusterDotRadius,
 	convexHull,
+	formatClusterLabel,
 	layoutClusterMap,
-	separateOverlappingRings,
-	type ClusterMapData
+	type ClusterMapData,
+	type ClusterMapPoint
 } from './cluster-map';
 
 const threeGroups: ClusterMapData = {
@@ -21,6 +24,20 @@ const threeGroups: ClusterMapData = {
 	],
 	me: { clusterId: 'B', x: 0.61, y: 0.27 }
 };
+
+describe('formatClusterLabel', () => {
+	it('localizes generated labels while preserving custom labels', () => {
+		expect(formatClusterLabel({ id: 'A', label: 'Group A' }, (id) => `Skupina ${id}`)).toBe(
+			'Skupina A'
+		);
+		expect(
+			formatClusterLabel({ id: 'cluster_42', label: 'Group B' }, (id) => `Skupina ${id}`)
+		).toBe('Skupina B');
+		expect(formatClusterLabel({ id: 'A', label: 'Urbanists' }, (id) => `Skupina ${id}`)).toBe(
+			'Urbanists'
+		);
+	});
+});
 
 describe('layoutClusterMap', () => {
 	it('returns null when there are no points', () => {
@@ -59,22 +76,21 @@ describe('layoutClusterMap', () => {
 		expect(layoutClusterMap(threeGroups)?.outlines).toEqual([]);
 	});
 
-	it('clips overlapping hulls so they only touch', () => {
-		const left = [
-			{ cx: 0, cy: 0 },
-			{ cx: 2, cy: 0 },
-			{ cx: 2, cy: 2 },
-			{ cx: 0, cy: 2 }
-		];
-		const right = [
-			{ cx: 1, cy: 0 },
-			{ cx: 3, cy: 0 },
-			{ cx: 3, cy: 2 },
-			{ cx: 1, cy: 2 }
-		];
-		const [a, b] = separateOverlappingRings([left, right]);
-		expect(a?.some((point) => point.cx > 1.6)).toBe(false);
-		expect(b?.some((point) => point.cx < 1.4)).toBe(false);
+	it('outlines each k-means group with a padded hull', () => {
+		const points: ClusterMapPoint[] = [];
+		for (let index = 0; index < 12; index += 1) {
+			points.push(
+				{ clusterId: 'A', x: -0.5 + index * 0.02, y: 0.3 + (index % 3) * 0.04 },
+				{ clusterId: 'B', x: 0.45 + index * 0.02, y: 0.15 + (index % 3) * 0.04 },
+				{ clusterId: 'C', x: -0.05 + index * 0.02, y: -0.55 + (index % 3) * 0.04 }
+			);
+		}
+		const layout = layoutClusterMap({ clusters: threeGroups.clusters, points });
+		expect(layout?.outlines.map((outline) => outline.id)).toEqual(['A', 'B', 'C']);
+		for (const outline of layout?.outlines ?? []) {
+			expect(outline.path.startsWith('M ')).toBe(true);
+			expect(outline.path.endsWith(' Z')).toBe(true);
+		}
 	});
 
 	it('builds a convex hull', () => {
@@ -86,6 +102,21 @@ describe('layoutClusterMap', () => {
 			{ cx: 1, cy: 1 }
 		]);
 		expect(hull).toHaveLength(4);
+	});
+
+	it('assigns every real misinformation point exclusively to its own territory', () => {
+		const data = misinformationMap as ClusterMapData;
+		const layout = layoutClusterMap(data)!;
+		expect(layout.points).toHaveLength(913);
+		const territories = buildClusterTerritories(
+			layout.points,
+			data.clusters.map((cluster) => cluster.id)
+		);
+
+		for (const point of layout.points) {
+			expect(territories.ownerAt(point.cx, point.cy)).toBe(point.clusterId);
+		}
+		expect([...territories.paths.values()].every(Boolean)).toBe(true);
 	});
 
 	it('assigns stable palette colors by cluster order', () => {

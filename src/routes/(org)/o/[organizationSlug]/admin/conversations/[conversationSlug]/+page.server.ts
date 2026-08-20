@@ -1,5 +1,6 @@
 import * as m from '$lib/paraglide/messages';
 import { resolveStatementRejection } from '$lib/statement-rejection';
+import { conversationLiveTopics } from '$lib/server/conversation-live';
 import {
 	isConversationLifecycleStatus,
 	type ConversationLifecycleTarget
@@ -111,6 +112,10 @@ const transitionConversation =
 			});
 		}
 
+		if (result.statusAfter === 'open') {
+			const { eligibility } = conversationLiveTopics(organization.id, conversation.id);
+			event.locals.services.liveUpdates.invalidate(eligibility);
+		}
 		event.locals.log.set({
 			organization: { id: organization.id, slug: organization.slug },
 			conversation: { id: conversation.id, operation: 'transition-status' },
@@ -147,6 +152,8 @@ export const actions: Actions = {
 		});
 		if (!statement)
 			return fail(409, { message: m.organization_admin_statement_reviewed_already() });
+		const { eligibility } = conversationLiveTopics(organization.id, conversation.id);
+		event.locals.services.liveUpdates.invalidate(eligibility);
 
 		event.locals.log.set({
 			organization: { id: organization.id, slug: organization.slug },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyLiveUsersEvent } from './live-state';
+import { applyLiveUsersEvent, shouldRefreshForEligibilityChange } from './live-state';
 import type { ConversationVotingState } from './contracts';
 
 const statementState = {
@@ -13,6 +13,21 @@ const statementState = {
 		statement: { text: 'Example', attribution: 'Participant' }
 	}
 } as ConversationVotingState;
+
+describe('eligibility changes', () => {
+	it('refreshes only participants who had finished voting', () => {
+		const completedState: ConversationVotingState = {
+			status: 'completed',
+			conversation: { id: 'conv_1', title: 'Demo' },
+			progress: { completed: 8, target: 8, available: 8 },
+			clusterResult: { status: 'unavailable' },
+			reason: 'answered-all'
+		};
+
+		expect(shouldRefreshForEligibilityChange(completedState)).toBe(true);
+		expect(shouldRefreshForEligibilityChange(statementState)).toBe(false);
+	});
+});
 
 describe('applyLiveUsersEvent', () => {
 	it('updates the statement card live count', () => {

@@ -138,7 +138,9 @@ routine. Explicit `moveTo` commands may redirect either kind of active movement.
 
 ## Participant voting integration
 
-The participant voting route renders one actor with automatic cycling disabled. When an active card
+The participant voting route renders one actor with automatic cycling disabled when the conversation's
+`butterflyEnabled` setting is on (the default). Administrators can turn the mascot off in conversation
+settings; the voting page then omits the actor and its intent handlers. When an active card
 anchor is available, the butterfly starts beyond a random viewport edge, waits 2.2 seconds, begins
 fast airborne flapping immediately, flies to the card, and perches over its top-right edge. Entry is
 explicitly treated as already airborne rather than as a slow perched takeoff. Reduced-motion users

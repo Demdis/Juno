@@ -192,6 +192,8 @@
 	"organization_admin_participant_statements_allow_description": "Zobrazit editor, ve kterém mohou účastníci odeslat výroky ke kontrole.",
 	"organization_admin_pending_statements_visible": "Zobrazovat čekající výroky účastníkům",
 	"organization_admin_pending_statements_visible_description": "Po zapnutí jsou odeslané výroky dostupné k hlasování ještě před kontrolou. Vypněte tuto možnost, pokud mají být nejdříve schváleny.",
+	"organization_admin_butterfly_enabled": "Zobrazovat motýla",
+	"organization_admin_butterfly_enabled_description": "Po zapnutí se na hlasovací stránce zobrazí maskot motýla. Vypněte tuto možnost, pokud ho chcete skrýt.",
 	"organization_admin_save_changes": "Uložit změny",
 	"organization_admin_access_title": "Přístup ke konverzaci",
 	"organization_admin_access_invite": "Pozvat účastníky",

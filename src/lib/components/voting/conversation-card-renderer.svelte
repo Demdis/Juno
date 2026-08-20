@@ -45,8 +45,7 @@
 		pending = false,
 		disabled = false,
 		error,
-		onanswer,
-		onlanguagechange
+		onanswer
 	}: {
 		card: ConversationCard;
 		progress: ConversationProgress;
@@ -55,11 +54,13 @@
 		disabled?: boolean;
 		error?: string;
 		onanswer?: ComponentAction<ConversationAnswer>;
-		onlanguagechange?: ComponentAction<string>;
 	} = $props();
 
 	const blocked = $derived(pending || disabled);
 	const fieldName = $derived(`conversation-${card.kind}-${card.cardInstanceId}`);
+	const showStatementProgress = $derived(
+		(progress.visible ?? true) && progress.completed < progress.target
+	);
 </script>
 
 <div data-slot="conversation-card-renderer" style:view-transition-name="conversation-card">
@@ -72,13 +73,12 @@
 				translation={card.translation}
 				votingButtons={card.votingButtons}
 				liveCount={card.activity?.liveParticipantCount}
-				showProgress={progress.visible ?? true}
+				showProgress={showStatementProgress}
 				current={progress.completed}
 				total={progress.target}
 				{pending}
 				disabled={blocked}
 				onvote={(value) => onanswer?.({ kind: 'statement', value })}
-				{onlanguagechange}
 			/>
 		{:else if card.kind === 'agreement'}
 			<AgreementCard

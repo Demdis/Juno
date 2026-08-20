@@ -23,8 +23,7 @@
 		onrefresh,
 		onexit,
 		onnotice,
-		onstatechange,
-		onlanguagechange
+		onstatechange
 	}: {
 		state: ConversationVotingState;
 		disabled?: boolean;
@@ -33,7 +32,6 @@
 		onexit?: () => void | Promise<void>;
 		onnotice?: (notice: ConversationNotice) => void | Promise<void>;
 		onstatechange?: (state: ConversationVotingState) => void | Promise<void>;
-		onlanguagechange?: (language: string) => void | Promise<void>;
 	} = $props();
 
 	let shellElement: HTMLElement;
@@ -275,7 +273,6 @@
 					{disabled}
 					error={cardError ?? undefined}
 					onanswer={submitAnswer}
-					{onlanguagechange}
 				/>
 			{/key}
 		{:else if conversationState.status === 'completed'}

@@ -4,6 +4,7 @@ export {
 	conversationAnswerSchema,
 	conversationCardSchema,
 	conversationClusterMapSchema,
+	conversationClusterStatementResultsSchema,
 	conversationLiveEventSchema,
 	conversationLiveMessageSchema,
 	conversationLiveSnapshotSchema,

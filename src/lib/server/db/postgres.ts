@@ -1,9 +1,12 @@
 import { traced } from '$lib/server/tracing';
 import type { SQL } from 'drizzle-orm';
-import { AsyncLocalStorage } from 'node:async_hooks';
 import postgres from 'postgres';
 
-const requestClients = new AsyncLocalStorage<Map<string, ReturnType<typeof postgres>>>();
+type PostgresClient = ReturnType<typeof postgres>;
+
+const postgresClients = ((
+	globalThis as { __junoPostgresClients?: Map<string, PostgresClient> }
+).__junoPostgresClients ??= new Map());
 
 const createPostgresClient = (connectionString: string) =>
 	postgres(connectionString, {
@@ -15,20 +18,15 @@ const createPostgresClient = (connectionString: string) =>
 		connect_timeout: 10
 	});
 
-export const withRequestPostgres = <T>(fn: () => T): T => {
-	if (requestClients.getStore()) return fn();
-	return requestClients.run(new Map(), fn);
-};
+/** Kept for call sites that wrap a request; clients are process-wide and HMR-stable. */
+export const withRequestPostgres = <T>(fn: () => T): T => fn();
 
 export const getPostgresClient = (connectionString: string) => {
-	const store = requestClients.getStore();
-	if (!store) return createPostgresClient(connectionString);
-
-	const existing = store.get(connectionString);
+	const existing = postgresClients.get(connectionString);
 	if (existing) return existing;
 
 	const client = createPostgresClient(connectionString);
-	store.set(connectionString, client);
+	postgresClients.set(connectionString, client);
 	return client;
 };
 

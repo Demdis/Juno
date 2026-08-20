@@ -23,9 +23,11 @@ Vote (or invalidation) in the same Postgres transaction
 ```
 
 After a successful publication the worker best-effort notifies Juno at
-`POST /api/internal/live/published`. Connected voting tabs receive a `cluster-map` SSE event with
-anonymous points plus `me`. Live participant counts are a separate `live-users` event published from
-the vote path.
+`POST /api/internal/live/published`. The single Node web process invalidates the conversation's
+publication topic on its generic live-update bus. Connected SvelteKit live queries then reload the
+canonical projection from Postgres and yield personalized snapshots with anonymous points plus `me`
+and the same publication's consensus / group-defining statements. Accepted votes similarly
+invalidate the activity topic after commit. The bus transports no domain payloads.
 
 Juno never sends the vote matrix through Hatchet. The payload is only identity plus the version
 cutoff. At execution Python re-reads `conversation_analysis_request` so votes that arrived during
@@ -236,11 +238,11 @@ Themis first drops statements that are ≥85% missing and participants with fewe
 requires at least three eligible participants and two statements. If that fails it raises
 `NotEnoughVotesError`.
 
-| Outcome | `analysis_job.status` | What is stored |
-| ------- | --------------------- | -------------- |
-| Enough data | `succeeded` | artifacts, projections, publication pointer |
-| Too little data | `insufficient-data` | input snapshot, `error_code` / `error_message` on job and attempt |
-| Other exception | `failed` | input snapshot, exception text on job and attempt |
+| Outcome         | `analysis_job.status` | What is stored                                                    |
+| --------------- | --------------------- | ----------------------------------------------------------------- |
+| Enough data     | `succeeded`           | artifacts, projections, publication pointer                       |
+| Too little data | `insufficient-data`   | input snapshot, `error_code` / `error_message` on job and attempt |
+| Other exception | `failed`              | input snapshot, exception text on job and attempt                 |
 
 Failed and insufficient runs do not move `conversation_analysis_publication`. A previous ready
 result stays active. The request row records `last_error_code` / `last_error_message` and either
@@ -449,18 +451,18 @@ and every pinned milestone/final result.
 The preserved Themis implementation used Celery/Redis and wrote directly through SQLAlchemy into
 PostgreSQL tables. Juno deliberately changes the boundary:
 
-| Themis                                             | Juno                                                                            |
-| -------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Celery task and Redis debounce                     | Hatchet workflow plus organization-Postgres transactional request/outbox |
-| Worker queries current mutable votes               | Worker loads a vote-version cutoff from organization Postgres            |
-| Direct SQLAlchemy publication                      | Python writes versioned jobs, artifact documents, and projections        |
-| Full result only in nested relational tables       | Complete documents on `analysis_artifact` plus compact projections       |
-| Current result inferred with `valid_till IS NULL`  | Explicit atomic `conversation_analysis_publication` pointer                     |
-| Old child rows deleted when replacing results      | Result-scoped rows permit rollback/history; retention cleans them deliberately  |
-| No durable failure/job model                       | Hatchet execution state plus product-domain job/result metadata                 |
-| Cluster name used as identity                      | Result-local `clusterId` is identity; label is display text                     |
-| Nested centers contain participants/statements     | Flat wire arrays support validation and bounded projection writes               |
-| Coefficients only                                  | Coefficients plus deterministic selection scores/ranks for fast voting queries  |
+| Themis                                            | Juno                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Celery task and Redis debounce                    | Hatchet workflow plus organization-Postgres transactional request/outbox       |
+| Worker queries current mutable votes              | Worker loads a vote-version cutoff from organization Postgres                  |
+| Direct SQLAlchemy publication                     | Python writes versioned jobs, artifact documents, and projections              |
+| Full result only in nested relational tables      | Complete documents on `analysis_artifact` plus compact projections             |
+| Current result inferred with `valid_till IS NULL` | Explicit atomic `conversation_analysis_publication` pointer                    |
+| Old child rows deleted when replacing results     | Result-scoped rows permit rollback/history; retention cleans them deliberately |
+| No durable failure/job model                      | Hatchet execution state plus product-domain job/result metadata                |
+| Cluster name used as identity                     | Result-local `clusterId` is identity; label is display text                    |
+| Nested centers contain participants/statements    | Flat wire arrays support validation and bounded projection writes              |
+| Coefficients only                                 | Coefficients plus deterministic selection scores/ranks for fast voting queries |
 
 When porting, preserve the numerical filtering, matrix imputation, PCA, K-means, cluster statistics,
 and conversation metrics first. Add ranking as a separately versioned selection strategy and

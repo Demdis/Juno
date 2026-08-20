@@ -37,6 +37,7 @@ export type PlacedClusterOutline = {
 	label: string;
 	color: string;
 	path: string;
+	outlinePath: string;
 	count: number;
 	includesYou: boolean;
 };
@@ -55,6 +56,14 @@ export type ClusterMapLayout = {
 
 export const CLUSTER_MAP_ELEMENT_ID = 'conversation-cluster-map';
 
+export function formatClusterLabel(
+	cluster: Pick<ClusterMapCluster, 'id' | 'label'>,
+	formatDefault: (id: string) => string
+): string {
+	const generatedLabel = /^Group (.+)$/.exec(cluster.label);
+	return generatedLabel ? formatDefault(generatedLabel[1]!) : cluster.label;
+}
+
 const MIN_MAP_OUTLINE_POINTS = 20;
 const MIN_GROUP_OUTLINE_POINTS = 6;
 
@@ -71,7 +80,7 @@ const CLUSTER_COLORS = [
 ] as const;
 
 export function clusterDotRadius(pointCount: number): number {
-	return Math.min(7, Math.max(0.6, 16 / Math.sqrt(Math.max(pointCount, 1))));
+	return Math.min(6.5, Math.max(2.2, 45 / Math.sqrt(Math.max(pointCount, 1))));
 }
 
 export function clusterColor(index: number): string {
@@ -122,31 +131,32 @@ export function layoutClusterMap(data: ClusterMapData): ClusterMapLayout | null 
 	}
 
 	const overlayEnabled = allPoints.length >= MIN_MAP_OUTLINE_POINTS;
-	const rings = overlayEnabled
+	const territoryPoints = placedMe ? [...placedPoints, placedMe] : placedPoints;
+	const territories = overlayEnabled
+		? buildClusterTerritories(
+				territoryPoints,
+				data.clusters.map((cluster) => cluster.id)
+			)
+		: null;
+	const outlines = overlayEnabled
 		? data.clusters.flatMap((cluster) => {
 				const members = membersByCluster.get(cluster.id) ?? [];
-				if (members.length < MIN_GROUP_OUTLINE_POINTS) return [];
+				const path = territories?.paths.get(cluster.id) ?? '';
+				const outlinePath = territories?.outlinePaths.get(cluster.id) ?? '';
+				if (members.length < MIN_GROUP_OUTLINE_POINTS || !path) return [];
 				return [
 					{
 						id: cluster.id,
 						label: cluster.label,
 						color: colorFor(cluster.id),
+						path,
+						outlinePath,
 						count: members.length,
-						includesYou: placedMe?.clusterId === cluster.id,
-						hull: padRing(convexHull(members), 5 + radius)
+						includesYou: placedMe?.clusterId === cluster.id
 					}
 				];
-		  })
+			})
 		: [];
-	const separated = separateOverlappingRings(rings.map((ring) => ring.hull));
-	const outlines = rings.map((ring, index) => ({
-		id: ring.id,
-		label: ring.label,
-		color: ring.color,
-		path: smoothClosedPath(separated[index] ?? ring.hull),
-		count: ring.count,
-		includesYou: ring.includesYou
-	}));
 
 	const crowd = placedMe ? [...placedPoints, placedMe] : placedPoints;
 	const labels: PlacedClusterMapLabel[] = [];
@@ -178,6 +188,221 @@ export function layoutClusterMap(data: ClusterMapData): ClusterMapLayout | null 
 		labels,
 		outlines,
 		you: placedMe ? placeYou(placedMe, radius) : null
+	};
+}
+
+export function buildClusterTerritories(
+	points: readonly Pick<PlacedClusterMapPoint, 'cx' | 'cy' | 'clusterId'>[],
+	clusterIds: readonly string[],
+	cellSize = 1,
+	reach = 18
+): {
+	paths: Map<string, string>;
+	outlinePaths: Map<string, string>;
+	ownerAt: (cx: number, cy: number) => string | null;
+} {
+	const columns = Math.ceil(CLUSTER_MAP_WIDTH / cellSize);
+	const rows = Math.ceil(CLUSTER_MAP_HEIGHT / cellSize);
+	const size = columns * rows;
+	const owners = new Int16Array(size);
+	owners.fill(-1);
+	const distances = new Int16Array(size);
+	distances.fill(32767);
+	const seedOwners = new Int16Array(size);
+	seedOwners.fill(-1);
+	const clusterIndex = new Map(clusterIds.map((id, index) => [id, index]));
+	const queue: number[] = [];
+	let hasCollision = false;
+
+	for (const point of points) {
+		const owner = clusterIndex.get(point.clusterId);
+		if (owner === undefined) continue;
+		const x = clamp(Math.floor((point.cx + CLUSTER_MAP_WIDTH / 2) / cellSize), 0, columns - 1);
+		const y = clamp(Math.floor((point.cy + CLUSTER_MAP_HEIGHT / 2) / cellSize), 0, rows - 1);
+		const cell = y * columns + x;
+		if (distances[cell] === 0 && owners[cell] !== owner) {
+			hasCollision = true;
+			continue;
+		}
+		owners[cell] = owner;
+		seedOwners[cell] = owner;
+		distances[cell] = 0;
+		queue.push(cell);
+	}
+
+	if (hasCollision && cellSize > 0.25) {
+		return buildClusterTerritories(points, clusterIds, cellSize / 2, reach);
+	}
+
+	const maxDistance = Math.ceil((reach / cellSize) * 10);
+	const buckets = Array.from({ length: maxDistance + 1 }, () => [] as number[]);
+	buckets[0]!.push(...queue);
+	for (let distance = 0; distance <= maxDistance; distance += 1) {
+		const bucket = buckets[distance]!;
+		for (let cursor = 0; cursor < bucket.length; cursor += 1) {
+			const cell = bucket[cursor]!;
+			if (distances[cell] !== distance) continue;
+			const x = cell % columns;
+			const y = Math.floor(cell / columns);
+			const neighbors: Array<[number, number]> = [
+				[x > 0 ? cell - 1 : -1, 10],
+				[x + 1 < columns ? cell + 1 : -1, 10],
+				[y > 0 ? cell - columns : -1, 10],
+				[y + 1 < rows ? cell + columns : -1, 10],
+				[x > 0 && y > 0 ? cell - columns - 1 : -1, 14],
+				[x + 1 < columns && y > 0 ? cell - columns + 1 : -1, 14],
+				[x > 0 && y + 1 < rows ? cell + columns - 1 : -1, 14],
+				[x + 1 < columns && y + 1 < rows ? cell + columns + 1 : -1, 14]
+			];
+			for (const [neighbor, cost] of neighbors) {
+				if (neighbor < 0) continue;
+				const nextDistance = distance + cost;
+				if (nextDistance > maxDistance) continue;
+				if (
+					nextDistance < distances[neighbor]! ||
+					(nextDistance === distances[neighbor]! && owners[cell]! < owners[neighbor]!)
+				) {
+					distances[neighbor] = nextDistance;
+					owners[neighbor] = owners[cell]!;
+					buckets[nextDistance]!.push(neighbor);
+				}
+			}
+		}
+	}
+
+	for (let pass = 0; pass < 4; pass += 1) {
+		const next = new Int16Array(owners);
+		for (let y = 1; y < rows - 1; y += 1) {
+			for (let x = 1; x < columns - 1; x += 1) {
+				const cell = y * columns + x;
+				if (seedOwners[cell]! >= 0) continue;
+				const counts = new Int16Array(clusterIds.length + 1);
+				for (let offsetY = -1; offsetY <= 1; offsetY += 1) {
+					for (let offsetX = -1; offsetX <= 1; offsetX += 1) {
+						const owner = owners[(y + offsetY) * columns + x + offsetX]!;
+						counts[owner >= 0 ? owner : clusterIds.length]! += 1;
+					}
+				}
+				const current = owners[cell]! >= 0 ? owners[cell]! : clusterIds.length;
+				let winner = current;
+				for (let candidate = 0; candidate < counts.length; candidate += 1) {
+					if (counts[candidate]! > counts[winner]!) winner = candidate;
+				}
+				next[cell] = winner === clusterIds.length ? -1 : winner;
+			}
+		}
+		owners.set(next);
+	}
+	const exterior = new Uint8Array(size);
+	const outsideQueue: number[] = [];
+	for (let x = 0; x < columns; x += 1) {
+		for (const cell of [x, (rows - 1) * columns + x]) {
+			if (owners[cell]! < 0 && !exterior[cell]) {
+				exterior[cell] = 1;
+				outsideQueue.push(cell);
+			}
+		}
+	}
+	for (let y = 0; y < rows; y += 1) {
+		for (const cell of [y * columns, y * columns + columns - 1]) {
+			if (owners[cell]! < 0 && !exterior[cell]) {
+				exterior[cell] = 1;
+				outsideQueue.push(cell);
+			}
+		}
+	}
+	for (let cursor = 0; cursor < outsideQueue.length; cursor += 1) {
+		const cell = outsideQueue[cursor]!;
+		const x = cell % columns;
+		const y = Math.floor(cell / columns);
+		for (const neighbor of [
+			x > 0 ? cell - 1 : -1,
+			x + 1 < columns ? cell + 1 : -1,
+			y > 0 ? cell - columns : -1,
+			y + 1 < rows ? cell + columns : -1
+		]) {
+			if (neighbor >= 0 && owners[neighbor]! < 0 && !exterior[neighbor]) {
+				exterior[neighbor] = 1;
+				outsideQueue.push(neighbor);
+			}
+		}
+	}
+	const holeVisited = new Uint8Array(size);
+	for (let cell = 0; cell < size; cell += 1) {
+		if (owners[cell]! >= 0 || exterior[cell] || holeVisited[cell]) continue;
+		const hole: number[] = [];
+		const pending = [cell];
+		const bordering = new Int32Array(clusterIds.length);
+		holeVisited[cell] = 1;
+		for (let cursor = 0; cursor < pending.length; cursor += 1) {
+			const current = pending[cursor]!;
+			hole.push(current);
+			const x = current % columns;
+			const y = Math.floor(current / columns);
+			for (const neighbor of [
+				x > 0 ? current - 1 : -1,
+				x + 1 < columns ? current + 1 : -1,
+				y > 0 ? current - columns : -1,
+				y + 1 < rows ? current + columns : -1
+			]) {
+				if (neighbor < 0) continue;
+				const owner = owners[neighbor]!;
+				if (owner >= 0) bordering[owner]! += 1;
+				else if (!exterior[neighbor] && !holeVisited[neighbor]) {
+					holeVisited[neighbor] = 1;
+					pending.push(neighbor);
+				}
+			}
+		}
+		let winner = 0;
+		for (let candidate = 1; candidate < bordering.length; candidate += 1) {
+			if (bordering[candidate]! > bordering[winner]!) winner = candidate;
+		}
+		for (const holeCell of hole) owners[holeCell] = winner;
+	}
+	for (let cell = 0; cell < size; cell += 1) {
+		distances[cell] = owners[cell]! >= 0 ? 0 : 32767;
+	}
+
+	const commands = clusterIds.map(() => [] as string[]);
+	for (let y = 0; y < rows; y += 1) {
+		let x = 0;
+		while (x < columns) {
+			const owner = owners[y * columns + x]!;
+			if (owner < 0 || distances[y * columns + x]! > maxDistance) {
+				x += 1;
+				continue;
+			}
+			const start = x;
+			x += 1;
+			while (
+				x < columns &&
+				owners[y * columns + x] === owner &&
+				distances[y * columns + x]! <= maxDistance
+			) {
+				x += 1;
+			}
+			const left = -CLUSTER_MAP_WIDTH / 2 + start * cellSize;
+			const top = -CLUSTER_MAP_HEIGHT / 2 + y * cellSize;
+			commands[owner]?.push(
+				`M ${left} ${top} h ${(x - start) * cellSize} v ${cellSize} h ${-(x - start) * cellSize} Z`
+			);
+		}
+	}
+
+	const ownerAt = (cx: number, cy: number) => {
+		const x = Math.floor((cx + CLUSTER_MAP_WIDTH / 2) / cellSize);
+		const y = Math.floor((cy + CLUSTER_MAP_HEIGHT / 2) / cellSize);
+		if (x < 0 || x >= columns || y < 0 || y >= rows) return null;
+		const cell = y * columns + x;
+		const owner = owners[cell]!;
+		return owner >= 0 && distances[cell]! <= maxDistance ? (clusterIds[owner] ?? null) : null;
+	};
+
+	return {
+		paths: new Map(clusterIds.map((id, index) => [id, commands[index]?.join(' ') ?? ''])),
+		outlinePaths: new Map(clusterIds.map((id, index) => [id, commands[index]?.join(' ') ?? ''])),
+		ownerAt
 	};
 }
 
@@ -223,161 +448,6 @@ export function convexHull(
 	lower.pop();
 	upper.pop();
 	return lower.concat(upper);
-}
-
-export function separateOverlappingRings(
-	rings: Array<Array<{ cx: number; cy: number }>>,
-	gap = 1.5
-): Array<Array<{ cx: number; cy: number }>> {
-	const next = rings.map((ring) => ring.map((point) => ({ ...point })));
-	for (let i = 0; i < next.length; i += 1) {
-		for (let j = i + 1; j < next.length; j += 1) {
-			const a = next[i]!;
-			const b = next[j]!;
-			if (!convexPolygonsOverlap(a, b)) continue;
-			const ca = centroid(a);
-			const cb = centroid(b);
-			const dx = cb.cx - ca.cx;
-			const dy = cb.cy - ca.cy;
-			const length = Math.hypot(dx, dy);
-			if (length < 1e-6) continue;
-			const normal = { cx: dx / length, cy: dy / length };
-			const mid = { cx: (ca.cx + cb.cx) / 2, cy: (ca.cy + cb.cy) / 2 };
-			const clippedA = clipHalfPlane(a, mid, normal, -gap / 2);
-			const clippedB = clipHalfPlane(b, mid, { cx: -normal.cx, cy: -normal.cy }, -gap / 2);
-			if (clippedA.length >= 3) next[i] = clippedA;
-			if (clippedB.length >= 3) next[j] = clippedB;
-		}
-	}
-	return next;
-}
-
-function centroid(points: readonly { cx: number; cy: number }[]) {
-	return {
-		cx: points.reduce((sum, point) => sum + point.cx, 0) / points.length,
-		cy: points.reduce((sum, point) => sum + point.cy, 0) / points.length
-	};
-}
-
-function convexPolygonsOverlap(
-	a: readonly { cx: number; cy: number }[],
-	b: readonly { cx: number; cy: number }[]
-) {
-	if (a.length < 3 || b.length < 3) return false;
-	return a.some((point) => pointInConvex(point, b)) || b.some((point) => pointInConvex(point, a));
-}
-
-function pointInConvex(
-	point: { cx: number; cy: number },
-	polygon: readonly { cx: number; cy: number }[]
-) {
-	let sign = 0;
-	for (let index = 0; index < polygon.length; index += 1) {
-		const current = polygon[index]!;
-		const next = polygon[(index + 1) % polygon.length]!;
-		const cross =
-			(next.cx - current.cx) * (point.cy - current.cy) - (next.cy - current.cy) * (point.cx - current.cx);
-		if (Math.abs(cross) < 1e-9) continue;
-		const nextSign = Math.sign(cross);
-		if (sign !== 0 && nextSign !== sign) return false;
-		sign = nextSign;
-	}
-	return sign !== 0;
-}
-
-function clipHalfPlane(
-	polygon: readonly { cx: number; cy: number }[],
-	origin: { cx: number; cy: number },
-	normal: { cx: number; cy: number },
-	maxDot: number
-) {
-	const inside = (point: { cx: number; cy: number }) =>
-		(point.cx - origin.cx) * normal.cx + (point.cy - origin.cy) * normal.cy <= maxDot + 1e-6;
-	const intersect = (from: { cx: number; cy: number }, to: { cx: number; cy: number }) => {
-		const fromDot = (from.cx - origin.cx) * normal.cx + (from.cy - origin.cy) * normal.cy;
-		const toDot = (to.cx - origin.cx) * normal.cx + (to.cy - origin.cy) * normal.cy;
-		const t = (maxDot - fromDot) / (toDot - fromDot || 1);
-		return { cx: from.cx + (to.cx - from.cx) * t, cy: from.cy + (to.cy - from.cy) * t };
-	};
-
-	const output: Array<{ cx: number; cy: number }> = [];
-	for (let index = 0; index < polygon.length; index += 1) {
-		const current = polygon[index]!;
-		const previous = polygon[(index + polygon.length - 1) % polygon.length]!;
-		const currentIn = inside(current);
-		const previousIn = inside(previous);
-		if (currentIn) {
-			if (!previousIn) output.push(intersect(previous, current));
-			output.push(current);
-		} else if (previousIn) {
-			output.push(intersect(previous, current));
-		}
-	}
-	return output;
-}
-
-function padRing(
-	points: readonly { cx: number; cy: number }[],
-	padding: number
-): Array<{ cx: number; cy: number }> {
-	if (points.length === 0) return [];
-	if (points.length === 1) {
-		const point = points[0]!;
-		return [
-			{ cx: point.cx + padding, cy: point.cy },
-			{ cx: point.cx, cy: point.cy + padding },
-			{ cx: point.cx - padding, cy: point.cy },
-			{ cx: point.cx, cy: point.cy - padding }
-		];
-	}
-	if (points.length === 2) {
-		const [a, b] = points;
-		const dx = b!.cx - a!.cx;
-		const dy = b!.cy - a!.cy;
-		const length = Math.hypot(dx, dy) || 1;
-		const nx = (-dy / length) * padding;
-		const ny = (dx / length) * padding;
-		return [
-			{ cx: a!.cx + nx, cy: a!.cy + ny },
-			{ cx: b!.cx + nx, cy: b!.cy + ny },
-			{ cx: b!.cx - nx, cy: b!.cy - ny },
-			{ cx: a!.cx - nx, cy: a!.cy - ny }
-		];
-	}
-
-	const origin = {
-		cx: points.reduce((sum, point) => sum + point.cx, 0) / points.length,
-		cy: points.reduce((sum, point) => sum + point.cy, 0) / points.length
-	};
-	return points.map((point) => {
-		const dx = point.cx - origin.cx;
-		const dy = point.cy - origin.cy;
-		const length = Math.hypot(dx, dy) || 1;
-		return { cx: point.cx + (dx / length) * padding, cy: point.cy + (dy / length) * padding };
-	});
-}
-
-export function smoothClosedPath(points: readonly { cx: number; cy: number }[]): string {
-	if (points.length === 0) return '';
-	if (points.length < 3) {
-		const point = points[0]!;
-		return `M ${point.cx - 8} ${point.cy} a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0`;
-	}
-	const n = points.length;
-	const vertex = (index: number) => points[(index + n) % n]!;
-	let path = `M ${vertex(0).cx} ${vertex(0).cy}`;
-	for (let index = 0; index < n; index += 1) {
-		const current = vertex(index);
-		const next = vertex(index + 1);
-		const previous = vertex(index - 1);
-		const after = vertex(index + 2);
-		const c1x = current.cx + (next.cx - previous.cx) / 10;
-		const c1y = current.cy + (next.cy - previous.cy) / 10;
-		const c2x = next.cx - (after.cx - current.cx) / 10;
-		const c2y = next.cy - (after.cy - current.cy) / 10;
-		path += ` C ${c1x} ${c1y} ${c2x} ${c2y} ${next.cx} ${next.cy}`;
-	}
-	return `${path} Z`;
 }
 
 function placeLabel(

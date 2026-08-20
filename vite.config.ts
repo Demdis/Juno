@@ -1,7 +1,8 @@
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { playwright } from '@vitest/browser-playwright';
 import { sentrySvelteKit } from '@sentry/sveltekit';
-import adapter from '@sveltejs/adapter-cloudflare';
+import cloudflare from '@sveltejs/adapter-cloudflare';
+import node from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import evlog from 'evlog/vite';
@@ -32,12 +33,12 @@ export default defineConfig({
 			org: 'demdis',
 			project: 'juno',
 			authToken: process.env.SENTRY_AUTH_TOKEN,
-			adapter: 'cloudflare',
+			adapter: process.env.JUNO_ADAPTER === 'node' ? 'node' : 'cloudflare',
 			autoUploadSourceMaps: Boolean(process.env.SENTRY_AUTH_TOKEN)
 		}),
 		tailwindcss(),
 		sveltekit({
-			adapter: adapter(),
+			adapter: process.env.JUNO_ADAPTER === 'node' ? node() : cloudflare(),
 			paths: { relative: false },
 			compilerOptions: {
 				runes: ({ filename }) =>

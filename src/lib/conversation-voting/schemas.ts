@@ -7,6 +7,7 @@ import type {
 	ConversationCard,
 	ConversationLiveEvent,
 	ConversationLiveMessage,
+	ConversationClusterStatementResults,
 	ConversationLiveSnapshot,
 	ConversationLocator,
 	ConversationVotingState,
@@ -311,13 +312,87 @@ export const conversationClusterMapSchema = z
 	})
 	.strict();
 
+const clusterStatementGroupStatSchema = z
+	.object({
+		clusterId: z.string().min(1).max(200),
+		label: z.string().min(1).max(200),
+		percentage: z.number().finite().min(0).max(1)
+	})
+	.strict();
+
+export const conversationClusterStatementResultsSchema: z.ZodType<ConversationClusterStatementResults> =
+	z
+		.object({
+			resultId: opaqueId,
+			voteVersion: z.number().int().nonnegative(),
+			generatedAt: z.iso.datetime(),
+			clusters: z.array(
+				z.object({ id: z.string().min(1).max(200), label: z.string().min(1).max(200) }).strict()
+			),
+			consensusStatements: z.array(
+				z
+					.object({
+						statementId: opaqueId,
+						text: z.string().min(1).max(2_000),
+						originalLanguage: z.string().min(2).max(35).optional(),
+						translations: z
+							.array(
+								z
+									.object({
+										language: z.string().min(2).max(35),
+										text: z.string().min(1).max(2_000)
+									})
+									.strict()
+							)
+							.optional(),
+						meanAgreementPercentage: z.number().finite().min(0).max(1),
+						consensusPoints: z.number().int().nonnegative(),
+						groups: z.array(clusterStatementGroupStatSchema)
+					})
+					.strict()
+			),
+			groups: z.array(
+				z
+					.object({
+						clusterId: z.string().min(1).max(200),
+						label: z.string().min(1).max(200),
+						statements: z.array(
+							z
+								.object({
+									statementId: opaqueId,
+									text: z.string().min(1).max(2_000),
+									originalLanguage: z.string().min(2).max(35).optional(),
+									translations: z
+										.array(
+											z
+												.object({
+													language: z.string().min(2).max(35),
+													text: z.string().min(1).max(2_000)
+												})
+												.strict()
+										)
+										.optional(),
+									agreementPercentage: z.number().finite().min(0).max(1),
+									agreementCoefficient: z.number().finite(),
+									disagreementCoefficient: z.number().finite(),
+									groups: z.array(clusterStatementGroupStatSchema)
+								})
+								.strict()
+						)
+					})
+					.strict()
+			)
+		})
+		.strict();
+
 export const conversationLiveSnapshotSchema: z.ZodType<ConversationLiveSnapshot> = z
 	.object({
 		revision: z.number().int().nonnegative(),
 		asOf: z.iso.datetime(),
 		clusterResult: participantClusterResultSchema.nullable(),
 		activeParticipantCount: z.number().int().nonnegative(),
-		clusterMap: conversationClusterMapSchema.nullable()
+		clusterMap: conversationClusterMapSchema.nullable(),
+		clusterStatementResults: conversationClusterStatementResultsSchema.nullable()
 	})
 	.strict();
 
@@ -331,7 +406,12 @@ export const conversationLiveEventSchema: z.ZodType<ConversationLiveEvent> = z.d
 				asOf: z.iso.datetime()
 			})
 			.strict(),
-		conversationClusterMapSchema.extend({ type: z.literal('cluster-map') }).strict()
+		conversationClusterMapSchema
+			.extend({
+				type: z.literal('cluster-map'),
+				statementResults: conversationClusterStatementResultsSchema.nullable()
+			})
+			.strict()
 	]
 );
 

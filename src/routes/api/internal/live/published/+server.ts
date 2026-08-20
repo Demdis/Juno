@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { publishConversationClusterMap } from '$lib/server/conversation-live';
+import { conversationLiveTopics } from '$lib/server/conversation-live';
 import type { RequestHandler } from './$types';
 
 const bodySchema = z
@@ -35,14 +35,14 @@ export const POST: RequestHandler = async (event) => {
 	const parsed = bodySchema.safeParse(body);
 	if (!parsed.success) return json({ message: 'Invalid publication payload' }, { status: 400 });
 
-	const published = await publishConversationClusterMap(
-		event.platform!.env,
+	const { publication } = conversationLiveTopics(
 		parsed.data.organizationId,
 		parsed.data.conversationId
 	);
+	event.locals.services.liveUpdates.invalidate(publication);
 	event.locals.log.set({
 		conversation: { id: parsed.data.conversationId, operation: 'live-published' },
-		outcome: { published }
+		outcome: { invalidated: true }
 	});
-	return json({ published });
+	return json({ invalidated: true });
 };

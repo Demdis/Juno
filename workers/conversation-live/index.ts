@@ -27,7 +27,8 @@ function initialSnapshot(): ConversationLiveSnapshot {
 		asOf: new Date().toISOString(),
 		clusterResult: null,
 		activeParticipantCount: randomParticipantCount(),
-		clusterMap: null
+		clusterMap: null,
+		clusterStatementResults: null
 	};
 }
 
@@ -45,7 +46,12 @@ export class ConversationLiveCoordinator extends DurableObject<Env> {
 		super(ctx, env);
 		this.ready = ctx.blockConcurrencyWhile(async () => {
 			const stored = await ctx.storage.get<ConversationLiveSnapshot>(snapshotStorageKey);
-			if (stored) return conversationLiveSnapshotSchema.parse(stored);
+			if (stored) {
+				return conversationLiveSnapshotSchema.parse({
+					...stored,
+					clusterStatementResults: stored.clusterStatementResults ?? null
+				});
+			}
 
 			const snapshot = initialSnapshot();
 			await ctx.storage.put(snapshotStorageKey, snapshot);

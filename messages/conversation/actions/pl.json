@@ -12,6 +12,7 @@
 	"conversation_action_butterfly_flutter": "Niech motyl zatrzepocze skrzydłami",
 	"conversation_language_selector_label": "Język: {language}",
 	"conversation_language_selector_menu": "Wybierz język",
+	"conversation_language_selector_admin_open": "Admin",
 	"conversation_language_selector_error": "Nie udało się zmienić języka. Spróbuj ponownie.",
 	"conversation_error_submit": "Nie udało się przesłać odpowiedzi. Spróbuj ponownie.",
 	"conversation_error_refresh": "Nie udało się odświeżyć rozmowy. Spróbuj ponownie.",

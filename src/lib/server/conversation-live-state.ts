@@ -1,5 +1,6 @@
 import type {
 	ConversationClusterMap,
+	ConversationClusterStatementResults,
 	ConversationLiveSnapshot,
 	ParticipantClusterResult
 } from '$lib/conversation-voting/contracts';
@@ -115,7 +116,11 @@ export async function getConversationLiveSnapshot(
 	repository: ParticipantConversationRepository,
 	conversation: ResolvedParticipantConversation,
 	participantId: string,
-	options?: { allowDatabase?: boolean; clusterMap?: ConversationClusterMap | null }
+	options?: {
+		allowDatabase?: boolean;
+		clusterMap?: ConversationClusterMap | null;
+		clusterStatementResults?: ConversationClusterStatementResults | null;
+	}
 ): Promise<ConversationLiveSnapshot> {
 	const allowDatabase = options?.allowDatabase !== false;
 	const [clusterState, activeParticipantCount] = await Promise.all([
@@ -177,6 +182,7 @@ export async function getConversationLiveSnapshot(
 		asOf: new Date().toISOString(),
 		clusterResult,
 		activeParticipantCount,
-		clusterMap: options?.clusterMap ?? null
+		clusterMap: options?.clusterMap ?? null,
+		clusterStatementResults: options?.clusterStatementResults ?? null
 	});
 }

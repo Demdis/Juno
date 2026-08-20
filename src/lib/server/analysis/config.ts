@@ -7,6 +7,12 @@ export const LOCAL_WORKER_IMAGE_DIGEST = 'sha256:local-analysis-worker';
 export const CONVERSATION_ANALYSIS_WORKFLOW = 'conversation-analysis';
 export const DEFAULT_HATCHET_TENANT_ID = '707d0855-80ab-4e1f-a156-f1c4546cbf52';
 
+export interface AnalysisEnvironment {
+	HATCHET_CLIENT_TOKEN?: string;
+	HATCHET_SERVER_URL?: string;
+	HATCHET_TENANT_ID?: string;
+}
+
 export interface HatchetDispatchConfig {
 	token: string;
 	serverUrl: string;
@@ -14,7 +20,7 @@ export interface HatchetDispatchConfig {
 }
 
 export const resolveHatchetDispatchConfig = (
-	env: Record<string, string | undefined>
+	env: AnalysisEnvironment
 ): HatchetDispatchConfig | null => {
 	const token = env.HATCHET_CLIENT_TOKEN?.trim();
 	if (!token) return null;

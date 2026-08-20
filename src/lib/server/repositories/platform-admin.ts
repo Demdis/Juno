@@ -1,4 +1,5 @@
 import type { OrganizationPlatformAssignableRole } from '$lib/server/auth-permissions';
+import { timestampMsValue } from '$lib/server/db/columns';
 import type { ControlDb } from '$lib/server/db/control/client';
 import {
 	controlAuditEvents,
@@ -42,7 +43,10 @@ export const createPlatformAdminRepository = (
 			const [[users], [organizations], [activeSessions], [bannedUsers]] = await Promise.all([
 				database.select({ count: count() }).from(user).where(eq(user.isAnonymous, false)),
 				database.select({ count: count() }).from(organization),
-				database.select({ count: count() }).from(session).where(gt(session.expiresAt, now)),
+				database
+					.select({ count: count() })
+					.from(session)
+					.where(gt(session.expiresAt, timestampMsValue(now))),
 				database
 					.select({ count: count() })
 					.from(user)

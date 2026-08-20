@@ -1,3 +1,5 @@
+import { dev } from '$app/environment';
+
 const resendEndpoint = 'https://api.resend.com/emails';
 
 export interface AuthEmailEnvironment {
@@ -60,13 +62,27 @@ const emailHtml = ({ intro, action, url, expires, ignore }: AuthEmailMessage) =>
 const emailText = ({ intro, action, url, expires, ignore }: AuthEmailMessage) =>
 	`Juno\n\n${intro}\n\n${action}: ${url}\n\n${expires}\n\n${ignore}`;
 
+const logAuthEmail = (kind: 'verification' | 'password-reset', to: string, url: string) => {
+	// Development-only delivery intentionally prints the sign-in URL for local testing.
+	// eslint-disable-next-line no-console
+	console.info(`[auth-email] ${kind} for ${to}\n${url}`);
+};
+
+const createConsoleAuthEmailService = (): AuthEmailService => ({
+	sendVerification: async ({ to, url }) => logAuthEmail('verification', to, url),
+	sendPasswordReset: async ({ to, url }) => logAuthEmail('password-reset', to, url)
+});
+
 export function createAuthEmailService(
 	environment: AuthEmailEnvironment,
-	fetcher: typeof fetch = fetch
+	fetcher: typeof fetch = fetch,
+	logToConsole = dev
 ): AuthEmailService | undefined {
 	const apiKey = environment.RESEND_API_KEY?.trim();
 	const from = environment.AUTH_EMAIL_FROM?.trim();
-	if (!apiKey && !from) return undefined;
+	if (!apiKey && !from) {
+		return logToConsole ? createConsoleAuthEmailService() : undefined;
+	}
 	if (!apiKey || !from) {
 		throw new Error('RESEND_API_KEY and AUTH_EMAIL_FROM must be configured together.');
 	}

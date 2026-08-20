@@ -1,3 +1,4 @@
+import type { AnalysisEnvironment } from '$lib/server/analysis/config';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import { conversationAnalysisRequests } from '$lib/server/db/organization/schema';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
@@ -108,7 +109,7 @@ export function requestConversationAnalysis(
 	return {
 		mutation,
 		candidateWindowId,
-		async logCommitted(env?: Record<string, string | undefined>) {
+		async logCommitted(env?: AnalysisEnvironment) {
 			let request:
 				| {
 						windowId: string | null;

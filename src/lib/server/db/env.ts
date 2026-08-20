@@ -3,6 +3,7 @@ import { createControlDb } from './control/client';
 import { createOrganizationDb } from './organization/client';
 
 export const resolveDatabaseUrls = (env: App.RuntimeEnv) => {
+	// Hyperdrive exists only on the Cloudflare Worker path. Node/Compose uses DATABASE_URL.
 	const control = env.CONTROL_HYPERDRIVE?.connectionString ?? env.CONTROL_DATABASE_URL;
 	const organization =
 		env.ORGANIZATION_HYPERDRIVE?.connectionString ?? env.ORGANIZATION_DATABASE_URL;

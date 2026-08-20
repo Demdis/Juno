@@ -13,6 +13,7 @@ import { conversationAnalysisRequests } from '$lib/server/db/organization/schema
 import {
 	CONVERSATION_ANALYSIS_WORKFLOW,
 	resolveHatchetDispatchConfig,
+	type AnalysisEnvironment,
 	type HatchetDispatchConfig
 } from './config';
 import type {
@@ -31,17 +32,17 @@ export interface CommittedAnalysisRequest {
 	hatchetRunId: string | null;
 }
 
-export const isHatchetDispatchConfigured = (env: Record<string, string | undefined>) =>
+export const isHatchetDispatchConfigured = (env: AnalysisEnvironment) =>
 	resolveHatchetDispatchConfig(env) !== null;
 
-export const resolveAnalysisEnv = (env?: Record<string, string | undefined>) =>
-	env ?? (typeof process !== 'undefined' ? process.env : {});
+export const resolveAnalysisEnv = (env?: AnalysisEnvironment): AnalysisEnvironment =>
+	env ?? (typeof process !== 'undefined' ? (process.env as AnalysisEnvironment) : {});
 
 export const finalizeConversationAnalysisRequest = async (
 	database: OrganizationDb,
 	analysisRequest: ReturnType<typeof requestConversationAnalysis>,
 	_ids: { organizationId: string; conversationId: string },
-	env?: Record<string, string | undefined>
+	env?: AnalysisEnvironment
 ) => {
 	const resolvedEnv = resolveAnalysisEnv(env);
 	return analysisRequest.logCommitted(resolvedEnv);
@@ -94,7 +95,7 @@ const triggerWorkflow = async (
 
 export const scheduleConversationAnalysisIfNeeded = async (
 	database: OrganizationDb,
-	env: Record<string, string | undefined>,
+	env: AnalysisEnvironment,
 	input: {
 		organizationId: string;
 		conversationId: string;

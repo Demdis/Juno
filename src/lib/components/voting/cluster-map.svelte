@@ -2,6 +2,7 @@
 	import * as m from '$lib/paraglide/messages';
 	import {
 		CLUSTER_MAP_ELEMENT_ID,
+		formatClusterLabel,
 		layoutClusterMap,
 		type ClusterMapCluster,
 		type ClusterMapPoint
@@ -20,7 +21,13 @@
 	let overlay = $state(true);
 	let hoveredId = $state<string | null>(null);
 
-	const layout = $derived(layoutClusterMap({ clusters, points, me }));
+	const localizedClusters = $derived(
+		clusters.map((cluster) => ({
+			...cluster,
+			label: formatClusterLabel(cluster, (id) => m.conversation_cluster_group_label({ id }))
+		}))
+	);
+	const layout = $derived(layoutClusterMap({ clusters: localizedClusters, points, me }));
 
 	function hover(id: string | null) {
 		hoveredId = id;
@@ -54,6 +61,26 @@
 				aria-label={`${m.conversation_cluster_map_title()}. ${m.conversation_cluster_map_description()}`}
 				onpointerleave={() => hover(null)}
 			>
+				<defs>
+					{#each layout.outlines as outline, index (outline.id)}
+						<filter
+							id={`cluster-territory-outline-${index}`}
+							x="-10%"
+							y="-10%"
+							width="120%"
+							height="120%"
+						>
+							<feGaussianBlur in="SourceAlpha" stdDeviation="1.25" result="soft" />
+							<feComponentTransfer in="soft" result="shape">
+								<feFuncA type="table" tableValues="0 0 0 0.8 1" />
+							</feComponentTransfer>
+							<feMorphology in="shape" operator="dilate" radius="1.25" result="expanded" />
+							<feComposite in="expanded" in2="shape" operator="out" result="edge" />
+							<feFlood flood-color={outline.color} flood-opacity="0.9" result="color" />
+							<feComposite in="color" in2="edge" operator="in" />
+						</filter>
+					{/each}
+				</defs>
 				<rect
 					x={-layout.width / 2}
 					y={-layout.height / 2}
@@ -81,19 +108,24 @@
 					stroke-opacity="0.35"
 				/>
 				{#if overlay}
-					{#each layout.outlines as outline (outline.id)}
+					{#each layout.outlines as outline, index (outline.id)}
 						{@const active = hoveredId === null || hoveredId === outline.id}
 						<path
 							d={outline.path}
 							fill={outline.color}
-							fill-opacity={hoveredId === outline.id ? 0.18 : 0.07}
-							stroke={outline.color}
-							stroke-opacity={hoveredId === outline.id ? 0.9 : 0.45}
-							stroke-width={hoveredId === outline.id ? 2 : 1.25}
+							fill-opacity={hoveredId === outline.id ? 0.22 : 0.1}
 							opacity={active ? 1 : 0.28}
 							style:cursor="pointer"
 							onpointerenter={() => hover(outline.id)}
 						/>
+						{#if hoveredId === outline.id}
+							<path
+								d={outline.outlinePath}
+								fill="black"
+								filter={`url(#cluster-territory-outline-${index})`}
+								style:pointer-events="none"
+							/>
+						{/if}
 					{/each}
 				{/if}
 				{#each layout.points as point, index (index)}

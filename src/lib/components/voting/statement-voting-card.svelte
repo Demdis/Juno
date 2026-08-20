@@ -21,8 +21,7 @@
 		pending = false,
 		disabled = false,
 		votingButtons,
-		onvote,
-		onlanguagechange
+		onvote
 	}: {
 		statement: string;
 		attribution: string;
@@ -41,11 +40,9 @@
 		disabled?: boolean;
 		votingButtons?: VotingButtonConfiguration & { defaultLanguage: string };
 		onvote?: ComponentAction<VoteValue>;
-		onlanguagechange?: ComponentAction<string>;
 	} = $props();
 
 	let selectedVote = $state<VoteValue | null>(untrack(() => initialVote));
-	let languagePending = $state(false);
 	let selectedLanguage = $state(untrack(() => translation?.displayedLanguage ?? ''));
 	const selectedTranslation = $derived(
 		translation?.languages.find((option) => option.language === selectedLanguage)
@@ -69,23 +66,9 @@
 	const statementWords = $derived(displayedStatement.trim().split(/\s+/));
 
 	function choose(value: VoteValue) {
-		if (disabled || pending || languagePending) return;
+		if (disabled || pending) return;
 		selectedVote = value;
 		void onvote?.(value);
-	}
-
-	async function chooseLanguage(language: string) {
-		if (language === selectedLanguage || languagePending) return;
-		const previousLanguage = selectedLanguage;
-		selectedLanguage = language;
-		languagePending = true;
-		try {
-			await onlanguagechange?.(language);
-		} catch {
-			selectedLanguage = previousLanguage;
-		} finally {
-			languagePending = false;
-		}
 	}
 </script>
 
@@ -135,60 +118,61 @@
 				</p>
 			{/key}
 
-			<div
-				class="flex flex-col gap-[9px]"
-				style:view-transition-name={showProgress ? 'conversation-progress-block' : undefined}
-			>
+			{#if translation || showProgress}
 				<div
-					class={`flex items-center gap-4 text-xs leading-[18px] text-muted-foreground ${translation ? 'justify-between' : 'justify-end'}`}
+					class="flex flex-col gap-[9px]"
+					style:view-transition-name={showProgress ? 'conversation-progress-block' : undefined}
 				>
-					{#if translation}
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}
-									<button
-										{...props}
-										type="button"
-										class="flex cursor-pointer items-center gap-1 font-medium underline-offset-2 hover:underline disabled:pointer-events-none"
-										disabled={disabled || pending || languagePending}
-									>
-										{languageControlLabel}
-									</button>
-								{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="start" class="min-w-48">
-								<DropdownMenu.Label>{m.conversation_statement_language()}</DropdownMenu.Label>
-								<DropdownMenu.Separator />
-								<DropdownMenu.RadioGroup bind:value={selectedLanguage}>
-									{#each translation.languages as language (language.language)}
-										<DropdownMenu.RadioItem
-											value={language.language}
-											onclick={() => chooseLanguage(language.language)}
-										>
-											{language.isOriginal
-												? m.conversation_statement_original_language({ language: language.label })
-												: language.label}
-										</DropdownMenu.RadioItem>
-									{/each}
-								</DropdownMenu.RadioGroup>
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-					{/if}
-					<span>{safeCurrent}/{safeTotal}</span>
-				</div>
-				{#if showProgress}
 					<div
-						class="h-1 overflow-hidden rounded-full bg-muted"
-						role="progressbar"
-						aria-label={m.conversation_statement_progress()}
-						aria-valuemin="0"
-						aria-valuemax={safeTotal}
-						aria-valuenow={safeCurrent}
+						class={`flex items-center gap-4 text-xs leading-[18px] text-muted-foreground ${translation ? 'justify-between' : 'justify-end'}`}
 					>
-						<div class="h-full rounded-full bg-primary" style:width={`${progress}%`}></div>
+						{#if translation}
+							<DropdownMenu.Root>
+								<DropdownMenu.Trigger>
+									{#snippet child({ props })}
+										<button
+											{...props}
+											type="button"
+											class="flex cursor-pointer items-center gap-1 font-medium underline-offset-2 hover:underline disabled:pointer-events-none"
+											disabled={disabled || pending}
+										>
+											{languageControlLabel}
+										</button>
+									{/snippet}
+								</DropdownMenu.Trigger>
+								<DropdownMenu.Content align="start" class="min-w-48">
+									<DropdownMenu.Label>{m.conversation_statement_language()}</DropdownMenu.Label>
+									<DropdownMenu.Separator />
+									<DropdownMenu.RadioGroup bind:value={selectedLanguage}>
+										{#each translation.languages as language (language.language)}
+											<DropdownMenu.RadioItem value={language.language}>
+												{language.isOriginal
+													? m.conversation_statement_original_language({ language: language.label })
+													: language.label}
+											</DropdownMenu.RadioItem>
+										{/each}
+									</DropdownMenu.RadioGroup>
+								</DropdownMenu.Content>
+							</DropdownMenu.Root>
+						{/if}
+						{#if showProgress}
+							<span>{safeCurrent}/{safeTotal}</span>
+						{/if}
 					</div>
-				{/if}
-			</div>
+					{#if showProgress}
+						<div
+							class="h-1 overflow-hidden rounded-full bg-muted"
+							role="progressbar"
+							aria-label={m.conversation_statement_progress()}
+							aria-valuemin="0"
+							aria-valuemax={safeTotal}
+							aria-valuenow={safeCurrent}
+						>
+							<div class="h-full rounded-full bg-primary" style:width={`${progress}%`}></div>
+						</div>
+					{/if}
+				</div>
+			{/if}
 		</div>
 	</article>
 
@@ -203,7 +187,7 @@
 				label={votingButtonLabels?.agree}
 				variant="outline"
 				selected={selectedVote === 'agree'}
-				disabled={disabled || pending || languagePending}
+				disabled={disabled || pending}
 				onclick={() => choose('agree')}
 			/>
 		</div>
@@ -215,7 +199,7 @@
 				variant="ghost"
 				label={votingButtonLabels?.skip ?? m.conversation_action_pass()}
 				selected={selectedVote === 'skip'}
-				disabled={disabled || pending || languagePending}
+				disabled={disabled || pending}
 				onclick={() => choose('skip')}
 			/>
 		</div>
@@ -227,7 +211,7 @@
 				label={votingButtonLabels?.disagree}
 				variant="outline"
 				selected={selectedVote === 'disagree'}
-				disabled={disabled || pending || languagePending}
+				disabled={disabled || pending}
 				onclick={() => choose('disagree')}
 			/>
 		</div>

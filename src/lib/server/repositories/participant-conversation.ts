@@ -22,6 +22,7 @@ import {
 	RAPID_VOTE_COOLDOWN_MS,
 	RAPID_VOTE_THRESHOLD
 } from '$lib/server/conversation-vote-abuse';
+import { timestampMsValue } from '$lib/server/db/columns';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import { createOrganizationEventInsert } from '$lib/server/organization-events';
 import { createAnalysisResultRepository } from '$lib/server/repositories/analysis-results';
@@ -59,6 +60,7 @@ export interface ResolvedParticipantConversation {
 	authenticationRequired: boolean;
 	participantStatementsEnabled: boolean;
 	pendingStatementsVisible: boolean;
+	butterflyEnabled: boolean;
 	status: 'draft' | 'open' | 'closed' | 'archived';
 	defaultLanguage: string;
 	additionalLanguages: string[];
@@ -155,6 +157,7 @@ export const createParticipantConversationRepository = (
 				authenticationRequired: conversations.authenticationRequired,
 				participantStatementsEnabled: conversations.participantStatementsEnabled,
 				pendingStatementsVisible: conversations.pendingStatementsVisible,
+				butterflyEnabled: conversations.butterflyEnabled,
 				status: conversations.status,
 				defaultLanguage: conversations.defaultLanguage,
 				additionalLanguages: conversations.additionalLanguages,
@@ -514,7 +517,7 @@ export const createParticipantConversationRepository = (
 						eq(voteAbuseIncidents.organizationId, conversation.organizationId),
 						eq(voteAbuseIncidents.conversationId, conversation.id),
 						eq(voteAbuseIncidents.participantId, participantId),
-						gt(voteAbuseIncidents.blockedUntil, new Date())
+						gt(voteAbuseIncidents.blockedUntil, timestampMsValue(new Date()))
 					)
 				)
 				.orderBy(desc(voteAbuseIncidents.blockedUntil))
@@ -869,7 +872,7 @@ export const createParticipantConversationRepository = (
 				and(
 					eq(conversationParticipantActivity.organizationId, organizationId),
 					eq(conversationParticipantActivity.conversationId, conversationId),
-					gt(conversationParticipantActivity.expiresAt, now)
+					gt(conversationParticipantActivity.expiresAt, timestampMsValue(now))
 				)
 			);
 		return Number(result?.count ?? 0);
@@ -1046,7 +1049,7 @@ export const createParticipantConversationRepository = (
 						eq(voteAbuseIncidents.organizationId, conversation.organizationId),
 						eq(voteAbuseIncidents.conversationId, conversation.id),
 						eq(voteAbuseIncidents.participantId, participantId),
-						gt(voteAbuseIncidents.blockedUntil, detectedAt)
+						gt(voteAbuseIncidents.blockedUntil, timestampMsValue(detectedAt))
 					)
 				)
 				.limit(1);

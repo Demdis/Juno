@@ -12,6 +12,7 @@ describe('component playground registry', () => {
 				'markdown',
 				'button',
 				'cluster-map',
+				'cluster-statement-results',
 				'conversation-flow',
 				'voting-cards'
 			])

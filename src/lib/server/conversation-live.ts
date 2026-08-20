@@ -1,12 +1,43 @@
-import {
-	conversationLiveRoomKey,
-	getConversationLiveHub,
-	personalizeClusterMap,
-	type StoredClusterMap
-} from '$lib/server/conversation-live-hub';
+import type {
+	ConversationClusterMap,
+	ConversationClusterStatementResults
+} from '$lib/conversation-voting/contracts';
+import { liveUpdateTopic } from '$lib/server/live-updates';
 import { organizationDbFromEnv } from '$lib/server/db/env';
 import { createAnalysisResultRepository } from '$lib/server/repositories/analysis-results';
-import type { ParticipantConversationRepository } from '$lib/server/repositories/participant-conversation';
+
+export type StoredClusterMapPoint = ConversationClusterMap['points'][number] & {
+	participantId: string;
+};
+
+export type StoredClusterMap = Omit<ConversationClusterMap, 'points' | 'me'> & {
+	points: StoredClusterMapPoint[];
+};
+
+export function conversationLiveTopics(organizationId: string, conversationId: string) {
+	return {
+		activity: liveUpdateTopic('conversation', organizationId, conversationId, 'activity'),
+		eligibility: liveUpdateTopic('conversation', organizationId, conversationId, 'eligibility'),
+		publication: liveUpdateTopic('conversation', organizationId, conversationId, 'publication')
+	};
+}
+
+export function personalizeClusterMap(
+	map: StoredClusterMap,
+	participantId: string
+): ConversationClusterMap {
+	const meRow = map.points.find((point) => point.participantId === participantId) ?? null;
+	return {
+		resultId: map.resultId,
+		voteVersion: map.voteVersion,
+		generatedAt: map.generatedAt,
+		clusters: map.clusters,
+		points: map.points
+			.filter((point) => point.participantId !== participantId)
+			.map(({ x, y, clusterId }) => ({ x, y, clusterId })),
+		me: meRow ? { x: meRow.x, y: meRow.y, clusterId: meRow.clusterId } : null
+	};
+}
 
 export async function loadStoredClusterMap(
 	env: App.RuntimeEnv,
@@ -19,55 +50,22 @@ export async function loadStoredClusterMap(
 	);
 }
 
+export async function loadPublishedClusterStatementResults(
+	env: App.RuntimeEnv,
+	organizationId: string,
+	conversationId: string
+): Promise<ConversationClusterStatementResults | null> {
+	return createAnalysisResultRepository(
+		organizationDbFromEnv(env)
+	).getPublishedClusterStatementResults(organizationId, conversationId);
+}
+
 export async function loadPersonalizedClusterMap(
 	env: App.RuntimeEnv,
 	organizationId: string,
 	conversationId: string,
 	participantId: string
-) {
+): Promise<ConversationClusterMap | null> {
 	const stored = await loadStoredClusterMap(env, organizationId, conversationId);
 	return stored ? personalizeClusterMap(stored, participantId) : null;
-}
-
-export async function hydrateConversationLiveRoom(
-	env: App.RuntimeEnv,
-	repository: ParticipantConversationRepository,
-	organizationId: string,
-	conversationId: string
-) {
-	const hub = getConversationLiveHub();
-	const roomKey = conversationLiveRoomKey(organizationId, conversationId);
-	const [count, map] = await Promise.all([
-		repository.countActiveParticipants(organizationId, conversationId),
-		loadStoredClusterMap(env, organizationId, conversationId)
-	]);
-	hub.publishLiveUsers(roomKey, count);
-	if (map) hub.publishClusterMap(roomKey, map);
-	return { hub, roomKey };
-}
-
-export async function publishConversationLiveUsers(
-	repository: ParticipantConversationRepository,
-	organizationId: string,
-	conversationId: string
-) {
-	const count = await repository.countActiveParticipants(organizationId, conversationId);
-	getConversationLiveHub().publishLiveUsers(
-		conversationLiveRoomKey(organizationId, conversationId),
-		count
-	);
-}
-
-export async function publishConversationClusterMap(
-	env: App.RuntimeEnv,
-	organizationId: string,
-	conversationId: string
-) {
-	const map = await loadStoredClusterMap(env, organizationId, conversationId);
-	if (!map) return false;
-	getConversationLiveHub().publishClusterMap(
-		conversationLiveRoomKey(organizationId, conversationId),
-		map
-	);
-	return true;
 }

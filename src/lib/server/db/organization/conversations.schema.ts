@@ -37,6 +37,7 @@ export const conversations = pgTable(
 			.default(false)
 			.notNull(),
 		pendingStatementsVisible: boolean('pending_statements_visible').default(true).notNull(),
+		butterflyEnabled: boolean('butterfly_enabled').default(true).notNull(),
 		status: text('status', { enum: ['draft', 'open', 'closed', 'archived'] })
 			.default('draft')
 			.notNull(),

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { ComarkRenderer } from '@comark/svelte';
 	import { parse } from 'comark';
 	import type { ComarkPlugin, ComarkTree, ComponentManifest, ParseOptions } from 'comark';
@@ -29,41 +30,41 @@
 		onParseError
 	}: Props = $props();
 
-	let parsed = $state<ComarkTree | null>(null);
-	let parseFailed = $state(false);
-	let requestVersion = 0;
-	let failureReported = false;
 	const content = $derived(markdown.trim());
+	// Await in `$derived` so SSR resolves the tree before HTML is sent. Later markdown
+	// updates stay on the previous tree until the newest parse finishes.
+	const parsed = $derived(await parseMarkdown(content, options, plugins));
 
-	// Comark is an asynchronous imperative parser. Keep only the newest parse result
-	// when callers update markdown while an earlier parse is still in flight.
-	$effect(() => {
-		const currentVersion = ++requestVersion;
-
-		void parse(content, { ...options, plugins: [...plugins] })
-			.then((result) => {
-				if (currentVersion !== requestVersion) return;
-				parsed = result;
-				parseFailed = false;
-				failureReported = false;
-			})
-			.catch((error: unknown) => {
-				if (currentVersion !== requestVersion) return;
-				parsed = null;
-				parseFailed = true;
-				if (!failureReported) {
-					failureReported = true;
-					onParseError?.(error);
-				}
-			});
-	});
+	async function parseMarkdown(
+		markdown: string,
+		parseOptions: Exclude<ParseOptions, 'plugins'>,
+		parsePlugins: ComarkPlugin[]
+	): Promise<{ tree: ComarkTree } | { failed: true } | null> {
+		if (!markdown) return null;
+		try {
+			// `parse` mutates `plugins`; copy so callers are not dirtied.
+			return {
+				tree: await parse(markdown, { ...parseOptions, plugins: [...parsePlugins] })
+			};
+		} catch (error) {
+			untrack(() => onParseError?.(error));
+			return { failed: true };
+		}
+	}
 </script>
 
 <div class={['markdown-renderer', className]}>
-	{#if parseFailed}
+	{#if parsed && 'tree' in parsed}
+		<ComarkRenderer
+			tree={parsed.tree}
+			{components}
+			{componentsManifest}
+			{streaming}
+			{caret}
+			{data}
+		/>
+	{:else if parsed?.failed}
 		<pre data-comark-fallback class:comark-streaming-fallback={streaming}>{markdown}</pre>
-	{:else if parsed}
-		<ComarkRenderer tree={parsed} {components} {componentsManifest} {streaming} {caret} {data} />
 	{/if}
 </div>
 

@@ -1,6 +1,8 @@
 export { default as AgreementCard } from './agreement-card.svelte';
 export { default as ClusterMap } from './cluster-map.svelte';
+export { default as ClusterReportCard } from './cluster-report-card.svelte';
 export { default as ClusterResultCard } from './cluster-result-card.svelte';
+export { default as ClusterStatementResults } from './cluster-statement-results.svelte';
 export { default as ConsentCard } from './consent-card.svelte';
 export { default as ConversationCardRenderer } from './conversation-card-renderer.svelte';
 export { default as ConversationCompletedState } from './conversation-completed-state.svelte';

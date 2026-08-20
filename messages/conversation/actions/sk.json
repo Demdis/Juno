@@ -12,6 +12,7 @@
 	"conversation_action_butterfly_flutter": "Nechať motýľa zamávať krídlami",
 	"conversation_language_selector_label": "Jazyk: {language}",
 	"conversation_language_selector_menu": "Vyberte jazyk",
+	"conversation_language_selector_admin_open": "Admin",
 	"conversation_language_selector_error": "Jazyk sa nepodarilo zmeniť. Skúste to prosím znova.",
 	"conversation_error_submit": "Odpoveď sa nepodarilo odoslať. Skúste to prosím znova.",
 	"conversation_error_refresh": "Konverzáciu sa nepodarilo obnoviť. Skúste to prosím znova.",

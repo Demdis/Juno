@@ -1,4 +1,5 @@
 import { getRequestEvent } from '$app/server';
+import type { AnalysisEnvironment } from '$lib/server/analysis/config';
 import { finalizeConversationAnalysisRequest } from '$lib/server/analysis/dispatch';
 import { requestConversationAnalysis } from '$lib/server/conversation-analysis-request';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
@@ -206,11 +207,11 @@ export async function castDevelopmentVote(
 				)
 			)
 	]);
-	let env: Record<string, string | undefined> | undefined;
+	let env: AnalysisEnvironment | undefined;
 	try {
 		env = getRequestEvent().platform?.env;
 	} catch {
-		env = process.env;
+		env = process.env as AnalysisEnvironment;
 	}
 	await finalizeConversationAnalysisRequest(
 		database,

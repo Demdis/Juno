@@ -38,14 +38,26 @@ pnpm db:seed:local:conversation
 pnpm db:seed:local:analysis
 ```
 
+To replace the demo fixtures with the historical Themis dump (participants, votes, and the latest
+clustering snapshot per conversation), restore it into the sibling `themis_old` database and ingest:
+
+```sh
+# default dump path: /Users/beowulf/Desktop/themis-old-backup.dump
+pnpm db:ingest:themis restore
+pnpm db:ingest:themis ingest
+```
+
+This wipes local organization data. Conversations then live under `/o/demdis/c/{slug}`.
+
 `pnpm analysis:worker` starts the Hatchet Python worker (`uv` runs `services/analysis-worker`).
 Juno only schedules a window with the conversation id and vote-version cutoff. Python loads that
 frozen snapshot from organization Postgres, runs Themis, and writes query projections plus raw
 documents (`analysis_artifact.content`) back to Postgres. Inspect the pipeline in
-[analysis-clustering.md](./analysis-clustering.md). The voting page subscribes to `/o/{org}/c/{conversation}/live`
-for `live-users` and `cluster-map` events while the tab is visible. Copy `JUNO_ANALYSIS_API_URL` and
-`ANALYSIS_WORKER_SECRET` from `.dev.vars.example` so the Python worker can notify connected browsers
-after a result is published.
+[analysis-clustering.md](./analysis-clustering.md). The voting page uses a SvelteKit live query while
+it is mounted. Accepted votes and published analysis results invalidate configurable topics on the
+application-wide live-update bus; subscribers then reload their authorized state from Postgres. Copy
+`JUNO_ANALYSIS_API_URL` and `ANALYSIS_WORKER_SECRET` from `.dev.vars.example` so the Python worker can
+notify the web process after a result is published.
 
 ## Starting the application
 
@@ -63,6 +75,9 @@ pnpm dev:status
 pnpm dev:logs
 pnpm dev:stop
 ```
+
+A separate VPS-oriented stack (`compose.staging.yaml`) runs the Node adapter, Postgres, Hatchet, and
+the analysis worker without Cloudflare. See [staging-compose.md](./staging-compose.md).
 
 `dev:start` prints the server URL and starts at port `5173`, selecting the next available port when
 necessary; choose a different starting port with, for example, `PORT=5174 pnpm dev:start`.

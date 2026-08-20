@@ -4,6 +4,10 @@ import type {
 	ConversationVotingState
 } from './contracts';
 
+export function shouldRefreshForEligibilityChange(state: ConversationVotingState): boolean {
+	return state.status === 'completed';
+}
+
 export function applyConversationLiveSnapshot(
 	state: ConversationVotingState,
 	snapshot: ConversationLiveSnapshot

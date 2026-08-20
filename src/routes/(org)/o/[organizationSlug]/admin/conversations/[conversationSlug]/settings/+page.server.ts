@@ -11,6 +11,7 @@ import {
 	type VotingButtonLabels,
 	votingButtonActions
 } from '$lib/conversation-voting/voting-buttons';
+import { conversationLiveTopics } from '$lib/server/conversation-live';
 import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -80,6 +81,7 @@ export const actions: Actions = {
 		);
 		const accessMode = String(formData.get('accessMode') ?? '');
 		const votingButtons = languages ? parseVotingButtons(formData, languages) : undefined;
+		const pendingStatementsVisible = formData.get('pendingStatementsVisible') === 'on';
 
 		if (
 			!title ||
@@ -103,9 +105,14 @@ export const actions: Actions = {
 			accessMode: accessMode as (typeof accessModes)[number],
 			authenticationRequired: formData.get('authenticationRequired') === 'on',
 			participantStatementsEnabled: formData.get('participantStatementsEnabled') === 'on',
-			pendingStatementsVisible: formData.get('pendingStatementsVisible') === 'on',
+			pendingStatementsVisible,
+			butterflyEnabled: formData.get('butterflyEnabled') === 'on',
 			votingButtons
 		});
+		if (!conversation.pendingStatementsVisible && pendingStatementsVisible) {
+			const { eligibility } = conversationLiveTopics(organization.id, conversation.id);
+			event.locals.services.liveUpdates.invalidate(eligibility);
+		}
 		event.locals.log.set({
 			organization: { id: organization.id, slug: organization.slug },
 			outcome: { action: 'conversation_settings_updated', conversationId: conversation.id }

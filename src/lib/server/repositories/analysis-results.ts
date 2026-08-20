@@ -1,16 +1,20 @@
 import type { OrganizationDb } from '$lib/server/db/organization/client';
-import type { StoredClusterMap } from '$lib/server/conversation-live-hub';
+import type { StoredClusterMap } from '$lib/server/conversation-live';
+import { assembleClusterStatementResults } from '$lib/conversation-voting/cluster-statement-results';
+import type { ConversationClusterStatementResults } from '$lib/conversation-voting/contracts';
 import {
 	analysisResults,
 	clusterResultClusters,
+	clusterResultClusterStatements,
 	clusterResultParticipants,
 	clusterResultStatements,
 	conversationAnalysisPublications,
 	statements,
+	statementTranslations,
 	votes
 } from '$lib/server/db/organization/schema';
 import { pickWeightedRandom } from '$lib/server/analysis/weighted-pick';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 
 export interface AnalysisStatementCandidate {
 	id: string;
@@ -49,7 +53,10 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 			.innerJoin(
 				clusterResultStatements,
 				and(
-					eq(clusterResultStatements.organizationId, conversationAnalysisPublications.organizationId),
+					eq(
+						clusterResultStatements.organizationId,
+						conversationAnalysisPublications.organizationId
+					),
 					eq(
 						clusterResultStatements.conversationId,
 						conversationAnalysisPublications.conversationId
@@ -238,6 +245,162 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 				...point,
 				x: Number(point.x),
 				y: Number(point.y)
+			}))
+		};
+	},
+
+	async getPublishedClusterStatementResults(
+		organizationId: string,
+		conversationId: string
+	): Promise<ConversationClusterStatementResults | null> {
+		const [published] = await database
+			.select({
+				resultId: conversationAnalysisPublications.activeResultId,
+				voteVersion: analysisResults.sourceVoteVersion,
+				generatedAt: analysisResults.generatedAt
+			})
+			.from(conversationAnalysisPublications)
+			.innerJoin(
+				analysisResults,
+				and(
+					eq(analysisResults.organizationId, conversationAnalysisPublications.organizationId),
+					eq(analysisResults.conversationId, conversationAnalysisPublications.conversationId),
+					eq(analysisResults.id, conversationAnalysisPublications.activeResultId)
+				)
+			)
+			.where(
+				and(
+					eq(conversationAnalysisPublications.organizationId, organizationId),
+					eq(conversationAnalysisPublications.conversationId, conversationId)
+				)
+			)
+			.limit(1);
+		if (!published) return null;
+
+		const [clusters, metrics, aggregates] = await Promise.all([
+			database
+				.select({
+					id: clusterResultClusters.clusterId,
+					label: clusterResultClusters.label
+				})
+				.from(clusterResultClusters)
+				.where(
+					and(
+						eq(clusterResultClusters.organizationId, organizationId),
+						eq(clusterResultClusters.conversationId, conversationId),
+						eq(clusterResultClusters.resultId, published.resultId)
+					)
+				),
+			database
+				.select({
+					statementId: statements.id,
+					body: statements.body,
+					originalLanguage: statements.originalLanguage,
+					meanAgreementPercentage: clusterResultStatements.meanAgreementPercentage,
+					consensusPoints: clusterResultStatements.consensusPoints,
+					consensusRank: clusterResultStatements.consensusRank,
+					polarizationMeasurement: clusterResultStatements.polarizationMeasurement
+				})
+				.from(clusterResultStatements)
+				.innerJoin(
+					statements,
+					and(
+						eq(statements.organizationId, clusterResultStatements.organizationId),
+						eq(statements.conversationId, clusterResultStatements.conversationId),
+						eq(statements.id, clusterResultStatements.statementId)
+					)
+				)
+				.where(
+					and(
+						eq(clusterResultStatements.organizationId, organizationId),
+						eq(clusterResultStatements.conversationId, conversationId),
+						eq(clusterResultStatements.resultId, published.resultId),
+						eq(statements.status, 'published')
+					)
+				),
+			database
+				.select({
+					clusterId: clusterResultClusterStatements.clusterId,
+					statementId: clusterResultClusterStatements.statementId,
+					agreementPercentage: clusterResultClusterStatements.agreementPercentage,
+					clusterDefiningPosCoefficient:
+						clusterResultClusterStatements.clusterDefiningPosCoefficient,
+					clusterDefiningNegCoefficient:
+						clusterResultClusterStatements.clusterDefiningNegCoefficient
+				})
+				.from(clusterResultClusterStatements)
+				.where(
+					and(
+						eq(clusterResultClusterStatements.organizationId, organizationId),
+						eq(clusterResultClusterStatements.conversationId, conversationId),
+						eq(clusterResultClusterStatements.resultId, published.resultId)
+					)
+				)
+		]);
+
+		const results = assembleClusterStatementResults({
+			resultId: published.resultId,
+			voteVersion: published.voteVersion,
+			generatedAt: published.generatedAt.toISOString(),
+			clusters,
+			metrics: metrics.map((metric) => ({
+				...metric,
+				meanAgreementPercentage: Number(metric.meanAgreementPercentage),
+				consensusPoints: Number(metric.consensusPoints),
+				consensusRank: Number(metric.consensusRank),
+				polarizationMeasurement: Number(metric.polarizationMeasurement)
+			})),
+			aggregates: aggregates.map((row) => ({
+				...row,
+				agreementPercentage: Number(row.agreementPercentage),
+				clusterDefiningPosCoefficient: Number(row.clusterDefiningPosCoefficient),
+				clusterDefiningNegCoefficient: Number(row.clusterDefiningNegCoefficient)
+			}))
+		});
+		if (!results) return null;
+
+		const selectedStatementIds = [
+			...results.consensusStatements.map((statement) => statement.statementId),
+			...results.groups.flatMap((group) =>
+				group.statements.map((statement) => statement.statementId)
+			)
+		];
+		if (selectedStatementIds.length === 0) return results;
+
+		const translations = await database
+			.select({
+				statementId: statementTranslations.statementId,
+				language: statementTranslations.language,
+				text: statementTranslations.body
+			})
+			.from(statementTranslations)
+			.where(
+				and(
+					eq(statementTranslations.organizationId, organizationId),
+					eq(statementTranslations.conversationId, conversationId),
+					inArray(statementTranslations.statementId, [...new Set(selectedStatementIds)])
+				)
+			)
+			.orderBy(asc(statementTranslations.language));
+		const translationsByStatement = new Map<string, Array<{ language: string; text: string }>>();
+		for (const translation of translations) {
+			const current = translationsByStatement.get(translation.statementId) ?? [];
+			current.push({ language: translation.language, text: translation.text });
+			translationsByStatement.set(translation.statementId, current);
+		}
+
+		return {
+			...results,
+			consensusStatements: results.consensusStatements.map((statement) => ({
+				...statement,
+				translations: translationsByStatement.get(statement.statementId) ?? []
+			})),
+			groups: results.groups.map((group) => ({
+				...group,
+				statements: group.statements.map((statement) => ({
+					...statement,
+					translations: translationsByStatement.get(statement.statementId) ?? []
+				}))
 			}))
 		};
 	},

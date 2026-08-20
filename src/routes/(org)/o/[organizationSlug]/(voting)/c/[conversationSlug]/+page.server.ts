@@ -1,9 +1,13 @@
 import { conversationLanguageOptions } from '$lib/conversation-languages';
 import { applyConversationLiveSnapshot } from '$lib/conversation-voting/live-state';
 import { selectPreferredLanguage } from '$lib/language-preference';
-import { loadPersonalizedClusterMap } from '$lib/server/conversation-live';
+import {
+	loadPersonalizedClusterMap,
+	loadPublishedClusterStatementResults
+} from '$lib/server/conversation-live';
 import { getConversationLiveSnapshot } from '$lib/server/conversation-live-state';
 import { resolveConversationParticipation } from '$lib/server/conversation-participation';
+import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
@@ -16,13 +20,24 @@ export const load: PageServerLoad = async (event) => {
 		{ includeVotingContent: true }
 	);
 
-	const [state, clusterMap] = await Promise.all([
+	const { authorization } = createRequestOrganizationsContext(event);
+	const [state, clusterMap, clusterStatementResults, canModerate] = await Promise.all([
 		participation.repository.getState(participation.conversation, participation.participantId),
 		loadPersonalizedClusterMap(
 			event.platform!.env,
 			participation.conversation.organizationId,
 			participation.conversation.id,
 			participation.participantId
+		),
+		loadPublishedClusterStatementResults(
+			event.platform!.env,
+			participation.conversation.organizationId,
+			participation.conversation.id
+		),
+		authorization.hasConversationPermission(
+			participation.conversation.organizationId,
+			participation.conversation.id,
+			{ statement: ['moderate'] }
 		)
 	]);
 	const liveSnapshot = await getConversationLiveSnapshot(
@@ -30,7 +45,7 @@ export const load: PageServerLoad = async (event) => {
 		participation.repository,
 		participation.conversation,
 		participation.participantId,
-		{ clusterMap }
+		{ clusterMap, clusterStatementResults }
 	);
 
 	const configuredLanguageCodes = [
@@ -45,6 +60,9 @@ export const load: PageServerLoad = async (event) => {
 
 	return {
 		uiLanguage,
+		administrationHref: canModerate
+			? `/o/${encodeURIComponent(participation.organization.slug)}/admin/conversations/${encodeURIComponent(participation.conversation.slug)}`
+			: null,
 		conversation: {
 			id: participation.conversation.id,
 			slug: participation.conversation.slug,
@@ -56,9 +74,12 @@ export const load: PageServerLoad = async (event) => {
 			),
 			participantStatementsEnabled:
 				participation.conversation.status === 'open' &&
-				participation.conversation.participantStatementsEnabled
+				participation.conversation.participantStatementsEnabled,
+			butterflyEnabled: participation.conversation.butterflyEnabled,
+			publicReportAvailable: participation.conversation.accessMode !== 'private'
 		},
 		state: applyConversationLiveSnapshot(state, liveSnapshot),
-		clusterMap: liveSnapshot.clusterMap
+		clusterMap: liveSnapshot.clusterMap,
+		clusterStatementResults: liveSnapshot.clusterStatementResults
 	};
 };

@@ -1,4 +1,5 @@
 import * as m from '$lib/paraglide/messages';
+import { conversationLiveTopics } from '$lib/server/conversation-live';
 import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -29,6 +30,10 @@ export const actions: Actions = {
 		});
 		if (result.status === 'invalid') {
 			return fail(400, { message: m.organization_admin_statement_body_invalid() });
+		}
+		if (conversation.pendingStatementsVisible) {
+			const { eligibility } = conversationLiveTopics(organization.id, conversation.id);
+			event.locals.services.liveUpdates.invalidate(eligibility);
 		}
 
 		event.locals.log.set({

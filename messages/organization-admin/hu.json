@@ -192,6 +192,8 @@
 	"organization_admin_participant_statements_allow_description": "Beágyazott szerkesztő megjelenítése az állítások ellenőrzésre küldéséhez.",
 	"organization_admin_pending_statements_visible": "Függőben lévő állítások megjelenítése a résztvevőknek",
 	"organization_admin_pending_statements_visible_description": "Bekapcsolva a beküldött állítások már az ellenőrzés előtt szavazhatók. Kapcsolja ki, ha előbb jóváhagyást szeretne kérni.",
+	"organization_admin_butterfly_enabled": "Pillangó megjelenítése",
+	"organization_admin_butterfly_enabled_description": "Bekapcsolva a pillangó kabala megjelenik a szavazási oldalon. Kapcsolja ki, ha el szeretné rejteni.",
 	"organization_admin_save_changes": "Változtatások mentése",
 	"organization_admin_access_title": "Beszélgetési hozzáférés",
 	"organization_admin_access_invite": "Résztvevők meghívása",

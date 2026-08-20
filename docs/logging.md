@@ -55,16 +55,14 @@ Unexpected client and server errors are also sent to Sentry. evlog remains the r
 Sentry is for issue grouping, stack traces, and traces. The SDK is initialized for the Cloudflare
 SvelteKit adapter in `src/hooks.server.ts` and `src/hooks.client.ts`.
 
-Deployed events are tagged `environment: staging` until a production project is split out. Local Vite
-events are tagged `development`. Authenticated events include the Better Auth user id only. Session
-Replay, Sentry logs, and HTTP bodies are off so participant conversation content is not recorded.
+Deployed events are tagged `environment: staging` until a production project is split out.
+Authenticated events include the Better Auth user id only. Session Replay, Sentry logs, and HTTP
+bodies are off so participant conversation content is not recorded. Local Vite (`pnpm dev`) does not
+initialize Sentry; use evlog and `./dev-cli logs` for development failures.
 
 Source-map upload runs during `vite build` only when `SENTRY_AUTH_TOKEN` is set. Store that token
 outside the repo, for example in `.env.sentry-build-plugin` or the deploy environment. The DSN is
 public client configuration and is not a secret.
-
-To verify the integration locally, open `/__dev/sentry` and trigger the example error. That route is
-behind `DEV_ROUTES_ENABLED` and must stay disabled in deployed environments.
 
 ## Browser logging
 

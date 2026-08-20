@@ -192,6 +192,8 @@
 	"organization_admin_participant_statements_allow_description": "Show an inline composer so participants can submit statements for review.",
 	"organization_admin_pending_statements_visible": "Show pending statements to participants",
 	"organization_admin_pending_statements_visible_description": "When enabled, submitted statements are available for voting before review. Turn this off to require approval first.",
+	"organization_admin_butterfly_enabled": "Show the butterfly",
+	"organization_admin_butterfly_enabled_description": "When enabled, the butterfly mascot appears on the voting page. Turn this off to hide it.",
 	"organization_admin_save_changes": "Save changes",
 	"organization_admin_access_title": "Conversation access",
 	"organization_admin_access_invite": "Invite participants",

@@ -1,3 +1,4 @@
+import type { ApplicationServices } from '$lib/server/application-services';
 import type { Auth } from '$lib/server/auth';
 import type { RequestLogger } from 'evlog';
 import '../worker-configuration';
@@ -30,12 +31,13 @@ declare global {
 
 		interface Platform {
 			env: RuntimeEnv;
-			cf: CfProperties;
+			cf: IncomingRequestCfProperties;
 			ctx: ExecutionContext;
 			caches: CacheStorage;
 		}
 
 		interface Locals {
+			services: ApplicationServices;
 			log: RequestLogger;
 			auth: Auth;
 			session?: CurrentSession['session'];

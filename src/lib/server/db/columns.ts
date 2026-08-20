@@ -21,3 +21,16 @@ export const timestampMs = customType<{ data: Date; driverData: string }>({
 		return new Date(typeof value === 'bigint' ? Number(value) : Number(value));
 	}
 });
+
+/**
+ * Bind a Date as epoch milliseconds. Drizzle comparison operators do not run
+ * custom `toDriver` converters, so `gt(timestampMsColumn, new Date())` becomes
+ * `bigint > timestamptz` and fails at runtime.
+ */
+export const timestampMsValue = (value: Date | number) => {
+	const milliseconds = value instanceof Date ? value.getTime() : value;
+	if (!Number.isFinite(milliseconds)) {
+		throw new Error('timestampMsValue requires a finite Date or epoch millisecond count.');
+	}
+	return sql`${milliseconds}::bigint`;
+};

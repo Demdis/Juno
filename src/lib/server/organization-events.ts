@@ -56,6 +56,7 @@ type ConversationSettingsSnapshot = {
 	authenticationRequired: boolean;
 	participantStatementsEnabled: boolean;
 	pendingStatementsVisible: boolean;
+	butterflyEnabled: boolean;
 	votingButtons: VotingButtonConfiguration | null;
 };
 

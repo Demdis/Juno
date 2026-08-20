@@ -91,8 +91,9 @@ The General settings page edits:
 - name;
 - an internal description visible only to organization administrators;
 - one or more predefined conversation languages;
-- an optional Markdown voting header per configured language; and
-- an optional Markdown voting footer per configured language.
+- an optional Markdown voting header per configured language;
+- an optional Markdown voting footer per configured language; and
+- whether the voting-page butterfly mascot is shown, on by default.
 
 Voting headers render above the participant voting experience and voting footers render below it.
 They are stored as localized conversation surface content so future surfaces such as reports can own

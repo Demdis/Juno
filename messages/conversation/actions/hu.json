@@ -12,6 +12,7 @@
 	"conversation_action_butterfly_flutter": "A pillangó megreptetése",
 	"conversation_language_selector_label": "Nyelv: {language}",
 	"conversation_language_selector_menu": "Nyelv kiválasztása",
+	"conversation_language_selector_admin_open": "Admin",
 	"conversation_language_selector_error": "A nyelvet nem sikerült megváltoztatni. Próbálja újra.",
 	"conversation_error_submit": "A válasz elküldése nem sikerült. Próbálja újra.",
 	"conversation_error_refresh": "A beszélgetés frissítése nem sikerült. Próbálja újra.",

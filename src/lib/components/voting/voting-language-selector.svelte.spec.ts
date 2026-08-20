@@ -24,6 +24,20 @@ describe('VotingLanguageSelector', () => {
 		expect(onchange).toHaveBeenCalledWith('sk');
 	});
 
+	it('shows an administration shortcut when an admin link is provided', async () => {
+		await render(VotingLanguageSelector, {
+			languages,
+			currentLanguage: 'en',
+			administrationHref: '/o/demo/admin/conversations/example',
+			onchange: vi.fn().mockResolvedValue(undefined)
+		});
+
+		await page.getByRole('button', { name: 'Language: English' }).click();
+		await expect
+			.element(page.getByRole('menuitem', { name: 'Admin' }))
+			.toHaveAttribute('href', '/o/demo/admin/conversations/example');
+	});
+
 	it('reports a failed preference change', async () => {
 		await render(VotingLanguageSelector, {
 			languages,

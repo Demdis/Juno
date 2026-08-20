@@ -81,6 +81,15 @@ pnpm preview
 Use `.dev.vars` for local Worker secrets. It is ignored by Git; `.dev.vars.example` documents the
 expected names. Non-secret local binding configuration belongs in `wrangler.jsonc`.
 
+To run staging **without Cloudflare** (Node + Postgres + Hatchet + analysis worker on Docker):
+
+```sh
+cp docker/staging.env.example docker/staging.env
+docker compose -f compose.staging.yaml --env-file docker/staging.env up -d --build
+```
+
+See [docs/staging-compose.md](./docs/staging-compose.md).
+
 ## Amp orbs
 
 The repository is ready for development in an Amp orb:

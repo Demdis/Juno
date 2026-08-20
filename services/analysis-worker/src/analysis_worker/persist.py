@@ -86,6 +86,7 @@ def process_window(
 
         target_input = int(request["target_input_version"])
         target_vote = int(request["target_vote_version"])
+        claim_run_id = hatchet_run_id or f"reconciler_{window_id}"
         job_id = f"job_{organization_id}_{conversation_id}_{target_input}_{ALGORITHM_VERSION_ID}"
 
         existing_result = conn.execute(
@@ -147,7 +148,7 @@ def process_window(
                 target_vote,
                 ALGORITHM_VERSION_ID,
                 request["publication_generation"],
-                hatchet_run_id,
+                claim_run_id,
                 now,
                 now,
             ),
@@ -180,7 +181,7 @@ def process_window(
                 updated_at = %s
             where organization_id = %s and conversation_id = %s
             """,
-            (now, hatchet_run_id, now, organization_id, conversation_id),
+            (now, claim_run_id, now, organization_id, conversation_id),
         )
 
         vote_rows = conn.execute(

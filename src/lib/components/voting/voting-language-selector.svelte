@@ -2,6 +2,7 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import GlobeIcon from '@lucide/svelte/icons/globe';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as m from '$lib/paraglide/messages';
@@ -9,11 +10,13 @@
 	let {
 		languages,
 		currentLanguage,
+		administrationHref = null,
 		disabled = false,
 		onchange
 	}: {
 		languages: ReadonlyArray<{ code: string; label: string }>;
 		currentLanguage: string;
+		administrationHref?: string | null;
 		disabled?: boolean;
 		onchange: (language: string) => Promise<void>;
 	} = $props();
@@ -76,6 +79,19 @@
 					</DropdownMenu.RadioItem>
 				{/each}
 			</DropdownMenu.RadioGroup>
+			{#if administrationHref}
+				<DropdownMenu.Separator />
+				<DropdownMenu.Item>
+					{#snippet child({ props })}
+						<!-- administrationHref is a fully resolved, server-owned pathname. -->
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<a {...props} href={administrationHref}>
+							<SettingsIcon />
+							{m.conversation_language_selector_admin_open()}
+						</a>
+					{/snippet}
+				</DropdownMenu.Item>
+			{/if}
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
 

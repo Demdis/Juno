@@ -506,6 +506,23 @@
 						checked={data.conversation.pendingStatementsVisible}
 					/>
 				</div>
+
+				<div class="flex items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4">
+					<div>
+						<label for="butterfly-enabled" class="text-sm font-medium">
+							{m.organization_admin_butterfly_enabled()}
+						</label>
+						<p class="mt-1 text-xs leading-5 text-muted-foreground">
+							{m.organization_admin_butterfly_enabled_description()}
+						</p>
+					</div>
+					<Switch
+						id="butterfly-enabled"
+						name="butterflyEnabled"
+						value="on"
+						checked={data.conversation.butterflyEnabled}
+					/>
+				</div>
 			</div>
 		</section>
 

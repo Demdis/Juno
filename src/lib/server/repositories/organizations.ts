@@ -559,6 +559,7 @@ export const createOrganizationsRepository = (
 				authenticationRequired: conversations.authenticationRequired,
 				participantStatementsEnabled: conversations.participantStatementsEnabled,
 				pendingStatementsVisible: conversations.pendingStatementsVisible,
+				butterflyEnabled: conversations.butterflyEnabled,
 				votingButtons: conversations.votingButtons,
 				defaultLanguage: conversations.defaultLanguage,
 				additionalLanguages: conversations.additionalLanguages,
@@ -601,13 +602,15 @@ export const createOrganizationsRepository = (
 					),
 				organizationDatabase
 					.select({
-						total: sql<number>`count(distinct ${conversationCardSubmissions.participantId})`
+						total: sql<number>`count(distinct ${votes.participantId})`
 					})
-					.from(conversationCardSubmissions)
+					.from(votes)
+					.leftJoin(voteInvalidations, eq(voteInvalidations.voteId, votes.id))
 					.where(
 						and(
-							eq(conversationCardSubmissions.organizationId, organizationId),
-							eq(conversationCardSubmissions.conversationId, conversation.id)
+							eq(votes.organizationId, organizationId),
+							eq(votes.conversationId, conversation.id),
+							isNull(voteInvalidations.voteId)
 						)
 					),
 				organizationDatabase
@@ -670,17 +673,19 @@ export const createOrganizationsRepository = (
 				.orderBy(asc(votes.castAt), asc(votes.id)),
 			organizationDatabase
 				.select({
-					firstSubmittedAt: sql<number>`min(${conversationCardSubmissions.submittedAt})`
+					firstSubmittedAt: sql<number>`min(${votes.castAt})`
 				})
-				.from(conversationCardSubmissions)
+				.from(votes)
+				.leftJoin(voteInvalidations, eq(voteInvalidations.voteId, votes.id))
 				.where(
 					and(
-						eq(conversationCardSubmissions.organizationId, organizationId),
-						eq(conversationCardSubmissions.conversationId, conversationId)
+						eq(votes.organizationId, organizationId),
+						eq(votes.conversationId, conversationId),
+						isNull(voteInvalidations.voteId)
 					)
 				)
-				.groupBy(conversationCardSubmissions.participantId)
-				.orderBy(sql`min(${conversationCardSubmissions.submittedAt})`)
+				.groupBy(votes.participantId)
+				.orderBy(sql`min(${votes.castAt})`)
 		]);
 
 		return {
@@ -1589,6 +1594,7 @@ export const createOrganizationsRepository = (
 			authenticationRequired: boolean;
 			participantStatementsEnabled: boolean;
 			pendingStatementsVisible: boolean;
+			butterflyEnabled: boolean;
 			votingButtons: VotingButtonConfiguration | null;
 		}
 	) {
@@ -1606,6 +1612,7 @@ export const createOrganizationsRepository = (
 					authenticationRequired: conversations.authenticationRequired,
 					participantStatementsEnabled: conversations.participantStatementsEnabled,
 					pendingStatementsVisible: conversations.pendingStatementsVisible,
+					butterflyEnabled: conversations.butterflyEnabled,
 					votingButtons: conversations.votingButtons
 				})
 				.from(conversations)
@@ -1653,6 +1660,7 @@ export const createOrganizationsRepository = (
 			authenticationRequired: values.authenticationRequired,
 			participantStatementsEnabled: values.participantStatementsEnabled,
 			pendingStatementsVisible: values.pendingStatementsVisible,
+			butterflyEnabled: values.butterflyEnabled,
 			votingButtons: values.votingButtons
 		};
 		const before = { ...currentConversation, votingContent: currentVotingContent };

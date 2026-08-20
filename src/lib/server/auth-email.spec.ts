@@ -11,7 +11,23 @@ const copy = {
 
 describe('authentication email service', () => {
 	it('stays disabled when no provider configuration is present', () => {
-		expect(createAuthEmailService({})).toBeUndefined();
+		expect(createAuthEmailService({}, fetch, false)).toBeUndefined();
+	});
+
+	it('logs auth links in the SvelteKit dev runtime', async () => {
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+		const service = createAuthEmailService({}, fetch, true)!;
+
+		await service.sendPasswordReset({
+			to: 'person@example.com',
+			url: 'http://localhost:5173/auth/reset-password?token=dev-token',
+			copy
+		});
+
+		expect(info).toHaveBeenCalledWith(
+			'[auth-email] password-reset for person@example.com\nhttp://localhost:5173/auth/reset-password?token=dev-token'
+		);
+		info.mockRestore();
 	});
 
 	it('fails closed when provider configuration is incomplete', () => {

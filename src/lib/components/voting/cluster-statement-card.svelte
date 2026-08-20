@@ -1,0 +1,119 @@
+<script lang="ts">
+	import XIcon from '@lucide/svelte/icons/x';
+	import * as m from '$lib/paraglide/messages';
+	import ClusterStatementBarGraph from './cluster-statement-bar-graph.svelte';
+	import { clusterColorById, type ClusterMapCluster } from './cluster-map';
+	import { formatAgreementPercent } from '$lib/conversation-voting/cluster-statement-results';
+	import type { ClusterStatementGroupStat } from '$lib/conversation-voting/contracts';
+
+	let {
+		variant,
+		text,
+		groups,
+		clusters,
+		meanAgreementPercentage = 0,
+		groupId,
+		groupLabel = '',
+		agreementPercentage = 0,
+		agreementCoefficient = 0,
+		disagreementCoefficient = 0
+	}: {
+		variant: 'consensus' | 'group';
+		text: string;
+		groups: readonly ClusterStatementGroupStat[];
+		clusters: readonly Pick<ClusterMapCluster, 'id' | 'label'>[];
+		meanAgreementPercentage?: number;
+		groupId?: string;
+		groupLabel?: string;
+		agreementPercentage?: number;
+		agreementCoefficient?: number;
+		disagreementCoefficient?: number;
+	} = $props();
+
+	let flipped = $state(false);
+	const agrees = $derived(agreementCoefficient >= disagreementCoefficient);
+	const accent = $derived(
+		variant === 'group' && groupId
+			? clusterColorById(
+					clusters.map((cluster) => ({
+						id: cluster.id,
+						label: cluster.label,
+						centerX: 0,
+						centerY: 0
+					})),
+					groupId
+				)
+			: undefined
+	);
+	const title = $derived(
+		variant === 'consensus'
+			? m.conversation_cluster_statement_consensus_title()
+			: agrees
+				? m.conversation_cluster_statement_group_agrees_title({ group: groupLabel })
+				: m.conversation_cluster_statement_group_disagrees_title({ group: groupLabel })
+	);
+	const detail = $derived(
+		variant === 'consensus'
+			? m.conversation_cluster_statement_consensus_detail({
+					percentage: formatAgreementPercent(meanAgreementPercentage)
+				})
+			: agrees
+				? m.conversation_cluster_statement_group_agrees_detail({
+						percentage: formatAgreementPercent(agreementPercentage),
+						group: groupLabel
+					})
+				: m.conversation_cluster_statement_group_disagrees_detail({
+						percentage: 100 - formatAgreementPercent(agreementPercentage),
+						group: groupLabel
+					})
+	);
+
+	function flip() {
+		flipped = !flipped;
+	}
+</script>
+
+<article
+	data-slot="cluster-statement-card"
+	class="relative h-[156px] w-full [perspective:1200px]"
+	style:color={accent}
+>
+	<div
+		class="relative h-full w-full transition-transform duration-500 ease-out [transform-style:preserve-3d] motion-reduce:transition-none"
+		style:transform={flipped ? 'rotateY(180deg)' : 'rotateY(0deg)'}
+	>
+		<button
+			type="button"
+			inert={flipped}
+			class="absolute inset-0 flex h-full w-full flex-col gap-2.5 overflow-hidden rounded-[16px] border border-border bg-card p-4 text-left shadow-[0_8px_22px_#0000000d] [backface-visibility:hidden]"
+			class:pointer-events-none={flipped}
+			style:border-color={accent}
+			onclick={flip}
+			aria-pressed={flipped}
+		>
+			<div class="flex items-start justify-between gap-3">
+				<p class="text-sm leading-5 font-semibold text-foreground" style:color={accent}>{title}</p>
+				<ClusterStatementBarGraph {groups} {clusters} />
+			</div>
+			<p class="text-[15px] leading-6 text-foreground" style:color={accent}>{text}</p>
+		</button>
+
+		<div
+			inert={!flipped}
+			class="absolute inset-0 flex h-full w-full flex-col items-center justify-center gap-2.5 overflow-hidden rounded-[16px] border border-border bg-card p-4 text-center shadow-[0_8px_22px_#0000000d] [backface-visibility:hidden] [transform:rotateY(180deg)]"
+			class:pointer-events-none={!flipped}
+			style:border-color={accent}
+		>
+			<button
+				type="button"
+				class="absolute top-2 right-2 rounded-md p-1 text-foreground hover:bg-muted"
+				onclick={flip}
+				aria-label={m.conversation_cluster_statement_hide_agreement()}
+			>
+				<XIcon class="size-4" />
+			</button>
+			<ClusterStatementBarGraph {groups} {clusters} expanded showPercentage />
+			<p class="text-sm leading-5 text-foreground" style:color={accent}>{detail}</p>
+		</div>
+	</div>
+</article>

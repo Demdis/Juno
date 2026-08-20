@@ -156,26 +156,32 @@ returns an active statement again.
 
 ## Processing-result and live-state delivery
 
-The voting page opens an authorized SSE stream at `/o/{org}/c/{conversation}/live` while the tab is
-visible and closes it on hide or leave. Named events:
+The voting page consumes an authorized SvelteKit `query.live` resource while the component is in use.
+The live query yields a complete `ConversationLiveSnapshot` containing active-user state, the
+personalized cluster map, and the publication's statement results. Other participants are anonymous
+`{ x, y, clusterId }` points; `me` is this participant's point or `null`. Votes and participant IDs
+are never sent.
 
-```ts
-{ type: 'live-users'; count: number; asOf: string }
-{ type: 'cluster-map'; resultId; voteVersion; generatedAt; clusters; points; me }
-```
+A single application-wide live-update bus carries only invalidation topics and no domain payloads.
+Each live query derives its topics after authorization and reloads authoritative, participant-specific
+state from Postgres when one is invalidated. Accepted statement votes invalidate the conversation's
+activity topic after the activity lease commits. Newly eligible statements invalidate a separate
+eligibility topic. Active participants keep their current card and normal server-owned sequence;
+only participants in a completed state refresh their voting state and resume when an unanswered card
+is now available. A completed participant also performs this narrow refresh when the eligibility live
+query first connects or reconnects, so a notification missed during a disconnect cannot strand stale
+completion state. The Python worker best-effort POSTs
+`/api/internal/live/published` after a successful result; the callback invalidates the publication
+topic so connected live queries reload without polling. The same configurable bus can support report
+and administration live queries with their own server-derived topics and payload loaders.
 
-`cluster-map` is the published `cluster_result_*` projection. Other participants are anonymous
-`{ x, y, clusterId }` points; `me` is this participant's point or `null`. Votes and participant ids
-are not sent.
+The bus is intentionally process-local and depends on the VPS deployment running exactly one Node web
+process. Postgres remains authoritative across restarts and reconnects. Multiple web processes would
+require replacing the bus transport with cross-process pub/sub while retaining the topic API.
 
-A process-local hub holds the current live-user count and stored map (with participant ids only in
-memory) and personalizes each SSE subscriber. Statement votes publish `live-users` after the activity
-lease upsert. The Python worker best-effort POSTs `/api/internal/live/published` after a successful
-result so connected tabs receive `cluster-map` without polling.
-
-The initial page load still hydrates `clusterResult` (assignment card) and `clusterMap` (scatter)
-from organization Postgres. `conversation_cluster_state` remains the assignment-card source until
-that reader switches fully to `conversation_analysis_publication`.
+The initial page load still hydrates `clusterResult` (assignment card), `clusterMap` (scatter), and
+`clusterStatementResults` from organization Postgres. `conversation_cluster_state` remains the
+assignment-card source until that reader switches fully to `conversation_analysis_publication`.
 
 Accepted statement votes upsert a five-minute lease in `conversation_participant_activity`. A later
 vote moves the same participant's expiry forward; multiple tabs do not inflate the count.
@@ -276,6 +282,7 @@ Implemented conversation configuration:
 
 ```text
 initial_vote_target       nullable non-negative integer, default 8 when staged voting is enabled
+butterfly_enabled         boolean, default true; when false the voting page omits the mascot
 ```
 
 `statement.position` is nullable and uses the semantics above. Statement source, author, submitted,
@@ -400,8 +407,13 @@ playground. Every conversation state also carries a `clusterResult` snapshot wit
 participant's frontend-safe cluster assignment and its source vote version—not raw participant data.
 
 The scatter map is `ClusterMap` (`src/lib/components/voting/cluster-map.svelte`), shown on the voting
-page and updated from the conversation SSE `cluster-map` event. Inspect isolated states at
-`/__dev/components?scenario=cluster-map`. The renderer needs only:
+page and updated from the authorized conversation live-query snapshot. Consensus and group-defining
+statements render below it as `ClusterStatementResults`. Every statement carousel ends with a
+`ClusterReportCard` that opens the public report route at `/o/{org}/c/{conversation}/report`; the
+route is currently a localized placeholder and is unavailable for private conversations. Inspect
+isolated states at
+`/__dev/components?scenario=cluster-map` and
+`/__dev/components?scenario=cluster-statement-results`. The map renderer needs only:
 
 ```ts
 {

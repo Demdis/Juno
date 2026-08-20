@@ -90,63 +90,61 @@
 	</div>
 
 	<div class="mt-4 overflow-hidden rounded-xl border bg-background shadow-sm">
-		<div class="overflow-x-auto">
-			<Table.Root class="min-w-[48rem]">
-				<Table.Header class="bg-muted/50">
-					<Table.Row>
-						<Table.Head>{m.organization_admin_table_statement()}</Table.Head>
-						<Table.Head>{m.organization_admin_table_source()}</Table.Head>
-						<Table.Head>{m.organization_admin_table_status()}</Table.Head>
-						<Table.Head>{m.organization_admin_table_submitted()}</Table.Head>
+		<Table.Root class="table-fixed min-w-[48rem]">
+			<Table.Header class="bg-muted/50">
+				<Table.Row>
+					<Table.Head class="w-[52%]">{m.organization_admin_table_statement()}</Table.Head>
+					<Table.Head class="w-[16%]">{m.organization_admin_table_source()}</Table.Head>
+					<Table.Head class="w-[16%]">{m.organization_admin_table_status()}</Table.Head>
+					<Table.Head class="w-[16%]">{m.organization_admin_table_submitted()}</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each filteredStatements as statement, index (`${statement.id}-${index}`)}
+					<Table.Row class="transition-colors hover:bg-muted/35">
+						<Table.Cell class="max-w-0 whitespace-normal font-medium">
+							<a
+								href={resolve(statementHref(statement.id))}
+								class="block break-words rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							>
+								{statement.body}
+								{#if statement.rejectionComment}
+									<span class="mt-1 block text-xs font-normal text-destructive no-underline">
+										{statement.rejectionType
+											? `${statement.rejectionType}: ${statement.rejectionComment}`
+											: m.organization_admin_rejection_comment({
+													comment: statement.rejectionComment
+												})}
+									</span>
+								{/if}
+							</a>
+						</Table.Cell>
+						<Table.Cell class="text-muted-foreground">
+							<a href={resolve(statementHref(statement.id))} class="block hover:text-foreground">
+								{statement.authorName || m.organization_admin_participant()}
+							</a>
+						</Table.Cell>
+						<Table.Cell>
+							<a href={resolve(statementHref(statement.id))} class="block">
+								<Badge variant={statusVariant(statement.status)} class="capitalize">
+									{statusLabel(statement.status)}
+								</Badge>
+							</a>
+						</Table.Cell>
+						<Table.Cell class="text-muted-foreground">
+							<a href={resolve(statementHref(statement.id))} class="block hover:text-foreground">
+								<time datetime={statement.createdAt}>{formatDate(statement.createdAt)}</time>
+							</a>
+						</Table.Cell>
 					</Table.Row>
-				</Table.Header>
-				<Table.Body>
-					{#each filteredStatements as statement, index (`${statement.id}-${index}`)}
-						<Table.Row class="transition-colors hover:bg-muted/35">
-							<Table.Cell class="max-w-xl font-medium">
-								<a
-									href={resolve(statementHref(statement.id))}
-									class="block rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-								>
-									{statement.body}
-									{#if statement.rejectionComment}
-										<span class="mt-1 block text-xs font-normal text-destructive no-underline">
-											{statement.rejectionType
-												? `${statement.rejectionType}: ${statement.rejectionComment}`
-												: m.organization_admin_rejection_comment({
-														comment: statement.rejectionComment
-													})}
-										</span>
-									{/if}
-								</a>
-							</Table.Cell>
-							<Table.Cell class="text-muted-foreground">
-								<a href={resolve(statementHref(statement.id))} class="block hover:text-foreground">
-									{statement.authorName || m.organization_admin_participant()}
-								</a>
-							</Table.Cell>
-							<Table.Cell>
-								<a href={resolve(statementHref(statement.id))} class="block">
-									<Badge variant={statusVariant(statement.status)} class="capitalize">
-										{statusLabel(statement.status)}
-									</Badge>
-								</a>
-							</Table.Cell>
-							<Table.Cell class="text-muted-foreground">
-								<a href={resolve(statementHref(statement.id))} class="block hover:text-foreground">
-									<time datetime={statement.createdAt}>{formatDate(statement.createdAt)}</time>
-								</a>
-							</Table.Cell>
-						</Table.Row>
-					{:else}
-						<Table.Row
-							><Table.Cell colspan={4} class="h-28 text-center text-muted-foreground"
-								>{m.organization_admin_no_statements()}</Table.Cell
-							></Table.Row
-						>
-					{/each}
-				</Table.Body>
-			</Table.Root>
-		</div>
+				{:else}
+					<Table.Row>
+						<Table.Cell colspan={4} class="h-28 text-center text-muted-foreground">
+							{m.organization_admin_no_statements()}
+						</Table.Cell>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
 	</div>
 </div>

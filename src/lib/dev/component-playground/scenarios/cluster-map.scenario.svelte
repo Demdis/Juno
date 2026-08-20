@@ -5,8 +5,9 @@
 		id: 'cluster-map',
 		title: 'Cluster map',
 		group: 'Voting',
-		description: 'Participant scatter map at 10, 100, and 5,000 people.',
+		description: 'Participant scatter map at realistic densities.',
 		states: [
+			{ id: 'misinformation', label: 'Misinformation · 913 people' },
 			{ id: '10-two', label: '10 · 2 groups' },
 			{ id: '10-three', label: '10 · 3 groups' },
 			{ id: '10-three-you', label: '10 · 3 groups · you' },
@@ -22,7 +23,12 @@
 
 <script lang="ts">
 	import ClusterMap from '$lib/components/voting/cluster-map.svelte';
-	import type { ClusterMapCluster, ClusterMapPoint } from '$lib/components/voting/cluster-map';
+	import type {
+		ClusterMapCluster,
+		ClusterMapData,
+		ClusterMapPoint
+	} from '$lib/components/voting/cluster-map';
+	import misinformationMap from '$lib/components/voting/fixtures/misinformation-cluster-map.json';
 
 	let { state }: { state: string } = $props();
 
@@ -103,6 +109,7 @@
 	}
 
 	const map = $derived.by(() => {
+		if (state === 'misinformation') return misinformationMap as ClusterMapData;
 		if (state === '10-two') return fixture(10, 2, false);
 		if (state === '10-three') return fixture(10, 3, false);
 		if (state === '10-three-you') return fixture(10, 3, true);

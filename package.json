@@ -47,11 +47,16 @@
 		"db:migrate:local": "tsx scripts/db.ts migrate",
 		"db:seed:local:conversation": "tsx scripts/db.ts seed",
 		"db:seed:local:analysis": "tsx scripts/seed-analysis-votes.ts",
+		"db:ingest:themis": "tsx scripts/ingest-themis-dump.ts",
 		"hatchet:token": "tsx scripts/hatchet.ts token",
 		"analysis:worker": "uv run --project services/analysis-worker --directory services/analysis-worker python -m analysis_worker",
 		"db:migrate:staging:control": "tsx scripts/db.ts migrate-staging",
 		"db:migrate:staging:organization": "tsx scripts/db.ts migrate-staging",
-		"db:migrate:staging": "tsx scripts/db.ts migrate-staging"
+		"db:migrate:staging": "tsx scripts/db.ts migrate-staging",
+		"build:node": "JUNO_ADAPTER=node vite build",
+		"staging:up": "docker compose -f compose.staging.yaml --env-file docker/staging.env up -d --build",
+		"staging:down": "docker compose -f compose.staging.yaml --env-file docker/staging.env down",
+		"staging:logs": "docker compose -f compose.staging.yaml --env-file docker/staging.env logs -f"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.21.3",
@@ -62,6 +67,7 @@
 		"@lucide/svelte": "^1.31.0",
 		"@playwright/test": "^1.60.0",
 		"@sveltejs/adapter-cloudflare": "^7.2.9",
+		"@sveltejs/adapter-node": "^5.5.7",
 		"@sveltejs/kit": "^2.70.2",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
 		"@tailwindcss/vite": "4.3.3",
@@ -100,6 +106,7 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
+		"@aws-sdk/client-s3": "^3.1113.0",
 		"@comark/svelte": "0.5.1",
 		"@fontsource-variable/geist": "^5.3.0",
 		"@fontsource/young-serif": "^5.3.0",

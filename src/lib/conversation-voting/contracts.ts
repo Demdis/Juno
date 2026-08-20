@@ -51,6 +51,49 @@ export interface ConversationClusterMap {
 	me: ConversationClusterMapPoint | null;
 }
 
+export interface ClusterStatementGroupStat {
+	clusterId: string;
+	label: string;
+	percentage: number;
+}
+
+export interface ConsensusStatementResult {
+	statementId: string;
+	text: string;
+	originalLanguage?: string;
+	translations?: Array<{ language: string; text: string }>;
+	meanAgreementPercentage: number;
+	consensusPoints: number;
+	groups: ClusterStatementGroupStat[];
+}
+
+export interface GroupDefiningStatementResult {
+	statementId: string;
+	text: string;
+	originalLanguage?: string;
+	translations?: Array<{ language: string; text: string }>;
+	agreementPercentage: number;
+	agreementCoefficient: number;
+	disagreementCoefficient: number;
+	groups: ClusterStatementGroupStat[];
+}
+
+export interface ClusterDefiningStatementGroup {
+	clusterId: string;
+	label: string;
+	statements: GroupDefiningStatementResult[];
+}
+
+/** Browser-safe published consensus and group-defining statements. */
+export interface ConversationClusterStatementResults {
+	resultId: string;
+	voteVersion: number;
+	generatedAt: string;
+	clusters: Array<{ id: string; label: string }>;
+	consensusStatements: ConsensusStatementResult[];
+	groups: ClusterDefiningStatementGroup[];
+}
+
 export type ConversationLiveUsersEvent = {
 	type: 'live-users';
 	count: number;
@@ -59,6 +102,7 @@ export type ConversationLiveUsersEvent = {
 
 export type ConversationClusterMapEvent = ConversationClusterMap & {
 	type: 'cluster-map';
+	statementResults: ConversationClusterStatementResults | null;
 };
 
 export type ConversationLiveEvent = ConversationLiveUsersEvent | ConversationClusterMapEvent;
@@ -71,6 +115,7 @@ export interface ConversationLiveSnapshot {
 	clusterResult: ParticipantClusterResult | null;
 	activeParticipantCount: number;
 	clusterMap: ConversationClusterMap | null;
+	clusterStatementResults: ConversationClusterStatementResults | null;
 }
 
 export interface ConversationLiveMessage {

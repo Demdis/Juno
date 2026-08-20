@@ -12,6 +12,7 @@
 	"conversation_action_butterfly_flutter": "Make the butterfly flutter",
 	"conversation_language_selector_label": "Language: {language}",
 	"conversation_language_selector_menu": "Choose language",
+	"conversation_language_selector_admin_open": "Admin",
 	"conversation_language_selector_error": "The language could not be changed. Please try again.",
 	"conversation_error_submit": "Your response could not be submitted. Please try again.",
 	"conversation_error_refresh": "The conversation could not be refreshed. Please try again.",

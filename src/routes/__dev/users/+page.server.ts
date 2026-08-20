@@ -1,3 +1,4 @@
+import { timestampMsValue } from '$lib/server/db/columns';
 import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import { member, organization, session, user } from '$lib/server/db/control/schema';
 import { participants } from '$lib/server/db/organization/schema';
@@ -45,7 +46,7 @@ export const load: PageServerLoad = async ({ platform }) => {
 				userAgent: session.userAgent
 			})
 			.from(session)
-			.where(gt(session.expiresAt, new Date())),
+			.where(gt(session.expiresAt, timestampMsValue(new Date()))),
 		organizationDatabase
 			.select({
 				id: participants.id,

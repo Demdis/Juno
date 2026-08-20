@@ -1,20 +1,27 @@
 {
-  "version": "7",
-  "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1787166175309,
-      "tag": "0000_far_black_tom",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1787212495470,
-      "tag": "0001_vengeful_hammerhead",
-      "breakpoints": true
-    }
-  ]
+	"version": "7",
+	"dialect": "postgresql",
+	"entries": [
+		{
+			"idx": 0,
+			"version": "7",
+			"when": 1787166175309,
+			"tag": "0000_far_black_tom",
+			"breakpoints": true
+		},
+		{
+			"idx": 1,
+			"version": "7",
+			"when": 1787212495470,
+			"tag": "0001_vengeful_hammerhead",
+			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "7",
+			"when": 1787230041319,
+			"tag": "0002_graceful_paibok",
+			"breakpoints": true
+		}
+	]
 }

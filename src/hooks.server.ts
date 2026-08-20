@@ -1,8 +1,12 @@
 import { building } from '$app/environment';
 import { getTextDirection } from '$lib/paraglide/runtime';
 import { paraglideMiddleware } from '$lib/paraglide/server';
-import { sentryInitOptions } from '$lib/sentry';
+import { sentryEnabled, sentryInitOptions } from '$lib/sentry';
 import { createAuth, type Auth } from '$lib/server/auth';
+import {
+	getApplicationServices,
+	initializeApplicationServices
+} from '$lib/server/application-services';
 import { resolveDatabaseUrls } from '$lib/server/db/env';
 import { withRequestPostgres } from '$lib/server/db/postgres';
 import { ensureAnonymousParticipantCookie } from '$lib/server/conversation-participation';
@@ -12,7 +16,6 @@ import {
 	verifyCloudflareAccess
 } from '$lib/server/cloudflare-access';
 import {
-	captureException,
 	handleErrorWithSentry,
 	initCloudflareSentryHandle,
 	sentryHandle,
@@ -23,7 +26,7 @@ import { sequence } from '@sveltejs/kit/hooks';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { initLogger } from 'evlog';
 import { createEvlogHooks } from 'evlog/sveltekit';
-import type { Handle } from '@sveltejs/kit';
+import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit';
 
 initLogger({
 	env: { service: 'juno' },
@@ -33,6 +36,34 @@ initLogger({
 });
 
 const evlogHooks = createEvlogHooks();
+
+const nodePlatformHandle: Handle = async ({ event, resolve }) => {
+	if (!event.platform?.env) {
+		const { createNodePlatform } = await import('$lib/server/node-platform');
+		// adapter-node supplies request-specific `req`/`context`; preserve those while
+		// adding the runtime services used by code shared with the Cloudflare adapter.
+		event.platform = createNodePlatform(event.platform);
+	}
+	return resolve(event);
+};
+
+const applicationServicesHandle: Handle = ({ event, resolve }) => {
+	event.locals.services = getApplicationServices();
+	return resolve(event);
+};
+
+const streamingResponseHandle: Handle = async ({ event, resolve }) => {
+	const response = await resolve(event);
+	if (!response.headers.get('content-type')?.startsWith('text/event-stream')) return response;
+	const headers = new Headers(response.headers);
+	// nginx honors this even when proxy buffering was enabled globally.
+	headers.set('x-accel-buffering', 'no');
+	return new Response(response.body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers
+	});
+};
 
 const sentryCloudflareHandle: Handle = ({ event, resolve }) =>
 	initCloudflareSentryHandle({
@@ -104,19 +135,26 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 	});
 };
 
-export const handle = sequence(
-	sentryCloudflareHandle,
-	sentryHandle(),
-	paraglideHandle,
-	evlogHooks.handle,
-	authenticationHandle
-);
-export const handleError = handleErrorWithSentry((input) => {
+const handleErrorImpl: HandleServerError = (input) => {
 	const normalized = input.error instanceof Error ? input.error : new Error(String(input.error));
-	captureException(normalized);
 	const handled = evlogHooks.handleError(input);
 	if (input.event.platform?.env.SENTRY_ENVIRONMENT === 'staging') {
 		return { message: normalized.message };
 	}
 	return handled;
-});
+};
+
+export const init: ServerInit = () => {
+	initializeApplicationServices();
+};
+
+export const handle = sequence(
+	nodePlatformHandle,
+	applicationServicesHandle,
+	streamingResponseHandle,
+	...(sentryEnabled ? [sentryCloudflareHandle, sentryHandle()] : []),
+	paraglideHandle,
+	evlogHooks.handle,
+	authenticationHandle
+);
+export const handleError = sentryEnabled ? handleErrorWithSentry(handleErrorImpl) : handleErrorImpl;

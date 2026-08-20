@@ -1,0 +1,77 @@
+<script lang="ts">
+	import { clusterColorById, type ClusterMapCluster } from './cluster-map';
+	import * as m from '$lib/paraglide/messages';
+	import { formatAgreementPercent } from '$lib/conversation-voting/cluster-statement-results';
+	import type { ClusterStatementGroupStat } from '$lib/conversation-voting/contracts';
+
+	let {
+		groups,
+		clusters,
+		expanded = false,
+		showPercentage = false
+	}: {
+		groups: readonly ClusterStatementGroupStat[];
+		clusters: readonly Pick<ClusterMapCluster, 'id' | 'label'>[];
+		expanded?: boolean;
+		showPercentage?: boolean;
+	} = $props();
+
+	const pillarWidth = $derived(expanded ? 14 : 6);
+	const pillarPadding = $derived(expanded ? 10 : 3);
+	const graphHeight = $derived(expanded ? 80 : 36);
+	const width = $derived(
+		pillarPadding * 2 + groups.length * pillarWidth + Math.max(0, groups.length - 1) * pillarPadding
+	);
+	const mapClusters = $derived(
+		clusters.map((cluster) => ({
+			id: cluster.id,
+			label: cluster.label,
+			centerX: 0,
+			centerY: 0
+		}))
+	);
+</script>
+
+<svg
+	{width}
+	height={showPercentage ? graphHeight + 14 : graphHeight}
+	viewBox={`0 0 ${width} ${showPercentage ? graphHeight + 14 : graphHeight}`}
+	role="img"
+	aria-label={m.conversation_cluster_statement_agreement_chart()}
+	class="shrink-0 overflow-visible text-foreground"
+>
+	{#each Array.from({ length: 6 }, (_, index) => index) as row (row)}
+		<line
+			x1="0"
+			y1={(row * graphHeight) / 5}
+			x2={width}
+			y2={(row * graphHeight) / 5}
+			stroke="currentColor"
+			stroke-opacity="0.08"
+			stroke-width="1"
+		/>
+	{/each}
+	{#each groups as group, index (group.clusterId)}
+		{@const height = Math.max(0, group.percentage) * (graphHeight - 4)}
+		<rect
+			x={pillarPadding + index * (pillarWidth + pillarPadding)}
+			y={graphHeight - height}
+			width={pillarWidth}
+			{height}
+			rx="1"
+			fill={clusterColorById(mapClusters, group.clusterId)}
+		/>
+		{#if showPercentage}
+			<text
+				x={pillarPadding + index * (pillarWidth + pillarPadding) + pillarWidth / 2}
+				y={graphHeight + 11}
+				text-anchor="middle"
+				class="text-[8px] font-semibold"
+				fill={clusterColorById(mapClusters, group.clusterId)}
+			>
+				{formatAgreementPercent(group.percentage)}%
+			</text>
+		{/if}
+	{/each}
+	<rect x="0" y={graphHeight - 2} {width} height="2" fill="currentColor" />
+</svg>
