@@ -9,6 +9,11 @@ import clusteringCs from '../../messages/conversation/clustering/cs.json';
 import clusteringSk from '../../messages/conversation/clustering/sk.json';
 import clusteringPl from '../../messages/conversation/clustering/pl.json';
 import clusteringHu from '../../messages/conversation/clustering/hu.json';
+import publicReportEn from '../../messages/conversation/public-report/en.json';
+import publicReportCs from '../../messages/conversation/public-report/cs.json';
+import publicReportSk from '../../messages/conversation/public-report/sk.json';
+import publicReportPl from '../../messages/conversation/public-report/pl.json';
+import publicReportHu from '../../messages/conversation/public-report/hu.json';
 import formsEn from '../../messages/conversation/forms/en.json';
 import formsCs from '../../messages/conversation/forms/cs.json';
 import formsSk from '../../messages/conversation/forms/sk.json';
@@ -28,6 +33,7 @@ import statementsHu from '../../messages/conversation/statements/hu.json';
 const domains = [
 	[actionsEn, actionsCs, actionsSk, actionsPl, actionsHu],
 	[clusteringEn, clusteringCs, clusteringSk, clusteringPl, clusteringHu],
+	[publicReportEn, publicReportCs, publicReportSk, publicReportPl, publicReportHu],
 	[formsEn, formsCs, formsSk, formsPl, formsHu],
 	[resultsEn, resultsCs, resultsSk, resultsPl, resultsHu],
 	[statementsEn, statementsCs, statementsSk, statementsPl, statementsHu]
@@ -48,7 +54,7 @@ describe('participant conversation translations', () => {
 	});
 
 	it('keeps conversation messages split into focused domains', () => {
-		expect(domains).toHaveLength(5);
-		for (const [english] of domains) expect(messageKeys(english).length).toBeLessThan(30);
+		expect(domains).toHaveLength(6);
+		for (const [english] of domains) expect(messageKeys(english).length).toBeLessThan(40);
 	});
 });

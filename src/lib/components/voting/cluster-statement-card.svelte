@@ -76,6 +76,12 @@
 	function flip() {
 		flipped = !flipped;
 	}
+
+	function handleBackKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		event.preventDefault();
+		flip();
+	}
 </script>
 
 <article
@@ -110,23 +116,21 @@
 		</button>
 
 		<div
+			role="button"
+			tabindex={flipped ? 0 : -1}
 			inert={!flipped}
-			class="flex w-full flex-col items-center justify-center gap-2.5 rounded-[16px] border border-border bg-card p-4 text-center shadow-[0_8px_22px_#0000000d] [backface-visibility:hidden] [transform:rotateY(180deg)]"
+			class="flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[16px] border border-border bg-card p-4 text-center shadow-[0_8px_22px_#0000000d] [backface-visibility:hidden] [transform:rotateY(180deg)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 			class:h-full={fill}
 			class:relative={flipped}
 			class:absolute={!flipped}
 			class:inset-0={!flipped}
 			class:pointer-events-none={!flipped}
 			style:border-color={accent}
+			onclick={flip}
+			onkeydown={handleBackKeydown}
+			aria-label={m.conversation_cluster_statement_hide_agreement()}
 		>
-			<button
-				type="button"
-				class="absolute top-2 right-2 rounded-md p-1 text-foreground hover:bg-muted"
-				onclick={flip}
-				aria-label={m.conversation_cluster_statement_hide_agreement()}
-			>
-				<XIcon class="size-4" />
-			</button>
+			<XIcon class="absolute top-3 right-3 size-4 text-foreground" aria-hidden="true" />
 			<ClusterStatementBarGraph {groups} {clusters} expanded showPercentage />
 			<p class="text-sm leading-5 text-foreground" style:color={accent}>{detail}</p>
 		</div>

@@ -42,6 +42,7 @@ export const publicReportFixture: PublicReportResult = {
 		statementCount: 53,
 		clusterCount: 4,
 		startedAt: '2026-07-30T09:00:00.000Z',
+		closedAt: null,
 		lastVoteAt: '2026-08-20T14:30:00.000Z'
 	},
 	clusters,

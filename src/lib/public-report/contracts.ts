@@ -44,6 +44,7 @@ export interface PublicReportResult {
 		statementCount: number;
 		clusterCount: number;
 		startedAt: string;
+		closedAt: string | null;
 		lastVoteAt: string | null;
 	};
 	clusters: PublicReportCluster[];

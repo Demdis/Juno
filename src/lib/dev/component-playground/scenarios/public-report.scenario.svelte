@@ -20,7 +20,7 @@
 <div class="h-full overflow-auto bg-background p-5" data-state={state}>
 	<PublicReport
 		title="What are the biggest challenges you face in your work with the public?"
-		description="A public snapshot of where participants differ and what they share."
+		headerMarkdown="A public snapshot of where participants differ and what they share."
 		report={publicReportFixture}
 	/>
 </div>

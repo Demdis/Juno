@@ -12,6 +12,7 @@
 	"conversation_report_day": "Den",
 	"conversation_report_days": "Dnů",
 	"conversation_report_started": "Diskuse zahájena:",
+	"conversation_report_closed": "Diskuse uzavřena:",
 	"conversation_report_map_title": "Rozložení účastníků",
 	"conversation_report_map_description": "Každý bod je anonymní účastník. Blízké body hlasovaly podobněji. Vaše pozice je označena „Vy“, pokud je součástí tohoto zveřejněného výsledku.",
 	"conversation_report_groups_singular": "Podle způsobu hlasování tvoří účastníci {count} názorovou skupinu.",

@@ -6,7 +6,10 @@
 		title: 'Report summary',
 		group: 'Public report',
 		description: 'Discussion title and published report statistics.',
-		states: [{ id: 'default', label: 'Default' }]
+		states: [
+			{ id: 'open', label: 'Open discussion' },
+			{ id: 'closed', label: 'Closed discussion' }
+		]
 	} satisfies ScenarioDefinition;
 </script>
 
@@ -15,6 +18,17 @@
 	import { publicReportFixture } from '../fixtures/public-report';
 
 	let { state }: { state: string } = $props();
+	const report = $derived(
+		state === 'closed'
+			? {
+					...publicReportFixture,
+					summary: {
+						...publicReportFixture.summary,
+						closedAt: '2026-08-21T12:00:00.000Z'
+					}
+				}
+			: publicReportFixture
+	);
 </script>
 
 <div class="h-full overflow-auto bg-background p-5" data-state={state}>
@@ -23,8 +37,8 @@
 	>
 		<ReportSummary
 			title="What are the biggest challenges you face in your work with the public?"
-			description="A public snapshot of where participants differ and what they share."
-			report={publicReportFixture}
+			headerMarkdown="A public snapshot of where participants differ and what they share."
+			{report}
 		/>
 	</div>
 </div>

@@ -7,10 +7,14 @@ import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
-	const participation = await resolveConversationParticipation(event, {
-		organizationSlug: event.params.organizationSlug,
-		conversationSlug: event.params.conversationSlug
-	});
+	const participation = await resolveConversationParticipation(
+		event,
+		{
+			organizationSlug: event.params.organizationSlug,
+			conversationSlug: event.params.conversationSlug
+		},
+		{ includeReportContent: true }
+	);
 	if (participation.conversation.accessMode === 'private') {
 		error(404, m.conversation_public_report_not_found());
 	}
@@ -37,7 +41,8 @@ export const load: PageServerLoad = async (event) => {
 		conversation: {
 			slug: participation.conversation.slug,
 			title: participation.conversation.title,
-			description: participation.conversation.description,
+			defaultLanguage: participation.conversation.defaultLanguage,
+			reportContent: participation.conversation.reportContent,
 			languages: conversationLanguageOptions.filter((language) =>
 				configuredLanguages.includes(language.code)
 			)

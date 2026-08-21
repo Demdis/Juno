@@ -6,6 +6,7 @@
 	import HillsBackground from '$lib/components/hills-background.svelte';
 	import OverlayScrollbar from '$lib/components/overlay-scrollbar.svelte';
 	import { PublicReport } from '$lib/components/public-report';
+	import { resolveConversationSurfaceContent } from '$lib/conversation-surface-content';
 	import { VotingLanguageSelector } from '$lib/components/voting';
 	import { getLocale, isLocale, setLocale } from '$lib/paraglide/runtime';
 	import * as m from '$lib/paraglide/messages';
@@ -22,6 +23,13 @@
 	);
 	const conversationHref = $derived(
 		resolve(`/o/${data.organization.slug}/c/${data.conversation.slug}`)
+	);
+	const reportContent = $derived(
+		resolveConversationSurfaceContent(
+			data.conversation.reportContent,
+			selectedLanguage,
+			data.conversation.defaultLanguage
+		)
 	);
 
 	onMount(() => {
@@ -68,7 +76,7 @@
 		{#if data.report}
 			<PublicReport
 				title={data.conversation.title}
-				description={data.conversation.description}
+				headerMarkdown={reportContent.headerMarkdown}
 				report={data.report}
 				language={selectedLanguage}
 			/>

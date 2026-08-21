@@ -79,6 +79,15 @@ export const actions: Actions = {
 				}
 			])
 		);
+		const reportContent: LocalizedConversationSurfaceContent = Object.fromEntries(
+			(languages ?? []).map((language) => [
+				language,
+				{
+					headerMarkdown: String(formData.get(`reportHeader-${language}`) ?? '').trim() || null,
+					footerMarkdown: null
+				}
+			])
+		);
 		const accessMode = String(formData.get('accessMode') ?? '');
 		const votingButtons = languages ? parseVotingButtons(formData, languages) : undefined;
 		const pendingStatementsVisible = formData.get('pendingStatementsVisible') === 'on';
@@ -100,6 +109,7 @@ export const actions: Actions = {
 			title,
 			description: description || null,
 			votingContent,
+			reportContent,
 			defaultLanguage,
 			additionalLanguages,
 			accessMode: accessMode as (typeof accessModes)[number],

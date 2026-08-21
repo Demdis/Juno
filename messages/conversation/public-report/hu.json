@@ -12,6 +12,7 @@
 	"conversation_report_day": "Nap",
 	"conversation_report_days": "Nap",
 	"conversation_report_started": "A beszélgetés kezdete:",
+	"conversation_report_closed": "A beszélgetés lezárva:",
 	"conversation_report_map_title": "A résztvevők elhelyezkedése",
 	"conversation_report_map_description": "Minden pont egy névtelen résztvevőt jelöl. Az egymáshoz közelebbi pontok hasonlóbban szavaztak. A saját helyzetét az „Ön” jelöli, ha szerepel ebben a közzétett eredményben.",
 	"conversation_report_groups_singular": "Szavazási mintáik alapján a résztvevők {count} véleménycsoportot alkotnak.",

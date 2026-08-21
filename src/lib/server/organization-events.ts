@@ -50,6 +50,7 @@ type ConversationSettingsSnapshot = {
 	title: string;
 	description: string | null;
 	votingContent: LocalizedConversationSurfaceContent;
+	reportContent: LocalizedConversationSurfaceContent;
 	defaultLanguage: string;
 	additionalLanguages: string[];
 	accessMode: 'public_listed' | 'public_unlisted' | 'private';

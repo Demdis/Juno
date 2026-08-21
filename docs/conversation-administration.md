@@ -92,13 +92,15 @@ The General settings page edits:
 - an internal description visible only to organization administrators;
 - one or more predefined conversation languages;
 - an optional Markdown voting header per configured language;
-- an optional Markdown voting footer per configured language; and
+- an optional Markdown voting footer per configured language;
+- an optional Markdown public-report header per configured language; and
 - whether the voting-page butterfly mascot is shown, on by default.
 
 Voting headers render above the participant voting experience and voting footers render below it.
-They are stored as localized conversation surface content so future surfaces such as reports can own
-independent headers and footers. A single-language conversation edits its only content version
-directly. A multilingual conversation exposes an explicit content-language selector. Missing content
+The public-report header renders between the report title and its discussion statistics. These fields
+are stored as localized conversation surface content so voting and reporting remain independent. A
+single-language conversation edits its only content version directly. A multilingual conversation
+exposes an explicit content-language selector. Missing content
 falls back field-by-field to the conversation's default language; if the default is also empty,
 nothing renders. Language-neutral operational fields and the internal description do not need
 translations. Statement translations and participant language selection follow

@@ -39,6 +39,16 @@
 			)
 		)
 	);
+	let reportContent = $state<Record<string, { headerMarkdown: string }>>(
+		untrack(() =>
+			Object.fromEntries(
+				data.languageOptions.map(({ code }) => [
+					code,
+					{ headerMarkdown: data.conversation.reportContent[code]?.headerMarkdown ?? '' }
+				])
+			)
+		)
+	);
 	let contentEditorLanguage = $state(untrack(() => data.conversation.defaultLanguage));
 	const activeContentLanguage = $derived(
 		selectedLanguages.includes(contentEditorLanguage) ? contentEditorLanguage : selectedLanguages[0]
@@ -255,6 +265,60 @@
 					bind:value={votingContent[activeContentLanguage].footerMarkdown}
 					minHeight="8rem"
 					ariaLabel={m.organization_admin_conversation_footer_aria_label()}
+				/>
+			</div>
+		</section>
+
+		<section class="grid gap-4 border-t pt-6">
+			<div class="flex flex-wrap items-end justify-between gap-3">
+				<div>
+					<h3 class="text-sm font-semibold">
+						{m.organization_admin_conversation_report_content_title()}
+					</h3>
+					<p class="mt-1 text-xs text-muted-foreground">
+						{m.organization_admin_conversation_report_content_description()}
+					</p>
+				</div>
+				{#if selectedLanguages.length > 1}
+					<label class="grid gap-1 text-xs font-medium">
+						{m.organization_admin_conversation_voting_content_language()}
+						<select
+							bind:value={contentEditorLanguage}
+							class="border-input bg-background h-9 rounded-md border px-3 text-sm shadow-xs"
+						>
+							{#each selectedLanguages as language (language)}
+								<option value={language}>
+									{data.languageOptions.find((option) => option.code === language)?.label ??
+										language}
+								</option>
+							{/each}
+						</select>
+					</label>
+				{:else}
+					<p class="text-xs font-medium text-muted-foreground">
+						{data.languageOptions.find((option) => option.code === activeContentLanguage)?.label ??
+							activeContentLanguage}
+					</p>
+				{/if}
+			</div>
+
+			{#each selectedLanguages as language (language)}
+				<input
+					type="hidden"
+					name={`reportHeader-${language}`}
+					value={reportContent[language].headerMarkdown}
+				/>
+			{/each}
+
+			<div class="grid gap-1.5 text-sm font-medium">
+				<span>{m.organization_admin_conversation_report_header_label()}</span>
+				<p class="text-xs font-normal text-muted-foreground">
+					{m.organization_admin_conversation_report_header_hint()}
+				</p>
+				<MarkdownEditor
+					bind:value={reportContent[activeContentLanguage].headerMarkdown}
+					minHeight="8rem"
+					ariaLabel={m.organization_admin_conversation_report_header_aria_label()}
 				/>
 			</div>
 		</section>

@@ -1,16 +1,17 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages';
+	import { MarkdownRenderer } from '$lib/components/markdown';
 	import ReportStatCard from './report-stat-card.svelte';
 	import type { PublicReportResult } from '$lib/public-report/contracts';
 
 	let {
 		title,
-		description = null,
+		headerMarkdown = null,
 		report,
 		language = 'en'
 	}: {
 		title: string;
-		description?: string | null;
+		headerMarkdown?: string | null;
 		report: PublicReportResult;
 		language?: string;
 	} = $props();
@@ -20,7 +21,7 @@
 		new Intl.DateTimeFormat(language, { day: 'numeric', month: 'long', year: 'numeric' })
 	);
 	const duration = $derived.by(() => {
-		const end = report.summary.lastVoteAt ?? report.generatedAt;
+		const end = report.summary.closedAt ?? report.summary.lastVoteAt ?? report.generatedAt;
 		const milliseconds = new Date(end).getTime() - new Date(report.summary.startedAt).getTime();
 		return Math.max(1, Math.floor(milliseconds / 86_400_000));
 	});
@@ -35,10 +36,10 @@
 	>
 		{title}
 	</h1>
-	{#if description}
-		<p class="mt-5 max-w-3xl text-base leading-7 text-muted-foreground sm:text-lg">
-			{description}
-		</p>
+	{#if headerMarkdown}
+		<div class="mt-5 max-w-3xl text-base leading-7 text-muted-foreground sm:text-lg">
+			<MarkdownRenderer markdown={headerMarkdown} />
+		</div>
 	{/if}
 </header>
 
@@ -70,9 +71,9 @@
 		/>
 	</div>
 	<p class="mt-8 text-right text-sm text-muted-foreground">
-		{m.conversation_report_started()}
+		{report.summary.closedAt ? m.conversation_report_closed() : m.conversation_report_started()}
 		<strong class="font-semibold text-foreground"
-			>{date.format(new Date(report.summary.startedAt))}</strong
+			>{date.format(new Date(report.summary.closedAt ?? report.summary.startedAt))}</strong
 		>
 	</p>
 </section>

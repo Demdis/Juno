@@ -12,12 +12,13 @@ import {
 	clusterResultStatements,
 	conversationAnalysisPublications,
 	conversations,
+	organizationEvents,
 	statements,
 	statementTranslations,
 	votes
 } from '$lib/server/db/organization/schema';
 import { pickWeightedRandom } from '$lib/server/analysis/weighted-pick';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 export interface AnalysisStatementCandidate {
 	id: string;
@@ -422,7 +423,8 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 				statementCount: analysisResults.statementCount,
 				clusterCount: analysisResults.clusterCount,
 				lastVoteAt: analysisResults.lastVoteAt,
-				startedAt: conversations.createdAt
+				startedAt: conversations.createdAt,
+				conversationStatus: conversations.status
 			})
 			.from(conversationAnalysisPublications)
 			.innerJoin(
@@ -448,6 +450,23 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 			)
 			.limit(1);
 		if (!published) return null;
+
+		const closedEvent =
+			published.conversationStatus === 'closed'
+				? await database
+						.select({ occurredAt: organizationEvents.occurredAt })
+						.from(organizationEvents)
+						.where(
+							and(
+								eq(organizationEvents.organizationId, organizationId),
+								eq(organizationEvents.conversationId, conversationId),
+								eq(organizationEvents.eventType, 'conversation.closed')
+							)
+						)
+						.orderBy(desc(organizationEvents.occurredAt))
+						.limit(1)
+				: [];
+		const closedAt = closedEvent[0]?.occurredAt ?? null;
 
 		const [clusterRows, metricRows, aggregateRows, participantRows] = await Promise.all([
 			database
@@ -622,6 +641,7 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 				statementCount: published.statementCount,
 				clusterCount: published.clusterCount,
 				startedAt: published.startedAt.toISOString(),
+				closedAt: closedAt?.toISOString() ?? null,
 				lastVoteAt: published.lastVoteAt?.toISOString() ?? null
 			},
 			clusters,

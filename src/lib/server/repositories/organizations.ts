@@ -575,7 +575,7 @@ export const createOrganizationsRepository = (
 			conversation: ['readAll']
 		});
 
-		const [[statementSummary], [voteSummary], [participantSummary], votingContentRows] =
+		const [[statementSummary], [voteSummary], [participantSummary], surfaceContentRows] =
 			await Promise.all([
 				organizationDatabase
 					.select({
@@ -615,6 +615,7 @@ export const createOrganizationsRepository = (
 					),
 				organizationDatabase
 					.select({
+						surface: conversationSurfaceContent.surface,
 						language: conversationSurfaceContent.language,
 						headerMarkdown: conversationSurfaceContent.headerMarkdown,
 						footerMarkdown: conversationSurfaceContent.footerMarkdown
@@ -623,8 +624,7 @@ export const createOrganizationsRepository = (
 					.where(
 						and(
 							eq(conversationSurfaceContent.organizationId, organizationId),
-							eq(conversationSurfaceContent.conversationId, conversation.id),
-							eq(conversationSurfaceContent.surface, 'voting')
+							eq(conversationSurfaceContent.conversationId, conversation.id)
 						)
 					)
 			]);
@@ -632,10 +632,20 @@ export const createOrganizationsRepository = (
 		return {
 			...conversation,
 			votingContent: Object.fromEntries(
-				votingContentRows.map(({ language, headerMarkdown, footerMarkdown }) => [
-					language,
-					{ headerMarkdown, footerMarkdown }
-				])
+				surfaceContentRows
+					.filter(({ surface }) => surface === 'voting')
+					.map(({ language, headerMarkdown, footerMarkdown }) => [
+						language,
+						{ headerMarkdown, footerMarkdown }
+					])
+			),
+			reportContent: Object.fromEntries(
+				surfaceContentRows
+					.filter(({ surface }) => surface === 'report')
+					.map(({ language, headerMarkdown, footerMarkdown }) => [
+						language,
+						{ headerMarkdown, footerMarkdown }
+					])
 			),
 			statementCount: statementSummary?.total ?? 0,
 			pendingStatementCount: Number(statementSummary?.pending ?? 0),
@@ -1588,6 +1598,7 @@ export const createOrganizationsRepository = (
 			title: string;
 			description: string | null;
 			votingContent: LocalizedConversationSurfaceContent;
+			reportContent: LocalizedConversationSurfaceContent;
 			defaultLanguage: string;
 			additionalLanguages: string[];
 			accessMode: 'public_listed' | 'public_unlisted' | 'private';
@@ -1625,6 +1636,7 @@ export const createOrganizationsRepository = (
 				.limit(1),
 			organizationDatabase
 				.select({
+					surface: conversationSurfaceContent.surface,
 					language: conversationSurfaceContent.language,
 					headerMarkdown: conversationSurfaceContent.headerMarkdown,
 					footerMarkdown: conversationSurfaceContent.footerMarkdown
@@ -1633,8 +1645,7 @@ export const createOrganizationsRepository = (
 				.where(
 					and(
 						eq(conversationSurfaceContent.organizationId, organizationId),
-						eq(conversationSurfaceContent.conversationId, conversationId),
-						eq(conversationSurfaceContent.surface, 'voting')
+						eq(conversationSurfaceContent.conversationId, conversationId)
 					)
 				)
 		]);
@@ -1642,12 +1653,26 @@ export const createOrganizationsRepository = (
 
 		const languages = [values.defaultLanguage, ...values.additionalLanguages];
 		const votingContent = normalizeConversationSurfaceContent(values.votingContent, languages);
+		const reportContent = normalizeConversationSurfaceContent(values.reportContent, languages);
 		const currentVotingContent = normalizeConversationSurfaceContent(
 			Object.fromEntries(
-				currentContentRows.map(({ language, headerMarkdown, footerMarkdown }) => [
-					language,
-					{ headerMarkdown, footerMarkdown }
-				])
+				currentContentRows
+					.filter(({ surface }) => surface === 'voting')
+					.map(({ language, headerMarkdown, footerMarkdown }) => [
+						language,
+						{ headerMarkdown, footerMarkdown }
+					])
+			),
+			languages
+		);
+		const currentReportContent = normalizeConversationSurfaceContent(
+			Object.fromEntries(
+				currentContentRows
+					.filter(({ surface }) => surface === 'report')
+					.map(({ language, headerMarkdown, footerMarkdown }) => [
+						language,
+						{ headerMarkdown, footerMarkdown }
+					])
 			),
 			languages
 		);
@@ -1663,8 +1688,12 @@ export const createOrganizationsRepository = (
 			butterflyEnabled: values.butterflyEnabled,
 			votingButtons: values.votingButtons
 		};
-		const before = { ...currentConversation, votingContent: currentVotingContent };
-		const after = { ...conversationValues, votingContent };
+		const before = {
+			...currentConversation,
+			votingContent: currentVotingContent,
+			reportContent: currentReportContent
+		};
+		const after = { ...conversationValues, votingContent, reportContent };
 		if (JSON.stringify(before) === JSON.stringify(after)) return { changed: false };
 
 		const occurredAt = new Date();
@@ -1680,20 +1709,27 @@ export const createOrganizationsRepository = (
 				and(
 					eq(conversationSurfaceContent.organizationId, organizationId),
 					eq(conversationSurfaceContent.conversationId, conversationId),
-					eq(conversationSurfaceContent.surface, 'voting')
+					inArray(conversationSurfaceContent.surface, ['voting', 'report'])
 				)
 			);
-		const contentInserts = Object.entries(votingContent)
-			.filter(([, content]) => content.headerMarkdown !== null || content.footerMarkdown !== null)
-			.map(([language, content]) =>
-				organizationDatabase.insert(conversationSurfaceContent).values({
-					organizationId,
-					conversationId,
-					surface: 'voting',
-					language,
-					...content
-				})
-			);
+		const contentInserts = (
+			[
+				['voting', votingContent],
+				['report', reportContent]
+			] as const
+		).flatMap(([surface, localizedContent]) =>
+			Object.entries(localizedContent)
+				.filter(([, content]) => content.headerMarkdown !== null || content.footerMarkdown !== null)
+				.map(([language, content]) =>
+					organizationDatabase.insert(conversationSurfaceContent).values({
+						organizationId,
+						conversationId,
+						surface,
+						language,
+						...content
+					})
+				)
+		);
 		const eventInsert = createOrganizationEventInsert(organizationDatabase, {
 			organizationId,
 			conversationId,

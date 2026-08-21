@@ -12,6 +12,7 @@
 	"conversation_report_day": "Day",
 	"conversation_report_days": "Days",
 	"conversation_report_started": "Discussion started:",
+	"conversation_report_closed": "Discussion closed:",
 	"conversation_report_map_title": "Where participants sit",
 	"conversation_report_map_description": "Each dot is an anonymous participant. Nearby dots voted more alike. Your position is marked “You” when it is part of this published result.",
 	"conversation_report_groups_singular": "Based on their voting patterns, participants form {count} opinion group.",

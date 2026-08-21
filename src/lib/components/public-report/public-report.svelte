@@ -7,12 +7,12 @@
 
 	let {
 		title,
-		description = null,
+		headerMarkdown = null,
 		report,
 		language = 'en'
 	}: {
 		title: string;
-		description?: string | null;
+		headerMarkdown?: string | null;
 		report: PublicReportResult;
 		language?: string;
 	} = $props();
@@ -22,7 +22,7 @@
 	data-slot="public-report"
 	class="w-full min-w-0 overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_24px_70px_#183a2a14]"
 >
-	<ReportSummary {title} {description} {report} {language} />
+	<ReportSummary {title} {headerMarkdown} {report} {language} />
 	<ReportClusterAnalysis {report} {language} />
 	<ReportStatementsTable statements={report.statements} {language} />
 	<footer

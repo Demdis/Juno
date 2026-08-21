@@ -48,7 +48,7 @@ import {
 	voteInvalidations,
 	votes
 } from '$lib/server/db/organization/schema';
-import { and, asc, desc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 
 export interface ResolvedParticipantConversation {
 	id: string;
@@ -56,6 +56,7 @@ export interface ResolvedParticipantConversation {
 	slug: string;
 	title: string;
 	votingContent: Record<string, { headerMarkdown: string | null; footerMarkdown: string | null }>;
+	reportContent: Record<string, { headerMarkdown: string | null; footerMarkdown: string | null }>;
 	accessMode: 'public_listed' | 'public_unlisted' | 'private';
 	authenticationRequired: boolean;
 	participantStatementsEnabled: boolean;
@@ -152,7 +153,7 @@ export const createParticipantConversationRepository = (
 	async findConversation(
 		organizationId: string,
 		conversationSlug: string,
-		options?: { includeVotingContent?: boolean }
+		options?: { includeVotingContent?: boolean; includeReportContent?: boolean }
 	) {
 		const [conversation] = await database
 			.select({
@@ -160,7 +161,6 @@ export const createParticipantConversationRepository = (
 				organizationId: conversations.organizationId,
 				slug: conversations.slug,
 				title: conversations.title,
-				description: conversations.description,
 				accessMode: conversations.accessMode,
 				authenticationRequired: conversations.authenticationRequired,
 				participantStatementsEnabled: conversations.participantStatementsEnabled,
@@ -182,11 +182,16 @@ export const createParticipantConversationRepository = (
 			)
 			.limit(1);
 		if (!conversation) return undefined;
-		if (options?.includeVotingContent !== true) {
-			return { ...conversation, votingContent: {} };
+		const includedSurfaces = [
+			...(options?.includeVotingContent === true ? (['voting'] as const) : []),
+			...(options?.includeReportContent === true ? (['report'] as const) : [])
+		];
+		if (includedSurfaces.length === 0) {
+			return { ...conversation, votingContent: {}, reportContent: {} };
 		}
 		const contentRows = await database
 			.select({
+				surface: conversationSurfaceContent.surface,
 				language: conversationSurfaceContent.language,
 				headerMarkdown: conversationSurfaceContent.headerMarkdown,
 				footerMarkdown: conversationSurfaceContent.footerMarkdown
@@ -196,16 +201,26 @@ export const createParticipantConversationRepository = (
 				and(
 					eq(conversationSurfaceContent.organizationId, organizationId),
 					eq(conversationSurfaceContent.conversationId, conversation.id),
-					eq(conversationSurfaceContent.surface, 'voting')
+					inArray(conversationSurfaceContent.surface, includedSurfaces)
 				)
 			);
 		return {
 			...conversation,
 			votingContent: Object.fromEntries(
-				contentRows.map(({ language, headerMarkdown, footerMarkdown }) => [
-					language,
-					{ headerMarkdown, footerMarkdown }
-				])
+				contentRows
+					.filter(({ surface }) => surface === 'voting')
+					.map(({ language, headerMarkdown, footerMarkdown }) => [
+						language,
+						{ headerMarkdown, footerMarkdown }
+					])
+			),
+			reportContent: Object.fromEntries(
+				contentRows
+					.filter(({ surface }) => surface === 'report')
+					.map(({ language, headerMarkdown, footerMarkdown }) => [
+						language,
+						{ headerMarkdown, footerMarkdown }
+					])
 			)
 		};
 	},

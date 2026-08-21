@@ -48,7 +48,7 @@ interface ParticipationRequest {
 export async function resolveConversationParticipation(
 	event: ParticipationRequest,
 	locator: ConversationLocator,
-	options?: { includeVotingContent?: boolean }
+	options?: { includeVotingContent?: boolean; includeReportContent?: boolean }
 ) {
 	if (!event.platform) error(503, 'Application platform bindings are unavailable.');
 
@@ -72,7 +72,8 @@ export async function resolveConversationParticipation(
 	const [conversation, existingMembership, storedLanguage, anonymousParticipantId] =
 		await Promise.all([
 			repository.findConversation(organization.id, locator.conversationSlug, {
-				includeVotingContent: options?.includeVotingContent === true
+				includeVotingContent: options?.includeVotingContent === true,
+				includeReportContent: options?.includeReportContent === true
 			}),
 			permanentUser
 				? contextRepository.findMembership(organization.id, permanentUser.id)
