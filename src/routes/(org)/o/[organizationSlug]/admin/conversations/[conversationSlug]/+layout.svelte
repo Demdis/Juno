@@ -20,6 +20,11 @@
 	const participantHref = $derived(
 		`/o/${encodeURIComponent(data.organization.slug)}/c/${encodeURIComponent(data.conversation.slug)}`
 	);
+	const publicReportHref = $derived(`${participantHref}/report`);
+	const publicReportAvailable = $derived(
+		data.conversation.accessMode !== 'private' &&
+			(data.conversation.status === 'open' || data.conversation.status === 'closed')
+	);
 	const navigation = $derived([
 		{ label: m.organization_admin_conversation_navigation_overview(), href: rootHref, exact: true },
 		{
@@ -124,10 +129,18 @@
 				</p>
 			{/if}
 		</div>
-		<Button href={participantHref} variant="outline">
-			{m.organization_admin_conversation_preview()}
-			<ExternalLinkIcon data-icon="inline-end" />
-		</Button>
+		<div class="flex flex-wrap items-center gap-2">
+			{#if publicReportAvailable}
+				<Button href={publicReportHref} variant="outline">
+					{m.conversation_report_view_public()}
+					<ExternalLinkIcon data-icon="inline-end" />
+				</Button>
+			{/if}
+			<Button href={participantHref} variant="outline">
+				{m.organization_admin_conversation_preview()}
+				<ExternalLinkIcon data-icon="inline-end" />
+			</Button>
+		</div>
 	</header>
 
 	<nav

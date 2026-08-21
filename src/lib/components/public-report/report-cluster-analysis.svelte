@@ -1,0 +1,165 @@
+<script lang="ts">
+	import { SvelteSet } from 'svelte/reactivity';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
+	import * as m from '$lib/paraglide/messages';
+	import ClusterMap from '$lib/components/voting/cluster-map.svelte';
+	import ClusterStatementCard from '$lib/components/voting/cluster-statement-card.svelte';
+	import { clusterColorById, formatClusterLabel } from '$lib/components/voting/cluster-map';
+	import { clusterStatementTextForLanguage } from '$lib/conversation-voting/cluster-statement-results';
+	import type { PublicReportResult } from '$lib/public-report/contracts';
+
+	let { report, language = 'en' }: { report: PublicReportResult; language?: string } = $props();
+
+	const expandedGroups = new SvelteSet<string>();
+	const colorClusters = $derived(
+		report.clusters.map((cluster) => ({
+			...cluster,
+			label: formatClusterLabel(cluster, (id) => m.conversation_cluster_group_label({ id }))
+		}))
+	);
+	const groups = $derived(report.statementResults.groups);
+	const groupWidthClass = $derived(
+		groups.length <= 1
+			? 'lg:max-w-sm'
+			: groups.length === 2
+				? 'lg:max-w-2xl'
+				: groups.length === 3
+					? 'lg:max-w-4xl'
+					: 'lg:max-w-none'
+	);
+	const groupColumnsClass = $derived(
+		groups.length <= 1
+			? 'lg:grid-cols-1'
+			: groups.length === 2
+				? 'lg:grid-cols-2'
+				: groups.length === 3
+					? 'lg:grid-cols-3'
+					: 'lg:grid-cols-4'
+	);
+	const connectorLines = $derived(
+		groups.map((group, index) => ({
+			id: group.clusterId,
+			x: ((index + 0.5) / groups.length) * 1000,
+			color: clusterColorById(colorClusters, group.clusterId)
+		}))
+	);
+
+	function reportAccent(id: string) {
+		return `color-mix(in srgb, ${clusterColorById(colorClusters, id)} 68%, var(--color-foreground))`;
+	}
+
+	function toggleGroup(id: string) {
+		if (expandedGroups.has(id)) expandedGroups.delete(id);
+		else expandedGroups.add(id);
+	}
+</script>
+
+<section data-slot="report-cluster-analysis" class="px-6 py-12 sm:px-10 lg:px-16 lg:py-16">
+	<div class="mx-auto max-w-[720px]">
+		<ClusterMap
+			clusters={report.clusters}
+			points={report.map.points}
+			me={report.map.me}
+			title={m.conversation_report_map_title()}
+			description={m.conversation_report_map_description()}
+		/>
+	</div>
+
+	<p class="mx-auto mt-10 max-w-2xl text-center text-lg leading-7 text-foreground">
+		<strong>
+			{report.clusters.length === 1
+				? m.conversation_report_groups_singular({ count: report.clusters.length })
+				: m.conversation_report_groups_plural({ count: report.clusters.length })}
+		</strong>
+	</p>
+
+	<div
+		class={`mx-auto mt-12 grid items-stretch gap-8 sm:grid-cols-2 lg:gap-5 ${groupWidthClass} ${groupColumnsClass}`}
+	>
+		{#each groups as group (group.clusterId)}
+			{@const label = formatClusterLabel({ id: group.clusterId, label: group.label }, (id) =>
+				m.conversation_cluster_group_label({ id })
+			)}
+			{@const expanded = expandedGroups.has(group.clusterId)}
+			<section class="flex min-w-0 flex-col" aria-label={label}>
+				<h2 class="font-serif text-3xl leading-tight" style:color={reportAccent(group.clusterId)}>
+					{label}
+				</h2>
+				<div class="mt-5 flex flex-col gap-4">
+					{#each expanded ? group.statements : group.statements.slice(0, 1) as statement (statement.statementId)}
+						<ClusterStatementCard
+							variant="group"
+							text={clusterStatementTextForLanguage(statement, language)}
+							groups={statement.groups}
+							clusters={colorClusters}
+							groupId={group.clusterId}
+							groupLabel={label}
+							agreementPercentage={statement.agreementPercentage}
+							agreementCoefficient={statement.agreementCoefficient}
+							disagreementCoefficient={statement.disagreementCoefficient}
+							accentColor={reportAccent(group.clusterId)}
+						/>
+					{/each}
+				</div>
+				{#if group.statements.length > 1}
+					<button
+						type="button"
+						class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+						onclick={() => toggleGroup(group.clusterId)}
+						aria-expanded={expanded}
+					>
+						{expanded ? m.conversation_report_show_fewer() : m.conversation_report_show_more()}
+						{#if expanded}<ChevronUpIcon class="size-3" />{:else}<ChevronDownIcon
+								class="size-3"
+							/>{/if}
+					</button>
+				{/if}
+			</section>
+		{/each}
+	</div>
+
+	{#if groups.length > 1}
+		<svg
+			class={`mx-auto mt-10 hidden h-28 w-full lg:block ${groupWidthClass}`}
+			viewBox="0 0 1000 120"
+			preserveAspectRatio="none"
+			aria-hidden="true"
+		>
+			{#each connectorLines as line (line.id)}
+				<path d={`M${line.x} 8 L500 94`} fill="none" stroke={line.color} stroke-width="2" />
+				<circle cx={line.x} cy="8" r="6" fill={line.color} />
+			{/each}
+			<path d="M500 94 V117" fill="none" stroke="currentColor" stroke-dasharray="5 5" />
+			<path d="m493 110 7 8 7-8" fill="none" stroke="currentColor" />
+		</svg>
+	{/if}
+
+	<section class="mt-14 lg:mt-8" aria-labelledby="report-consensus-heading">
+		<div class="text-center">
+			<p class="text-xs font-bold tracking-[0.14em] text-primary uppercase">
+				{m.conversation_report_shared_ground_eyebrow()}
+			</p>
+			<h2 id="report-consensus-heading" class="mt-3 font-serif text-4xl text-balance sm:text-5xl">
+				{m.conversation_report_shared_ground_title()}
+			</h2>
+			<p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
+				{m.conversation_report_shared_ground_description()}
+			</p>
+		</div>
+		<div class="mt-9 grid gap-5 md:grid-cols-3">
+			{#each report.statementResults.consensusStatements.slice(0, 3) as statement (statement.statementId)}
+				<div class="rounded-[18px] border border-dashed border-primary/45 bg-primary/[0.025] p-1">
+					<ClusterStatementCard
+						variant="consensus"
+						text={clusterStatementTextForLanguage(statement, language)}
+						groups={statement.groups}
+						clusters={colorClusters}
+						meanAgreementPercentage={statement.meanAgreementPercentage}
+						fill
+					/>
+				</div>
+			{/each}
+		</div>
+	</section>
+</section>

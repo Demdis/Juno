@@ -11,11 +11,15 @@
 	let {
 		clusters,
 		points,
-		me = null
+		me = null,
+		title = m.conversation_cluster_map_title(),
+		description = m.conversation_cluster_map_description()
 	}: {
 		clusters: readonly ClusterMapCluster[];
 		points: readonly ClusterMapPoint[];
 		me?: ClusterMapPoint | null;
+		title?: string;
+		description?: string;
 	} = $props();
 
 	let overlay = $state(true);
@@ -46,10 +50,10 @@
 >
 	<figcaption class="flex flex-col gap-1">
 		<h3 class="text-base leading-6 font-semibold text-foreground">
-			{m.conversation_cluster_map_title()}
+			{title}
 		</h3>
 		<p class="text-sm leading-5 text-muted-foreground">
-			{m.conversation_cluster_map_description()}
+			{description}
 		</p>
 	</figcaption>
 
@@ -58,7 +62,8 @@
 			<svg
 				class="aspect-[4/3] w-full rounded-[18px] border border-border bg-card"
 				viewBox={layout.viewBox}
-				aria-label={`${m.conversation_cluster_map_title()}. ${m.conversation_cluster_map_description()}`}
+				role="img"
+				aria-label={`${title}. ${description}`}
 				onpointerleave={() => hover(null)}
 			>
 				<defs>
@@ -87,6 +92,7 @@
 					width={layout.width}
 					height={layout.height}
 					fill="transparent"
+					role="presentation"
 					onpointerenter={() => hover(null)}
 				/>
 				<line
@@ -116,6 +122,7 @@
 							fill-opacity={hoveredId === outline.id ? 0.22 : 0.1}
 							opacity={active ? 1 : 0.28}
 							style:cursor="pointer"
+							role="presentation"
 							onpointerenter={() => hover(outline.id)}
 						/>
 						{#if hoveredId === outline.id}

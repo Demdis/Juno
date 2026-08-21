@@ -176,8 +176,6 @@
 			/>
 		{:else}
 			<ClusterResultCard
-				title={card.title}
-				body={card.body}
 				result={clusterResult}
 				{pending}
 				disabled={blocked}

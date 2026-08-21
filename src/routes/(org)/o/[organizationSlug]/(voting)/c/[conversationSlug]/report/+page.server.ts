@@ -1,5 +1,7 @@
+import { conversationLanguageOptions } from '$lib/conversation-languages';
 import { selectPreferredLanguage } from '$lib/language-preference';
 import * as m from '$lib/paraglide/messages';
+import { loadPublishedPublicReport } from '$lib/server/conversation-live';
 import { resolveConversationParticipation } from '$lib/server/conversation-participation';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
@@ -23,11 +25,23 @@ export const load: PageServerLoad = async (event) => {
 		participation.conversation.defaultLanguage
 	);
 
+	const report = await loadPublishedPublicReport(
+		event.platform!.env,
+		participation.conversation.organizationId,
+		participation.conversation.id,
+		participation.participantId
+	);
+
 	return {
 		uiLanguage,
 		conversation: {
 			slug: participation.conversation.slug,
-			title: participation.conversation.title
-		}
+			title: participation.conversation.title,
+			description: participation.conversation.description,
+			languages: conversationLanguageOptions.filter((language) =>
+				configuredLanguages.includes(language.code)
+			)
+		},
+		report
 	};
 };

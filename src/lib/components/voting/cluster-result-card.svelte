@@ -2,21 +2,18 @@
 	import Loader2Icon from '@lucide/svelte/icons/loader-2';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import UsersIcon from '@lucide/svelte/icons/users';
+	import { animate } from 'animejs';
 	import type { ParticipantClusterResult } from '$lib/conversation-voting/contracts';
 	import * as m from '$lib/paraglide/messages';
-	import { CLUSTER_MAP_ELEMENT_ID } from './cluster-map';
+	import { CLUSTER_MAP_ELEMENT_ID, formatClusterLabel } from './cluster-map';
 	import VotingActionButton from './voting-action-button.svelte';
 
 	let {
-		title,
-		body,
 		result,
 		pending = false,
 		disabled = false,
 		oncontinue
 	}: {
-		title: string;
-		body?: string;
 		result: ParticipantClusterResult;
 		pending?: boolean;
 		disabled?: boolean;
@@ -24,6 +21,11 @@
 	} = $props();
 
 	const blocked = $derived(pending || disabled);
+	const groupLabel = $derived(
+		result.status === 'ready'
+			? formatClusterLabel(result.cluster, (id) => m.conversation_cluster_group_label({ id }))
+			: ''
+	);
 	const participantCount = $derived(
 		result.status === 'ready' && result.cluster.participantCount !== undefined
 			? result.cluster.participantCount === 1
@@ -31,6 +33,26 @@
 				: m.conversation_result_participant_many({ count: result.cluster.participantCount })
 			: null
 	);
+
+	function scrollToClusterMap(event: MouseEvent) {
+		event.preventDefault();
+		const map = document.getElementById(CLUSTER_MAP_ELEMENT_ID);
+		if (!map) return;
+		const top = map.getBoundingClientRect().top + window.scrollY - 32;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			window.scrollTo(0, top);
+			return;
+		}
+		const scrolling = { y: window.scrollY };
+		void animate(scrolling, {
+			y: top,
+			duration: 900,
+			ease: 'inOutQuad',
+			onUpdate: () => {
+				window.scrollTo(0, scrolling.y);
+			}
+		});
+	}
 </script>
 
 <div
@@ -47,11 +69,11 @@
 					{m.conversation_result_heading()}
 				</p>
 				<h2 class="text-[26px] leading-[34px] font-medium tracking-[-0.008em] text-foreground">
-					{title}
+					{m.conversation_result_fit_title()}
 				</h2>
-				{#if body}
-					<p class="whitespace-pre-line text-[15px] leading-6 text-muted-foreground">{body}</p>
-				{/if}
+				<p class="whitespace-pre-line text-[15px] leading-6 text-muted-foreground">
+					{m.conversation_result_fit_body()}
+				</p>
 			</header>
 
 			{#if result.status === 'ready'}
@@ -67,16 +89,17 @@
 								{m.conversation_result_group()}
 							</p>
 							<h3 class="mt-1 text-2xl leading-8 font-semibold text-foreground">
-								Congratulations — you're clustered
+								{m.conversation_result_ready_title()}
 							</h3>
 							<p class="mt-2 text-sm leading-6 text-foreground">
-								You're with {result.cluster.label}. Look below to see where you sit on the graph.
+								{m.conversation_result_ready_message({ group: groupLabel })}
 							</p>
 							<a
 								href={`#${CLUSTER_MAP_ELEMENT_ID}`}
 								class="mt-4 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline"
+								onclick={scrollToClusterMap}
 							>
-								See you on the graph
+								{m.conversation_result_see_graph()}
 							</a>
 							{#if participantCount}
 								<p class="mt-3 text-xs font-medium text-accent-foreground">{participantCount}</p>

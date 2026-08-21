@@ -16,7 +16,9 @@
 		groupLabel = '',
 		agreementPercentage = 0,
 		agreementCoefficient = 0,
-		disagreementCoefficient = 0
+		disagreementCoefficient = 0,
+		accentColor,
+		fill = false
 	}: {
 		variant: 'consensus' | 'group';
 		text: string;
@@ -28,22 +30,25 @@
 		agreementPercentage?: number;
 		agreementCoefficient?: number;
 		disagreementCoefficient?: number;
+		accentColor?: string;
+		fill?: boolean;
 	} = $props();
 
 	let flipped = $state(false);
 	const agrees = $derived(agreementCoefficient >= disagreementCoefficient);
 	const accent = $derived(
-		variant === 'group' && groupId
-			? clusterColorById(
-					clusters.map((cluster) => ({
-						id: cluster.id,
-						label: cluster.label,
-						centerX: 0,
-						centerY: 0
-					})),
-					groupId
-				)
-			: undefined
+		accentColor ??
+			(variant === 'group' && groupId
+				? clusterColorById(
+						clusters.map((cluster) => ({
+							id: cluster.id,
+							label: cluster.label,
+							centerX: 0,
+							centerY: 0
+						})),
+						groupId
+					)
+				: undefined)
 	);
 	const title = $derived(
 		variant === 'consensus'
@@ -75,17 +80,23 @@
 
 <article
 	data-slot="cluster-statement-card"
-	class="relative h-[156px] w-full [perspective:1200px]"
+	class="relative w-full [perspective:1200px]"
+	class:h-full={fill}
 	style:color={accent}
 >
 	<div
-		class="relative h-full w-full transition-transform duration-500 ease-out [transform-style:preserve-3d] motion-reduce:transition-none"
+		class="relative w-full transition-transform duration-500 ease-out [transform-style:preserve-3d] motion-reduce:transition-none"
+		class:h-full={fill}
 		style:transform={flipped ? 'rotateY(180deg)' : 'rotateY(0deg)'}
 	>
 		<button
 			type="button"
 			inert={flipped}
-			class="absolute inset-0 flex h-full w-full flex-col gap-2.5 overflow-hidden rounded-[16px] border border-border bg-card p-4 text-left shadow-[0_8px_22px_#0000000d] [backface-visibility:hidden]"
+			class="flex w-full flex-col gap-2.5 rounded-[16px] border border-border bg-card p-4 text-left shadow-[0_8px_22px_#0000000d] [backface-visibility:hidden]"
+			class:h-full={fill}
+			class:relative={!flipped}
+			class:absolute={flipped}
+			class:inset-0={flipped}
 			class:pointer-events-none={flipped}
 			style:border-color={accent}
 			onclick={flip}
@@ -100,7 +111,11 @@
 
 		<div
 			inert={!flipped}
-			class="absolute inset-0 flex h-full w-full flex-col items-center justify-center gap-2.5 overflow-hidden rounded-[16px] border border-border bg-card p-4 text-center shadow-[0_8px_22px_#0000000d] [backface-visibility:hidden] [transform:rotateY(180deg)]"
+			class="flex w-full flex-col items-center justify-center gap-2.5 rounded-[16px] border border-border bg-card p-4 text-center shadow-[0_8px_22px_#0000000d] [backface-visibility:hidden] [transform:rotateY(180deg)]"
+			class:h-full={fill}
+			class:relative={flipped}
+			class:absolute={!flipped}
+			class:inset-0={!flipped}
 			class:pointer-events-none={!flipped}
 			style:border-color={accent}
 		>

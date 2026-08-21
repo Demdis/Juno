@@ -22,7 +22,9 @@ export function effectivePolarizationWeight(value: number): number {
 /**
  * Themis-style weighted random (exponential race / Gumbel-max) with a stable seed.
  * Same seed and candidate set always return the same id so a page load and its
- * submission agree. Higher polarization is more likely.
+ * submission agree. Callers must change the seed after each accepted vote so the
+ * next card is a new weighted draw among remaining statements, not a frozen order.
+ * Higher polarization is more likely.
  */
 export function pickWeightedRandom(seed: string, items: readonly WeightedItem[]): string | null {
 	if (items.length === 0) return null;

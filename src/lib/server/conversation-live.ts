@@ -2,6 +2,7 @@ import type {
 	ConversationClusterMap,
 	ConversationClusterStatementResults
 } from '$lib/conversation-voting/contracts';
+import type { PublicReportResult } from '$lib/public-report/contracts';
 import { liveUpdateTopic } from '$lib/server/live-updates';
 import { organizationDbFromEnv } from '$lib/server/db/env';
 import { createAnalysisResultRepository } from '$lib/server/repositories/analysis-results';
@@ -58,6 +59,19 @@ export async function loadPublishedClusterStatementResults(
 	return createAnalysisResultRepository(
 		organizationDbFromEnv(env)
 	).getPublishedClusterStatementResults(organizationId, conversationId);
+}
+
+export async function loadPublishedPublicReport(
+	env: App.RuntimeEnv,
+	organizationId: string,
+	conversationId: string,
+	participantId: string
+): Promise<PublicReportResult | null> {
+	return createAnalysisResultRepository(organizationDbFromEnv(env)).getPublishedPublicReport(
+		organizationId,
+		conversationId,
+		participantId
+	);
 }
 
 export async function loadPersonalizedClusterMap(

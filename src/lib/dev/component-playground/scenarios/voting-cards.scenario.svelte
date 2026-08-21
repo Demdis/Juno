@@ -171,11 +171,7 @@
 				body="You will respond to a small selection of statements. Afterward, we will show where your responses fit within the conversation."
 			/>
 		{:else}
-			<ClusterResultCard
-				title="See where you fit in the conversation"
-				body="We group participants by patterns in how they responded to the statements."
-				result={state === 'cluster-ready' ? readyResult : processingResult}
-			/>
+			<ClusterResultCard result={state === 'cluster-ready' ? readyResult : processingResult} />
 		{/if}
 	{/key}
 </div>

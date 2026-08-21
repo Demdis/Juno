@@ -160,6 +160,7 @@ export const createParticipantConversationRepository = (
 				organizationId: conversations.organizationId,
 				slug: conversations.slug,
 				title: conversations.title,
+				description: conversations.description,
 				accessMode: conversations.accessMode,
 				authenticationRequired: conversations.authenticationRequired,
 				participantStatementsEnabled: conversations.participantStatementsEnabled,
@@ -169,7 +170,8 @@ export const createParticipantConversationRepository = (
 				defaultLanguage: conversations.defaultLanguage,
 				additionalLanguages: conversations.additionalLanguages,
 				votingButtons: conversations.votingButtons,
-				initialVoteTarget: conversations.initialVoteTarget
+				initialVoteTarget: conversations.initialVoteTarget,
+				createdAt: conversations.createdAt
 			})
 			.from(conversations)
 			.where(
@@ -706,7 +708,7 @@ export const createParticipantConversationRepository = (
 
 		const selectUnansweredStatement = async (positioned: 'unpositioned' | 'positioned') => {
 			const seed = stableRandomRank(
-				`${conversation.organizationId}:${conversation.id}:${participantId}`
+				`${conversation.organizationId}:${conversation.id}:${participantId}:${answeredStatementCount}`
 			);
 			const unansweredPool = database
 				.select({
@@ -816,7 +818,8 @@ export const createParticipantConversationRepository = (
 				? await createAnalysisResultRepository(database).findNextStatement(
 						conversation.organizationId,
 						conversation.id,
-						participantId
+						participantId,
+						answeredStatementCount
 					)
 				: null;
 

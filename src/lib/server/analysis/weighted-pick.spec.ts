@@ -13,6 +13,17 @@ describe('pickWeightedRandom', () => {
 		expect(first).toBeTruthy();
 	});
 
+	it('can pick a different statement when the draw seed changes', () => {
+		const many = Array.from({ length: 12 }, (_, index) => ({
+			id: `s${index}`,
+			weight: 0.5
+		}));
+		const picks = new Set(
+			Array.from({ length: 8 }, (_, index) => pickWeightedRandom(`draw-${index}`, many))
+		);
+		expect(picks.size).toBeGreaterThan(1);
+	});
+
 	it('returns null when there are no candidates', () => {
 		expect(pickWeightedRandom('seed', [])).toBeNull();
 	});
