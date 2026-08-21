@@ -167,6 +167,20 @@ authentication state and always selects a stable worktree-scoped browser session
 after `browser` otherwise pass through unchanged, so use `pnpm exec agent-browser --help` for its
 full command surface.
 
+Record a browser flow as an ignored WebM verification artifact with the same authenticated session:
+
+```sh
+mkdir -p .dev/recordings
+./dev-cli browser open /o/example/admin
+./dev-cli browser set viewport 1280 720
+./dev-cli browser record start .dev/recordings/admin-flow.webm
+# Run browser interactions, with short waits when the video is for human review.
+./dev-cli browser record stop
+```
+
+Always run `record stop` so the video is flushed to disk. For detailed recording guidance, run
+`pnpm exec agent-browser skills get core --full`.
+
 ### Conversation fixture
 
 The idempotent conversation fixture seeds both the control-plane organization and its organization
