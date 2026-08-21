@@ -53,18 +53,6 @@
 					"bucket_name": "juno-organization-assets-staging",
 					"jurisdiction": "eu"
 				}
-			],
-			"hyperdrive": [
-				{
-					"binding": "CONTROL_HYPERDRIVE",
-					"id": "1d92415329e34ce8acf5ee0a729bfb63",
-					"localConnectionString": "postgres://juno:juno@127.0.0.1:5432/juno_control"
-				},
-				{
-					"binding": "ORGANIZATION_HYPERDRIVE",
-					"id": "566faa5a7344413e9cc40111a0a16d78",
-					"localConnectionString": "postgres://juno:juno@127.0.0.1:5432/juno_organization"
-				}
 			]
 		}
 	}

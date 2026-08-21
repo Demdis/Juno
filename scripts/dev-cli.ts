@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { dirname, join, resolve } from 'node:path';
 import { defineCommand, runMain } from 'citty';
 import { componentPlaygroundPath, defaultScreenshotPath } from './dev-cli-components';
+import { joinSqlQuery, parseSqlDatabase, resolveSqlTarget, runSqlCommand } from './dev-cli-sql';
 
 interface AuthCookie {
 	name: string;
@@ -500,12 +501,66 @@ const logsCommand = defineCommand({
 	}
 });
 
+const sqlCommand = defineCommand({
+	meta: {
+		name: 'sql',
+		description: 'Run SQL against local or staging Postgres'
+	},
+	args: {
+		db: {
+			type: 'string',
+			default: 'organization',
+			description: 'Database: control or organization'
+		},
+		local: { type: 'boolean', description: 'Local Compose Postgres (default)' },
+		staging: {
+			type: 'boolean',
+			description: 'Read-only SSH to the Coolify Juno Postgres on larrisa'
+		},
+		json: { type: 'boolean', description: 'Print rows as JSON' },
+		file: { type: 'string', alias: 'f', description: 'Read SQL from a file' },
+		'ssh-host': {
+			type: 'string',
+			description: 'SSH host for --staging (default: larrisa)'
+		},
+		'install-readonly-role': {
+			type: 'boolean',
+			description: 'Create or refresh the staging juno_readonly role'
+		},
+		query: { type: 'positional', description: 'SQL statement', required: false }
+	},
+	async run({ args }) {
+		const rest = Array.isArray(args._) ? args._.map(String) : [];
+		try {
+			await runSqlCommand(
+				{
+					database: parseSqlDatabase(args.db),
+					target: resolveSqlTarget({
+						local: Boolean(args.local),
+						staging: Boolean(args.staging)
+					}),
+					json: Boolean(args.json),
+					file: args.file,
+					sshHost: args['ssh-host'],
+					installReadonlyRole: Boolean(args['install-readonly-role']),
+					query: joinSqlQuery(args.query, rest)
+				},
+				rootDir
+			);
+		} catch (error) {
+			console.error(error instanceof Error ? error.message : String(error));
+			process.exit(1);
+		}
+	}
+});
+
 const main = defineCommand({
 	meta: { name: 'dev-cli', version: '0.1.0', description: 'Juno local development tools' },
 	subCommands: {
 		auth: authCommand,
 		components: componentsCommand,
 		logs: logsCommand,
+		sql: sqlCommand,
 		browser: defineCommand({
 			meta: { name: 'browser', description: 'Run agent-browser with Juno auth and URL context' }
 		})

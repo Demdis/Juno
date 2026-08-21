@@ -88,7 +88,7 @@ cp docker/staging.env.example docker/staging.env
 docker compose -f compose.staging.yaml --env-file docker/staging.env up -d --build
 ```
 
-See [docs/staging-compose.md](./docs/staging-compose.md).
+See [docs/staging-compose.md](./docs/staging-compose.md). To publish a new staging image tag and roll it out on Coolify, see [docs/deploy.md](./docs/deploy.md).
 
 ## Amp orbs
 
@@ -144,11 +144,10 @@ pnpm db:generate
 pnpm db:migrate:local
 ```
 
-Drizzle Kit defines schemas and applies SQL to Postgres. Staging uses the Neon project `Juno` in
-`aws-eu-central-1`, default branch `staging`, databases `juno_control` and `juno_organization`,
-behind Cloudflare Hyperdrive on the **direct** (unpooled) endpoint. Hyperdrive owns pooling, so the
-Neon pooler hostname must not be used. Production remains a separate future Neon project or
-protected branch; it is not configured yet.
+Drizzle Kit defines schemas and applies SQL to Postgres. Local development uses Compose Postgres.
+Live staging is the Coolify Node stack: `juno_control` and `juno_organization` on that Compose
+Postgres instance. The web container applies pending migrations on boot. Production is not
+configured yet.
 
 Better Auth is created per request from the control-plane Postgres connection; runtime code must use
 `event.locals.auth`. The static instance in `auth.cli.ts` exists only for schema generation.
@@ -215,27 +214,26 @@ Generate types after changing bindings in `wrangler.jsonc`:
 pnpm cf-typegen
 ```
 
-Staging deployment is intentionally explicit and runs verification and staging migrations first.
-Neon credentials live in ignored `.env.staging`. Configure Worker secrets before the first
-deployment:
+Live staging is Coolify (Node adapter + Compose Postgres). Publish images with `./deploy.py` and
+follow [deploy.md](./docs/deploy.md). That stack does not use Cloudflare Workers or Hyperdrive.
+
+`pnpm deploy:staging` deploys the Cloudflare Worker compatibility target only. It is not the live
+staging site and must not be pointed at a hosted database. Configure Worker secrets before the
+first Worker deployment:
 
 ```sh
 wrangler secret put BETTER_AUTH_SECRET --env staging
 wrangler secret put RESEND_API_KEY --env staging
 wrangler r2 bucket create juno-organization-assets-staging --jurisdiction eu # first deployment only
-pnpm db:migrate:staging
 pnpm deploy:staging
 ```
 
-The `ORGANIZATION_ASSETS` R2 binding stores organization logos. Staging can deploy the web
-application without Hatchet; local clustering requires the Compose Hatchet Lite service and
-`pnpm analysis:worker`.
+The `ORGANIZATION_ASSETS` R2 binding stores organization logos. Local clustering requires the
+Compose Hatchet Lite service and `pnpm analysis:worker`.
 
-The staging `workers.dev` hostname is publicly reachable and uses Juno's Better Auth boundary for
-account, organization, and platform administration. The initial root administrator must be created
-before exposing a fresh environment. Production has no deployment command yet, so it cannot be
-targeted by mistake. Wrangler will request Cloudflare authentication when needed. Do not commit
-`.dev.vars`, `.env` files, or secrets.
+The `workers.dev` hostname is not the Coolify staging site. Production has no deployment command
+yet, so it cannot be targeted by mistake. Wrangler will request Cloudflare authentication when
+needed. Do not commit `.dev.vars`, `.env` files, or secrets.
 
 Cloudflare Access verification remains available as an optional defense-in-depth boundary. Configure
 both `CLOUDFLARE_ACCESS_AUD` and `CLOUDFLARE_ACCESS_TEAM_DOMAIN` to enable Worker-side JWT

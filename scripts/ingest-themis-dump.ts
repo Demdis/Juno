@@ -303,19 +303,14 @@ const ingest = async (env: Record<string, string>) => {
 				case when s.moderation_state in ('APPROVED', 'REJECTED')
 					then (extract(epoch from s.updated_at) * 1000)::bigint
 					else null end,
-				ranked.position,
+				s.position,
 				(extract(epoch from s.created_at) * 1000)::bigint,
 				(extract(epoch from s.updated_at) * 1000)::bigint
 			from dblink('${dblinkConn}', $q$
 				select s.id, s.conversation_id, s.created_by_participant_id, s.text,
 					s.moderation_state::text, s.moderated_by_user_id, s.language_code,
 					s.created_at, s.updated_at,
-					case when s.moderation_state = 'APPROVED' then
-						row_number() over (
-							partition by s.conversation_id, s.moderation_state
-							order by s.created_at, s.id
-						) - 1
-					else null end as position
+					null::int as position
 				from statements s
 				join conversations c on c.id = s.conversation_id and c.valid_till is null
 				where s.valid_till is null
@@ -324,7 +319,6 @@ const ingest = async (env: Record<string, string>) => {
 				moderation_state text, moderated_by_user_id int, language_code text,
 				created_at timestamp, updated_at timestamp, position int
 			)
-			left join lateral (select s.position) ranked on true
 		`);
 
 		await org.unsafe(`
@@ -418,22 +412,6 @@ const ingest = async (env: Record<string, string>) => {
 				where valid_till is null and statement_congratuation_number is not null
 			$q$) as legacy(id int)
 			join conversation c on c.id = 'themis_c_' || legacy.id::text
-		`);
-
-		// Reserve the configured cutover position instead of placing the card after every
-		// imported statement has been answered.
-		await org.unsafe(`
-			update statement s
-			set position = s.position + 1
-			from conversation c
-			join conversation_flow_card f
-				on f.organization_id = c.organization_id
-				and f.conversation_id = c.id
-				and f.kind = 'cluster-result'
-				and f.status = 'active'
-			where c.id = s.conversation_id
-				and c.organization_id = s.organization_id
-				and s.position >= f.position
 		`);
 
 		console.log('Inserting latest clustering result per conversation');

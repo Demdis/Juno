@@ -48,7 +48,7 @@ import {
 	voteInvalidations,
 	votes
 } from '$lib/server/db/organization/schema';
-import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 
 export interface ResolvedParticipantConversation {
 	id: string;
@@ -113,6 +113,13 @@ export const stableRandomStatementOffset = (
 	if (candidateCount <= 0) return 0;
 	return stableRandomRank(`${organizationId}:${conversationId}:${participantId}`) % candidateCount;
 };
+
+/** Imported votes can skip the cluster-result's fixed index; still cut over after the target. */
+export const shouldOfferClusterResultCutover = (input: {
+	initialStageActive: boolean;
+	answeredStatementCount: number;
+	progressTarget: number;
+}) => input.initialStageActive && input.answeredStatementCount >= input.progressTarget;
 
 const answerMatchesCard = (answer: ConversationAnswer, card: ConversationCard) =>
 	answer.kind === card.kind;
@@ -697,6 +704,58 @@ export const createParticipantConversationRepository = (
 				.then((rows) => rows[0] ?? null)
 		]);
 
+		const selectUnansweredStatement = async (positioned: 'unpositioned' | 'positioned') => {
+			const seed = stableRandomRank(
+				`${conversation.organizationId}:${conversation.id}:${participantId}`
+			);
+			const unansweredPool = database
+				.select({
+					id: statements.id,
+					body: statements.body,
+					originalLanguage: statements.originalLanguage,
+					authorName: statements.authorName,
+					authorAvatarUrl: statements.authorAvatarUrl,
+					position: statements.position,
+					rn: sql<number>`row_number() over (order by ${statements.id})`.as('rn'),
+					total: sql<number>`count(*) over ()`.as('total')
+				})
+				.from(statements)
+				.leftJoin(
+					votes,
+					and(
+						eq(votes.organizationId, statements.organizationId),
+						eq(votes.conversationId, statements.conversationId),
+						eq(votes.participantId, participantId),
+						eq(votes.statementId, statements.id)
+					)
+				)
+				.where(
+					and(
+						eq(statements.organizationId, conversation.organizationId),
+						eq(statements.conversationId, conversation.id),
+						eligibleStatementStatus,
+						positioned === 'unpositioned'
+							? isNull(statements.position)
+							: isNotNull(statements.position),
+						isNull(votes.id)
+					)
+				)
+				.as('unanswered_pool');
+			const [selected] = await database
+				.select({
+					id: unansweredPool.id,
+					body: unansweredPool.body,
+					originalLanguage: unansweredPool.originalLanguage,
+					authorName: unansweredPool.authorName,
+					authorAvatarUrl: unansweredPool.authorAvatarUrl,
+					position: unansweredPool.position
+				})
+				.from(unansweredPool)
+				.where(sql`${unansweredPool.rn} = ((${seed} % greatest(${unansweredPool.total}, 1)) + 1)`)
+				.limit(1);
+			return selected ?? null;
+		};
+
 		let card: ConversationCard | null = null;
 		if (fixedStatement) {
 			card = await buildStatementCard(fixedStatement);
@@ -706,6 +765,52 @@ export const createParticipantConversationRepository = (
 				kind: fixedFlow.kind,
 				cardInstanceId: fixedFlow.id
 			});
+		} else if (
+			shouldOfferClusterResultCutover({
+				initialStageActive,
+				answeredStatementCount,
+				progressTarget
+			})
+		) {
+			const [cutover] = await database
+				.select({
+					id: conversationFlowCards.id,
+					kind: conversationFlowCards.kind,
+					config: conversationFlowCards.config
+				})
+				.from(conversationFlowCards)
+				.leftJoin(
+					conversationCardSubmissions,
+					and(
+						eq(conversationCardSubmissions.organizationId, conversationFlowCards.organizationId),
+						eq(conversationCardSubmissions.conversationId, conversationFlowCards.conversationId),
+						eq(conversationCardSubmissions.participantId, participantId),
+						eq(conversationCardSubmissions.subjectType, 'flow-card'),
+						eq(conversationCardSubmissions.subjectId, conversationFlowCards.id)
+					)
+				)
+				.where(
+					and(
+						eq(conversationFlowCards.organizationId, conversation.organizationId),
+						eq(conversationFlowCards.conversationId, conversation.id),
+						eq(conversationFlowCards.status, 'active'),
+						eq(conversationFlowCards.kind, 'cluster-result'),
+						isNull(conversationCardSubmissions.id)
+					)
+				)
+				.orderBy(
+					asc(conversationFlowCards.position),
+					asc(conversationFlowCards.createdAt),
+					asc(conversationFlowCards.id)
+				)
+				.limit(1);
+			if (cutover) {
+				card = conversationCardSchema.parse({
+					...cutover.config,
+					kind: cutover.kind,
+					cardInstanceId: cutover.id
+				});
+			}
 		} else if (progress.completed < progress.target) {
 			let selected: SelectedStatement | null = Number(activity.hasPublishedAnalysis)
 				? await createAnalysisResultRepository(database).findNextStatement(
@@ -715,55 +820,8 @@ export const createParticipantConversationRepository = (
 					)
 				: null;
 
-			if (!selected) {
-				const seed = stableRandomRank(
-					`${conversation.organizationId}:${conversation.id}:${participantId}`
-				);
-				const unansweredPool = database
-					.select({
-						id: statements.id,
-						body: statements.body,
-						originalLanguage: statements.originalLanguage,
-						authorName: statements.authorName,
-						authorAvatarUrl: statements.authorAvatarUrl,
-						position: statements.position,
-						rn: sql<number>`row_number() over (order by ${statements.id})`.as('rn'),
-						total: sql<number>`count(*) over ()`.as('total')
-					})
-					.from(statements)
-					.leftJoin(
-						votes,
-						and(
-							eq(votes.organizationId, statements.organizationId),
-							eq(votes.conversationId, statements.conversationId),
-							eq(votes.participantId, participantId),
-							eq(votes.statementId, statements.id)
-						)
-					)
-					.where(
-						and(
-							eq(statements.organizationId, conversation.organizationId),
-							eq(statements.conversationId, conversation.id),
-							eligibleStatementStatus,
-							isNull(statements.position),
-							isNull(votes.id)
-						)
-					)
-					.as('unanswered_pool');
-				[selected] = await database
-					.select({
-						id: unansweredPool.id,
-						body: unansweredPool.body,
-						originalLanguage: unansweredPool.originalLanguage,
-						authorName: unansweredPool.authorName,
-						authorAvatarUrl: unansweredPool.authorAvatarUrl,
-						position: unansweredPool.position
-					})
-					.from(unansweredPool)
-					.where(sql`${unansweredPool.rn} = ((${seed} % greatest(${unansweredPool.total}, 1)) + 1)`)
-					.limit(1);
-			}
-
+			selected ??= await selectUnansweredStatement('unpositioned');
+			selected ??= await selectUnansweredStatement('positioned');
 			if (selected) card = await buildStatementCard(selected);
 		} else {
 			const [endingFlow] = await database

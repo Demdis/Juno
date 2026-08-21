@@ -247,6 +247,23 @@ time. Use `./dev-cli logs --help` for the full list and `--json` for NDJSON outp
 are automatically size-limited and redact credential-like fields; application code must still never
 log secrets, cookies, credentials, or raw request bodies.
 
+Inspect Postgres through the CLI. Local Compose is the default. `--staging` SSHs to `larrisa` and
+runs as the `juno_readonly` role against Coolify Juno Postgres (`juno_control` and
+`juno_organization`). There is no production target yet.
+
+```sh
+./dev-cli sql 'select slug, status from conversation limit 10'
+./dev-cli sql --db control 'select id, email from "user" limit 5'
+./dev-cli sql --staging --db organization 'select count(*) from vote'
+./dev-cli sql --staging --json 'select count(*) from conversation'
+./dev-cli sql --staging --install-readonly-role
+```
+
+Staging is always read-only. Override the SSH host with `--ssh-host` or `JUNO_STAGING_SSH_HOST`.
+Connection strings and passwords are never printed. Piped SQL and `--file` work; with no statement
+and a TTY, local opens a small REPL and staging attaches to `psql`. Prefer this for inspection; do
+not use it to bypass application authorization.
+
 The CLI will grow with application-owned auth-state and database inspection commands. Those
 commands should call stable application or platform interfaces; they must not duplicate business
 logic or bypass authorization outside the explicitly local development boundary.

@@ -84,6 +84,13 @@ If a future fixed position cannot be reached because there are not enough select
 preceding gaps, configuration validation should report it rather than silently changing its absolute
 position.
 
+Imported Themis statements belong in the unpositioned pool. Only intentionally pinned cards, such as
+the `cluster-result` cutover, should have a numeric position. If a participant already has more
+statement responses than that cutover index (historical votes), the server still shows the unanswered
+cluster-result after the initial target, then continues with remaining unanswered statements.
+Unanswered positioned statements are a fallback when the unpositioned pool is empty so a bad import
+cannot mark the conversation complete while published statements remain.
+
 ## Server card selection
 
 The database remains authoritative. Do not persist a participant current-card pointer or permanent
@@ -100,6 +107,11 @@ async function selectNextCard(context) {
 	);
 
 	if (fixed) return fixed;
+
+	if (initialStageActive && answeredStatementCount >= progressTarget) {
+		const cutover = await findUnansweredClusterResult(context);
+		if (cutover) return buildFlowCard(cutover);
+	}
 
 	const clustered = await analysisResults.findNextStatement({
 		conversationId: context.conversationId,

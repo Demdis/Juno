@@ -27,17 +27,6 @@ const loadDevVars = () => {
 	return env;
 };
 
-const neonDatabaseUrl = (database: string) => {
-	const fields = parseEnvFile(resolve(root, '.env.staging'));
-	const host = fields.Host;
-	const user = fields.Role;
-	const password = fields.Password;
-	if (!host || !user || !password) {
-		throw new Error('.env.staging must define Host, Role, and Password for Neon.');
-	}
-	return `postgres://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:5432/${database}?sslmode=require`;
-};
-
 const run = (command: string, args: string[], env: NodeJS.ProcessEnv) =>
 	new Promise<void>((resolvePromise, reject) => {
 		const child = spawn(command, args, { cwd: root, env, stdio: 'inherit' });
@@ -95,16 +84,6 @@ if (command === 'up') {
 		['exec', 'drizzle-kit', 'migrate', '--config', 'drizzle.organization.config.ts'],
 		{ ...env, ORGANIZATION_DATABASE_URL: organizationUrl }
 	);
-} else if (command === 'migrate-staging') {
-	await run('pnpm', ['exec', 'drizzle-kit', 'migrate', '--config', 'drizzle.control.config.ts'], {
-		...env,
-		CONTROL_DATABASE_URL: neonDatabaseUrl('juno_control')
-	});
-	await run(
-		'pnpm',
-		['exec', 'drizzle-kit', 'migrate', '--config', 'drizzle.organization.config.ts'],
-		{ ...env, ORGANIZATION_DATABASE_URL: neonDatabaseUrl('juno_organization') }
-	);
 } else if (command === 'seed') {
 	const control = postgres(requireUrl(env, 'CONTROL_DATABASE_URL'), { prepare: false });
 	const organization = postgres(requireUrl(env, 'ORGANIZATION_DATABASE_URL'), { prepare: false });
@@ -116,5 +95,5 @@ if (command === 'up') {
 		await organization.end();
 	}
 } else {
-	throw new Error('Usage: tsx scripts/db.ts <up|down|migrate|migrate-staging|seed>');
+	throw new Error('Usage: tsx scripts/db.ts <up|down|migrate|seed>');
 }
