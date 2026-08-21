@@ -29,6 +29,7 @@ export const conversationFlowCards = pgTable(
 				'email',
 				'consent',
 				'text',
+				'sign-in',
 				'cluster-result'
 			]
 		}).notNull(),
@@ -64,7 +65,7 @@ export const conversationFlowCards = pgTable(
 		}).onDelete('restrict'),
 		check(
 			'conversation_flow_card_kind_check',
-			sql`${table.kind} in ('agreement', 'single-select', 'multiple-select', 'short-text', 'long-text', 'email', 'consent', 'text', 'cluster-result')`
+			sql`${table.kind} in ('agreement', 'single-select', 'multiple-select', 'short-text', 'long-text', 'email', 'consent', 'text', 'sign-in', 'cluster-result')`
 		),
 		check(
 			'conversation_flow_card_status_check',

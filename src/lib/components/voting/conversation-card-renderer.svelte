@@ -11,6 +11,7 @@
 		email: true,
 		consent: true,
 		text: true,
+		'sign-in': true,
 		'cluster-result': true
 	} satisfies Record<SupportedConversationCard['kind'], true>;
 
@@ -33,6 +34,7 @@
 	import LongTextCard from './long-text-card.svelte';
 	import MultipleSelectCard from './multiple-select-card.svelte';
 	import ShortTextCard from './short-text-card.svelte';
+	import SignInCard from './sign-in-card.svelte';
 	import SingleSelectCard from './single-select-card.svelte';
 	import StatementVotingCard from './statement-voting-card.svelte';
 	import TextCard from './text-card.svelte';
@@ -173,6 +175,14 @@
 				{pending}
 				disabled={blocked}
 				oncontinue={() => onanswer?.({ kind: 'text', value: true })}
+			/>
+		{:else if card.kind === 'sign-in'}
+			<SignInCard
+				title={card.title}
+				body={card.body}
+				{pending}
+				disabled={blocked}
+				onskip={() => onanswer?.({ kind: 'sign-in', value: 'skip' })}
 			/>
 		{:else}
 			<ClusterResultCard

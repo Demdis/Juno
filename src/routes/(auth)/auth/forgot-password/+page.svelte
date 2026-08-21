@@ -6,7 +6,10 @@
 	import * as m from '$lib/paraglide/messages';
 	import type { PageProps } from './$types';
 
-	let { form }: PageProps = $props();
+	let { data, form }: PageProps = $props();
+	const signInHref = $derived(
+		resolve(`/auth/sign-in?redirectTo=${encodeURIComponent(data.redirectTo)}`)
+	);
 </script>
 
 <svelte:head>
@@ -27,9 +30,7 @@
 			<p class="text-muted-foreground">
 				{m.auth_forgot_requested()}
 			</p>
-			<a class="font-medium underline" href={resolve('/auth/sign-in')}
-				>{m.auth_return_to_sign_in()}</a
-			>
+			<a class="font-medium underline" href={signInHref}>{m.auth_return_to_sign_in()}</a>
 		</div>
 	{:else}
 		{#if form?.message}

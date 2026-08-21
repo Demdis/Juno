@@ -65,6 +65,8 @@
 	"conversation_admin_flow_fixed_voting_step": "Fixed voting step",
 	"conversation_admin_flow_information_description": "Content with no collected answer.",
 	"conversation_admin_flow_information_label": "Information",
+	"conversation_admin_flow_sign_in_label": "Sign in",
+	"conversation_admin_flow_sign_in_description": "Offer sign in or account creation without blocking anonymous participation.",
 	"conversation_admin_flow_invalid_removal_error": "The card removal request was invalid.",
 	"conversation_admin_flow_long_text_description": "A longer written response.",
 	"conversation_admin_flow_long_text_label": "Long text",

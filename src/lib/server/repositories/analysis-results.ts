@@ -46,10 +46,12 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 	async findNextStatement(
 		organizationId: string,
 		conversationId: string,
-		participantId: string,
+		participantId: string | string[],
 		drawKey: string | number = 0,
 		includePending = false
 	): Promise<AnalysisStatementCandidate | null> {
+		void drawKey;
+		const participantIds = Array.isArray(participantId) ? participantId : [participantId];
 		const weights = await database
 			.select({
 				resultId: conversationAnalysisPublications.activeResultId,
@@ -62,7 +64,7 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 				and(
 					eq(votes.organizationId, statements.organizationId),
 					eq(votes.conversationId, statements.conversationId),
-					eq(votes.participantId, participantId),
+					inArray(votes.participantId, participantIds),
 					eq(votes.statementId, statements.id)
 				)
 			)

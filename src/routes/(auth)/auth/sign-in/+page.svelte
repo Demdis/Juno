@@ -6,6 +6,15 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const forgotPasswordHref = $derived(
+		resolve(`/auth/forgot-password?redirectTo=${encodeURIComponent(data.redirectTo)}`)
+	);
+	const signUpHref = $derived(
+		resolve(`/auth/sign-up?redirectTo=${encodeURIComponent(data.redirectTo)}`)
+	);
+	const verifyEmailHref = $derived(
+		resolve(`/auth/verify-email?redirectTo=${encodeURIComponent(data.redirectTo)}`)
+	);
 </script>
 
 <svelte:head>
@@ -44,7 +53,7 @@
 		<div class="grid gap-1.5">
 			<div class="flex items-center justify-between gap-4 text-sm font-medium">
 				<label for="password">{m.auth_password_label()}</label>
-				<a class="font-normal underline" href={resolve('/auth/forgot-password')}
+				<a class="font-normal underline" href={forgotPasswordHref}
 					>{m.auth_sign_in_forgot_password()}</a
 				>
 			</div>
@@ -64,13 +73,13 @@
 	<div class="mt-6 space-y-2 text-center text-sm text-muted-foreground">
 		<p>
 			{m.auth_sign_in_no_account()}
-			<a class="font-medium text-foreground underline" href={resolve('/auth/sign-up')}
+			<a class="font-medium text-foreground underline" href={signUpHref}
 				>{m.auth_sign_in_create_account()}</a
 			>
 		</p>
 		<p>
 			{m.auth_sign_in_need_verification()}
-			<a class="font-medium text-foreground underline" href={resolve('/auth/verify-email')}
+			<a class="font-medium text-foreground underline" href={verifyEmailHref}
 				>{m.auth_sign_in_request_verification()}</a
 			>
 		</p>

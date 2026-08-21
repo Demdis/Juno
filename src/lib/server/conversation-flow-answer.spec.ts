@@ -102,6 +102,23 @@ describe('validateFlowCardAnswer', () => {
 		});
 	});
 
+	it('accepts only the sign-in card skip acknowledgement without metadata', () => {
+		const card: Extract<ConversationCard, { kind: 'sign-in' }> = {
+			kind: 'sign-in',
+			cardInstanceId: 'sign-in',
+			title: 'Keep your participation',
+			body: 'Sign in or create an account.'
+		};
+		expect(validateFlowCardAnswer(card, { kind: 'sign-in', value: 'skip' })).toEqual({
+			valid: true,
+			metadata: undefined
+		});
+		expect(validateFlowCardAnswer(card, { kind: 'text', value: true })).toMatchObject({
+			valid: false,
+			code: 'answer-mismatch'
+		});
+	});
+
 	it('stores normalized email values and rejects malformed addresses', () => {
 		const card: Extract<ConversationCard, { kind: 'email' }> = {
 			kind: 'email',

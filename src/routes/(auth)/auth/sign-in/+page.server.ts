@@ -1,12 +1,11 @@
 import * as m from '$lib/paraglide/messages';
+import { safeLocalRedirect } from '$lib/server/auth-redirect';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
-const redirectDestination = (value: string | null) =>
-	value?.startsWith('/') && !value.startsWith('//') ? value : '/';
-
 export const load: PageServerLoad = ({ url }) => ({
-	passwordReset: url.searchParams.get('passwordReset') === 'true'
+	passwordReset: url.searchParams.get('passwordReset') === 'true',
+	redirectTo: safeLocalRedirect(url.searchParams.get('redirectTo'))
 });
 
 export const actions: Actions = {
@@ -33,6 +32,6 @@ export const actions: Actions = {
 			});
 		}
 
-		redirect(303, redirectDestination(url.searchParams.get('redirectTo')));
+		redirect(303, safeLocalRedirect(url.searchParams.get('redirectTo')));
 	}
 };

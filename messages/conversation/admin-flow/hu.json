@@ -65,6 +65,8 @@
 	"conversation_admin_flow_fixed_voting_step": "Rögzített szavazási lépés",
 	"conversation_admin_flow_information_description": "Tartalom válasz gyűjtése nélkül.",
 	"conversation_admin_flow_information_label": "Információ",
+	"conversation_admin_flow_sign_in_label": "Bejelentkezés",
+	"conversation_admin_flow_sign_in_description": "Kínáljon bejelentkezést vagy fióklétrehozást a névtelen részvétel akadályozása nélkül.",
 	"conversation_admin_flow_invalid_removal_error": "A kártya eltávolítására vonatkozó kérés érvénytelen.",
 	"conversation_admin_flow_long_text_description": "Hosszabb szöveges válasz.",
 	"conversation_admin_flow_long_text_label": "Hosszú szöveg",

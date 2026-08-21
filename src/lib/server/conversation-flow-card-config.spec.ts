@@ -77,6 +77,22 @@ describe('parseOrganizationFlowCard', () => {
 		});
 	});
 
+	it('parses a sign-in card as presentation-only configuration', () => {
+		const formData = new FormData();
+		formData.set('kind', 'sign-in');
+		formData.set('title', 'Keep your participation');
+		formData.set('body', 'Sign in or create an account.');
+
+		expect(parseOrganizationFlowCard(formData)).toEqual({
+			success: true,
+			kind: 'sign-in',
+			config: {
+				title: 'Keep your participation',
+				body: 'Sign in or create an account.'
+			}
+		});
+	});
+
 	it('rejects an agreement question without a prompt', () => {
 		const formData = new FormData();
 		formData.set('kind', 'agreement');

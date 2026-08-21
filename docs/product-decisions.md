@@ -56,7 +56,7 @@ own pending, rejected, or failed request, but not a request being provisioned or
 
 ## Linking anonymous activity to an account
 
-**Status:** Planned; requires UX validation
+**Status:** Planned; automatic linking behavior reviewed
 
 ### Merge policy
 
@@ -75,27 +75,23 @@ Linking must support both new and existing destination accounts. For each organi
 7. Advance the affected data versions and schedule fresh clustering for every conversation whose
    effective votes changed.
 
-### Required confirmation experience
+### Automatic linking experience
 
-When the destination account already has participation history, linking is a pending operation and
-must not be applied silently.
+A configurable sign-in flow card may appear at an ordinary fixed or ending position in a
+conversation. Anonymous participants may sign in, create an account, or skip the card and continue
+anonymously. Permanently signed-in participants bypass it server-side without creating a synthetic
+answer. Authentication preserves a validated local return destination and returns the participant to
+the conversation.
 
-After authenticating the destination account, show a review screen that explains:
+After successful authentication, linking starts automatically without a preview, confirmation, or
+per-conflict choices. Destination-account data wins duplicate votes, flow-card answers, and
+conversation first-touch attribution; anonymous data fills values the destination does not have.
+Superseded records remain retained for audit. Statements submitted before sign-in keep their stored
+authorship and public anonymity; statements submitted afterward use the account participant.
 
-- which organizations contain activity to merge;
-- how many conversations and votes will be added;
-- how many statement-level duplicates were found;
-- that the destination account's vote wins each duplicate;
-- that superseded anonymous votes remain retained for audit but no longer count; and
-- that the operation cannot be automatically separated after confirmation.
-
-The screen must offer explicit **Merge activity** and **Cancel** actions. Do not ask the user to
-resolve individual vote conflicts. A merge with no existing destination participation may complete
-as a normal account upgrade without the conflict review screen.
-
-Better Auth's automatic anonymous-user deletion must remain disabled while a link is pending. The
-anonymous identity may be cleaned up only after every organization merge completes successfully.
-The operation must be durable and idempotent so an interrupted request can resume safely.
+The anonymous identity may be retired only after every organization merge completes successfully.
+The operation must be durable and idempotent so an interrupted request can resume safely. Existing
+destination roles are always preserved and anonymous activity never grants elevated access.
 
 ### Required validation
 
@@ -104,14 +100,17 @@ The operation must be durable and idempotent so an interrupted request can resum
 - [ ] Non-overlapping histories are combined without invalidating votes.
 - [ ] For the same statement, the destination vote remains effective and the anonymous vote gets
       one auditable `account_merge` invalidation.
-- [ ] The review screen reports organizations, conversations, added votes, and duplicates correctly.
-- [ ] Cancelling the review makes no membership, participant, vote-validity, or ACL changes.
-- [ ] Retrying confirmation cannot duplicate merges, invalidations, or clustering requests.
+- [ ] The configurable sign-in card can be skipped and signed-in participants bypass it.
+- [ ] Sign-in, registration, and verification return safely to the originating conversation.
+- [ ] Automatic linking requires no review or confirmation screen.
+- [ ] Retrying automatic linking cannot duplicate merges, invalidations, or clustering requests.
 - [ ] Linking across multiple organizations applies the policy independently to each organization.
 - [ ] Existing destination roles are preserved and anonymous linking cannot elevate privileges.
 - [ ] The anonymous user is not deleted when any part of the merge fails.
 - [ ] A completed merge causes affected clustering inputs to contain one effective participant vote
       per statement and schedules recomputation.
+- [ ] Duplicate flow-card answers and first-touch attribution follow destination-wins semantics.
+- [ ] Statements submitted before linking retain their stored authorship and public anonymity.
 - [ ] The participant's conversation history contains the union of both identities after merging.
 
 ## Immutable voting

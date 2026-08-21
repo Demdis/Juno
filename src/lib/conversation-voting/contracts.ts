@@ -230,6 +230,12 @@ export interface TextConversationCard extends CardBase {
 	body: string;
 }
 
+export interface SignInConversationCard extends CardBase {
+	kind: 'sign-in';
+	title: string;
+	body: string;
+}
+
 export interface ClusterResultConversationCard extends CardBase {
 	kind: 'cluster-result';
 	title: string;
@@ -246,6 +252,7 @@ export type ConversationCard =
 	| EmailConversationCard
 	| ConsentConversationCard
 	| TextConversationCard
+	| SignInConversationCard
 	| ClusterResultConversationCard;
 
 export interface ServerInterruption {
@@ -289,6 +296,7 @@ export type ConversationAnswer =
 	| { kind: 'email'; value: string | null }
 	| { kind: 'consent'; value: true }
 	| { kind: 'text'; value: true }
+	| { kind: 'sign-in'; value: 'skip' }
 	| { kind: 'cluster-result'; value: true };
 
 export interface CardSubmission {

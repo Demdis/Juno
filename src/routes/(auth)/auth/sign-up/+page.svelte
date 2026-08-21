@@ -8,6 +8,9 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const signInHref = $derived(
+		resolve(`/auth/sign-in?redirectTo=${encodeURIComponent(data.redirectTo)}`)
+	);
 </script>
 
 <svelte:head>
@@ -41,9 +44,7 @@
 			<p class="text-muted-foreground">
 				{m.auth_sign_up_verification_sent()}
 			</p>
-			<a class="font-medium underline" href={resolve('/auth/sign-in')}
-				>{m.auth_return_to_sign_in()}</a
-			>
+			<a class="font-medium underline" href={signInHref}>{m.auth_return_to_sign_in()}</a>
 		</div>
 	{:else}
 		{#if form?.message}
@@ -85,7 +86,7 @@
 		{#if !data.isInitialSetup}
 			<p class="mt-6 text-center text-sm text-muted-foreground">
 				{m.auth_sign_up_already_registered()}
-				<a class="font-medium text-foreground underline" href={resolve('/auth/sign-in')}
+				<a class="font-medium text-foreground underline" href={signInHref}
 					>{m.auth_sign_up_sign_in()}</a
 				>
 			</p>

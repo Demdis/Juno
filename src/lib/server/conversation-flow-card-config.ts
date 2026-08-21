@@ -96,6 +96,10 @@ export const parseOrganizationFlowCard = (formData: FormData) => {
 			title: text(formData, 'title'),
 			body: text(formData, 'body')
 		},
+		'sign-in': {
+			title: text(formData, 'title'),
+			body: text(formData, 'body')
+		},
 		'cluster-result': {
 			title: text(formData, 'title'),
 			body: optionalText(formData, 'body')

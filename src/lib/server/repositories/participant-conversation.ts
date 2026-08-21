@@ -48,7 +48,7 @@ import {
 	voteInvalidations,
 	votes
 } from '$lib/server/db/organization/schema';
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 
 export interface ResolvedParticipantConversation {
 	id: string;
@@ -466,8 +466,25 @@ export const createParticipantConversationRepository = (
 
 	async getState(
 		conversation: ResolvedParticipantConversation,
-		participantId: string
+		participantId: string,
+		options?: { permanentUser?: boolean }
 	): Promise<ConversationVotingState> {
+		const participantRows = await database
+			.select({ id: participants.id })
+			.from(participants)
+			.where(
+				and(
+					eq(participants.organizationId, conversation.organizationId),
+					or(eq(participants.id, participantId), eq(participants.mergedIntoId, participantId))
+				)
+			);
+		const participantIds = participantRows.map(({ id }) => id);
+		if (!participantIds.includes(participantId)) participantIds.unshift(participantId);
+		const participantVoteCondition = inArray(votes.participantId, participantIds);
+		const participantSubmissionCondition = inArray(
+			conversationCardSubmissions.participantId,
+			participantIds
+		);
 		const eligibleStatementStatus = conversation.pendingStatementsVisible
 			? sql`${statements.status} in ('draft', 'published')`
 			: eq(statements.status, 'published');
@@ -481,16 +498,17 @@ export const createParticipantConversationRepository = (
 							and ${eligibleStatementStatus}
 					)`,
 					answeredStatementCount: sql<number>`(
-						select count(*) from ${votes}
+						select count(distinct ${votes.statementId}) from ${votes}
 						where ${votes.organizationId} = ${conversation.organizationId}
 							and ${votes.conversationId} = ${conversation.id}
-							and ${votes.participantId} = ${participantId}
+							and ${participantVoteCondition}
 					)`,
 					answeredFlowCount: sql<number>`(
-						select count(*) from ${conversationCardSubmissions}
+						select count(distinct ${conversationCardSubmissions.subjectId})
+						from ${conversationCardSubmissions}
 						where ${conversationCardSubmissions.organizationId} = ${conversation.organizationId}
 							and ${conversationCardSubmissions.conversationId} = ${conversation.id}
-							and ${conversationCardSubmissions.participantId} = ${participantId}
+							and ${participantSubmissionCondition}
 							and ${conversationCardSubmissions.subjectType} = 'flow-card'
 					)`,
 					hasPublishedAnalysis: sql<number>`(
@@ -512,7 +530,7 @@ export const createParticipantConversationRepository = (
 							select 1 from ${conversationCardSubmissions}
 							where ${conversationCardSubmissions.organizationId} = ${conversation.organizationId}
 								and ${conversationCardSubmissions.conversationId} = ${conversation.id}
-								and ${conversationCardSubmissions.participantId} = ${participantId}
+								and ${participantSubmissionCondition}
 								and ${conversationCardSubmissions.subjectType} = 'flow-card'
 								and ${conversationCardSubmissions.subjectId} in (
 									select ${conversationFlowCards.id} from ${conversationFlowCards}
@@ -540,7 +558,7 @@ export const createParticipantConversationRepository = (
 					and(
 						eq(voteAbuseIncidents.organizationId, conversation.organizationId),
 						eq(voteAbuseIncidents.conversationId, conversation.id),
-						eq(voteAbuseIncidents.participantId, participantId),
+						inArray(voteAbuseIncidents.participantId, participantIds),
 						gt(voteAbuseIncidents.blockedUntil, timestampMsValue(new Date()))
 					)
 				)
@@ -676,7 +694,7 @@ export const createParticipantConversationRepository = (
 					and(
 						eq(votes.organizationId, statements.organizationId),
 						eq(votes.conversationId, statements.conversationId),
-						eq(votes.participantId, participantId),
+						participantVoteCondition,
 						eq(votes.statementId, statements.id)
 					)
 				)
@@ -703,7 +721,7 @@ export const createParticipantConversationRepository = (
 					and(
 						eq(conversationCardSubmissions.organizationId, conversationFlowCards.organizationId),
 						eq(conversationCardSubmissions.conversationId, conversationFlowCards.conversationId),
-						eq(conversationCardSubmissions.participantId, participantId),
+						participantSubmissionCondition,
 						eq(conversationCardSubmissions.subjectType, 'flow-card'),
 						eq(conversationCardSubmissions.subjectId, conversationFlowCards.id)
 					)
@@ -714,6 +732,7 @@ export const createParticipantConversationRepository = (
 						eq(conversationFlowCards.conversationId, conversation.id),
 						eq(conversationFlowCards.status, 'active'),
 						eq(conversationFlowCards.position, sequenceIndex),
+						options?.permanentUser ? ne(conversationFlowCards.kind, 'sign-in') : undefined,
 						isNull(conversationCardSubmissions.id)
 					)
 				)
@@ -740,7 +759,7 @@ export const createParticipantConversationRepository = (
 					and(
 						eq(votes.organizationId, statements.organizationId),
 						eq(votes.conversationId, statements.conversationId),
-						eq(votes.participantId, participantId),
+						participantVoteCondition,
 						eq(votes.statementId, statements.id)
 					)
 				)
@@ -799,7 +818,7 @@ export const createParticipantConversationRepository = (
 					and(
 						eq(conversationCardSubmissions.organizationId, conversationFlowCards.organizationId),
 						eq(conversationCardSubmissions.conversationId, conversationFlowCards.conversationId),
-						eq(conversationCardSubmissions.participantId, participantId),
+						participantSubmissionCondition,
 						eq(conversationCardSubmissions.subjectType, 'flow-card'),
 						eq(conversationCardSubmissions.subjectId, conversationFlowCards.id)
 					)
@@ -827,14 +846,15 @@ export const createParticipantConversationRepository = (
 				});
 			}
 		} else if (progress.completed < progress.target) {
-			let selected: SelectedStatement | null =
-				await createAnalysisResultRepository(database).findNextStatement(
-					conversation.organizationId,
-					conversation.id,
-					participantId,
-					answeredStatementCount,
-					conversation.pendingStatementsVisible
-				);
+			let selected: SelectedStatement | null = await createAnalysisResultRepository(
+				database
+			).findNextStatement(
+				conversation.organizationId,
+				conversation.id,
+				participantIds,
+				answeredStatementCount,
+				conversation.pendingStatementsVisible
+			);
 
 			selected ??= await selectUnansweredStatement('unpositioned');
 			selected ??= await selectUnansweredStatement('positioned');
@@ -852,7 +872,7 @@ export const createParticipantConversationRepository = (
 					and(
 						eq(conversationCardSubmissions.organizationId, conversationFlowCards.organizationId),
 						eq(conversationCardSubmissions.conversationId, conversationFlowCards.conversationId),
-						eq(conversationCardSubmissions.participantId, participantId),
+						participantSubmissionCondition,
 						eq(conversationCardSubmissions.subjectType, 'flow-card'),
 						eq(conversationCardSubmissions.subjectId, conversationFlowCards.id)
 					)
@@ -863,6 +883,7 @@ export const createParticipantConversationRepository = (
 						eq(conversationFlowCards.conversationId, conversation.id),
 						eq(conversationFlowCards.status, 'active'),
 						isNull(conversationFlowCards.position),
+						options?.permanentUser ? ne(conversationFlowCards.kind, 'sign-in') : undefined,
 						isNull(conversationCardSubmissions.id)
 					)
 				)
@@ -1146,14 +1167,26 @@ export const createParticipantConversationRepository = (
 	async submit(
 		conversation: ResolvedParticipantConversation,
 		participantId: string,
-		submission: CardSubmission
+		submission: CardSubmission,
+		options?: { permanentUser?: boolean }
 	): Promise<SubmitConversationCardResult> {
 		const fingerprint = await fingerprintAnswer(submission.answer);
 		const current = await traced('conversation.getState.current', 'db', () =>
-			this.getState(conversation, participantId)
+			this.getState(conversation, participantId, options)
 		);
+		const participantRows = await database
+			.select({ id: participants.id })
+			.from(participants)
+			.where(
+				and(
+					eq(participants.organizationId, conversation.organizationId),
+					or(eq(participants.id, participantId), eq(participants.mergedIntoId, participantId))
+				)
+			);
+		const participantIds = participantRows.map(({ id }) => id);
+		if (!participantIds.includes(participantId)) participantIds.unshift(participantId);
 		const stale = async () => {
-			const state = await this.getState(conversation, participantId);
+			const state = await this.getState(conversation, participantId, options);
 			return {
 				state,
 				disposition: 'recovered' as const,
@@ -1182,7 +1215,7 @@ export const createParticipantConversationRepository = (
 					and(
 						eq(votes.organizationId, statements.organizationId),
 						eq(votes.conversationId, statements.conversationId),
-						eq(votes.participantId, participantId),
+						inArray(votes.participantId, participantIds),
 						eq(votes.statementId, statements.id)
 					)
 				)
@@ -1343,12 +1376,12 @@ export const createParticipantConversationRepository = (
 				.limit(1);
 			if (acceptedReplay?.answerFingerprint === fingerprint) {
 				return {
-					state: await this.getState(conversation, participantId),
+					state: await this.getState(conversation, participantId, options),
 					disposition: 'replayed'
 				};
 			}
 
-			const recoveredState = await this.getState(conversation, participantId);
+			const recoveredState = await this.getState(conversation, participantId, options);
 			if (
 				recoveredState.status !== 'active' ||
 				recoveredState.card.cardInstanceId !== current.card.cardInstanceId
@@ -1381,7 +1414,7 @@ export const createParticipantConversationRepository = (
 
 		return {
 			state: await traced('conversation.getState.next', 'db', () =>
-				this.getState(conversation, participantId)
+				this.getState(conversation, participantId, options)
 			),
 			disposition: 'accepted'
 		};

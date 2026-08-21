@@ -7,6 +7,7 @@ export const organizationFlowCardKinds = [
 	'email',
 	'consent',
 	'text',
+	'sign-in',
 	'cluster-result'
 ] as const;
 
@@ -21,6 +22,7 @@ export const flowCardPresentationConfigKeys: Record<OrganizationFlowCardKind, re
 	email: ['prompt', 'label', 'placeholder'],
 	consent: ['helpText'],
 	text: ['title', 'body'],
+	'sign-in': ['title', 'body'],
 	'cluster-result': ['title', 'body']
 };
 

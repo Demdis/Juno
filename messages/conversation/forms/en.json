@@ -24,5 +24,8 @@
 	"conversation_validation_text_required": "Enter a response to continue.",
 	"conversation_validation_text_length": "Keep your response under {count} characters.",
 	"conversation_validation_email_required": "Enter an email address to continue.",
-	"conversation_card_information": "Information"
+	"conversation_card_information": "Information",
+	"conversation_card_sign_in_eyebrow": "Keep your activity",
+	"conversation_card_sign_in_action": "Sign in",
+	"conversation_card_create_account_action": "Create account"
 }

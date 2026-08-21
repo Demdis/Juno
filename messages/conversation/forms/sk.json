@@ -24,5 +24,8 @@
 	"conversation_validation_text_required": "Pre pokračovanie zadajte odpoveď.",
 	"conversation_validation_text_length": "Odpoveď musí mať menej ako {count} znakov.",
 	"conversation_validation_email_required": "Pre pokračovanie zadajte e-mailovú adresu.",
-	"conversation_card_information": "Informácie"
+	"conversation_card_information": "Informácie",
+	"conversation_card_sign_in_eyebrow": "Uchovajte si svoju aktivitu",
+	"conversation_card_sign_in_action": "Prihlásiť sa",
+	"conversation_card_create_account_action": "Vytvoriť účet"
 }

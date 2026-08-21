@@ -43,6 +43,7 @@
 		email: m.conversation_admin_flow_email_label(),
 		consent: m.conversation_admin_flow_consent_label(),
 		text: m.conversation_admin_flow_information_label(),
+		'sign-in': m.conversation_admin_flow_sign_in_label(),
 		'cluster-result': m.conversation_admin_flow_cluster_result_label()
 	};
 	function kindLabel(kind: string) {

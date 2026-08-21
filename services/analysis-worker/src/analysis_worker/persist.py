@@ -186,9 +186,12 @@ def process_window(
 
         vote_rows = conn.execute(
             """
-            select v.participant_id, v.statement_id, v.value, v.cast_at, v.vote_version,
+            select coalesce(p.merged_into_id, v.participant_id) as participant_id,
+                   v.statement_id, v.value, v.cast_at, v.vote_version,
                    i.analysis_input_version as invalidation_version
             from vote v
+            join participant p
+              on p.organization_id = v.organization_id and p.id = v.participant_id
             left join vote_invalidation i on i.vote_id = v.id
             where v.organization_id = %s
               and v.conversation_id = %s

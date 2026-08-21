@@ -65,6 +65,8 @@
 	"conversation_admin_flow_fixed_voting_step": "Stały etap głosowania",
 	"conversation_admin_flow_information_description": "Treść bez zbierania odpowiedzi.",
 	"conversation_admin_flow_information_label": "Informacja",
+	"conversation_admin_flow_sign_in_label": "Logowanie",
+	"conversation_admin_flow_sign_in_description": "Zaoferuj logowanie lub utworzenie konta bez blokowania anonimowego udziału.",
 	"conversation_admin_flow_invalid_removal_error": "Żądanie usunięcia karty było nieprawidłowe.",
 	"conversation_admin_flow_long_text_description": "Dłuższa odpowiedź pisemna.",
 	"conversation_admin_flow_long_text_label": "Długi tekst",

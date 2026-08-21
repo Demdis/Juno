@@ -22,7 +22,9 @@ export const load: PageServerLoad = async (event) => {
 
 	const { authorization } = createRequestOrganizationsContext(event);
 	const [state, clusterMap, clusterStatementResults, canModerate] = await Promise.all([
-		participation.repository.getState(participation.conversation, participation.participantId),
+		participation.repository.getState(participation.conversation, participation.participantId, {
+			permanentUser: participation.permanentUser
+		}),
 		loadPersonalizedClusterMap(
 			event.platform!.env,
 			participation.conversation.organizationId,

@@ -10,6 +10,7 @@
 		states: [
 			{ id: 'active', label: 'Active flow' },
 			{ id: 'information', label: 'Information' },
+			{ id: 'sign-in', label: 'Sign in' },
 			{ id: 'cluster-processing', label: 'Cluster result · processing' },
 			{ id: 'cluster-ready', label: 'Cluster result · ready' },
 			{ id: 'completed', label: 'Completed' },
@@ -54,6 +55,7 @@
 	const questionCardInstanceId = 'question-instance-8';
 	const followUpCardInstanceId = 'follow-up-instance-9';
 	const textCardInstanceId = 'text-instance-introduction';
+	const signInCardInstanceId = 'sign-in-instance';
 	const clusterCardInstanceId = 'cluster-result-instance-8';
 
 	const statementState: ConversationVotingState = {
@@ -136,6 +138,18 @@
 			body: 'You will respond to a small selection of statements. Afterward, we will show where your responses fit within the conversation.'
 		}
 	};
+	const signInState: ConversationVotingState = {
+		status: 'active',
+		conversation: summary,
+		progress: { completed: 3, target: 8, available: 50 },
+		clusterResult: unavailableResult,
+		card: {
+			kind: 'sign-in',
+			cardInstanceId: signInCardInstanceId,
+			title: 'Keep your participation in one place',
+			body: 'Sign in or create an account to connect future activity to your profile. Your public responses remain anonymous.'
+		}
+	};
 	const clusterProcessingState: ConversationVotingState = {
 		status: 'active',
 		conversation: summary,
@@ -188,6 +202,7 @@
 
 	function initialState(): ConversationVotingState {
 		if (scenarioState === 'information') return informationState;
+		if (scenarioState === 'sign-in') return signInState;
 		if (scenarioState === 'cluster-processing') return clusterProcessingState;
 		if (scenarioState === 'cluster-ready') return clusterReadyState;
 		if (scenarioState === 'completed') return completedState;
@@ -208,7 +223,10 @@
 		if (submission.cardInstanceId === followUpCardInstanceId) {
 			return Promise.resolve({ state: clusterReadyState, disposition: 'accepted' });
 		}
-		if (submission.cardInstanceId === textCardInstanceId) {
+		if (
+			submission.cardInstanceId === textCardInstanceId ||
+			submission.cardInstanceId === signInCardInstanceId
+		) {
 			return Promise.resolve({ state: statementState, disposition: 'accepted' });
 		}
 		return Promise.resolve({ state: completedState, disposition: 'accepted' });

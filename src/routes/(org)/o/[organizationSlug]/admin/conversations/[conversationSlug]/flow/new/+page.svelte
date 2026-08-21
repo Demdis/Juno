@@ -65,6 +65,12 @@
 			group: m.conversation_admin_flow_content_group()
 		},
 		{
+			kind: 'sign-in',
+			label: m.conversation_admin_flow_sign_in_label(),
+			description: m.conversation_admin_flow_sign_in_description(),
+			group: m.conversation_admin_flow_system_group()
+		},
+		{
 			kind: 'cluster-result',
 			label: m.conversation_admin_flow_cluster_result_label(),
 			description: m.conversation_admin_flow_cluster_result_description(),

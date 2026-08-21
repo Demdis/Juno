@@ -24,5 +24,8 @@
 	"conversation_validation_text_required": "Wpisz odpowiedź, aby kontynuować.",
 	"conversation_validation_text_length": "Odpowiedź musi mieć mniej niż {count} znaków.",
 	"conversation_validation_email_required": "Wpisz adres e-mail, aby kontynuować.",
-	"conversation_card_information": "Informacja"
+	"conversation_card_information": "Informacja",
+	"conversation_card_sign_in_eyebrow": "Zachowaj swoją aktywność",
+	"conversation_card_sign_in_action": "Zaloguj się",
+	"conversation_card_create_account_action": "Utwórz konto"
 }

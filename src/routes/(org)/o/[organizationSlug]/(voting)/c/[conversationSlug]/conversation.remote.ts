@@ -25,7 +25,9 @@ export const getConversationVotingState = query(conversationLocatorSchema, async
 	const event = getRequestEvent();
 	const participation = await resolveConversationParticipation(event, locator);
 	const [state, clusterMap] = await Promise.all([
-		participation.repository.getState(participation.conversation, participation.participantId),
+		participation.repository.getState(participation.conversation, participation.participantId, {
+			permanentUser: participation.permanentUser
+		}),
 		loadPersonalizedClusterMap(
 			event.platform!.env,
 			participation.conversation.organizationId,
@@ -186,7 +188,8 @@ export const submitConversationCard = command(
 			participation.repository.submit(
 				participation.conversation,
 				participation.participantId,
-				submission
+				submission,
+				{ permanentUser: participation.permanentUser }
 			)
 		);
 		if (submission.answer.kind === 'statement' && result.disposition === 'accepted') {

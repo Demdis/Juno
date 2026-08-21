@@ -20,6 +20,7 @@
 		| 'email'
 		| 'consent'
 		| 'text'
+		| 'sign-in'
 		| 'cluster-result';
 	type Option = { value?: string; label: string; disabled?: boolean };
 
@@ -148,7 +149,7 @@
 											consentLabel: fallback(consentLabel, 'I agree'),
 											helpText: helpText.trim() || undefined
 										}
-									: kind === 'text'
+									: kind === 'text' || kind === 'sign-in'
 										? {
 												kind,
 												cardInstanceId: 'admin-preview',
@@ -245,14 +246,14 @@
 		/>{/if}
 
 	<div class="grid gap-5 rounded-xl border bg-background p-6 shadow-sm">
-		{#if kind === 'text' || kind === 'cluster-result'}
+		{#if kind === 'text' || kind === 'sign-in' || kind === 'cluster-result'}
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_title_label()}
 				<Input name="title" bind:value={title} required />
 			</label>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_body_label()}
-				<Textarea name="body" rows={6} bind:value={body} required={kind === 'text'} />
+				<Textarea name="body" rows={6} bind:value={body} required={kind !== 'cluster-result'} />
 			</label>
 		{:else if kind === 'agreement'}
 			<label class="grid gap-1.5 text-sm font-medium">

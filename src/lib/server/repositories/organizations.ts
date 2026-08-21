@@ -815,7 +815,8 @@ export const createOrganizationsRepository = (
 			.limit(1);
 		if (!card) return { status: 'not-found' as const };
 
-		const informational = card.kind === 'text' || card.kind === 'cluster-result';
+		const informational =
+			card.kind === 'text' || card.kind === 'sign-in' || card.kind === 'cluster-result';
 		const responseRows = informational
 			? (
 					await organizationDatabase
@@ -1019,6 +1020,7 @@ export const createOrganizationsRepository = (
 			| 'email'
 			| 'consent'
 			| 'text'
+			| 'sign-in'
 			| 'cluster-result';
 		position: number | null;
 		config: Record<string, unknown>;
@@ -1209,6 +1211,7 @@ export const createOrganizationsRepository = (
 			| 'email'
 			| 'consent'
 			| 'text'
+			| 'sign-in'
 			| 'cluster-result';
 		position: number | null;
 		config: Record<string, unknown>;

@@ -4,7 +4,10 @@ import type {
 	ConversationValidationError
 } from '$lib/conversation-voting/contracts';
 
-type MetadataCard = Exclude<ConversationCard, { kind: 'statement' | 'text' | 'cluster-result' }>;
+type MetadataCard = Exclude<
+	ConversationCard,
+	{ kind: 'statement' | 'text' | 'sign-in' | 'cluster-result' }
+>;
 type MetadataAnswer = Extract<ConversationAnswer, { kind: MetadataCard['kind'] }>;
 
 export type ValidatedMetadataAnswer = {
@@ -120,6 +123,7 @@ export function validateFlowCardAnswer(
 			return valid({ kind: card.kind, answer: { value: true } });
 
 		case 'text':
+		case 'sign-in':
 		case 'cluster-result':
 			return valid();
 	}

@@ -65,6 +65,8 @@
 	"conversation_admin_flow_fixed_voting_step": "Pevný krok hlasovania",
 	"conversation_admin_flow_information_description": "Obsah, pri ktorom sa nezbiera odpoveď.",
 	"conversation_admin_flow_information_label": "Informácie",
+	"conversation_admin_flow_sign_in_label": "Prihlásenie",
+	"conversation_admin_flow_sign_in_description": "Ponúknite prihlásenie alebo vytvorenie účtu bez blokovania anonymnej účasti.",
 	"conversation_admin_flow_invalid_removal_error": "Požiadavka na odstránenie karty je neplatná.",
 	"conversation_admin_flow_long_text_description": "Dlhšia písomná odpoveď.",
 	"conversation_admin_flow_long_text_label": "Dlhý text",

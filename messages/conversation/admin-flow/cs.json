@@ -65,6 +65,8 @@
 	"conversation_admin_flow_fixed_voting_step": "Pevný krok hlasování",
 	"conversation_admin_flow_information_description": "Obsah, u kterého se neshromažďuje odpověď.",
 	"conversation_admin_flow_information_label": "Informace",
+	"conversation_admin_flow_sign_in_label": "Přihlášení",
+	"conversation_admin_flow_sign_in_description": "Nabídněte přihlášení nebo vytvoření účtu bez blokování anonymní účasti.",
 	"conversation_admin_flow_invalid_removal_error": "Požadavek na odebrání karty je neplatný.",
 	"conversation_admin_flow_long_text_description": "Delší písemná odpověď.",
 	"conversation_admin_flow_long_text_label": "Dlouhý text",

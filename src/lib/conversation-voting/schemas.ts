@@ -196,6 +196,14 @@ export const conversationCardSchema: z.ZodType<ConversationCard> = z.discriminat
 		.strict(),
 	z
 		.object({
+			kind: z.literal('sign-in'),
+			cardInstanceId: opaqueId,
+			title: z.string().min(1).max(2_000),
+			body: z.string().min(1).max(20_000)
+		})
+		.strict(),
+	z
+		.object({
 			kind: z.literal('cluster-result'),
 			cardInstanceId: opaqueId,
 			title: z.string().min(1).max(2_000),
@@ -222,6 +230,7 @@ export const conversationAnswerSchema: z.ZodType<ConversationAnswer> = z.discrim
 		z.object({ kind: z.literal('email'), value: z.string().max(2_000).nullable() }).strict(),
 		z.object({ kind: z.literal('consent'), value: z.literal(true) }).strict(),
 		z.object({ kind: z.literal('text'), value: z.literal(true) }).strict(),
+		z.object({ kind: z.literal('sign-in'), value: z.literal('skip') }).strict(),
 		z.object({ kind: z.literal('cluster-result'), value: z.literal(true) }).strict()
 	]
 );

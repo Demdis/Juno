@@ -7,6 +7,9 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const forgotPasswordHref = $derived(
+		resolve(`/auth/forgot-password?redirectTo=${encodeURIComponent(data.redirectTo)}`)
+	);
 </script>
 
 <svelte:head>
@@ -22,8 +25,7 @@
 	{#if data.invalidToken}
 		<div class="space-y-3 text-sm" role="alert">
 			<p class="font-medium text-destructive">{m.auth_reset_invalid()}</p>
-			<a class="font-medium underline" href={resolve('/auth/forgot-password')}
-				>{m.auth_reset_request_another()}</a
+			<a class="font-medium underline" href={forgotPasswordHref}>{m.auth_reset_request_another()}</a
 			>
 		</div>
 	{:else}

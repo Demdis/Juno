@@ -24,5 +24,8 @@
 	"conversation_validation_text_required": "A folytatáshoz írjon be választ.",
 	"conversation_validation_text_length": "A válasz legyen rövidebb {count} karakternél.",
 	"conversation_validation_email_required": "A folytatáshoz adjon meg e-mail-címet.",
-	"conversation_card_information": "Információ"
+	"conversation_card_information": "Információ",
+	"conversation_card_sign_in_eyebrow": "Őrizze meg tevékenységét",
+	"conversation_card_sign_in_action": "Bejelentkezés",
+	"conversation_card_create_account_action": "Fiók létrehozása"
 }

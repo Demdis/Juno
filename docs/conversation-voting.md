@@ -40,14 +40,16 @@ Flow cards collect metadata or communicate with the participant. Supported/plann
 - `email`
 - `consent`
 - `text` (information only, acknowledged with Continue)
+- `sign-in` (an optional sign-in/create-account prompt that can be skipped)
 - `cluster-result` (a specific presentation of the participant's clustering result)
 
 `cluster-result` is intentionally a concrete card kind, not a generic result or insight-card
 abstraction. More result card kinds can be added later when they are needed.
 
 Flow-card responses do not increment `voteVersion` and are not votes. Input responses are stored as
-metadata answers. Informational `text` and `cluster-result` acknowledgements create only a generic
-submission record.
+metadata answers. Informational `text` and `cluster-result` acknowledgements and a `sign-in` card skip create only a
+generic submission record. Permanently signed-in participants are ineligible for `sign-in` cards and
+bypass them without a synthetic submission.
 
 ## Position semantics
 
@@ -317,8 +319,8 @@ Ordinary edits update the same card ID and append `conversation.flow-card.update
 snapshots. After a card has metadata answers, presentation fields stay editable (question text,
 labels, placeholders, help text, information-card copy, and placement). The answer contract is
 locked: option values and labels, requiredness, length and selection limits, and consent wording.
-Informational `text` and `cluster-result` cards have no metadata answers, so their copy stays fully
-editable. To change a locked contract, archive the card and create a new one. Existing answers stay
+Informational `text`, `sign-in`, and `cluster-result` cards have no metadata answers, so their copy
+stays fully editable. To change a locked contract, archive the card and create a new one. Existing answers stay
 on the archived card.
 
 ### `conversation_card_submission`
@@ -390,6 +392,8 @@ rows while excluding them from clustering and result aggregation.
 | Email              | Yes                | `metadata_answer` | No                     |
 | Consent            | Yes                | `metadata_answer` | No                     |
 | Information `text` | Yes                | None              | No                     |
+| Sign-in skip       | Yes                | None              | No                     |
+| Signed-in bypass   | No                 | None              | No                     |
 | Cluster result     | Yes                | None              | No                     |
 
 ## Progress
@@ -492,10 +496,20 @@ Remote operations should enrich the existing request-wide evlog event with safe 
 conversation ID, subject/card kind, disposition, next-card kind, and vote version. Never log raw
 answers, text responses, email addresses, consent content, cookies, or request bodies.
 
+## Account linking after a sign-in card
+
+Sign-in and registration links preserve a validated local return path through email verification and
+return to the conversation. After authentication, the server automatically links anonymous activity
+to the permanent account without a review screen. Existing account data wins duplicate votes,
+flow-card answers, and first-touch attribution; anonymous data fills missing values and superseded
+records remain auditable. Old statement authorship snapshots are not rewritten, while future
+statements use the account participant. The operation is organization-scoped, durable, idempotent,
+and advances analysis inputs only where effective clustering data changes.
+
 ## Next implementation steps
 
 1. Connect the clustering processor to the internal clustering-state and participant-assignment
    write methods.
-2. Add participant identity merge handling when an anonymous participant signs in.
+2. Implement the configurable sign-in card and automatic participant linking described above.
 3. Define participant metadata access, retention, and deletion operations before production
    collection.

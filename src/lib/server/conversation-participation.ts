@@ -3,6 +3,7 @@ import type { ConversationLocator } from '$lib/conversation-voting/contracts';
 import { canonicalizeLanguage, parseAcceptLanguage } from '$lib/language-preference';
 import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import { createParticipantContextRepository } from '$lib/server/repositories/participant-context';
+import { createParticipantAccountLinkRepository } from '$lib/server/repositories/participant-account-link';
 import { createParticipantConversationRepository } from '$lib/server/repositories/participant-conversation';
 import {
 	createTextTranslationService,
@@ -14,9 +15,9 @@ export const participantCookie = 'juno_participant_identity';
 const languageCookie = 'juno_language';
 const anonymousIdentityPattern = /^[0-9a-f-]{36}$/;
 
-export const ensureAnonymousParticipantCookie = (cookies: Cookies) => {
+export const ensureAnonymousParticipantCookie = (cookies: Cookies, rotate = false) => {
 	const existing = cookies.get(participantCookie);
-	if (existing && anonymousIdentityPattern.test(existing)) return existing;
+	if (!rotate && existing && anonymousIdentityPattern.test(existing)) return existing;
 	const identity = crypto.randomUUID();
 	cookies.set(participantCookie, identity, {
 		path: '/',
@@ -28,7 +29,7 @@ export const ensureAnonymousParticipantCookie = (cookies: Cookies) => {
 	return identity;
 };
 
-async function participantIdForOrganization(organizationId: string, identity: string) {
+export async function participantIdForOrganization(organizationId: string, identity: string) {
 	const digest = new Uint8Array(
 		await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${organizationId}:${identity}`))
 	);
@@ -67,6 +68,35 @@ export async function resolveConversationParticipation(
 	const anonymousIdentity = event.cookies.get(participantCookie);
 	if (!anonymousIdentity || !anonymousIdentityPattern.test(anonymousIdentity)) {
 		error(400, 'Participant identity is unavailable.');
+	}
+
+	if (permanentUser) {
+		const accountLinkRepository = createParticipantAccountLinkRepository(
+			organizationDbFromEnv(event.platform.env)
+		);
+		const anonymousParticipants = await accountLinkRepository.listAnonymousParticipants();
+		const matchingParticipants = [];
+		for (const participant of anonymousParticipants) {
+			if (
+				participant.id ===
+				(await participantIdForOrganization(participant.organizationId, anonymousIdentity))
+			) {
+				matchingParticipants.push(participant);
+			}
+		}
+		for (const participant of matchingParticipants) {
+			const membership = await contextRepository.ensureParticipantMembership(
+				participant.organizationId,
+				permanentUser.id
+			);
+			await accountLinkRepository.linkAnonymousParticipant({
+				organizationId: participant.organizationId,
+				anonymousParticipantId: participant.id,
+				memberId: membership.id,
+				analysisEnvironment: event.platform.env
+			});
+		}
+		if (matchingParticipants.length > 0) ensureAnonymousParticipantCookie(event.cookies, true);
 	}
 
 	const [conversation, existingMembership, storedLanguage, anonymousParticipantId] =
@@ -128,6 +158,7 @@ export async function resolveConversationParticipation(
 		organization,
 		conversation: localizedConversation,
 		participantId,
+		permanentUser: Boolean(permanentUser),
 		repository
 	};
 }
