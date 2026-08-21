@@ -707,9 +707,7 @@ export const createParticipantConversationRepository = (
 		]);
 
 		const selectUnansweredStatement = async (positioned: 'unpositioned' | 'positioned') => {
-			const seed = stableRandomRank(
-				`${conversation.organizationId}:${conversation.id}:${participantId}:${answeredStatementCount}`
-			);
+			const seed = crypto.randomInt(2 ** 32);
 			const unansweredPool = database
 				.select({
 					id: statements.id,
@@ -814,14 +812,14 @@ export const createParticipantConversationRepository = (
 				});
 			}
 		} else if (progress.completed < progress.target) {
-			let selected: SelectedStatement | null = Number(activity.hasPublishedAnalysis)
-				? await createAnalysisResultRepository(database).findNextStatement(
-						conversation.organizationId,
-						conversation.id,
-						participantId,
-						answeredStatementCount
-					)
-				: null;
+			let selected: SelectedStatement | null =
+				await createAnalysisResultRepository(database).findNextStatement(
+					conversation.organizationId,
+					conversation.id,
+					participantId,
+					answeredStatementCount,
+					conversation.pendingStatementsVisible
+				);
 
 			selected ??= await selectUnansweredStatement('unpositioned');
 			selected ??= await selectUnansweredStatement('positioned');
@@ -1139,16 +1137,51 @@ export const createParticipantConversationRepository = (
 		const current = await traced('conversation.getState.current', 'db', () =>
 			this.getState(conversation, participantId)
 		);
-		if (current.status !== 'active' || current.card.cardInstanceId !== submission.cardInstanceId) {
+		const stale = async () => {
+			const state = await this.getState(conversation, participantId);
 			return {
-				state: current,
-				disposition: 'recovered',
+				state,
+				disposition: 'recovered' as const,
 				notice: {
-					code: 'stale-card',
-					tone: 'info',
+					code: 'stale-card' as const,
+					tone: 'info' as const,
 					message: 'That card is no longer current. We moved you to the next one.'
 				}
 			};
+		};
+		if (current.status !== 'active') return stale();
+		const statementVote =
+			submission.answer.kind === 'statement' && current.card.kind === 'statement';
+		if (!statementVote && current.card.cardInstanceId !== submission.cardInstanceId) {
+			return stale();
+		}
+		if (statementVote) {
+			const eligibleStatementStatus = conversation.pendingStatementsVisible
+				? sql`${statements.status} in ('draft', 'published')`
+				: eq(statements.status, 'published');
+			const [eligible] = await database
+				.select({ id: statements.id })
+				.from(statements)
+				.leftJoin(
+					votes,
+					and(
+						eq(votes.organizationId, statements.organizationId),
+						eq(votes.conversationId, statements.conversationId),
+						eq(votes.participantId, participantId),
+						eq(votes.statementId, statements.id)
+					)
+				)
+				.where(
+					and(
+						eq(statements.organizationId, conversation.organizationId),
+						eq(statements.conversationId, conversation.id),
+						eq(statements.id, submission.cardInstanceId),
+						eligibleStatementStatus,
+						isNull(votes.id)
+					)
+				)
+				.limit(1);
+			if (!eligible) return stale();
 		}
 		if (!answerMatchesCard(submission.answer, current.card)) {
 			return {
@@ -1182,8 +1215,8 @@ export const createParticipantConversationRepository = (
 			organizationId: conversation.organizationId,
 			conversationId: conversation.id,
 			participantId,
-			subjectType: current.card.kind === 'statement' ? 'statement' : 'flow-card',
-			subjectId: current.card.cardInstanceId,
+			subjectType: submission.answer.kind === 'statement' ? 'statement' : 'flow-card',
+			subjectId: submission.cardInstanceId,
 			answerFingerprint: fingerprint
 		});
 
@@ -1218,7 +1251,7 @@ export const createParticipantConversationRepository = (
 						organizationId: conversation.organizationId,
 						conversationId: conversation.id,
 						participantId,
-						statementId: current.card.cardInstanceId,
+						statementId: submission.cardInstanceId,
 						value: submission.answer.value,
 						voteVersion: nextVoteVersion,
 						idempotencyKey: submission.submissionId

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickWeightedRandom, unitInterval } from './weighted-pick';
+import { candidatePoolKey, pickWeightedRandom, unitInterval } from './weighted-pick';
 
 describe('pickWeightedRandom', () => {
 	const items = [
@@ -34,6 +34,11 @@ describe('pickWeightedRandom', () => {
 			if (pickWeightedRandom(`trial-${index}`, items) === 'high') high += 1;
 		}
 		expect(high).toBeGreaterThan(250);
+	});
+
+	it('changes the pool key when the unanswered set changes', () => {
+		expect(candidatePoolKey(['a', 'b'])).toBe(candidatePoolKey(['b', 'a']));
+		expect(candidatePoolKey(['a', 'b'])).not.toBe(candidatePoolKey(['a', 'b', 'c']));
 	});
 
 	it('keeps unit draws in (0, 1]', () => {

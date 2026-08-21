@@ -131,13 +131,11 @@ async function selectNextCard(context) {
 ```
 
 Every path excludes cards already answered or acknowledged by the canonical participant. Fixed cards
-are never adaptive candidates. After a published clustering result exists, adaptive statements are a
-seeded weighted draw on persisted `polarizationMeasurement` (Themis’s weight: max−min group
-agreement, default 0.5). The draw is O(unanswered statements) over precomputed floats in one query;
-it does not recluster. The seed includes the participant's accepted statement count so each vote
-starts a new weighted pick among what remains. Refreshing the same remaining set still returns the
-same card so load and submit agree. Without a published result, the fallback uses that same
-count-seeded offset rather than SQL `random()`.
+are never adaptive candidates. Adaptive statements are a fresh weighted draw on every fetch, matching
+Themis `random.choices`: clustered statements use persisted `polarizationMeasurement` (max−min group
+agreement), and statements not yet in a publication use the default weight 0.5. Submit accepts a vote
+on the statement the participant actually saw, as long as it is still unanswered and eligible; it does
+not require the server to re-draw that same card.
 
 The voting-state query does not hydrate the full conversation. One aggregate query returns statement
 availability, answered counts, and initial-stage state. Indexed lookups then fetch at most the fixed

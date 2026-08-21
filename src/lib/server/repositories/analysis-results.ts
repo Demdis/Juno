@@ -46,64 +46,60 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 		organizationId: string,
 		conversationId: string,
 		participantId: string,
-		drawKey: string | number = 0
+		drawKey: string | number = 0,
+		includePending = false
 	): Promise<AnalysisStatementCandidate | null> {
 		const weights = await database
 			.select({
 				resultId: conversationAnalysisPublications.activeResultId,
-				id: clusterResultStatements.statementId,
+				id: statements.id,
 				score: clusterResultStatements.polarizationMeasurement
 			})
-			.from(conversationAnalysisPublications)
-			.innerJoin(
-				clusterResultStatements,
-				and(
-					eq(
-						clusterResultStatements.organizationId,
-						conversationAnalysisPublications.organizationId
-					),
-					eq(
-						clusterResultStatements.conversationId,
-						conversationAnalysisPublications.conversationId
-					),
-					eq(clusterResultStatements.resultId, conversationAnalysisPublications.activeResultId)
-				)
-			)
-			.innerJoin(
-				statements,
-				and(
-					eq(statements.organizationId, clusterResultStatements.organizationId),
-					eq(statements.conversationId, clusterResultStatements.conversationId),
-					eq(statements.id, clusterResultStatements.statementId),
-					eq(statements.status, 'published'),
-					isNull(statements.position)
-				)
-			)
+			.from(statements)
 			.leftJoin(
 				votes,
 				and(
-					eq(votes.organizationId, clusterResultStatements.organizationId),
-					eq(votes.conversationId, clusterResultStatements.conversationId),
+					eq(votes.organizationId, statements.organizationId),
+					eq(votes.conversationId, statements.conversationId),
 					eq(votes.participantId, participantId),
-					eq(votes.statementId, clusterResultStatements.statementId)
+					eq(votes.statementId, statements.id)
+				)
+			)
+			.leftJoin(
+				conversationAnalysisPublications,
+				and(
+					eq(conversationAnalysisPublications.organizationId, statements.organizationId),
+					eq(conversationAnalysisPublications.conversationId, statements.conversationId)
+				)
+			)
+			.leftJoin(
+				clusterResultStatements,
+				and(
+					eq(clusterResultStatements.organizationId, statements.organizationId),
+					eq(clusterResultStatements.conversationId, statements.conversationId),
+					eq(clusterResultStatements.statementId, statements.id),
+					eq(clusterResultStatements.resultId, conversationAnalysisPublications.activeResultId)
 				)
 			)
 			.where(
 				and(
-					eq(conversationAnalysisPublications.organizationId, organizationId),
-					eq(conversationAnalysisPublications.conversationId, conversationId),
+					eq(statements.organizationId, organizationId),
+					eq(statements.conversationId, conversationId),
+					includePending
+						? inArray(statements.status, ['draft', 'published'])
+						: eq(statements.status, 'published'),
+					isNull(statements.position),
 					isNull(votes.id)
 				)
 			);
 
-		const resultId = weights[0]?.resultId;
-		const pickedId = resultId
-			? pickWeightedRandom(
-					`${organizationId}:${conversationId}:${participantId}:${resultId}:${drawKey}`,
-					weights.map((row) => ({ id: row.id, weight: Number(row.score) }))
-				)
-			: null;
-		if (!pickedId || !resultId) return null;
+		if (weights.length === 0) return null;
+		const resultId = weights[0]?.resultId ?? 'none';
+		const pickedId = pickWeightedRandom(
+			crypto.randomUUID(),
+			weights.map((row) => ({ id: row.id, weight: Number(row.score) }))
+		);
+		if (!pickedId) return null;
 
 		const [statement] = await database
 			.select({
