@@ -36,7 +36,7 @@
 		<CheckIcon class="size-7 stroke-[2.5] text-primary-foreground" />
 	</div>
 	<p class="mb-2 text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase">{title}</p>
-	<h2 id="conversation-completed-title" class="text-2xl font-semibold">
+	<h2 id="conversation-completed-title" class="text-2xl font-normal">
 		{m.conversation_completed_title()}
 	</h2>
 	<p class="mx-auto mt-3 max-w-md text-sm leading-6 text-muted-foreground">{message}</p>

@@ -129,7 +129,7 @@
 		aria-label={m.conversation_cluster_statements_region_label()}
 	>
 		<div class="flex flex-col gap-1">
-			<h3 class="text-base leading-6 font-semibold text-foreground">
+			<h3 class="text-base leading-6 font-normal text-foreground">
 				{m.conversation_cluster_statements_title()}
 			</h3>
 			<p class="text-sm leading-5 text-muted-foreground">

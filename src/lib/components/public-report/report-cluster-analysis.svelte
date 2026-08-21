@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { slide } from 'svelte/transition';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
 	import * as m from '$lib/paraglide/messages';
@@ -55,7 +57,7 @@
 	}
 </script>
 
-<section data-slot="report-cluster-analysis" class="px-6 py-12 sm:px-10 lg:px-16 lg:py-16">
+<section data-slot="report-cluster-analysis" class="px-6 py-12 sm:px-10 lg:px-12 lg:py-16">
 	<div class="mx-auto max-w-[720px]">
 		<ClusterMap
 			clusters={report.clusters}
@@ -66,16 +68,8 @@
 		/>
 	</div>
 
-	<p class="mx-auto mt-10 max-w-2xl text-center text-lg leading-7 text-foreground">
-		<strong>
-			{report.clusters.length === 1
-				? m.conversation_report_groups_singular({ count: report.clusters.length })
-				: m.conversation_report_groups_plural({ count: report.clusters.length })}
-		</strong>
-	</p>
-
 	<div
-		class={`mx-auto mt-12 grid items-stretch gap-8 sm:grid-cols-2 lg:gap-5 ${groupWidthClass} ${groupColumnsClass}`}
+		class={`mx-auto mt-20 grid items-stretch gap-8 sm:grid-cols-2 lg:gap-5 ${groupWidthClass} ${groupColumnsClass}`}
 	>
 		{#each groups as group (group.clusterId)}
 			{@const label = formatClusterLabel({ id: group.clusterId, label: group.label }, (id) =>
@@ -87,19 +81,34 @@
 					{label}
 				</h2>
 				<div class="mt-5 flex flex-col gap-4">
-					{#each expanded ? group.statements : group.statements.slice(0, 1) as statement (statement.statementId)}
-						<ClusterStatementCard
-							variant="group"
-							text={clusterStatementTextForLanguage(statement, language)}
-							groups={statement.groups}
-							clusters={colorClusters}
-							groupId={group.clusterId}
-							groupLabel={label}
-							agreementPercentage={statement.agreementPercentage}
-							agreementCoefficient={statement.agreementCoefficient}
-							disagreementCoefficient={statement.disagreementCoefficient}
-							accentColor={reportAccent(group.clusterId)}
-						/>
+					{#each expanded ? group.statements : group.statements.slice(0, 1) as statement, statementIndex (statement.statementId)}
+						<div
+							in:slide={{
+								axis: 'y',
+								delay: prefersReducedMotion.current ? 0 : Math.max(0, statementIndex - 1) * 70,
+								duration: prefersReducedMotion.current ? 0 : 260
+							}}
+							out:slide={{
+								axis: 'y',
+								delay: prefersReducedMotion.current
+									? 0
+									: Math.max(0, group.statements.length - statementIndex - 1) * 70,
+								duration: prefersReducedMotion.current ? 0 : 220
+							}}
+						>
+							<ClusterStatementCard
+								variant="group"
+								text={clusterStatementTextForLanguage(statement, language)}
+								groups={statement.groups}
+								clusters={colorClusters}
+								groupId={group.clusterId}
+								groupLabel={label}
+								agreementPercentage={statement.agreementPercentage}
+								agreementCoefficient={statement.agreementCoefficient}
+								disagreementCoefficient={statement.disagreementCoefficient}
+								accentColor={reportAccent(group.clusterId)}
+							/>
+						</div>
 					{/each}
 				</div>
 				{#if group.statements.length > 1}
@@ -121,8 +130,8 @@
 
 	{#if groups.length > 1}
 		<svg
-			class={`mx-auto mt-10 hidden h-28 w-full lg:block ${groupWidthClass}`}
-			viewBox="0 0 1000 120"
+			class={`mx-auto mt-10 hidden h-40 w-full lg:block ${groupWidthClass}`}
+			viewBox="0 0 1000 160"
 			preserveAspectRatio="none"
 			aria-hidden="true"
 		>
@@ -130,17 +139,20 @@
 				<path d={`M${line.x} 8 L500 94`} fill="none" stroke={line.color} stroke-width="2" />
 				<circle cx={line.x} cy="8" r="6" fill={line.color} />
 			{/each}
-			<path d="M500 94 V117" fill="none" stroke="currentColor" stroke-dasharray="5 5" />
-			<path d="m493 110 7 8 7-8" fill="none" stroke="currentColor" />
+			<path
+				d="M500 94 V157"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-dasharray="5 5"
+			/>
+			<path d="m493 150 7 8 7-8" fill="none" stroke="currentColor" stroke-width="2" />
 		</svg>
 	{/if}
 
 	<section class="mt-14 lg:mt-8" aria-labelledby="report-consensus-heading">
 		<div class="text-center">
-			<p class="text-xs font-bold tracking-[0.14em] text-primary uppercase">
-				{m.conversation_report_shared_ground_eyebrow()}
-			</p>
-			<h2 id="report-consensus-heading" class="mt-3 font-serif text-4xl text-balance sm:text-5xl">
+			<h2 id="report-consensus-heading" class="font-serif text-4xl text-balance sm:text-5xl">
 				{m.conversation_report_shared_ground_title()}
 			</h2>
 			<p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground">

@@ -62,7 +62,7 @@
 		<div class="mb-5 flex items-center justify-between gap-4">
 			<a
 				href={conversationHref}
-				class="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-card/90 px-3 text-sm font-semibold shadow-sm backdrop-blur transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+				class="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-card/90 px-3 text-sm font-semibold backdrop-blur transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 			>
 				<ArrowLeftIcon class="size-4" />
 				{m.conversation_report_back()}
@@ -82,20 +82,17 @@
 			/>
 		{:else}
 			<section
-				class="rounded-[28px] border border-border bg-card px-6 py-12 text-center shadow-[0_24px_70px_#183a2a14] sm:px-10 sm:py-14"
+				class="rounded-[28px] border border-border bg-card px-6 py-12 text-center sm:px-10 sm:py-14"
 			>
 				<div
 					class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground"
 				>
 					<FileChartColumnIcon class="size-6" />
 				</div>
-				<p class="mt-6 text-xs font-bold tracking-[0.14em] text-primary uppercase">
-					{m.conversation_report_eyebrow()}
-				</p>
-				<h1 class="mx-auto mt-3 max-w-2xl font-serif text-4xl text-balance sm:text-5xl">
+				<h1 class="mx-auto mt-6 max-w-2xl font-serif text-4xl text-balance sm:text-5xl">
 					{data.conversation.title}
 				</h1>
-				<h2 class="mt-10 text-xl font-semibold">
+				<h2 class="mt-10 text-xl font-normal">
 					{m.conversation_report_preparing_title()}
 				</h2>
 				<p class="mx-auto mt-3 max-w-lg text-sm leading-6 text-muted-foreground">

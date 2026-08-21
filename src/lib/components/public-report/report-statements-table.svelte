@@ -40,15 +40,12 @@
 
 <section
 	data-slot="report-statements-table"
-	class="border-t border-dashed border-border px-6 py-12 sm:px-10 lg:px-16 lg:py-16"
+	class="border-t border-dashed border-border px-6 py-12 sm:px-10 lg:px-12 lg:py-16"
 	aria-labelledby="report-statements-heading"
 >
 	<div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
 		<div>
-			<p class="text-xs font-bold tracking-[0.14em] text-primary uppercase">
-				{m.conversation_report_statements_eyebrow()}
-			</p>
-			<h2 id="report-statements-heading" class="mt-2 font-serif text-4xl sm:text-5xl">
+			<h2 id="report-statements-heading" class="font-serif text-4xl sm:text-5xl">
 				{m.conversation_report_statements_title()}
 			</h2>
 			<p class="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">

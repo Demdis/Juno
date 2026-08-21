@@ -68,7 +68,7 @@
 				<p class="text-xs leading-3 font-bold tracking-[0.12em] text-muted-foreground uppercase">
 					{m.conversation_result_heading()}
 				</p>
-				<h2 class="text-[26px] leading-[34px] font-medium tracking-[-0.008em] text-foreground">
+				<h2 class="text-[26px] leading-[34px] font-normal tracking-[-0.008em] text-foreground">
 					{m.conversation_result_fit_title()}
 				</h2>
 				<p class="whitespace-pre-line text-[15px] leading-6 text-muted-foreground">
@@ -88,7 +88,7 @@
 							<p class="text-xs font-bold tracking-[0.1em] text-accent-foreground uppercase">
 								{m.conversation_result_group()}
 							</p>
-							<h3 class="mt-1 text-2xl leading-8 font-semibold text-foreground">
+							<h3 class="mt-1 text-2xl leading-8 font-normal text-foreground">
 								{m.conversation_result_ready_title()}
 							</h3>
 							<p class="mt-2 text-sm leading-6 text-foreground">

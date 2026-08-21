@@ -235,7 +235,7 @@
 		{/if}
 
 		<div class="mb-8 w-full max-w-[640px]">
-			<h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{data.conversation.title}</h1>
+			<h1 class="text-3xl font-normal tracking-tight sm:text-4xl">{data.conversation.title}</h1>
 			{#if votingContent.headerMarkdown}
 				<div class="mt-4">
 					<MarkdownRenderer markdown={votingContent.headerMarkdown} />

@@ -46,10 +46,10 @@
 <figure
 	id={CLUSTER_MAP_ELEMENT_ID}
 	data-slot="cluster-map"
-	class="flex w-full min-w-0 max-w-[640px] scroll-mt-8 flex-col gap-3"
+	class="mx-auto flex w-full min-w-0 max-w-[640px] scroll-mt-8 flex-col gap-3"
 >
-	<figcaption class="flex flex-col gap-1">
-		<h3 class="text-base leading-6 font-semibold text-foreground">
+	<figcaption class="mx-auto flex w-full max-w-[600px] flex-col gap-1">
+		<h3 class="text-base leading-6 font-normal text-foreground">
 			{title}
 		</h3>
 		<p class="text-sm leading-5 text-muted-foreground">

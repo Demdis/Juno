@@ -27,12 +27,9 @@
 	});
 </script>
 
-<header data-slot="report-summary" class="px-6 pt-10 pb-12 sm:px-10 sm:pt-14 lg:px-16 lg:pt-16">
-	<p class="text-xs font-bold tracking-[0.14em] text-primary uppercase">
-		{m.conversation_report_eyebrow()}
-	</p>
+<header data-slot="report-summary" class="px-6 pt-8 pb-10 sm:px-10 sm:pt-10 lg:px-12 lg:pt-12">
 	<h1
-		class="mt-4 max-w-4xl font-serif text-3xl leading-[1.08] text-balance [overflow-wrap:anywhere] sm:text-5xl lg:text-[58px]"
+		class="max-w-4xl font-serif text-3xl leading-[1.08] text-balance [overflow-wrap:anywhere] sm:text-5xl lg:text-[58px]"
 	>
 		{title}
 	</h1>
@@ -45,7 +42,7 @@
 
 <section
 	data-slot="report-statistics"
-	class="border-y border-dashed border-border px-6 py-10 sm:px-10 lg:px-16 lg:py-12"
+	class="border-y border-dashed border-border px-6 py-10 sm:px-10 lg:px-12 lg:py-12"
 	aria-label={m.conversation_report_summary_label()}
 >
 	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

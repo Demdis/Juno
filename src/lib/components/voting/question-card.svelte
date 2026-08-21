@@ -34,7 +34,7 @@
 				</span>
 			</div>
 			<h2
-				class="text-[26px] leading-[34px] font-medium tracking-[-0.008em] break-words text-foreground"
+				class="text-[26px] leading-[34px] font-normal tracking-[-0.008em] break-words text-foreground"
 			>
 				{prompt}
 			</h2>

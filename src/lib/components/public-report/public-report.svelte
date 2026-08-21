@@ -20,7 +20,7 @@
 
 <article
 	data-slot="public-report"
-	class="w-full min-w-0 overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_24px_70px_#183a2a14]"
+	class="w-full min-w-0 overflow-hidden rounded-[28px] border border-border bg-card"
 >
 	<ReportSummary {title} {headerMarkdown} {report} {language} />
 	<ReportClusterAnalysis {report} {language} />

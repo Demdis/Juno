@@ -52,7 +52,7 @@
 				>
 					<CheckIcon class="size-5" strokeWidth={2.5} />
 				</span>
-				<h2 class="mt-4 text-xl font-semibold tracking-tight">
+				<h2 class="mt-4 text-xl font-normal tracking-tight">
 					{m.conversation_statement_thanks()}
 				</h2>
 			</div>

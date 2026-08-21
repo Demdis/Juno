@@ -98,7 +98,7 @@
 		<button
 			type="button"
 			inert={flipped}
-			class="flex w-full flex-col gap-2.5 rounded-[16px] border border-border bg-card p-4 text-left shadow-[0_8px_22px_#0000000d] [backface-visibility:hidden]"
+			class="flex w-full flex-col gap-2.5 rounded-[16px] border border-border bg-card p-4 text-left [backface-visibility:hidden]"
 			class:h-full={fill}
 			class:relative={!flipped}
 			class:absolute={flipped}
@@ -119,7 +119,7 @@
 			role="button"
 			tabindex={flipped ? 0 : -1}
 			inert={!flipped}
-			class="flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[16px] border border-border bg-card p-4 text-center shadow-[0_8px_22px_#0000000d] [backface-visibility:hidden] [transform:rotateY(180deg)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+			class="flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[16px] border border-border bg-card p-4 text-center [backface-visibility:hidden] [transform:rotateY(180deg)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 			class:h-full={fill}
 			class:relative={flipped}
 			class:absolute={!flipped}
