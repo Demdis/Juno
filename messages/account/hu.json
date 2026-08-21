@@ -1,4 +1,9 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"account_history_closed": "Lezárva",
+	"account_history_description": "Beszélgetések, amelyekben részt vettél.",
+	"account_history_empty": "Még egyetlen beszélgetésben sem vettél részt.",
+	"account_history_open": "Nyitott",
+	"account_history_title": "Beszélgetéseim",
 	"account_sidebar_menu_account": "Fiók"
 }

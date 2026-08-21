@@ -1,4 +1,9 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"account_history_closed": "Closed",
+	"account_history_description": "Conversations you have participated in.",
+	"account_history_empty": "You have not participated in any conversations yet.",
+	"account_history_open": "Open",
+	"account_history_title": "My conversations",
 	"account_sidebar_menu_account": "Account"
 }

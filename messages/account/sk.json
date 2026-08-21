@@ -1,4 +1,9 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"account_history_closed": "Uzatvorená",
+	"account_history_description": "Diskusie, do ktorých ste sa zapojili.",
+	"account_history_empty": "Zatiaľ ste sa nezapojili do žiadnej diskusie.",
+	"account_history_open": "Otvorená",
+	"account_history_title": "Moje diskusie",
 	"account_sidebar_menu_account": "Účet"
 }

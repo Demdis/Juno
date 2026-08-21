@@ -1,4 +1,9 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"account_history_closed": "Zamknięta",
+	"account_history_description": "Dyskusje, w których uczestniczysz.",
+	"account_history_empty": "Nie uczestniczysz jeszcze w żadnej dyskusji.",
+	"account_history_open": "Otwarta",
+	"account_history_title": "Moje dyskusje",
 	"account_sidebar_menu_account": "Konto"
 }

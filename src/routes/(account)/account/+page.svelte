@@ -3,6 +3,8 @@
 	import { resolveAvatarSeed } from '$lib/avatar/seed';
 	import { Button } from '$lib/components/ui/button';
 	import UserAvatar from '$lib/components/user-avatar.svelte';
+	import * as m from '$lib/paraglide/messages';
+	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
 	import type { PageProps } from './$types';
 
@@ -36,6 +38,51 @@
 			</div>
 			<Button href={resolve('/account/settings')} variant="outline">Edit profile</Button>
 		</div>
+	</section>
+
+	<section class="mt-8" aria-labelledby="conversation-history-heading">
+		<div>
+			<h2 id="conversation-history-heading" class="text-xl font-semibold tracking-tight">
+				{m.account_history_title()}
+			</h2>
+			<p class="mt-1 text-sm text-muted-foreground">{m.account_history_description()}</p>
+		</div>
+
+		{#if data.conversations.length > 0}
+			<ul class="mt-4 divide-y overflow-hidden rounded-xl border bg-background shadow-sm">
+				{#each data.conversations as item (`${item.organization.slug}:${item.conversation.slug}`)}
+					<li>
+						<a
+							class="group flex items-center gap-4 p-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:p-5"
+							href={resolve(`/o/${item.organization.slug}/c/${item.conversation.slug}`)}
+						>
+							<div class="min-w-0 flex-1">
+								<p class="truncate text-sm text-muted-foreground">{item.organization.name}</p>
+								<h3 class="mt-1 truncate font-medium">{item.conversation.title}</h3>
+							</div>
+							<span
+								class="inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-xs font-medium"
+								class:border-green-200={item.conversation.status === 'open'}
+								class:bg-green-50={item.conversation.status === 'open'}
+								class:text-green-800={item.conversation.status === 'open'}
+							>
+								{item.conversation.status === 'open'
+									? m.account_history_open()
+									: m.account_history_closed()}
+							</span>
+							<ArrowRightIcon
+								class="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+								aria-hidden="true"
+							/>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="mt-4 rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+				{m.account_history_empty()}
+			</p>
+		{/if}
 	</section>
 
 	{#if data.canCreateOrganizationApplication}
