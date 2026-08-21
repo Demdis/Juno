@@ -109,7 +109,8 @@ export const publicReportFixture: PublicReportResult = {
 		text,
 		originalLanguage: 'en',
 		translations: [],
-		consensusRank: index + 1,
+		statementNumber: index + 1,
+		consensusRank: statements.length - index,
 		overall: {
 			agree: 26 + ((index * 3) % 9),
 			disagree: 2 + ((index * 2) % 7),

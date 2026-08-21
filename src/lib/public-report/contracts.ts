@@ -27,6 +27,7 @@ export interface PublicReportStatementResult {
 	text: string;
 	originalLanguage: string;
 	translations: Array<{ language: string; text: string }>;
+	statementNumber: number;
 	consensusRank: number;
 	overall: PublicReportVoteBreakdown;
 	groups: PublicReportStatementGroupResult[];

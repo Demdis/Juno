@@ -1,7 +1,13 @@
 <script lang="ts">
 	import ArrowDownUpIcon from '@lucide/svelte/icons/arrow-down-up';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as m from '$lib/paraglide/messages';
 	import type { PublicReportStatementResult } from '$lib/public-report/contracts';
+	import {
+		sortPublicReportStatements,
+		type PublicReportStatementSort
+	} from '$lib/public-report/statements';
 	import ReportVoteBar from './report-vote-bar.svelte';
 
 	let {
@@ -13,12 +19,16 @@
 	} = $props();
 
 	let showGroups = $state(false);
-	let descending = $state(false);
-	const sorted = $derived(
-		[...statements].sort((a, b) =>
-			descending ? b.consensusRank - a.consensusRank : a.consensusRank - b.consensusRank
-		)
+	let sort = $state<PublicReportStatementSort>('number-ascending');
+	const sortOptions = $derived([
+		{ value: 'number-ascending', label: m.conversation_report_sort_ascending() },
+		{ value: 'number-descending', label: m.conversation_report_sort_descending() },
+		{ value: 'consensuality', label: m.conversation_report_sort_consensuality() }
+	] satisfies Array<{ value: PublicReportStatementSort; label: string }>);
+	const selectedSortLabel = $derived(
+		sortOptions.find((option) => option.value === sort)?.label ?? sortOptions[0].label
 	);
+	const sorted = $derived(sortPublicReportStatements(statements, sort));
 
 	function textForLanguage(statement: PublicReportStatementResult) {
 		return (
@@ -54,17 +64,31 @@
 				/>
 				{m.conversation_report_show_group_voting()}
 			</label>
-			<button
-				type="button"
-				class="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted"
-				onclick={() => (descending = !descending)}
-				aria-label={m.conversation_report_reverse_order()}
-			>
-				<ArrowDownUpIcon class="size-3.5" />
-				{descending
-					? m.conversation_report_sort_descending()
-					: m.conversation_report_sort_ascending()}
-			</button>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<button
+							{...props}
+							type="button"
+							class="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted"
+							aria-label={m.conversation_report_sort_label()}
+						>
+							<ArrowDownUpIcon class="size-3.5" />
+							{selectedSortLabel}
+							<ChevronDownIcon class="size-3.5 text-muted-foreground" />
+						</button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="min-w-56">
+					<DropdownMenu.RadioGroup bind:value={sort}>
+						{#each sortOptions as option (option.value)}
+							<DropdownMenu.RadioItem value={option.value}>
+								{option.label}
+							</DropdownMenu.RadioItem>
+						{/each}
+					</DropdownMenu.RadioGroup>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
 		</div>
 	</div>
 
@@ -81,7 +105,7 @@
 				<li class="px-4 py-5 sm:px-5">
 					<div class="grid gap-4 md:grid-cols-[52px_minmax(0,1fr)_230px] md:items-start">
 						<span class="text-xs font-semibold text-muted-foreground tabular-nums">
-							{statement.consensusRank}
+							{statement.statementNumber}
 						</span>
 						<p class="text-sm leading-6 text-foreground" lang={language}>
 							{textForLanguage(statement)}
