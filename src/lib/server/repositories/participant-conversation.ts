@@ -707,7 +707,7 @@ export const createParticipantConversationRepository = (
 		]);
 
 		const selectUnansweredStatement = async (positioned: 'unpositioned' | 'positioned') => {
-			const seed = crypto.randomInt(2 ** 32);
+			const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
 			const unansweredPool = database
 				.select({
 					id: statements.id,
