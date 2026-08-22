@@ -87,6 +87,80 @@ describe('organization events', () => {
 		expect(event.subjectType).toBe('source');
 	});
 
+	it.each([
+		{
+			eventType: 'ambassador.invitation.created' as const,
+			subjectType: 'ambassador-invitation' as const,
+			data: {
+				invitation: {
+					createdByMemberId: 'member-admin',
+					expiresAt: '2026-08-29T00:00:00.000Z'
+				}
+			}
+		},
+		{
+			eventType: 'ambassador.invitation.revoked' as const,
+			subjectType: 'ambassador-invitation' as const,
+			data: {
+				invitation: { createdByMemberId: 'member-admin', revokedByMemberId: 'member-admin' }
+			}
+		},
+		{
+			eventType: 'ambassador.invitation.accepted' as const,
+			subjectType: 'ambassador-invitation' as const,
+			data: { invitation: { invitationId: 'invitation-1', memberId: 'member-1' } }
+		},
+		{
+			eventType: 'ambassador.assignment.activated' as const,
+			subjectType: 'ambassador-assignment' as const,
+			data: {
+				assignment: {
+					memberId: 'member-1',
+					sourceId: 'source-1',
+					invitationId: 'invitation-1'
+				}
+			}
+		},
+		{
+			eventType: 'ambassador.assignment.revoked' as const,
+			subjectType: 'ambassador-assignment' as const,
+			data: {
+				assignment: {
+					memberId: 'member-1',
+					sourceId: 'source-1',
+					revokedByMemberId: 'member-admin'
+				}
+			}
+		},
+		{
+			eventType: 'ambassador.source.associated' as const,
+			subjectType: 'source' as const,
+			data: {
+				source: {
+					sourceId: 'source-1',
+					memberId: 'member-1',
+					slug: 'ambassador-member-1',
+					reused: false
+				}
+			}
+		}
+	])('keeps $eventType as private permanent history', ({ eventType, subjectType, data }) => {
+		const event = createOrganizationEventRecord({
+			organizationId: 'organization-1',
+			conversationId: 'conversation-1',
+			actorType: 'user',
+			actorId: 'admin-1',
+			eventType,
+			subjectType,
+			subjectId: 'subject-1',
+			data
+		} as OrganizationEventInput);
+
+		expect(event.visibility).toBe('private');
+		expect(event.retentionClass).toBe('permanent');
+		expect(event.subjectType).toBe(subjectType);
+	});
+
 	it('classifies submitted statements as private permanent participant history', () => {
 		const occurredAt = new Date('2026-08-16T10:00:00.000Z');
 		const event = createOrganizationEventRecord({

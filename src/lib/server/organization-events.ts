@@ -34,6 +34,12 @@ const eventPolicy: Record<
 	'source.enabled': { visibility: 'private', retentionClass: 'permanent' },
 	'source.disabled': { visibility: 'private', retentionClass: 'permanent' },
 	'source.note.updated': { visibility: 'private', retentionClass: 'permanent' },
+	'ambassador.invitation.created': { visibility: 'private', retentionClass: 'permanent' },
+	'ambassador.invitation.revoked': { visibility: 'private', retentionClass: 'permanent' },
+	'ambassador.invitation.accepted': { visibility: 'private', retentionClass: 'permanent' },
+	'ambassador.assignment.activated': { visibility: 'private', retentionClass: 'permanent' },
+	'ambassador.assignment.revoked': { visibility: 'private', retentionClass: 'permanent' },
+	'ambassador.source.associated': { visibility: 'private', retentionClass: 'permanent' },
 	'statement.submitted': { visibility: 'private', retentionClass: 'permanent' },
 	'statement.translation.saved': { visibility: 'private', retentionClass: 'permanent' },
 	'statement.translation.deleted': { visibility: 'private', retentionClass: 'permanent' },
@@ -176,6 +182,24 @@ type OrganizationEventDataMap = {
 	'source.enabled': { source: { statusBefore: 'disabled'; statusAfter: 'active' } };
 	'source.disabled': { source: { statusBefore: 'active'; statusAfter: 'disabled' } };
 	'source.note.updated': { sourceNote: { before: string | null; after: string | null } };
+	'ambassador.invitation.created': {
+		invitation: { createdByMemberId: string; expiresAt: string };
+	};
+	'ambassador.invitation.revoked': {
+		invitation: { createdByMemberId: string; revokedByMemberId: string };
+	};
+	'ambassador.invitation.accepted': {
+		invitation: { invitationId: string; memberId: string };
+	};
+	'ambassador.assignment.activated': {
+		assignment: { memberId: string; sourceId: string; invitationId: string };
+	};
+	'ambassador.assignment.revoked': {
+		assignment: { memberId: string; sourceId: string; revokedByMemberId: string };
+	};
+	'ambassador.source.associated': {
+		source: { sourceId: string; memberId: string; slug: string; reused: boolean };
+	};
 	'statement.submitted': {
 		statement: {
 			body: string;

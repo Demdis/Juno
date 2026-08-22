@@ -25,6 +25,12 @@ export const organizationEventTypes = [
 	'source.enabled',
 	'source.disabled',
 	'source.note.updated',
+	'ambassador.invitation.created',
+	'ambassador.invitation.revoked',
+	'ambassador.invitation.accepted',
+	'ambassador.assignment.activated',
+	'ambassador.assignment.revoked',
+	'ambassador.source.associated',
 	'statement.submitted',
 	'statement.translation.saved',
 	'statement.translation.deleted',
@@ -40,7 +46,13 @@ export type OrganizationEventActorType = 'user' | 'participant' | 'system';
 export type OrganizationEventVisibility = 'private' | 'participant' | 'public';
 export type OrganizationEventRetentionClass = 'standard' | 'permanent';
 export type OrganizationEventSubjectType =
-	'member' | 'conversation' | 'flow-card' | 'source' | 'statement';
+	| 'member'
+	| 'conversation'
+	| 'flow-card'
+	| 'source'
+	| 'statement'
+	| 'ambassador-invitation'
+	| 'ambassador-assignment';
 
 /**
  * Append-only organization-domain history. Operational diagnostics belong in
@@ -132,6 +144,12 @@ export const organizationEvents = pgTable(
 				'source.enabled',
 				'source.disabled',
 				'source.note.updated',
+				'ambassador.invitation.created',
+				'ambassador.invitation.revoked',
+				'ambassador.invitation.accepted',
+				'ambassador.assignment.activated',
+				'ambassador.assignment.revoked',
+				'ambassador.source.associated',
 				'statement.submitted',
 				'statement.translation.saved',
 				'statement.translation.deleted',
@@ -144,7 +162,7 @@ export const organizationEvents = pgTable(
 		),
 		check(
 			'organization_event_subject_type_check',
-			sql`${table.subjectType} in ('member', 'conversation', 'flow-card', 'source', 'statement')`
+			sql`${table.subjectType} in ('member', 'conversation', 'flow-card', 'source', 'statement', 'ambassador-invitation', 'ambassador-assignment')`
 		)
 	]
 );

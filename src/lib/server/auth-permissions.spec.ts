@@ -61,6 +61,19 @@ describe('organization roles', () => {
 		expect(organizationRoles.participant.authorize({ source: ['edit'] }).success).toBe(false);
 	});
 
+	it('reserves ambassador assignment management for owners and admins', () => {
+		for (const role of ['owner', 'admin'] as const) {
+			expect(organizationRoles[role].authorize({ ambassadorAssignment: ['manage'] }).success).toBe(
+				true
+			);
+		}
+		for (const role of ['moderator', 'viewer', 'participant'] as const) {
+			expect(organizationRoles[role].authorize({ ambassadorAssignment: ['manage'] }).success).toBe(
+				false
+			);
+		}
+	});
+
 	it('reserves organization deletion and internal events for owners', () => {
 		expect(organizationRoles.owner.authorize({ organization: ['delete'] }).success).toBe(true);
 		expect(organizationRoles.admin.authorize({ organization: ['delete'] }).success).toBe(false);

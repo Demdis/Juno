@@ -64,8 +64,9 @@ actually needs custom roles.
 
 - `viewer` has read-only administration workspace access without participant identity data.
 - `moderator` adds statement moderation, manual statement-translation editing, and participant identity read access.
-- `admin` manages members, conversations, flow, moderation, reports, and participant exports.
+- `admin` manages members, conversations, flow, moderation, reports, sources, ambassador invitations, and participant exports.
 - `owner` adds ownership operations and access to durable internal organization events.
+- `ambassadorAssignment:manage` is reserved for owners and admins. Active conversation ambassador assignments are not this permission; they only unlock that conversation's Ambassador overview through the ambassador repository.
 - `participant` has participant-facing access and no organization-wide administration access.
 
 Owners and admins may give an existing participant-only organization member a viewer or moderator

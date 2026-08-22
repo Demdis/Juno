@@ -12,6 +12,7 @@ export const organizationPermissionStatements = {
 	analysis: ['read', 'run'],
 	report: ['read', 'publish'],
 	source: ['read', 'edit'],
+	ambassadorAssignment: ['manage'],
 	participantData: ['read', 'export'],
 	organizationEvent: ['read']
 } as const;
@@ -40,6 +41,7 @@ const viewerStatements = {
 	analysis: ['read'],
 	report: ['read'],
 	source: ['read'],
+	ambassadorAssignment: [],
 	participantData: [],
 	organizationEvent: []
 } as const;
@@ -63,6 +65,7 @@ export const organizationRoles = {
 		report: ['read', 'publish'],
 		participantData: ['read', 'export'],
 		source: ['read', 'edit'],
+		ambassadorAssignment: ['manage'],
 		organizationEvent: ['read']
 	}),
 	admin: organizationAccessControl.newRole({
@@ -77,6 +80,7 @@ export const organizationRoles = {
 		report: ['read', 'publish'],
 		participantData: ['read', 'export'],
 		source: ['read', 'edit'],
+		ambassadorAssignment: ['manage'],
 		organizationEvent: []
 	}),
 	moderator: organizationAccessControl.newRole(moderatorStatements),
@@ -96,6 +100,7 @@ export const organizationRoles = {
 		analysis: [],
 		report: [],
 		source: [],
+		ambassadorAssignment: [],
 		participantData: [],
 		organizationEvent: []
 	})

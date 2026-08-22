@@ -42,6 +42,34 @@ const insertSourceEvent = async (
 };
 
 describe.skipIf(!database)('organization event persistence', () => {
+	it('accepts typed ambassador invitation events', async () => {
+		if (!database) return;
+		const organizationId = `org_ambassador_event_${crypto.randomUUID()}`;
+		await expect(
+			database.transaction(async (transaction) => {
+				await transaction.insert(organizationState).values({ organizationId });
+				await transaction.insert(organizationEvents).values(
+					createOrganizationEventRecord({
+						organizationId,
+						conversationId: null,
+						actorType: 'user',
+						actorId: 'admin-1',
+						eventType: 'ambassador.invitation.created',
+						subjectType: 'ambassador-invitation',
+						subjectId: 'invitation-1',
+						data: {
+							invitation: {
+								createdByMemberId: 'member-admin',
+								expiresAt: '2026-08-29T00:00:00.000Z'
+							}
+						}
+					})
+				);
+				throw new Error('rollback ambassador event fixture');
+			})
+		).rejects.toThrow('rollback ambassador event fixture');
+	});
+
 	it('accepts typed source events and rejects unknown event types', async () => {
 		if (!database) return;
 		const organizationId = `org_source_event_type_${crypto.randomUUID()}`;
