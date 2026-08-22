@@ -1,0 +1,22 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_link_channel_help": "Opcjonalna dowolna etykieta do porównywania kanałów dystrybucji.",
+	"conversation_admin_link_channel_label": "Kanał",
+	"conversation_admin_link_channel_placeholder": "Na przykład Instagram lub newsletter e-mailowy",
+	"conversation_admin_link_copied_action": "Skopiowano",
+	"conversation_admin_link_copied_feedback": "Link do rozmowy skopiowano do schowka.",
+	"conversation_admin_link_copy_action": "Kopiuj link",
+	"conversation_admin_link_copy_failed": "Nie udało się skopiować linku. Skopiuj go z podglądu.",
+	"conversation_admin_link_description": "Utwórz link dla uczestników z opcjonalnym źródłem i kanałem.",
+	"conversation_admin_link_direct_option": "Bez źródła (link bezpośredni)",
+	"conversation_admin_link_fixed_source_label": "Źródło zawarte w tym linku",
+	"conversation_admin_link_preview_label": "Podgląd linku",
+	"conversation_admin_link_source_help": "Dostępne są tylko aktywne źródła organizacji.",
+	"conversation_admin_link_source_label": "Źródło",
+	"conversation_admin_link_suggestion_email": "E-mail",
+	"conversation_admin_link_suggestion_facebook": "Facebook",
+	"conversation_admin_link_suggestion_instagram": "Instagram",
+	"conversation_admin_link_suggestion_qr": "Kod QR",
+	"conversation_admin_link_suggestions_label": "Sugestie kanałów",
+	"conversation_admin_link_title": "Link dystrybucyjny"
+}

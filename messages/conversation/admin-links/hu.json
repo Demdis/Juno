@@ -1,0 +1,22 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_link_channel_help": "Opcionális, szabadon megadható címke a terjesztési csatornák összehasonlításához.",
+	"conversation_admin_link_channel_label": "Csatorna",
+	"conversation_admin_link_channel_placeholder": "Például Instagram vagy e-mailes hírlevél",
+	"conversation_admin_link_copied_action": "Másolva",
+	"conversation_admin_link_copied_feedback": "A beszélgetés hivatkozása a vágólapra került.",
+	"conversation_admin_link_copy_action": "Hivatkozás másolása",
+	"conversation_admin_link_copy_failed": "A hivatkozást nem sikerült másolni. Másolja ki az előnézetből.",
+	"conversation_admin_link_description": "Résztvevői hivatkozás létrehozása opcionális forrás- és csatorna-hozzárendeléssel.",
+	"conversation_admin_link_direct_option": "Nincs forrás (közvetlen hivatkozás)",
+	"conversation_admin_link_fixed_source_label": "A hivatkozásban szereplő forrás",
+	"conversation_admin_link_preview_label": "Hivatkozás előnézete",
+	"conversation_admin_link_source_help": "Csak a szervezet aktív forrásai érhetők el.",
+	"conversation_admin_link_source_label": "Forrás",
+	"conversation_admin_link_suggestion_email": "E-mail",
+	"conversation_admin_link_suggestion_facebook": "Facebook",
+	"conversation_admin_link_suggestion_instagram": "Instagram",
+	"conversation_admin_link_suggestion_qr": "QR-kód",
+	"conversation_admin_link_suggestions_label": "Csatornajavaslatok",
+	"conversation_admin_link_title": "Terjesztési hivatkozás"
+}

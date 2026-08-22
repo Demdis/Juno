@@ -1,0 +1,22 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_link_channel_help": "Voliteľné ľubovoľné označenie na porovnávanie distribučných kanálov.",
+	"conversation_admin_link_channel_label": "Kanál",
+	"conversation_admin_link_channel_placeholder": "Napríklad Instagram alebo e-mailový newsletter",
+	"conversation_admin_link_copied_action": "Skopírované",
+	"conversation_admin_link_copied_feedback": "Odkaz na konverzáciu bol skopírovaný do schránky.",
+	"conversation_admin_link_copy_action": "Kopírovať odkaz",
+	"conversation_admin_link_copy_failed": "Odkaz sa nepodarilo skopírovať. Skopírujte ho z náhľadu.",
+	"conversation_admin_link_description": "Vytvorte odkaz pre účastníkov s voliteľným zdrojom a kanálom.",
+	"conversation_admin_link_direct_option": "Bez zdroja (priamy odkaz)",
+	"conversation_admin_link_fixed_source_label": "Zdroj zahrnutý v tomto odkaze",
+	"conversation_admin_link_preview_label": "Náhľad odkazu",
+	"conversation_admin_link_source_help": "K dispozícii sú iba aktívne zdroje organizácie.",
+	"conversation_admin_link_source_label": "Zdroj",
+	"conversation_admin_link_suggestion_email": "E-mail",
+	"conversation_admin_link_suggestion_facebook": "Facebook",
+	"conversation_admin_link_suggestion_instagram": "Instagram",
+	"conversation_admin_link_suggestion_qr": "QR kód",
+	"conversation_admin_link_suggestions_label": "Návrhy kanálov",
+	"conversation_admin_link_title": "Distribučný odkaz"
+}
