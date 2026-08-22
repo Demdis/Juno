@@ -4,6 +4,7 @@ import { conversationAccessGrants } from '$lib/server/db/organization/schema';
 import { createOrganizationAuthorization } from '$lib/server/organization-authorization';
 import { and, eq, isNull } from 'drizzle-orm';
 import { error, type RequestEvent } from '@sveltejs/kit';
+import { createOrganizationSourcesRepository } from './organization-sources';
 import { createOrganizationsRepository } from './organizations';
 
 type OrganizationRequest = Pick<RequestEvent, 'locals' | 'platform' | 'request' | 'url'>;
@@ -61,7 +62,8 @@ export const createRequestOrganizationsContext = (event: OrganizationRequest) =>
 	);
 	return {
 		authorization,
-		repository: createOrganizationsRepository(controlDatabase, organizationDatabase, authorization)
+		repository: createOrganizationsRepository(controlDatabase, organizationDatabase, authorization),
+		sources: createOrganizationSourcesRepository(organizationDatabase, authorization)
 	};
 };
 
@@ -71,3 +73,6 @@ export const createRequestOrganizationsContext = (event: OrganizationRequest) =>
  */
 export const createRequestOrganizationsRepository = (event: OrganizationRequest) =>
 	createRequestOrganizationsContext(event).repository;
+
+export const createRequestOrganizationSourcesRepository = (event: OrganizationRequest) =>
+	createRequestOrganizationsContext(event).sources;
