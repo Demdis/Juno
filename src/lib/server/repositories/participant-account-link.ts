@@ -96,6 +96,7 @@ export const createParticipantAccountLinkRepository = (database: OrganizationDb)
 				conversationId: conversationParticipantAttributions.conversationId,
 				sourceId: conversationParticipantAttributions.sourceId,
 				channel: conversationParticipantAttributions.channel,
+				participantCreated: conversationParticipantAttributions.participantCreated,
 				firstEnteredAt: conversationParticipantAttributions.firstEnteredAt
 			})
 			.from(conversationParticipantAttributions)
@@ -218,6 +219,7 @@ export const createParticipantAccountLinkRepository = (database: OrganizationDb)
 							participantId: target.id,
 							sourceId: attribution.sourceId,
 							channel: attribution.channel,
+							participantCreated: attribution.participantCreated,
 							firstEnteredAt: attribution.firstEnteredAt
 						})
 						.onConflictDoNothing()

@@ -99,7 +99,7 @@ export async function resolveConversationParticipation(
 		if (matchingParticipants.length > 0) ensureAnonymousParticipantCookie(event.cookies, true);
 	}
 
-	const [conversation, existingMembership, storedLanguage, anonymousParticipantId] =
+	const [conversation, existingMembership, storedLanguage, anonymousParticipant] =
 		await Promise.all([
 			repository.findConversation(organization.id, locator.conversationSlug, {
 				includeVotingContent: options?.includeVotingContent === true,
@@ -131,23 +131,24 @@ export async function resolveConversationParticipation(
 		error(401, 'Sign in to participate in this conversation.');
 	}
 
-	let participantId: string;
+	let participant: { id: string; created: boolean };
 	if (permanentUser) {
 		const membership =
 			existingMembership ??
 			(await contextRepository.ensureParticipantMembership(organization.id, permanentUser.id));
-		participantId = await repository.ensureParticipant(organization.id, {
+		participant = await repository.ensureParticipant(organization.id, {
 			memberId: membership.id
 		});
 	} else {
-		if (!anonymousParticipantId) throw new Error('Anonymous participant could not be resolved');
-		participantId = anonymousParticipantId;
+		if (!anonymousParticipant) throw new Error('Anonymous participant could not be resolved');
+		participant = anonymousParticipant;
 	}
 
 	const attributionParameters = new URL(event.request.url).searchParams;
-	await repository.ensureConversationAttribution(organization.id, conversation.id, participantId, {
+	await repository.ensureConversationAttribution(organization.id, conversation.id, participant.id, {
 		sourceSlug: attributionParameters.get('source'),
-		channel: attributionParameters.get('channel')
+		channel: attributionParameters.get('channel'),
+		participantCreated: participant.created
 	});
 
 	const preferredLanguages = [
@@ -164,7 +165,7 @@ export async function resolveConversationParticipation(
 	return {
 		organization,
 		conversation: localizedConversation,
-		participantId,
+		participantId: participant.id,
 		permanentUser: Boolean(permanentUser),
 		repository
 	};

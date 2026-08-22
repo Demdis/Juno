@@ -21,10 +21,12 @@ import {
 	conversationAccessGrants,
 	conversationCardSubmissions,
 	conversationFlowCards,
+	conversationParticipantAttributions,
 	metadataAnswers,
 	conversationSurfaceContent,
 	conversations,
 	organizationEvents,
+	organizationSources,
 	participants,
 	statements,
 	statementTranslations,
@@ -705,6 +707,73 @@ export const createOrganizationsRepository = (
 				(participant) => new Date(Number(participant.firstSubmittedAt))
 			)
 		};
+	},
+
+	async listConversationSourceSummary(organizationId: string, conversationId: string) {
+		await Promise.all([
+			authorization.require(organizationId, { source: ['read'] }),
+			authorization.requireConversationPermission(organizationId, conversationId, {
+				analysis: ['read']
+			})
+		]);
+		return organizationDatabase
+			.select({
+				sourceId: organizationSources.id,
+				name: organizationSources.name,
+				slug: organizationSources.slug,
+				status: organizationSources.status,
+				arrivedParticipants: sql<number>`count(distinct coalesce(${participants.mergedIntoId}, ${participants.id}))::int`,
+				newParticipants: sql<number>`count(distinct coalesce(${participants.mergedIntoId}, ${participants.id})) filter (where ${conversationParticipantAttributions.participantCreated})::int`,
+				votingParticipants: sql<number>`count(distinct coalesce(${participants.mergedIntoId}, ${participants.id})) filter (where ${votes.id} is not null and ${voteInvalidations.voteId} is null)::int`,
+				validVotes: sql<number>`count(${votes.id}) filter (where ${voteInvalidations.voteId} is null)::int`
+			})
+			.from(conversationParticipantAttributions)
+			.innerJoin(
+				organizationSources,
+				and(
+					eq(
+						organizationSources.organizationId,
+						conversationParticipantAttributions.organizationId
+					),
+					eq(organizationSources.id, conversationParticipantAttributions.sourceId)
+				)
+			)
+			.innerJoin(
+				participants,
+				and(
+					eq(participants.organizationId, conversationParticipantAttributions.organizationId),
+					eq(participants.id, conversationParticipantAttributions.participantId)
+				)
+			)
+			.leftJoin(
+				votes,
+				and(
+					eq(votes.organizationId, conversationParticipantAttributions.organizationId),
+					eq(votes.conversationId, conversationParticipantAttributions.conversationId),
+					eq(votes.participantId, conversationParticipantAttributions.participantId)
+				)
+			)
+			.leftJoin(
+				voteInvalidations,
+				and(
+					eq(voteInvalidations.organizationId, votes.organizationId),
+					eq(voteInvalidations.conversationId, votes.conversationId),
+					eq(voteInvalidations.voteId, votes.id)
+				)
+			)
+			.where(
+				and(
+					eq(conversationParticipantAttributions.organizationId, organizationId),
+					eq(conversationParticipantAttributions.conversationId, conversationId)
+				)
+			)
+			.groupBy(
+				organizationSources.id,
+				organizationSources.name,
+				organizationSources.slug,
+				organizationSources.status
+			)
+			.orderBy(asc(organizationSources.name), asc(organizationSources.id));
 	},
 
 	async listConversationFlowCards(organizationId: string, conversationId: string) {

@@ -1,0 +1,1 @@
+ALTER TABLE "conversation_participant_attribution" ADD COLUMN "participant_created" boolean DEFAULT false NOT NULL;

@@ -271,11 +271,11 @@ export const createParticipantConversationRepository = (
 					)
 				)
 				.limit(1);
-			if (existing) return existing.id;
+			if (existing) return { id: existing.id, created: false };
 		}
 
 		const participantId = identity.participantId ?? `participant_${crypto.randomUUID()}`;
-		await database
+		const [inserted] = await database
 			.insert(participants)
 			.values({
 				id: participantId,
@@ -284,10 +284,11 @@ export const createParticipantConversationRepository = (
 				status: identity.memberId ? 'active' : 'anonymous',
 				linkedAt: identity.memberId ? new Date() : null
 			})
-			.onConflictDoNothing();
+			.onConflictDoNothing()
+			.returning({ id: participants.id });
 
 		if (identity.memberId) {
-			const [created] = await database
+			const [participant] = await database
 				.select({ id: participants.id })
 				.from(participants)
 				.where(
@@ -298,8 +299,8 @@ export const createParticipantConversationRepository = (
 					)
 				)
 				.limit(1);
-			if (!created) throw new Error('Participant could not be resolved');
-			return created.id;
+			if (!participant) throw new Error('Participant could not be resolved');
+			return { id: participant.id, created: inserted?.id === participant.id };
 		}
 
 		const [anonymousParticipant] = await database
@@ -314,14 +315,18 @@ export const createParticipantConversationRepository = (
 			)
 			.limit(1);
 		if (!anonymousParticipant) throw new Error('Anonymous participant could not be resolved');
-		return anonymousParticipant.id;
+		return { id: anonymousParticipant.id, created: Boolean(inserted) };
 	},
 
 	async ensureConversationAttribution(
 		organizationId: string,
 		conversationId: string,
 		participantId: string,
-		hints: { sourceSlug?: string | null; channel?: string | null } = {}
+		hints: {
+			sourceSlug?: string | null;
+			channel?: string | null;
+			participantCreated?: boolean;
+		} = {}
 	) {
 		const source = await createParticipantSourceResolver(database).resolveActive(
 			organizationId,
@@ -334,7 +339,8 @@ export const createParticipantConversationRepository = (
 				conversationId,
 				participantId,
 				sourceId: source?.id ?? null,
-				channel: normalizeAttributionChannel(hints.channel)
+				channel: normalizeAttributionChannel(hints.channel),
+				participantCreated: hints.participantCreated ?? false
 			})
 			.onConflictDoNothing();
 

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { timestampMs, timestampMsDefault } from '../columns';
-import { check, foreignKey, index, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
+import { boolean, check, foreignKey, index, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 import { conversations } from './conversations.schema';
 import { participants } from './participants.schema';
 import { organizationSources } from './sources.schema';
@@ -13,6 +13,7 @@ export const conversationParticipantAttributions = pgTable(
 		participantId: text('participant_id').notNull(),
 		sourceId: text('source_id'),
 		channel: text('channel'),
+		participantCreated: boolean('participant_created').default(false).notNull(),
 		firstEnteredAt: timestampMs('first_entered_at').default(timestampMsDefault).notNull()
 	},
 	(table) => [

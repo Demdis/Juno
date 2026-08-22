@@ -8,6 +8,8 @@
 	} from '$lib/components/conversation-activity-chart.svelte';
 	import ConversationLinkBuilder from '$lib/components/conversation-link-builder.svelte';
 	import * as Card from '$lib/components/ui/card';
+	import * as Table from '$lib/components/ui/table';
+	import { Badge } from '$lib/components/ui/badge';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import {
 		predefinedStatementRejections,
@@ -222,6 +224,84 @@
 				basePath={conversationParticipantPath}
 				mode={{ kind: 'select', sources: data.activeSources }}
 			/>
+		</Card.Content>
+	</Card.Root>
+{/if}
+
+{#if data.permissions.canReadSources}
+	<Card.Root class="mt-6">
+		<Card.Header>
+			<Card.Title>{m.conversation_admin_source_summary_title()}</Card.Title>
+			<Card.Description>{m.conversation_admin_source_summary_description()}</Card.Description>
+		</Card.Header>
+		<Card.Content>
+			{#if data.sourceSummary.length === 0}
+				<p class="text-sm text-muted-foreground">
+					{m.conversation_admin_source_summary_empty()}
+				</p>
+			{:else}
+				<div class="overflow-x-auto rounded-md border">
+					<Table.Root>
+						<Table.Header>
+							<Table.Row>
+								<Table.Head>{m.conversation_admin_source_summary_source()}</Table.Head>
+								<Table.Head class="text-right"
+									>{m.conversation_admin_source_summary_arrived()}</Table.Head
+								>
+								<Table.Head class="text-right"
+									>{m.conversation_admin_source_summary_new()}</Table.Head
+								>
+								<Table.Head class="text-right"
+									>{m.conversation_admin_source_summary_existing()}</Table.Head
+								>
+								<Table.Head class="text-right"
+									>{m.conversation_admin_source_summary_voters()}</Table.Head
+								>
+								<Table.Head class="text-right"
+									>{m.conversation_admin_source_summary_votes()}</Table.Head
+								>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each data.sourceSummary as source (source.sourceId)}
+								<Table.Row>
+									<Table.Cell>
+										<div class="flex items-center gap-2">
+											<div>
+												<p class="font-medium">{source.name}</p>
+												<code class="text-xs text-muted-foreground">{source.slug}</code>
+											</div>
+											<Badge variant={source.status === 'active' ? 'default' : 'secondary'}>
+												{source.status === 'active'
+													? m.organization_sources_active()
+													: m.organization_sources_disabled()}
+											</Badge>
+										</div>
+									</Table.Cell>
+									<Table.Cell class="text-right tabular-nums"
+										>{formatNumber(source.arrivedParticipants)}</Table.Cell
+									>
+									<Table.Cell class="text-right tabular-nums"
+										>{formatNumber(source.newParticipants)}</Table.Cell
+									>
+									<Table.Cell class="text-right tabular-nums"
+										>{formatNumber(source.arrivedParticipants - source.newParticipants)}</Table.Cell
+									>
+									<Table.Cell class="text-right tabular-nums"
+										>{formatNumber(source.votingParticipants)}</Table.Cell
+									>
+									<Table.Cell class="text-right tabular-nums"
+										>{formatNumber(source.validVotes)}</Table.Cell
+									>
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
+				</div>
+				<p class="mt-3 text-xs text-muted-foreground">
+					{m.conversation_admin_source_summary_help()}
+				</p>
+			{/if}
 		</Card.Content>
 	</Card.Root>
 {/if}

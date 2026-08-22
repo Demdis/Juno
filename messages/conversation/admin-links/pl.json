@@ -18,5 +18,15 @@
 	"conversation_admin_link_suggestion_instagram": "Instagram",
 	"conversation_admin_link_suggestion_qr": "Kod QR",
 	"conversation_admin_link_suggestions_label": "Sugestie kanałów",
-	"conversation_admin_link_title": "Link dystrybucyjny"
+	"conversation_admin_link_title": "Link dystrybucyjny",
+	"conversation_admin_source_summary_arrived": "Przybyli",
+	"conversation_admin_source_summary_description": "Sprawdź, ile osób każde źródło sprowadziło do tej rozmowy i czy głosowały.",
+	"conversation_admin_source_summary_empty": "Żaden uczestnik nie trafił jeszcze przez śledzone źródło.",
+	"conversation_admin_source_summary_existing": "Istniejący",
+	"conversation_admin_source_summary_help": "Nowi uczestnicy zostali utworzeni przy pierwszym wejściu do tej rozmowy. Istniejący uczestnicy należeli już do organizacji. Głosujący obejmują każdą osobę z co najmniej jednym ważnym głosem, niezależnie od tego, czy była nowa, czy istniejąca.",
+	"conversation_admin_source_summary_new": "Nowi",
+	"conversation_admin_source_summary_source": "Źródło",
+	"conversation_admin_source_summary_title": "Aktywność źródeł",
+	"conversation_admin_source_summary_voters": "Głosujący",
+	"conversation_admin_source_summary_votes": "Ważne głosy"
 }

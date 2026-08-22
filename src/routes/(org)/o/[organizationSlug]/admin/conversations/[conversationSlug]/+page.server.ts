@@ -51,22 +51,28 @@ export const load: PageServerLoad = async (event) => {
 	const { organization, conversation, conversationPermissions, permissions } = await event.parent();
 	const repository = createRequestOrganizationsRepository(event);
 	const sourcesRepository = createRequestOrganizationsContext(event).sources;
-	const [pendingStatements, statements, activity, activeSources] = await Promise.all([
-		conversationPermissions.canModerate
-			? repository.listPendingStatements(organization.id, conversation.id)
-			: Promise.resolve([]),
-		conversationPermissions.canReadStatements
-			? repository.listStatements(organization.id, conversation.id)
-			: Promise.resolve([]),
-		repository.listConversationActivity(organization.id, conversation.id),
-		permissions.canReadSources
-			? sourcesRepository.list(organization.id, { status: 'active' })
-			: Promise.resolve([])
-	]);
+	const [pendingStatements, statements, activity, activeSources, sourceSummary] = await Promise.all(
+		[
+			conversationPermissions.canModerate
+				? repository.listPendingStatements(organization.id, conversation.id)
+				: Promise.resolve([]),
+			conversationPermissions.canReadStatements
+				? repository.listStatements(organization.id, conversation.id)
+				: Promise.resolve([]),
+			repository.listConversationActivity(organization.id, conversation.id),
+			permissions.canReadSources
+				? sourcesRepository.list(organization.id, { status: 'active' })
+				: Promise.resolve([]),
+			permissions.canReadSources
+				? repository.listConversationSourceSummary(organization.id, conversation.id)
+				: Promise.resolve([])
+		]
+	);
 
 	return {
 		activeSources: activeSources.map(({ id, name, slug }) => ({ id, name, slug })),
 		activityTimeline: createActivityTimeline(new Date(conversation.createdAt), activity),
+		sourceSummary,
 		pendingStatements: pendingStatements.map((statement) => ({
 			...statement,
 			createdAt: statement.createdAt.toISOString()

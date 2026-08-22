@@ -38,7 +38,7 @@ const activeSlug = `active-${suffix}`;
 const disabledSlug = `disabled-${suffix}`;
 const crossOrganizationSlug = `cross-organization-${suffix}`;
 const participantIds = Array.from(
-	{ length: 8 },
+	{ length: 9 },
 	(_, index) => `participant_repository_attribution_${index}_${suffix}`
 );
 
@@ -127,6 +127,31 @@ describe('attribution channel normalization', () => {
 
 describe.skipIf(!database)('participant conversation first-touch attribution', () => {
 	const repository = database ? createParticipantConversationRepository(database) : undefined;
+
+	it('records whether the participant was created for the first conversation entry', async () => {
+		if (!repository || !database) return;
+		const participantId = participantIds[8];
+		await database.delete(participants).where(eq(participants.id, participantId));
+		const created = await repository.ensureParticipant(organizationA, { participantId });
+		expect(created).toEqual({ id: participantId, created: true });
+		const existing = await repository.ensureParticipant(organizationA, { participantId });
+		expect(existing).toEqual({ id: participantId, created: false });
+		await repository.ensureConversationAttribution(organizationA, conversationA, participantId, {
+			sourceSlug: activeSlug,
+			participantCreated: created.created
+		});
+		const [attribution] = await database
+			.select({ participantCreated: conversationParticipantAttributions.participantCreated })
+			.from(conversationParticipantAttributions)
+			.where(
+				and(
+					eq(conversationParticipantAttributions.organizationId, organizationA),
+					eq(conversationParticipantAttributions.conversationId, conversationA),
+					eq(conversationParticipantAttributions.participantId, participantId)
+				)
+			);
+		expect(attribution.participantCreated).toBe(true);
+	});
 
 	it('stores direct, source-only, channel-only, and combined entry independently', async () => {
 		if (!repository) return;
