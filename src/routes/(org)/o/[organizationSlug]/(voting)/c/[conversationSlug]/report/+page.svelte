@@ -24,6 +24,11 @@
 	const conversationHref = $derived(
 		resolve(`/o/${data.organization.slug}/c/${data.conversation.slug}`)
 	);
+	const aiSummaryUrl = $derived(
+		data.canGenerateAiSummary
+			? `${resolve(`/o/${data.organization.slug}/c/${data.conversation.slug}/report/ai-summary`)}?language=${encodeURIComponent(selectedLanguage)}`
+			: undefined
+	);
 	const reportContent = $derived(
 		resolveConversationSurfaceContent(
 			data.conversation.reportContent,
@@ -79,6 +84,7 @@
 				headerMarkdown={reportContent.headerMarkdown}
 				report={data.report}
 				language={selectedLanguage}
+				{aiSummaryUrl}
 			/>
 		{:else}
 			<section

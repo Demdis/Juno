@@ -25,6 +25,8 @@ declare global {
 			HATCHET_TENANT_ID?: string;
 			ANALYSIS_WORKER_SECRET?: string;
 			JUNO_ANALYSIS_API_URL?: string;
+			GOOGLE_GENERATIVE_AI_API_KEY?: string;
+			OPENROUTER_API_KEY?: string;
 			CONTROL_HYPERDRIVE?: Hyperdrive;
 			ORGANIZATION_HYPERDRIVE?: Hyperdrive;
 		}

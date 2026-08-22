@@ -31,5 +31,9 @@
 	"conversation_report_disagree_percent": "{percentage} % nesúhlasí",
 	"conversation_report_skip_percent": "{percentage} % preskočilo",
 	"conversation_report_snapshot_note": "Táto správa je anonymizovanou snímkou najnovšej zverejnenej analýzy.",
-	"conversation_report_view_public": "Verejná správa"
+	"conversation_report_view_public": "Verejná správa",
+	"conversation_report_ai_summary_generate": "Vygenerovať zhrnutie pomocou AI",
+	"conversation_report_ai_summary_loading": "Generujem zhrnutie",
+	"conversation_report_ai_summary_error": "Zhrnutie pomocou AI sa nepodarilo vygenerovať.",
+	"conversation_report_ai_summary_retry": "Skúsiť znova"
 }

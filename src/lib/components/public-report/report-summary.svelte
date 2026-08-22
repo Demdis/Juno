@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages';
 	import { MarkdownRenderer } from '$lib/components/markdown';
+	import ReportAiSummary from './report-ai-summary.svelte';
 	import ReportStatCard from './report-stat-card.svelte';
 	import type { PublicReportResult } from '$lib/public-report/contracts';
 
@@ -8,12 +9,14 @@
 		title,
 		headerMarkdown = null,
 		report,
-		language = 'en'
+		language = 'en',
+		aiSummaryUrl
 	}: {
 		title: string;
 		headerMarkdown?: string | null;
 		report: PublicReportResult;
 		language?: string;
+		aiSummaryUrl?: string;
 	} = $props();
 
 	const number = $derived(new Intl.NumberFormat(language));
@@ -37,6 +40,9 @@
 		<div class="mt-5 max-w-3xl text-base leading-7 text-muted-foreground sm:text-lg">
 			<MarkdownRenderer markdown={headerMarkdown} />
 		</div>
+	{/if}
+	{#if aiSummaryUrl}
+		<ReportAiSummary url={aiSummaryUrl} />
 	{/if}
 </header>
 

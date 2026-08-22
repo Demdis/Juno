@@ -9,12 +9,14 @@
 		title,
 		headerMarkdown = null,
 		report,
-		language = 'en'
+		language = 'en',
+		aiSummaryUrl
 	}: {
 		title: string;
 		headerMarkdown?: string | null;
 		report: PublicReportResult;
 		language?: string;
+		aiSummaryUrl?: string;
 	} = $props();
 </script>
 
@@ -22,7 +24,7 @@
 	data-slot="public-report"
 	class="w-full min-w-0 overflow-hidden rounded-[28px] border border-border bg-card"
 >
-	<ReportSummary {title} {headerMarkdown} {report} {language} />
+	<ReportSummary {title} {headerMarkdown} {report} {language} {aiSummaryUrl} />
 	<ReportClusterAnalysis {report} {language} />
 	<ReportStatementsTable statements={report.statements} {language} />
 	<footer

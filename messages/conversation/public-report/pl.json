@@ -31,5 +31,9 @@
 	"conversation_report_disagree_percent": "{percentage}% nie zgadza się",
 	"conversation_report_skip_percent": "{percentage}% pominęło",
 	"conversation_report_snapshot_note": "Ten raport jest zanonimizowanym obrazem najnowszej opublikowanej analizy.",
-	"conversation_report_view_public": "Raport publiczny"
+	"conversation_report_view_public": "Raport publiczny",
+	"conversation_report_ai_summary_generate": "Wygeneruj podsumowanie AI",
+	"conversation_report_ai_summary_loading": "Generowanie podsumowania",
+	"conversation_report_ai_summary_error": "Nie udało się wygenerować podsumowania AI.",
+	"conversation_report_ai_summary_retry": "Spróbuj ponownie"
 }

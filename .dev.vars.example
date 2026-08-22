@@ -23,3 +23,6 @@ HATCHET_CLIENT_TOKEN=""
 # Python worker posts published cluster maps to this origin so SSE clients update.
 JUNO_ANALYSIS_API_URL="http://localhost:5173"
 ANALYSIS_WORKER_SECRET="local-analysis-worker"
+# AI summaries use OpenRouter locally and Google AI Studio in production.
+OPENROUTER_API_KEY=""
+GOOGLE_GENERATIVE_AI_API_KEY=""

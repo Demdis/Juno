@@ -3,6 +3,7 @@ import { selectPreferredLanguage } from '$lib/language-preference';
 import * as m from '$lib/paraglide/messages';
 import { loadPublishedPublicReport } from '$lib/server/conversation-live';
 import { resolveConversationParticipation } from '$lib/server/conversation-participation';
+import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
@@ -35,6 +36,13 @@ export const load: PageServerLoad = async (event) => {
 		participation.conversation.id,
 		participation.participantId
 	);
+	const canGenerateAiSummary = await createRequestOrganizationsContext(
+		event
+	).authorization.hasConversationPermission(
+		participation.conversation.organizationId,
+		participation.conversation.id,
+		{ statement: ['moderate'] }
+	);
 
 	return {
 		uiLanguage,
@@ -47,6 +55,7 @@ export const load: PageServerLoad = async (event) => {
 				configuredLanguages.includes(language.code)
 			)
 		},
-		report
+		report,
+		canGenerateAiSummary
 	};
 };

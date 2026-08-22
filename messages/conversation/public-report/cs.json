@@ -31,5 +31,9 @@
 	"conversation_report_disagree_percent": "{percentage} % nesouhlasí",
 	"conversation_report_skip_percent": "{percentage} % přeskočilo",
 	"conversation_report_snapshot_note": "Tato zpráva je anonymizovaným snímkem nejnovější zveřejněné analýzy.",
-	"conversation_report_view_public": "Veřejná zpráva"
+	"conversation_report_view_public": "Veřejná zpráva",
+	"conversation_report_ai_summary_generate": "Vygenerovat shrnutí pomocí AI",
+	"conversation_report_ai_summary_loading": "Generuji shrnutí",
+	"conversation_report_ai_summary_error": "Shrnutí pomocí AI se nepodařilo vygenerovat.",
+	"conversation_report_ai_summary_retry": "Zkusit znovu"
 }

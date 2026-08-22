@@ -31,5 +31,9 @@
 	"conversation_report_disagree_percent": "{percentage}% disagree",
 	"conversation_report_skip_percent": "{percentage}% skip",
 	"conversation_report_snapshot_note": "This report is an anonymized snapshot of the latest published analysis.",
-	"conversation_report_view_public": "Public report"
+	"conversation_report_view_public": "Public report",
+	"conversation_report_ai_summary_generate": "Generate AI summary",
+	"conversation_report_ai_summary_loading": "Generating summary",
+	"conversation_report_ai_summary_error": "The AI summary could not be generated.",
+	"conversation_report_ai_summary_retry": "Try again"
 }

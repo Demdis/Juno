@@ -31,5 +31,9 @@
 	"conversation_report_disagree_percent": "{percentage}% nem ért egyet",
 	"conversation_report_skip_percent": "{percentage}% kihagyta",
 	"conversation_report_snapshot_note": "Ez a jelentés a legutóbbi közzétett elemzés anonimizált pillanatképe.",
-	"conversation_report_view_public": "Nyilvános jelentés"
+	"conversation_report_view_public": "Nyilvános jelentés",
+	"conversation_report_ai_summary_generate": "AI-összefoglaló készítése",
+	"conversation_report_ai_summary_loading": "Összefoglaló készítése",
+	"conversation_report_ai_summary_error": "Nem sikerült elkészíteni az AI-összefoglalót.",
+	"conversation_report_ai_summary_retry": "Újrapróbálkozás"
 }
