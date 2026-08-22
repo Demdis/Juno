@@ -96,6 +96,7 @@
 
 	<VotingActionButton
 		action="continue"
+		color="blue"
 		disabled={blocked || (required && values.length === 0)}
 		onclick={() => void oncontinue?.([...values])}
 	/>

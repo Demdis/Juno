@@ -21,6 +21,9 @@ describe('SignInCard', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Create account' }))
 			.toHaveAttribute('href', expect.stringMatching(/^\/auth\/sign-up\?redirectTo=%2F/));
+		await expect.element(page.getByTestId('sign-in-action-icon')).toBeVisible();
+		await expect.element(page.getByTestId('create-account-action-icon')).toBeVisible();
+		await expect.element(page.getByTestId('skip-action-icon')).toBeVisible();
 		await page.getByRole('button', { name: 'Skip' }).click();
 		expect(onskip).toHaveBeenCalledOnce();
 	});

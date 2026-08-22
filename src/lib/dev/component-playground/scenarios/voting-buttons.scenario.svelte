@@ -18,13 +18,20 @@
 
 <script lang="ts">
 	import VotingActionButton, {
-		type VotingAction
+		type VotingAction,
+		type VotingActionColor
 	} from '$lib/components/voting/voting-action-button.svelte';
 
 	let { state }: { state: string } = $props();
 
-	const actions: VotingAction[] = ['agree', 'skip', 'disagree', 'continue'];
-	const customLabels: Record<VotingAction, string> = {
+	const actions = ['agree', 'skip', 'disagree', 'continue'] as const satisfies VotingAction[];
+	const colors: Record<(typeof actions)[number], VotingActionColor> = {
+		disagree: 'red',
+		skip: 'neutral',
+		agree: 'teal',
+		continue: 'blue'
+	};
+	const customLabels: Record<(typeof actions)[number], string> = {
 		disagree: 'Not for me',
 		skip: 'Unsure',
 		agree: 'That fits',
@@ -37,6 +44,7 @@
 		{#each actions as action (action)}
 			<VotingActionButton
 				{action}
+				color={colors[action]}
 				selected={state === 'selected' && action !== 'continue'}
 				disabled={state === 'disabled'}
 				label={state === 'custom-labels' ? customLabels[action] : undefined}

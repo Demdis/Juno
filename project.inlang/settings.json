@@ -15,6 +15,7 @@
 			"./messages/conversation/ambassadors/{locale}.json",
 			"./messages/conversation/clustering/{locale}.json",
 			"./messages/conversation/public-report/{locale}.json",
+			"./messages/conversation/export/{locale}.json",
 			"./messages/conversation/forms/{locale}.json",
 			"./messages/conversation/results/{locale}.json",
 			"./messages/conversation/statements/{locale}.json",

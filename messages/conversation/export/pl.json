@@ -1,0 +1,16 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_export_title": "Eksportuj wypowiedź",
+	"conversation_export_description": "Wybierz, co ma się znaleźć na obrazie, a następnie pobierz PNG.",
+	"conversation_export_show_statement": "Pokaż wypowiedź",
+	"conversation_export_show_legend": "Pokaż legendę",
+	"conversation_export_png": "Eksportuj PNG",
+	"conversation_export_exporting": "Eksportowanie…",
+	"conversation_export_png_error": "Nie udało się utworzyć obrazu. Spróbuj ponownie.",
+	"conversation_export_load_error": "Nie udało się wczytać eksportu.",
+	"conversation_export_overall": "Ogółem",
+	"conversation_export_legend_agreed": "Zgadzali się",
+	"conversation_export_legend_disagreed": "Nie zgadzali się",
+	"conversation_export_legend_skipped": "Pominięto",
+	"conversation_export_action": "Eksportuj wypowiedź"
+}

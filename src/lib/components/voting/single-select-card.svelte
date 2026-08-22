@@ -77,10 +77,16 @@
 
 	<div class="flex flex-wrap items-center justify-center gap-3">
 		{#if !required && onskip}
-			<VotingActionButton action="skip" disabled={blocked} onclick={() => void onskip?.()} />
+			<VotingActionButton
+				action="skip"
+				color="neutral"
+				disabled={blocked}
+				onclick={() => void onskip?.()}
+			/>
 		{/if}
 		<VotingActionButton
 			action="continue"
+			color="blue"
 			disabled={blocked || (required && !value)}
 			onclick={() => void oncontinue?.(value)}
 		/>

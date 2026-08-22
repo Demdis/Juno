@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { createFlatWavePath } from './report-stat-wave';
+
 	let {
 		value,
 		label,
@@ -20,10 +22,10 @@
 
 <article
 	data-slot="report-stat-card"
-	class="relative isolate min-h-36 overflow-hidden rounded-[18px] border border-black/5 px-5 py-6 text-center shadow-[0_8px_24px_#183a2a0a]"
+	class="relative isolate flex min-h-36 items-center justify-center overflow-hidden rounded-[18px] border border-black/5 px-5 py-6 text-center shadow-[0_8px_24px_#183a2a0a]"
 	style:background-color={palette.background}
 >
-	<div class="relative z-10 flex flex-col items-center gap-1">
+	<div class="relative z-10 flex flex-col items-center justify-center gap-1 text-center">
 		<p
 			class="text-4xl leading-none font-semibold tracking-tight text-foreground tabular-nums sm:text-[42px]"
 		>
@@ -32,14 +34,11 @@
 		<p class="text-sm leading-5 text-foreground/75">{label}</p>
 	</div>
 	<svg
-		class="absolute inset-x-0 bottom-0 h-11 w-full"
+		class="pointer-events-none absolute inset-x-0 bottom-0 h-11 w-full"
 		viewBox="0 0 240 44"
 		preserveAspectRatio="none"
 		aria-hidden="true"
 	>
-		<path
-			d="M0 10C25 21 38 39 68 35C94 32 97 18 123 25C147 32 164 17 186 25C211 34 222 28 240 10V44H0Z"
-			fill={palette.wave}
-		/>
+		<path data-wave-path d={createFlatWavePath()} fill={palette.wave} />
 	</svg>
 </article>

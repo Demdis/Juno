@@ -1,9 +1,10 @@
 <script lang="ts" module>
 	import type { ButtonVariant } from '$lib/components/ui/button';
-	import type { VotingButtonIconId } from '$lib/conversation-voting/voting-buttons';
+	import type { VotingActionIconId } from './voting-button-icon.svelte';
 
-	export type VotingAction = 'agree' | 'disagree' | 'skip' | 'continue';
-	export type VotingActionColor = 'teal' | 'red' | 'yellow' | 'neutral';
+	export type VotingAction =
+		'agree' | 'disagree' | 'skip' | 'continue' | 'sign-in' | 'create-account';
+	export type VotingActionColor = 'teal' | 'red' | 'blue' | 'neutral';
 	export type VotingActionVariant = Extract<ButtonVariant, 'outline' | 'ghost'>;
 </script>
 
@@ -14,9 +15,10 @@
 
 	let {
 		action,
-		color,
+		color = 'neutral',
 		icon,
 		variant,
+		href,
 		selected = false,
 		disabled = false,
 		label,
@@ -24,8 +26,9 @@
 	}: {
 		action: VotingAction;
 		color?: VotingActionColor;
-		icon?: VotingButtonIconId | null;
+		icon?: VotingActionIconId | null;
 		variant?: VotingActionVariant;
+		href?: string;
 		selected?: boolean;
 		disabled?: boolean;
 		label?: string;
@@ -40,18 +43,13 @@
 					? m.conversation_action_disagree()
 					: action === 'skip'
 						? m.conversation_action_skip()
-						: m.conversation_action_continue())
+						: action === 'sign-in'
+							? m.conversation_card_sign_in_action()
+							: action === 'create-account'
+								? m.conversation_card_create_account_action()
+								: m.conversation_action_continue())
 	);
-	const displayedColor = $derived(
-		color ??
-			(action === 'agree'
-				? 'teal'
-				: action === 'disagree'
-					? 'red'
-					: action === 'continue'
-						? 'yellow'
-						: 'neutral')
-	);
+	const displayedColor = $derived(color);
 	const displayedIcon = $derived(
 		icon === null
 			? null
@@ -60,7 +58,11 @@
 						? 'thumbs-up'
 						: action === 'disagree'
 							? 'thumbs-down'
-							: 'arrow-right'))
+							: action === 'sign-in'
+								? 'sign-in'
+								: action === 'create-account'
+									? 'user-plus'
+									: 'arrow-right'))
 	);
 	const displayedVariant = $derived(variant ?? (action === 'skip' ? 'ghost' : 'outline'));
 	const ghostColorClass = $derived(
@@ -75,7 +77,7 @@
 			? 'ring-success/25'
 			: displayedColor === 'red'
 				? 'ring-destructive/20'
-				: displayedColor === 'yellow'
+				: displayedColor === 'blue'
 					? 'ring-juno-blue-strong/25'
 					: 'ring-muted-foreground/20'
 	);
@@ -85,14 +87,14 @@
 				? 'border-transparent bg-transparent text-muted-foreground'
 				: 'border-border bg-muted text-muted-foreground'
 			: displayedVariant === 'ghost'
-				? `border-transparent bg-transparent enabled:hover:border-border enabled:hover:bg-transparent ${ghostColorClass} ${selected ? `ring-2 ${selectedRingClass}` : ''}`
+				? `border-transparent bg-transparent hover:border-border hover:bg-transparent ${ghostColorClass} ${selected ? `ring-2 ${selectedRingClass}` : ''}`
 				: displayedColor === 'teal'
-					? `border-success/30 bg-success/10 text-success enabled:hover:bg-success/5 enabled:hover:text-success ${selected ? 'ring-2 ring-success/25' : ''}`
+					? `border-success/30 bg-success/10 text-success hover:border-success/50 hover:bg-success/20 hover:text-success ${selected ? 'ring-2 ring-success/25' : ''}`
 					: displayedColor === 'red'
-						? `border-destructive/30 bg-destructive/10 text-destructive enabled:hover:bg-destructive/5 enabled:hover:text-destructive ${selected ? 'ring-2 ring-destructive/20' : ''}`
-						: displayedColor === 'yellow'
-							? `border-juno-blue-strong/70 bg-juno-blue-soft text-juno-blue-strong enabled:hover:border-juno-blue-strong enabled:hover:bg-juno-blue/45 enabled:hover:text-juno-blue-strong ${selected ? 'ring-2 ring-juno-blue-strong/25' : ''}`
-							: `border-border bg-muted text-foreground enabled:hover:border-muted-foreground/40 enabled:hover:bg-muted/80 ${selected ? 'ring-2 ring-muted-foreground/20' : ''}`
+						? `border-destructive/30 bg-destructive/10 text-destructive hover:border-destructive/50 hover:bg-destructive/20 hover:text-destructive ${selected ? 'ring-2 ring-destructive/20' : ''}`
+						: displayedColor === 'blue'
+							? `border-juno-blue-strong/70 bg-juno-blue-soft text-juno-blue-strong hover:border-juno-blue-strong-hover hover:bg-juno-blue-soft-hover hover:text-juno-blue-strong-hover ${selected ? 'ring-2 ring-juno-blue-strong/25' : ''}`
+							: `border-border bg-muted text-foreground hover:border-muted-foreground/40 hover:bg-muted/80 ${selected ? 'ring-2 ring-muted-foreground/20' : ''}`
 	);
 
 	const iconClass = $derived(
@@ -102,8 +104,8 @@
 				? 'bg-success text-success-foreground group-hover:bg-success/90'
 				: displayedColor === 'red'
 					? 'bg-destructive text-destructive-foreground group-hover:bg-destructive/90'
-					: displayedColor === 'yellow'
-						? 'bg-juno-blue-strong text-white group-hover:bg-juno-blue-strong/90'
+					: displayedColor === 'blue'
+						? 'bg-juno-blue-strong text-white group-hover:bg-juno-blue-strong-hover'
 						: 'bg-background text-foreground'
 	);
 </script>
@@ -113,14 +115,18 @@
 	size="lg"
 	class={`group h-14 justify-start gap-0 rounded-full border-2 pr-[18px] sm:justify-center sm:gap-2 ${displayedIcon ? 'pl-2' : 'pl-[18px]'} text-sm font-bold shadow-none transition-colors duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none ${shellClass}`}
 	{disabled}
+	{href}
 	{onclick}
-	aria-pressed={action === 'continue' ? undefined : selected}
+	aria-pressed={action === 'agree' || action === 'disagree' || action === 'skip'
+		? selected
+		: undefined}
 	data-action={action}
 	style={`view-transition-name: conversation-action-${action === 'skip' || action === 'continue' ? 'primary' : action}`}
 >
 	{#if displayedIcon}
 		<span
 			class={`flex size-10 items-center justify-center rounded-full transition-colors duration-150 ease-out motion-reduce:transition-none ${iconClass}`}
+			data-testid={`${action}-action-icon`}
 		>
 			<VotingButtonIcon icon={displayedIcon} class="size-5 stroke-[2.5]" />
 		</span>

@@ -81,6 +81,7 @@
 
 	<VotingActionButton
 		action="continue"
+		color="blue"
 		disabled={blocked || !checked}
 		onclick={() => void oncontinue?.(true)}
 	/>

@@ -1,0 +1,16 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_export_title": "Export statement",
+	"conversation_export_description": "Choose what to include, then download a PNG.",
+	"conversation_export_show_statement": "Show statement",
+	"conversation_export_show_legend": "Show legend",
+	"conversation_export_png": "Export PNG",
+	"conversation_export_exporting": "Exporting…",
+	"conversation_export_png_error": "Could not create the image. Try again.",
+	"conversation_export_load_error": "Could not load the export.",
+	"conversation_export_overall": "Overall",
+	"conversation_export_legend_agreed": "Agreed",
+	"conversation_export_legend_disagreed": "Disagreed",
+	"conversation_export_legend_skipped": "Skipped",
+	"conversation_export_action": "Export statement"
+}

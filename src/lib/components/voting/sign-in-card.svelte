@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { Button } from '$lib/components/ui/button';
 	import * as m from '$lib/paraglide/messages';
+	import VotingActionButton from './voting-action-button.svelte';
 
 	let {
 		title,
@@ -47,15 +47,14 @@
 		</div>
 	</article>
 
-	<div class="flex w-full flex-col justify-center gap-3 sm:flex-row">
-		<Button size="lg" href={blocked ? undefined : signInHref} disabled={blocked}>
-			{m.conversation_card_sign_in_action()}
-		</Button>
-		<Button size="lg" variant="outline" href={blocked ? undefined : signUpHref} disabled={blocked}>
-			{m.conversation_card_create_account_action()}
-		</Button>
-		<Button size="lg" variant="ghost" disabled={blocked} onclick={() => void onskip?.()}>
-			{m.conversation_action_skip()}
-		</Button>
+	<div class="flex w-full flex-wrap items-center justify-center gap-3">
+		<VotingActionButton action="sign-in" color="teal" href={signInHref} disabled={blocked} />
+		<VotingActionButton action="create-account" color="blue" href={signUpHref} disabled={blocked} />
+		<VotingActionButton
+			action="skip"
+			color="neutral"
+			disabled={blocked}
+			onclick={() => void onskip?.()}
+		/>
 	</div>
 </div>

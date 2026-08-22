@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { animate } from 'animejs';
 	import * as m from '$lib/paraglide/messages';
 	import { MarkdownRenderer } from '$lib/components/markdown';
 	import ReportAiSummary from './report-ai-summary.svelte';
 	import ReportStatCard from './report-stat-card.svelte';
+	import { createRandomWavePoints, createWavePath, wavePathAtProgress } from './report-stat-wave';
 	import type { PublicReportResult } from '$lib/public-report/contracts';
 
 	let {
@@ -28,6 +30,46 @@
 		const milliseconds = new Date(end).getTime() - new Date(report.summary.startedAt).getTime();
 		return Math.max(1, Math.floor(milliseconds / 86_400_000));
 	});
+
+	function revealStatCards(node: HTMLElement) {
+		const cards = [...node.querySelectorAll<HTMLElement>('[data-slot="report-stat-card"]')];
+		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const animations: Array<ReturnType<typeof animate>> = [];
+
+		cards.forEach((card, index) => {
+			const wave = card.querySelector<SVGPathElement>('[data-wave-path]');
+			if (!wave) return;
+
+			const points = createRandomWavePoints();
+			if (reduced) {
+				wave.setAttribute('d', createWavePath(points));
+				return;
+			}
+
+			const swell = { t: 0 };
+			wave.setAttribute('d', wavePathAtProgress(points, 0));
+			animations.push(
+				animate(swell, {
+					t: 1,
+					delay: 160 * index,
+					duration: 1260,
+					ease: 'outBack(1.45)',
+					onUpdate() {
+						wave.setAttribute('d', wavePathAtProgress(points, swell.t));
+					},
+					onComplete() {
+						wave.setAttribute('d', wavePathAtProgress(points, 1));
+					}
+				})
+			);
+		});
+
+		return {
+			destroy() {
+				for (const animation of animations) animation.revert();
+			}
+		};
+	}
 </script>
 
 <header data-slot="report-summary" class="px-6 pt-8 pb-10 sm:px-10 sm:pt-10 lg:px-12 lg:pt-12">
@@ -51,7 +93,7 @@
 	class="border-y border-dashed border-border px-6 py-10 sm:px-10 lg:px-12 lg:py-12"
 	aria-label={m.conversation_report_summary_label()}
 >
-	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" use:revealStatCards>
 		<ReportStatCard
 			value={number.format(report.summary.participantCount)}
 			label={m.conversation_report_participants()}

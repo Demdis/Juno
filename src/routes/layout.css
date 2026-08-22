@@ -65,8 +65,10 @@
 	--juno-border: #d8e0dc;
 
 	--juno-blue-soft: #c8dce9;
+	--juno-blue-soft-hover: #b1d1e4;
 	--juno-blue: #6e9ab3;
-	--juno-blue-strong: #5b91ad;
+	--juno-blue-strong: #438fb5;
+	--juno-blue-strong-hover: #286f94;
 	--juno-green-soft: #e8efe7;
 	--juno-green: #7b8a4d;
 	--juno-green-strong: #416e5a;
@@ -187,8 +189,10 @@
 	--color-juno-gray: var(--juno-gray);
 	--color-juno-border: var(--juno-border);
 	--color-juno-blue-soft: var(--juno-blue-soft);
+	--color-juno-blue-soft-hover: var(--juno-blue-soft-hover);
 	--color-juno-blue: var(--juno-blue);
 	--color-juno-blue-strong: var(--juno-blue-strong);
+	--color-juno-blue-strong-hover: var(--juno-blue-strong-hover);
 	--color-juno-green-soft: var(--juno-green-soft);
 	--color-juno-green: var(--juno-green);
 	--color-juno-green-strong: var(--juno-green-strong);

@@ -110,7 +110,7 @@
 						<button
 							{...props}
 							type="button"
-							class="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted"
+							class="inline-flex select-none items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold hover:bg-muted"
 							aria-label={m.conversation_report_sort_label()}
 						>
 							<ArrowDownUpIcon class="size-3.5" />

@@ -38,5 +38,10 @@
 		</div>
 	</article>
 
-	<VotingActionButton action="continue" disabled={blocked} onclick={() => void oncontinue?.()} />
+	<VotingActionButton
+		action="continue"
+		color="blue"
+		disabled={blocked}
+		onclick={() => void oncontinue?.()}
+	/>
 </div>
