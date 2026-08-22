@@ -3,6 +3,7 @@ import { requestConversationAnalysis } from '$lib/server/conversation-analysis-r
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import {
 	conversationCardSubmissions,
+	conversationParticipantAttributions,
 	conversations,
 	organizationState,
 	participantMerges,
@@ -89,6 +90,21 @@ export const createParticipantAccountLinkRepository = (database: OrganizationDb)
 		if (existingMerge) {
 			return { status: 'already-linked', participantId: existingMerge.targetParticipantId };
 		}
+
+		const sourceAttributions = await database
+			.select({
+				conversationId: conversationParticipantAttributions.conversationId,
+				sourceId: conversationParticipantAttributions.sourceId,
+				channel: conversationParticipantAttributions.channel,
+				firstEnteredAt: conversationParticipantAttributions.firstEnteredAt
+			})
+			.from(conversationParticipantAttributions)
+			.where(
+				and(
+					eq(conversationParticipantAttributions.organizationId, input.organizationId),
+					eq(conversationParticipantAttributions.participantId, source.id)
+				)
+			);
 
 		const sourceVotes = await database
 			.select({
@@ -193,6 +209,19 @@ export const createParticipantAccountLinkRepository = (database: OrganizationDb)
 					participantVersion: nextParticipantVersion,
 					createdAt: occurredAt
 				}),
+				...sourceAttributions.map((attribution) =>
+					database
+						.insert(conversationParticipantAttributions)
+						.values({
+							organizationId: input.organizationId,
+							conversationId: attribution.conversationId,
+							participantId: target.id,
+							sourceId: attribution.sourceId,
+							channel: attribution.channel,
+							firstEnteredAt: attribution.firstEnteredAt
+						})
+						.onConflictDoNothing()
+				),
 				...duplicateVotes.map((vote) =>
 					database.insert(voteInvalidations).values({
 						voteId: vote.id,
