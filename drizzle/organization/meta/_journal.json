@@ -43,6 +43,13 @@
 			"when": 1787389735837,
 			"tag": "0005_majestic_xorn",
 			"breakpoints": true
+		},
+		{
+			"idx": 6,
+			"version": "7",
+			"when": 1787389977477,
+			"tag": "0006_spicy_ravenous",
+			"breakpoints": true
 		}
 	]
 }

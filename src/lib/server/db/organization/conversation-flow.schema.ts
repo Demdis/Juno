@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { conversations } from './conversations.schema';
 import { participants } from './participants.schema';
+import { organizationSources } from './sources.schema';
 
 export const conversationFlowCards = pgTable(
 	'conversation_flow_card',
@@ -89,6 +90,8 @@ export const conversationCardSubmissions = pgTable(
 		subjectType: text('subject_type', { enum: ['statement', 'flow-card'] }).notNull(),
 		subjectId: text('subject_id').notNull(),
 		answerFingerprint: text('answer_fingerprint').notNull(),
+		sourceId: text('source_id'),
+		channel: text('channel'),
 		submittedAt: timestampMs('submitted_at').default(timestampMsDefault).notNull()
 	},
 	(table) => [
@@ -109,6 +112,12 @@ export const conversationCardSubmissions = pgTable(
 			table.participantId,
 			table.submittedAt
 		),
+		index('conversation_card_submission_source_idx').on(
+			table.organizationId,
+			table.conversationId,
+			table.sourceId,
+			table.submittedAt
+		),
 		foreignKey({
 			name: 'conversation_card_submission_conversation_fk',
 			columns: [table.organizationId, table.conversationId],
@@ -119,9 +128,20 @@ export const conversationCardSubmissions = pgTable(
 			columns: [table.organizationId, table.participantId],
 			foreignColumns: [participants.organizationId, participants.id]
 		}).onDelete('restrict'),
+		foreignKey({
+			name: 'conversation_card_submission_source_fk',
+			columns: [table.organizationId, table.sourceId],
+			foreignColumns: [organizationSources.organizationId, organizationSources.id]
+		}).onDelete('restrict'),
 		check(
 			'conversation_card_submission_subject_type_check',
 			sql`${table.subjectType} in ('statement', 'flow-card')`
+		),
+		check(
+			'conversation_card_submission_channel_check',
+			sql`${table.channel} is null or (
+				length(${table.channel}) between 1 and 200 and ${table.channel} = btrim(${table.channel})
+			)`
 		)
 	]
 );

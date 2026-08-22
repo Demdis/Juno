@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
 import { participants } from './participants.schema';
+import { organizationSources } from './sources.schema';
 import { organizationState } from './tenancy.schema';
 
 export const conversations = pgTable(
@@ -94,6 +95,8 @@ export const statements = pgTable(
 		organizationId: text('organization_id').notNull(),
 		conversationId: text('conversation_id').notNull(),
 		participantId: text('participant_id'),
+		sourceId: text('source_id'),
+		channel: text('channel'),
 		body: text('body').notNull(),
 		originalLanguage: text('original_language').default('en').notNull(),
 		authorName: text('author_name'),
@@ -130,6 +133,12 @@ export const statements = pgTable(
 			table.conversationId,
 			table.participantId
 		),
+		index('statement_conversation_source_idx').on(
+			table.organizationId,
+			table.conversationId,
+			table.sourceId,
+			table.createdAt
+		),
 		foreignKey({
 			name: 'statement_conversation_fk',
 			columns: [table.organizationId, table.conversationId],
@@ -140,6 +149,11 @@ export const statements = pgTable(
 			columns: [table.organizationId, table.participantId],
 			foreignColumns: [participants.organizationId, participants.id]
 		}).onDelete('restrict'),
+		foreignKey({
+			name: 'statement_source_fk',
+			columns: [table.organizationId, table.sourceId],
+			foreignColumns: [organizationSources.organizationId, organizationSources.id]
+		}).onDelete('restrict'),
 		check(
 			'statement_status_check',
 			sql`${table.status} in ('draft', 'published', 'rejected', 'archived')`
@@ -147,6 +161,16 @@ export const statements = pgTable(
 		check(
 			'statement_original_language_check',
 			sql`length(${table.originalLanguage}) between 2 and 35`
+		),
+		check(
+			'statement_channel_check',
+			sql`${table.channel} is null or (
+				length(${table.channel}) between 1 and 200 and ${table.channel} = btrim(${table.channel})
+			)`
+		),
+		check(
+			'statement_participant_provenance_check',
+			sql`${table.participantId} is not null or (${table.sourceId} is null and ${table.channel} is null)`
 		),
 		check('statement_position_check', sql`${table.position} >= 0`)
 	]
