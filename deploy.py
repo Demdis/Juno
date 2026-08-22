@@ -34,7 +34,7 @@ DEFAULT_WEB_IMAGE = "ghcr.io/demdis/juno-web"
 DEFAULT_WORKER_IMAGE = "ghcr.io/demdis/juno-analysis-worker"
 SOURCE_URL = "https://github.com/Demdis/Juno"
 DEFAULT_COOLIFY_API_URL = "https://coolify.notabot.me/api/v1"
-DEFAULT_COOLIFY_SERVICE_UUID = "tk0o00scwokcc44o0sccokcg"
+DEFAULT_COOLIFY_APPLICATION_UUID = "tk0o00scwokcc44o0sccokcg"
 DEFAULT_COOLIFY_TOKEN_FILE = Path.home() / ".config/juno/coolify-token"
 DEFAULT_STAGING_URL = "https://staging.juno.demdis.sk"
 
@@ -53,8 +53,9 @@ class ReleaseImage:
 class CoolifyDeployer:
     def __init__(self) -> None:
         self.api_url = os.getenv("COOLIFY_API_URL", DEFAULT_COOLIFY_API_URL).rstrip("/")
-        self.service_uuid = os.getenv(
-            "COOLIFY_SERVICE_UUID", DEFAULT_COOLIFY_SERVICE_UUID
+        self.application_uuid = os.getenv(
+            "COOLIFY_APPLICATION_UUID",
+            os.getenv("COOLIFY_SERVICE_UUID", DEFAULT_COOLIFY_APPLICATION_UUID),
         ).strip()
         self.ssh_host = os.getenv("JUNO_STAGING_SSH_HOST", "larrisa").strip()
         self.staging_url = os.getenv("JUNO_STAGING_URL", DEFAULT_STAGING_URL).rstrip(
@@ -132,15 +133,17 @@ class CoolifyDeployer:
         publisher.verify_version(version, [publisher.web, publisher.worker])
 
     def update_version(self, version: str) -> None:
-        click.echo(f"Updating Coolify service {self.service_uuid} to {version}...")
+        click.echo(
+            f"Updating Coolify application {self.application_uuid} to {version}..."
+        )
         self.api_request(
             "PATCH",
-            f"services/{self.service_uuid}/envs",
+            f"applications/{self.application_uuid}/envs",
             body={"key": "JUNO_IMAGE_TAG", "value": version, "is_literal": True},
         )
         self.api_request(
             "POST",
-            f"services/{self.service_uuid}/restart",
+            f"applications/{self.application_uuid}/restart",
             query={"latest": "true"},
         )
         click.echo("Coolify redeployment queued.")
@@ -150,10 +153,7 @@ class CoolifyDeployer:
             [
                 "ssh",
                 self.ssh_host,
-                "docker",
-                "ps",
-                "--format",
-                "{{.Image}} {{.Names}}",
+                "docker ps --format '{{.Image}} {{.Names}}'",
             ],
             cwd=ROOT,
             check=False,
@@ -169,7 +169,7 @@ class CoolifyDeployer:
         return {
             line.split(" ", 1)[0]
             for line in result.stdout.splitlines()
-            if f"-{self.service_uuid}-" in line
+            if f"-{self.application_uuid}-" in line
         }
 
     def wait_until_deployed(self, version: str, timeout: int) -> None:
@@ -189,30 +189,36 @@ class CoolifyDeployer:
             f"Timed out waiting for Coolify to deploy {version}. Running images: {running}"
         )
 
-    def smoke_test(self) -> None:
+    def smoke_test(self, timeout: int = 120) -> None:
         checks = [
             ("/", {200, 302, 303}),
             ("/__dev/users", {404}),
             ("/__dev/components", {404}),
             ("/__dev/sentry", {404}),
         ]
-        for path, expected_statuses in checks:
-            request = Request(f"{self.staging_url}{path}", method="GET")
-            try:
-                with urlopen(request, timeout=20) as response:
-                    status = response.status
-            except HTTPError as error:
-                status = error.code
-            except URLError as error:
-                raise click.ClickException(
-                    f"Staging smoke check failed for {path}: {error.reason}"
-                ) from error
-            if status not in expected_statuses:
-                expected = "/".join(str(value) for value in sorted(expected_statuses))
-                raise click.ClickException(
-                    f"Staging smoke check {path} returned {status}, expected {expected}."
-                )
-            click.echo(f"  ✓ {path} returned {status}")
+        deadline = time.monotonic() + timeout
+        last_statuses: dict[str, int | str] = {}
+        while time.monotonic() < deadline:
+            for path, _ in checks:
+                request = Request(f"{self.staging_url}{path}", method="GET")
+                try:
+                    with urlopen(request, timeout=20) as response:
+                        last_statuses[path] = response.status
+                except HTTPError as error:
+                    last_statuses[path] = error.code
+                except URLError as error:
+                    last_statuses[path] = str(error.reason)
+            if all(last_statuses.get(path) in expected for path, expected in checks):
+                for path, _ in checks:
+                    click.echo(f"  ✓ {path} returned {last_statuses[path]}")
+                return
+            time.sleep(5)
+        details = ", ".join(
+            f"{path}={last_statuses.get(path, 'no response')}" for path, _ in checks
+        )
+        raise click.ClickException(
+            f"Staging smoke checks did not become ready within {timeout}s: {details}"
+        )
 
     def deploy(self, version: str, *, timeout: int, verify_images: bool = True) -> None:
         version = Publisher.validate_version(version)

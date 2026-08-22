@@ -48,9 +48,10 @@ Secrets such as `RESEND_API_KEY` and `AUTH_EMAIL_FROM` are runtime env on the co
 
 ### One-time API setup
 
-Coolify exposes supported API endpoints for
-[updating service environment variables](https://coolify.io/docs/api-reference/api/services/update-env-by-service-uuid)
-and [restarting a service](https://coolify.io/docs/api-reference/api/services/restart-service-by-uuid).
+Coolify manages this Git-backed Docker Compose resource as an application and exposes supported API
+endpoints for
+[updating application environment variables](https://coolify.io/docs/api-reference/api/applications/update-env-by-application-uuid)
+and [restarting an application](https://coolify.io/docs/api-reference/api/applications/restart-application-by-uuid).
 Follow its [API authorization guide](https://coolify.io/docs/api-reference/authorization): enable API
 access in **Settings → Advanced**, then create a team-scoped token in
 **Security → API Tokens** with `write` and `deploy` permissions (or full access on older Coolify
@@ -66,7 +67,7 @@ chmod 600 ~/.config/juno/coolify-token
 ```
 
 The deploy script also accepts `COOLIFY_API_TOKEN` or `COOLIFY_API_TOKEN_FILE`. Override
-`COOLIFY_API_URL`, `COOLIFY_SERVICE_UUID`, or `JUNO_STAGING_SSH_HOST` only when the Coolify
+`COOLIFY_API_URL`, `COOLIFY_APPLICATION_UUID`, or `JUNO_STAGING_SSH_HOST` only when the Coolify
 installation or staging resource changes. Never commit or print the token.
 
 ### Automated release and deployment
@@ -85,7 +86,7 @@ Deploy an already-published version without rebuilding it:
 ```
 
 These replace the manual steps of changing `JUNO_IMAGE_TAG` and clicking **Redeploy**. The Coolify
-service remains the deployment authority; the script does not edit its database or run Compose behind
+application remains the deployment authority; the script does not edit its database or run Compose behind
 its back. Postgres volumes are left alone and the service must keep exactly one `web` replica.
 
 Confirm:
