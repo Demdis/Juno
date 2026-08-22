@@ -4,6 +4,14 @@ import { conversationAnalysisRequests } from '$lib/server/db/organization/schema
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { useLogger } from 'evlog/sveltekit';
 
+const logAnalysis = (fields: Record<string, unknown>) => {
+	try {
+		useLogger().set({ analysis: fields });
+	} catch {
+		// Scripts and repository tests have no request-scoped evlog context.
+	}
+};
+
 export const ANALYSIS_WINDOW_MS = 5_000;
 
 export type ConversationAnalysisReason =
@@ -145,31 +153,27 @@ export function requestConversationAnalysis(
 					.limit(1);
 			} catch {
 				const hatchetDispatchConfigured = Boolean(env?.HATCHET_CLIENT_TOKEN);
-				useLogger().set({
-					analysis: {
-						action: 'clustering_requested',
-						triggerReason: input.reason,
-						status: 'state_read_failed',
-						hatchetDispatchConfigured
-					}
+				logAnalysis({
+					action: 'clustering_requested',
+					triggerReason: input.reason,
+					status: 'state_read_failed',
+					hatchetDispatchConfigured
 				});
 				return null;
 			}
 
 			const hatchetDispatchConfigured = Boolean(env?.HATCHET_CLIENT_TOKEN);
-			useLogger().set({
-				analysis: {
-					action: 'clustering_requested',
-					triggerReason: input.reason,
-					status: request?.status ?? 'state_missing',
-					windowId: request?.windowId ?? null,
-					requestRevision: request?.requestRevision ?? null,
-					targetInputVersion: request?.targetInputVersion ?? null,
-					targetVoteVersion: request?.targetVoteVersion ?? null,
-					eligibleAt: request?.eligibleAt?.toISOString() ?? null,
-					hatchetDispatchConfigured,
-					hatchetRunId: request?.hatchetRunId ?? null
-				}
+			logAnalysis({
+				action: 'clustering_requested',
+				triggerReason: input.reason,
+				status: request?.status ?? 'state_missing',
+				windowId: request?.windowId ?? null,
+				requestRevision: request?.requestRevision ?? null,
+				targetInputVersion: request?.targetInputVersion ?? null,
+				targetVoteVersion: request?.targetVoteVersion ?? null,
+				eligibleAt: request?.eligibleAt?.toISOString() ?? null,
+				hatchetDispatchConfigured,
+				hatchetRunId: request?.hatchetRunId ?? null
 			});
 
 			return request ?? null;

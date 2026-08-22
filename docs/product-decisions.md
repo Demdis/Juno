@@ -95,23 +95,23 @@ destination roles are always preserved and anonymous activity never grants eleva
 
 ### Required validation
 
-- [ ] Anonymous activity links to a newly created account without changing participant or vote IDs.
-- [ ] A destination membership with no participant adopts the anonymous participant.
-- [ ] Non-overlapping histories are combined without invalidating votes.
-- [ ] For the same statement, the destination vote remains effective and the anonymous vote gets
+- [x] Anonymous activity links to a newly created account without changing participant or vote IDs.
+- [x] A destination membership with no participant adopts the anonymous participant.
+- [x] Non-overlapping histories are combined without invalidating votes.
+- [x] For the same statement, the destination vote remains effective and the anonymous vote gets
       one auditable `account_merge` invalidation.
-- [ ] The configurable sign-in card can be skipped and signed-in participants bypass it.
-- [ ] Sign-in, registration, and verification return safely to the originating conversation.
-- [ ] Automatic linking requires no review or confirmation screen.
-- [ ] Retrying automatic linking cannot duplicate merges, invalidations, or clustering requests.
-- [ ] Linking across multiple organizations applies the policy independently to each organization.
-- [ ] Existing destination roles are preserved and anonymous linking cannot elevate privileges.
-- [ ] The anonymous user is not deleted when any part of the merge fails.
-- [ ] A completed merge causes affected clustering inputs to contain one effective participant vote
+- [x] The configurable sign-in card can be skipped and signed-in participants bypass it.
+- [x] Sign-in, registration, and verification return safely to the originating conversation.
+- [x] Automatic linking requires no review or confirmation screen.
+- [x] Retrying automatic linking cannot duplicate merges, invalidations, or clustering requests.
+- [x] Linking across multiple organizations applies the policy independently to each organization.
+- [x] Existing destination roles are preserved and anonymous linking cannot elevate privileges.
+- [x] The anonymous user is not deleted when any part of the merge fails.
+- [x] A completed merge causes affected clustering inputs to contain one effective participant vote
       per statement and schedules recomputation.
-- [ ] Duplicate flow-card answers and first-touch attribution follow destination-wins semantics.
-- [ ] Statements submitted before linking retain their stored authorship and public anonymity.
-- [ ] The participant's conversation history contains the union of both identities after merging.
+- [x] Duplicate flow-card answers and first-touch attribution follow destination-wins semantics.
+- [x] Statements submitted before linking retain their stored authorship and public anonymity.
+- [x] The participant's conversation history contains the union of both identities after merging.
 
 ## Immutable voting
 

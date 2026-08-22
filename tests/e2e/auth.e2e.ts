@@ -26,6 +26,20 @@ test('validates sign-up password confirmation without creating an account', asyn
 	await expect(page.getByLabel('Email')).toHaveValue('example@example.test');
 });
 
+test('sanitizes external authentication return URLs before rendering links', async ({ page }) => {
+	await page.goto('/auth/sign-in?redirectTo=https://evil.example/phish');
+	await expect(page.getByRole('link', { name: 'Create one' })).toHaveAttribute(
+		'href',
+		'/auth/sign-up?redirectTo=%2F'
+	);
+
+	await page.goto('/auth/sign-up?redirectTo=//evil.example');
+	await expect(page.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+		'href',
+		'/auth/sign-in?redirectTo=%2Faccount'
+	);
+});
+
 test('inspects a user and creates an identifiable development session', async ({ page }) => {
 	const email = `development-${crypto.randomUUID()}@example.test`;
 
