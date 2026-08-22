@@ -247,6 +247,12 @@ Screenshots default to `.dev/screenshots/`, which is ignored. The capture comman
 playground readiness marker and captures only the fixed-size component canvas; it does not use an
 arbitrary delay. Commit screenshots only when they are intentional review or test artifacts.
 
+### UI annotations
+
+Local `pnpm dev` mounts [Svelte Agentation](https://sv-agentation.com/) in the browser so you can
+inspect elements, attach notes, and copy structured context for an AI coding agent. Press `i` to
+toggle the inspector. It is omitted from production builds.
+
 `pnpm dev` captures evlog request-wide server events, browser page/error events, and development
 runtime output in one ignored, worktree-local log. Read the latest entries with:
 

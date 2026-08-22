@@ -6,6 +6,10 @@ import '../worker-configuration';
 type CurrentSession = Auth['$Infer']['Session'];
 
 declare global {
+	interface ImportMetaEnv {
+		readonly JUNO_WORKSPACE_ROOT?: string;
+	}
+
 	namespace App {
 		interface RuntimeEnv extends Cloudflare.Env {
 			BETTER_AUTH_SECRET: string;

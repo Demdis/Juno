@@ -15,6 +15,7 @@ describe('component playground registry', () => {
 				'cluster-map',
 				'cluster-statement-results',
 				'conversation-flow',
+				'export-dialog',
 				'voting-cards'
 			])
 		);

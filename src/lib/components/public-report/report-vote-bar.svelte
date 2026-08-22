@@ -22,12 +22,12 @@
 		class:h-2.5={!compact}
 		aria-hidden="true"
 	>
-		<div class="bg-primary" style:width={`${percentages.agree * 100}%`}></div>
-		<div class="bg-destructive/75" style:width={`${percentages.disagree * 100}%`}></div>
+		<div class="bg-success" style:width={`${percentages.agree * 100}%`}></div>
+		<div class="bg-destructive" style:width={`${percentages.disagree * 100}%`}></div>
 		<div class="bg-muted-foreground/30" style:width={`${percentages.skip * 100}%`}></div>
 	</div>
 	<div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] leading-4 tabular-nums">
-		<span class="text-primary">
+		<span class="text-success">
 			{m.conversation_report_agree_percent({ percentage: percent(percentages.agree) })}
 		</span>
 		<span class="text-destructive">

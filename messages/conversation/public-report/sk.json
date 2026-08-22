@@ -35,5 +35,18 @@
 	"conversation_report_ai_summary_generate": "Vygenerovať zhrnutie pomocou AI",
 	"conversation_report_ai_summary_loading": "Generujem zhrnutie",
 	"conversation_report_ai_summary_error": "Zhrnutie pomocou AI sa nepodarilo vygenerovať.",
-	"conversation_report_ai_summary_retry": "Skúsiť znova"
+	"conversation_report_ai_summary_retry": "Skúsiť znova",
+	"conversation_export_title": "Exportovať názor",
+	"conversation_export_description": "Vyberte, čo má byť v snímke, a stiahnite PNG.",
+	"conversation_export_show_statement": "Zobraziť názor",
+	"conversation_export_show_legend": "Zobraziť legendu",
+	"conversation_export_png": "Exportovať PNG",
+	"conversation_export_exporting": "Exportujem…",
+	"conversation_export_png_error": "Obrázok sa nepodarilo vytvoriť. Skúste to znova.",
+	"conversation_export_load_error": "Export sa nepodarilo načítať.",
+	"conversation_export_overall": "Spolu",
+	"conversation_export_legend_agreed": "Súhlasilo",
+	"conversation_export_legend_disagreed": "Nesúhlasilo",
+	"conversation_export_legend_skipped": "Preskočilo",
+	"conversation_export_action": "Exportovať názor"
 }

@@ -10,6 +10,9 @@ import { sveltePhosphorOptimize } from 'phosphor-svelte/vite';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+	define: {
+		'import.meta.env.JUNO_WORKSPACE_ROOT': JSON.stringify(process.cwd())
+	},
 	server: {
 		allowedHosts: process.env.AMP_ORB ? true : undefined
 	},

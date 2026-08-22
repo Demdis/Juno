@@ -1,6 +1,13 @@
 <script lang="ts">
 	import ArrowDownUpIcon from '@lucide/svelte/icons/arrow-down-up';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import { DownloadSimpleIcon } from 'phosphor-svelte';
+	import {
+		StatementResultExport,
+		StatementResultExportSession,
+		type StatementResultExportSource
+	} from '$lib/components/export';
+	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as m from '$lib/paraglide/messages';
 	import type { PublicReportStatementResult } from '$lib/public-report/contracts';
@@ -8,18 +15,24 @@
 		sortPublicReportStatements,
 		type PublicReportStatementSort
 	} from '$lib/public-report/statements';
+	import { formatClusterLabel } from '$lib/components/voting/cluster-map';
 	import ReportVoteBar from './report-vote-bar.svelte';
 
 	let {
 		statements,
-		language = 'en'
+		language = 'en',
+		logoUrl = null,
+		logoAlt = ''
 	}: {
 		statements: readonly PublicReportStatementResult[];
 		language?: string;
+		logoUrl?: string | null;
+		logoAlt?: string;
 	} = $props();
 
 	let showGroups = $state(false);
 	let sort = $state<PublicReportStatementSort>('number-ascending');
+	const exporter = new StatementResultExportSession();
 	const sortOptions = $derived([
 		{ value: 'number-ascending', label: m.conversation_report_sort_ascending() },
 		{ value: 'number-descending', label: m.conversation_report_sort_descending() },
@@ -35,6 +48,36 @@
 			statement.translations.find((translation) => translation.language === language)?.text ??
 			statement.text
 		);
+	}
+
+	function exportSource(statement: PublicReportStatementResult): StatementResultExportSource {
+		return {
+			id: statement.statementId,
+			statement: textForLanguage(statement),
+			filename: `statement-${statement.statementNumber}`,
+			logoUrl,
+			logoAlt,
+			legend: {
+				agree: m.conversation_export_legend_agreed(),
+				disagree: m.conversation_export_legend_disagreed(),
+				skip: m.conversation_export_legend_skipped()
+			},
+			consensus: {
+				label: m.conversation_export_overall(),
+				votes: statement.overall
+			},
+			groups: statement.groups.map((group) => ({
+				id: group.clusterId,
+				label: formatClusterLabel({ id: group.clusterId, label: group.label }, (id) =>
+					m.conversation_cluster_group_label({ id })
+				),
+				votes: {
+					agree: group.agree,
+					disagree: group.disagree,
+					skip: group.skip
+				}
+			}))
+		};
 	}
 </script>
 
@@ -91,16 +134,17 @@
 
 	<div class="mt-8 overflow-hidden rounded-[18px] border border-border bg-card">
 		<div
-			class="hidden grid-cols-[52px_minmax(0,1fr)_230px] border-b border-border bg-muted/45 px-5 py-3 text-xs font-semibold text-muted-foreground md:grid"
+			class="hidden grid-cols-[52px_minmax(0,1fr)_230px_36px] border-b border-border bg-muted/45 px-5 py-3 text-xs font-semibold text-muted-foreground md:grid"
 		>
 			<span>#</span>
 			<span>{m.conversation_report_statement_column()}</span>
 			<span>{m.conversation_report_all_participants_column()}</span>
+			<span class="sr-only">{m.conversation_export_action()}</span>
 		</div>
 		<ol class="divide-y divide-border">
 			{#each sorted as statement (statement.statementId)}
 				<li class="px-4 py-5 sm:px-5">
-					<div class="grid gap-4 md:grid-cols-[52px_minmax(0,1fr)_230px] md:items-start">
+					<div class="grid gap-4 md:grid-cols-[52px_minmax(0,1fr)_230px_36px] md:items-start">
 						<span class="text-xs font-semibold text-muted-foreground tabular-nums">
 							{statement.statementNumber}
 						</span>
@@ -108,6 +152,17 @@
 							{textForLanguage(statement)}
 						</p>
 						<ReportVoteBar votes={statement.overall} />
+						<div class="flex justify-end md:pt-0.5">
+							<Button
+								variant="ghost"
+								size="icon-xs"
+								class="text-muted-foreground"
+								aria-label={m.conversation_export_action()}
+								onclick={() => void exporter.openWith(() => exportSource(statement))}
+							>
+								<DownloadSimpleIcon class="size-3.5" />
+							</Button>
+						</div>
 					</div>
 					{#if showGroups}
 						<div
@@ -126,3 +181,5 @@
 		</ol>
 	</div>
 </section>
+
+<StatementResultExport session={exporter} />

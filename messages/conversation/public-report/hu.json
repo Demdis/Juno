@@ -35,5 +35,18 @@
 	"conversation_report_ai_summary_generate": "AI-összefoglaló készítése",
 	"conversation_report_ai_summary_loading": "Összefoglaló készítése",
 	"conversation_report_ai_summary_error": "Nem sikerült elkészíteni az AI-összefoglalót.",
-	"conversation_report_ai_summary_retry": "Újrapróbálkozás"
+	"conversation_report_ai_summary_retry": "Újrapróbálkozás",
+	"conversation_export_title": "Állítás exportálása",
+	"conversation_export_description": "Válassza ki, mit szeretne szerepeltetni, majd töltse le a PNG-t.",
+	"conversation_export_show_statement": "Állítás megjelenítése",
+	"conversation_export_show_legend": "Jelmagyarázat megjelenítése",
+	"conversation_export_png": "PNG exportálása",
+	"conversation_export_exporting": "Exportálás…",
+	"conversation_export_png_error": "A kép nem hozható létre. Próbálja újra.",
+	"conversation_export_load_error": "Az exportot nem sikerült betölteni.",
+	"conversation_export_overall": "Összesen",
+	"conversation_export_legend_agreed": "Egyetértett",
+	"conversation_export_legend_disagreed": "Nem értett egyet",
+	"conversation_export_legend_skipped": "Kihagyta",
+	"conversation_export_action": "Állítás exportálása"
 }
