@@ -85,9 +85,14 @@ Deploy an already-published version without rebuilding it:
 ./deploy.py deploy-version 0.1.1
 ```
 
-These replace the manual steps of changing `JUNO_IMAGE_TAG` and clicking **Redeploy**. The Coolify
-application remains the deployment authority; the script does not edit its database or run Compose behind
-its back. Postgres volumes are left alone and the service must keep exactly one `web` replica.
+These replace the manual steps of changing `JUNO_IMAGE_TAG` and clicking **Redeploy**. The script
+also sets Coolify's watch path to the reserved `.coolify-manual-deploy` sentinel. Ordinary pushes to
+`main` therefore do not redeploy the same immutable image or restart the Compose databases; releases
+happen only through this command. Do not add that sentinel file to the repository.
+
+The Coolify application remains the deployment authority; the script does not edit its database or
+run Compose behind its back. Postgres volumes are left alone and the service must keep exactly one
+`web` replica.
 
 Confirm:
 

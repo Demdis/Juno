@@ -37,6 +37,7 @@ DEFAULT_COOLIFY_API_URL = "https://coolify.notabot.me/api/v1"
 DEFAULT_COOLIFY_APPLICATION_UUID = "tk0o00scwokcc44o0sccokcg"
 DEFAULT_COOLIFY_TOKEN_FILE = Path.home() / ".config/juno/coolify-token"
 DEFAULT_STAGING_URL = "https://staging.juno.demdis.sk"
+COOLIFY_MANUAL_DEPLOY_WATCH_PATH = ".coolify-manual-deploy"
 
 
 @dataclass(frozen=True)
@@ -135,6 +136,11 @@ class CoolifyDeployer:
     def update_version(self, version: str) -> None:
         click.echo(
             f"Updating Coolify application {self.application_uuid} to {version}..."
+        )
+        self.api_request(
+            "PATCH",
+            f"applications/{self.application_uuid}",
+            body={"watch_paths": COOLIFY_MANUAL_DEPLOY_WATCH_PATH},
         )
         self.api_request(
             "PATCH",
