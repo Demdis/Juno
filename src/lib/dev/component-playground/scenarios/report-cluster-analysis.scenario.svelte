@@ -8,6 +8,8 @@
 		description: 'Public map, defining group statements, convergence, and shared ground.',
 		states: [
 			{ id: 'four-groups', label: 'Four groups' },
+			{ id: 'empty-group', label: 'Empty group' },
+			{ id: 'skip-defined-group', label: 'Skip-defined group' },
 			{ id: 'three-groups', label: 'Three groups' },
 			{ id: 'two-consensus', label: 'Two consensus' },
 			{ id: 'one-consensus', label: 'One consensus' }
@@ -37,6 +39,45 @@
 							)
 						}
 					};
+
+		if (state === 'empty-group') {
+			return {
+				...publicReportFixture,
+				statementResults: {
+					...publicReportFixture.statementResults,
+					groups: publicReportFixture.statementResults.groups.map((group, index) =>
+						index === 0 ? { ...group, statements: [] } : group
+					)
+				}
+			};
+		}
+
+		if (state === 'skip-defined-group') {
+			return {
+				...publicReportFixture,
+				statementResults: {
+					...publicReportFixture.statementResults,
+					groups: publicReportFixture.statementResults.groups.map((group, index) =>
+						index !== 0
+							? group
+							: {
+									...group,
+									statements: group.statements.slice(0, 1).map((statement) => ({
+										...statement,
+										skipPercentage: 0.5,
+										agreementCoefficient: 0,
+										disagreementCoefficient: 0,
+										skipCoefficient: 0.25,
+										groups: statement.groups.map((stat, statIndex) => ({
+											...stat,
+											skipPercentage: statIndex === 0 ? 0.5 : 0
+										}))
+									}))
+								}
+					)
+				}
+			};
+		}
 
 		if (state !== 'three-groups') return withConsensusLimit(publicReportFixture);
 

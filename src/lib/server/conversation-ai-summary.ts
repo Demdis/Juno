@@ -119,8 +119,10 @@ export function buildConversationAiSummaryContext(input: {
 			defining_statements: group.statements.map((statement) => ({
 				text: statement.text,
 				agreement_percentage: asPercentage(statement.agreementPercentage),
+				skip_percentage: asPercentage(statement.skipPercentage ?? 0),
 				agreement_coefficient: statement.agreementCoefficient,
-				disagreement_coefficient: statement.disagreementCoefficient
+				disagreement_coefficient: statement.disagreementCoefficient,
+				skip_coefficient: statement.skipCoefficient ?? 0
 			}))
 		})),
 		consensus_statements: report.statementResults.consensusStatements.map((statement) => ({

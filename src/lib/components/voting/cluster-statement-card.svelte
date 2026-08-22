@@ -15,8 +15,10 @@
 		groupId,
 		groupLabel = '',
 		agreementPercentage = 0,
+		skipPercentage = 0,
 		agreementCoefficient = 0,
 		disagreementCoefficient = 0,
+		skipCoefficient = 0,
 		accentColor,
 		fill = false
 	}: {
@@ -28,14 +30,25 @@
 		groupId?: string;
 		groupLabel?: string;
 		agreementPercentage?: number;
+		skipPercentage?: number;
 		agreementCoefficient?: number;
 		disagreementCoefficient?: number;
+		skipCoefficient?: number;
 		accentColor?: string;
 		fill?: boolean;
 	} = $props();
 
 	let flipped = $state(false);
-	const agrees = $derived(agreementCoefficient >= disagreementCoefficient);
+	const signal = $derived.by<'agree' | 'disagree' | 'skip'>(() => {
+		const weightedSkipCoefficient = 0.25 * skipCoefficient;
+		if (
+			weightedSkipCoefficient > agreementCoefficient &&
+			weightedSkipCoefficient > disagreementCoefficient
+		) {
+			return 'skip';
+		}
+		return agreementCoefficient >= disagreementCoefficient ? 'agree' : 'disagree';
+	});
 	const accent = $derived(
 		accentColor ??
 			(variant === 'group' && groupId
@@ -53,24 +66,31 @@
 	const title = $derived(
 		variant === 'consensus'
 			? m.conversation_cluster_statement_consensus_title()
-			: agrees
-				? m.conversation_cluster_statement_group_agrees_title({ group: groupLabel })
-				: m.conversation_cluster_statement_group_disagrees_title({ group: groupLabel })
+			: signal === 'skip'
+				? m.conversation_cluster_statement_group_skips_title({ group: groupLabel })
+				: signal === 'agree'
+					? m.conversation_cluster_statement_group_agrees_title({ group: groupLabel })
+					: m.conversation_cluster_statement_group_disagrees_title({ group: groupLabel })
 	);
 	const detail = $derived(
 		variant === 'consensus'
 			? m.conversation_cluster_statement_consensus_detail({
 					percentage: formatAgreementPercent(meanAgreementPercentage)
 				})
-			: agrees
-				? m.conversation_cluster_statement_group_agrees_detail({
-						percentage: formatAgreementPercent(agreementPercentage),
+			: signal === 'skip'
+				? m.conversation_cluster_statement_group_skips_detail({
+						percentage: formatAgreementPercent(skipPercentage),
 						group: groupLabel
 					})
-				: m.conversation_cluster_statement_group_disagrees_detail({
-						percentage: 100 - formatAgreementPercent(agreementPercentage),
-						group: groupLabel
-					})
+				: signal === 'agree'
+					? m.conversation_cluster_statement_group_agrees_detail({
+							percentage: formatAgreementPercent(agreementPercentage),
+							group: groupLabel
+						})
+					: m.conversation_cluster_statement_group_disagrees_detail({
+							percentage: 100 - formatAgreementPercent(agreementPercentage),
+							group: groupLabel
+						})
 	);
 
 	function flip() {
@@ -110,7 +130,11 @@
 		>
 			<div class="flex items-start justify-between gap-3">
 				<p class="text-sm leading-5 font-semibold text-foreground" style:color={accent}>{title}</p>
-				<ClusterStatementBarGraph {groups} {clusters} />
+				<ClusterStatementBarGraph
+					{groups}
+					{clusters}
+					metric={signal === 'skip' ? 'skip' : 'agreement'}
+				/>
 			</div>
 			<p class="text-[15px] leading-6 text-foreground" style:color={accent}>{text}</p>
 		</button>
@@ -128,10 +152,18 @@
 			style:border-color={accent}
 			onclick={flip}
 			onkeydown={handleBackKeydown}
-			aria-label={m.conversation_cluster_statement_hide_agreement()}
+			aria-label={signal === 'skip'
+				? m.conversation_cluster_statement_hide_details()
+				: m.conversation_cluster_statement_hide_agreement()}
 		>
 			<XIcon class="absolute top-3 right-3 size-4 text-foreground" aria-hidden="true" />
-			<ClusterStatementBarGraph {groups} {clusters} expanded showPercentage />
+			<ClusterStatementBarGraph
+				{groups}
+				{clusters}
+				expanded
+				showPercentage
+				metric={signal === 'skip' ? 'skip' : 'agreement'}
+			/>
 			<p class="text-sm leading-5 text-foreground" style:color={accent}>{detail}</p>
 		</div>
 	</div>

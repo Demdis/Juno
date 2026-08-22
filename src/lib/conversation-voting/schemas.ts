@@ -325,7 +325,8 @@ const clusterStatementGroupStatSchema = z
 	.object({
 		clusterId: z.string().min(1).max(200),
 		label: z.string().min(1).max(200),
-		percentage: z.number().finite().min(0).max(1)
+		percentage: z.number().finite().min(0).max(1),
+		skipPercentage: z.number().finite().min(0).max(1).optional()
 	})
 	.strict();
 
@@ -382,8 +383,10 @@ export const conversationClusterStatementResultsSchema: z.ZodType<ConversationCl
 										)
 										.optional(),
 									agreementPercentage: z.number().finite().min(0).max(1),
+									skipPercentage: z.number().finite().min(0).max(1).optional(),
 									agreementCoefficient: z.number().finite(),
 									disagreementCoefficient: z.number().finite(),
+									skipCoefficient: z.number().finite().optional(),
 									groups: z.array(clusterStatementGroupStatSchema)
 								})
 								.strict()

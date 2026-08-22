@@ -35,6 +35,30 @@ export interface AnalysisStatementCandidate {
 
 const boundedLimit = (limit: number) => Math.max(1, Math.min(Math.trunc(limit), 100));
 
+function normalizeClusterStatementAggregate<
+	T extends {
+		agreementCount: number;
+		disagreementCount: number;
+		skipCount: number;
+		unseenCount: number;
+		agreementPercentage: number;
+		clusterDefiningPosCoefficient: number;
+		clusterDefiningNegCoefficient: number;
+		clusterDefiningSkipCoefficient: number;
+	}
+>(row: T) {
+	const participantCount =
+		row.agreementCount + row.disagreementCount + row.skipCount + row.unseenCount;
+	return {
+		...row,
+		agreementPercentage: Number(row.agreementPercentage),
+		skipPercentage: participantCount === 0 ? 0 : row.skipCount / participantCount,
+		clusterDefiningPosCoefficient: Number(row.clusterDefiningPosCoefficient),
+		clusterDefiningNegCoefficient: Number(row.clusterDefiningNegCoefficient),
+		clusterDefiningSkipCoefficient: Number(row.clusterDefiningSkipCoefficient)
+	};
+}
+
 /**
  * Query-only access to the currently published clustering projections.
  *
@@ -326,11 +350,17 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 				.select({
 					clusterId: clusterResultClusterStatements.clusterId,
 					statementId: clusterResultClusterStatements.statementId,
+					agreementCount: clusterResultClusterStatements.agreementCount,
+					disagreementCount: clusterResultClusterStatements.disagreementCount,
+					skipCount: clusterResultClusterStatements.skipCount,
+					unseenCount: clusterResultClusterStatements.unseenCount,
 					agreementPercentage: clusterResultClusterStatements.agreementPercentage,
 					clusterDefiningPosCoefficient:
 						clusterResultClusterStatements.clusterDefiningPosCoefficient,
 					clusterDefiningNegCoefficient:
-						clusterResultClusterStatements.clusterDefiningNegCoefficient
+						clusterResultClusterStatements.clusterDefiningNegCoefficient,
+					clusterDefiningSkipCoefficient:
+						clusterResultClusterStatements.clusterDefiningSkipCoefficient
 				})
 				.from(clusterResultClusterStatements)
 				.where(
@@ -354,12 +384,7 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 				consensusRank: Number(metric.consensusRank),
 				polarizationMeasurement: Number(metric.polarizationMeasurement)
 			})),
-			aggregates: aggregates.map((row) => ({
-				...row,
-				agreementPercentage: Number(row.agreementPercentage),
-				clusterDefiningPosCoefficient: Number(row.clusterDefiningPosCoefficient),
-				clusterDefiningNegCoefficient: Number(row.clusterDefiningNegCoefficient)
-			}))
+			aggregates: aggregates.map(normalizeClusterStatementAggregate)
 		});
 		if (!results) return null;
 
@@ -524,11 +549,14 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 					agreementCount: clusterResultClusterStatements.agreementCount,
 					disagreementCount: clusterResultClusterStatements.disagreementCount,
 					skipCount: clusterResultClusterStatements.skipCount,
+					unseenCount: clusterResultClusterStatements.unseenCount,
 					agreementPercentage: clusterResultClusterStatements.agreementPercentage,
 					clusterDefiningPosCoefficient:
 						clusterResultClusterStatements.clusterDefiningPosCoefficient,
 					clusterDefiningNegCoefficient:
-						clusterResultClusterStatements.clusterDefiningNegCoefficient
+						clusterResultClusterStatements.clusterDefiningNegCoefficient,
+					clusterDefiningSkipCoefficient:
+						clusterResultClusterStatements.clusterDefiningSkipCoefficient
 				})
 				.from(clusterResultClusterStatements)
 				.where(
@@ -591,12 +619,7 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 			consensusRank: Number(metric.consensusRank),
 			polarizationMeasurement: Number(metric.polarizationMeasurement)
 		}));
-		const aggregates = aggregateRows.map((row) => ({
-			...row,
-			agreementPercentage: Number(row.agreementPercentage),
-			clusterDefiningPosCoefficient: Number(row.clusterDefiningPosCoefficient),
-			clusterDefiningNegCoefficient: Number(row.clusterDefiningNegCoefficient)
-		}));
+		const aggregates = aggregateRows.map(normalizeClusterStatementAggregate);
 		const assembled = assembleClusterStatementResults({
 			resultId: published.resultId,
 			voteVersion: published.voteVersion,

@@ -8,12 +8,14 @@
 		groups,
 		clusters,
 		expanded = false,
-		showPercentage = false
+		showPercentage = false,
+		metric = 'agreement'
 	}: {
 		groups: readonly ClusterStatementGroupStat[];
 		clusters: readonly Pick<ClusterMapCluster, 'id' | 'label'>[];
 		expanded?: boolean;
 		showPercentage?: boolean;
+		metric?: 'agreement' | 'skip';
 	} = $props();
 
 	const pillarWidth = $derived(expanded ? 14 : 6);
@@ -37,7 +39,9 @@
 	height={showPercentage ? graphHeight + 14 : graphHeight}
 	viewBox={`0 0 ${width} ${showPercentage ? graphHeight + 14 : graphHeight}`}
 	role="img"
-	aria-label={m.conversation_cluster_statement_agreement_chart()}
+	aria-label={metric === 'skip'
+		? m.conversation_cluster_statement_skip_chart()
+		: m.conversation_cluster_statement_agreement_chart()}
 	class="shrink-0 overflow-visible text-foreground"
 >
 	{#each Array.from({ length: 6 }, (_, index) => index) as row (row)}
@@ -52,7 +56,8 @@
 		/>
 	{/each}
 	{#each groups as group, index (group.clusterId)}
-		{@const height = Math.max(0, group.percentage) * (graphHeight - 4)}
+		{@const percentage = metric === 'skip' ? (group.skipPercentage ?? 0) : group.percentage}
+		{@const height = Math.max(0, percentage) * (graphHeight - 4)}
 		<rect
 			x={pillarPadding + index * (pillarWidth + pillarPadding)}
 			y={graphHeight - height}
@@ -69,7 +74,7 @@
 				class="text-[8px] font-semibold"
 				fill={clusterColorById(mapClusters, group.clusterId)}
 			>
-				{formatAgreementPercent(group.percentage)}%
+				{formatAgreementPercent(percentage)}%
 			</text>
 		{/if}
 	{/each}

@@ -225,8 +225,10 @@
 											groupId={item.groupId}
 											groupLabel={item.groupLabel}
 											agreementPercentage={item.statement.agreementPercentage}
+											skipPercentage={item.statement.skipPercentage}
 											agreementCoefficient={item.statement.agreementCoefficient}
 											disagreementCoefficient={item.statement.disagreementCoefficient}
+											skipCoefficient={item.statement.skipCoefficient}
 										/>
 									{/if}
 								</div>

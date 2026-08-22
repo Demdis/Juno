@@ -169,6 +169,61 @@ describe('assembleClusterStatementResults', () => {
 		});
 	});
 
+	it('uses a positive skip coefficient when no agreement direction defines a group', () => {
+		const results = assembleClusterStatementResults({
+			resultId: 'result_1',
+			voteVersion: 12,
+			generatedAt: '2026-08-20T12:00:00.000Z',
+			clusters,
+			limit: 1,
+			metrics: [
+				{
+					statementId: 'skipped-a',
+					body: 'A skips this',
+					meanAgreementPercentage: 0.5,
+					consensusPoints: 2,
+					consensusRank: 1,
+					polarizationMeasurement: 0.8
+				}
+			],
+			aggregates: [
+				{
+					clusterId: 'A',
+					statementId: 'skipped-a',
+					agreementPercentage: 0.5,
+					skipPercentage: 0.5,
+					clusterDefiningPosCoefficient: 0,
+					clusterDefiningNegCoefficient: 0,
+					clusterDefiningSkipCoefficient: 0.25
+				},
+				{
+					clusterId: 'B',
+					statementId: 'skipped-a',
+					agreementPercentage: 0.5,
+					skipPercentage: 0,
+					clusterDefiningPosCoefficient: 0,
+					clusterDefiningNegCoefficient: 0,
+					clusterDefiningSkipCoefficient: 0
+				}
+			]
+		});
+
+		expect(results?.groups[0]).toMatchObject({
+			clusterId: 'A',
+			statements: [
+				{
+					statementId: 'skipped-a',
+					skipPercentage: 0.5,
+					skipCoefficient: 0.25,
+					groups: [
+						{ clusterId: 'A', skipPercentage: 0.5 },
+						{ clusterId: 'B', skipPercentage: 0 }
+					]
+				}
+			]
+		});
+	});
+
 	it('reuses the only displayable statement rather than leaving a group empty', () => {
 		const results = assembleClusterStatementResults({
 			resultId: 'result_1',

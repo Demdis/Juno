@@ -28,8 +28,10 @@ export type ClusterStatementAggregateRow = {
 	clusterId: string;
 	statementId: string;
 	agreementPercentage: number;
+	skipPercentage?: number;
 	clusterDefiningPosCoefficient: number;
 	clusterDefiningNegCoefficient: number;
+	clusterDefiningSkipCoefficient?: number;
 };
 
 export type AssembleClusterStatementResultsInput = {
@@ -53,11 +55,18 @@ function groupStatsForStatement(
 ): ClusterStatementGroupStat[] {
 	const rows = aggregatesByStatement.get(statementId) ?? [];
 	const percentageByCluster = new Map(rows.map((row) => [row.clusterId, row.agreementPercentage]));
-	return clusters.map((cluster) => ({
-		clusterId: cluster.id,
-		label: cluster.label,
-		percentage: percentageByCluster.get(cluster.id) ?? 0
-	}));
+	const aggregateByCluster = new Map(rows.map((row) => [row.clusterId, row]));
+	return clusters.map((cluster) => {
+		const aggregate = aggregateByCluster.get(cluster.id);
+		return {
+			clusterId: cluster.id,
+			label: cluster.label,
+			percentage: percentageByCluster.get(cluster.id) ?? 0,
+			...(aggregate?.skipPercentage === undefined
+				? {}
+				: { skipPercentage: aggregate.skipPercentage })
+		};
+	});
 }
 
 function selectGroupDefiningRows(
@@ -68,20 +77,20 @@ function selectGroupDefiningRows(
 	const selected = new Map<string, ClusterStatementAggregateRow[]>();
 	for (const cluster of clusters) selected.set(cluster.id, []);
 
+	const hasDefiningSignal = (row: ClusterStatementAggregateRow) =>
+		row.clusterDefiningPosCoefficient > 0 ||
+		row.clusterDefiningNegCoefficient > 0 ||
+		(row.clusterDefiningSkipCoefficient ?? 0) > 0;
+	const definingScore = (row: ClusterStatementAggregateRow) =>
+		Math.abs(row.clusterDefiningPosCoefficient) +
+		Math.abs(row.clusterDefiningNegCoefficient) +
+		0.25 * Math.abs(row.clusterDefiningSkipCoefficient ?? 0);
 	const usedStatements = new Set<string>();
-	const ranked = aggregates
-		.filter((row) => row.clusterDefiningPosCoefficient > 0 || row.clusterDefiningNegCoefficient > 0)
-		.toSorted((left, right) => {
-			const rightScore = Math.max(
-				right.clusterDefiningPosCoefficient,
-				right.clusterDefiningNegCoefficient
-			);
-			const leftScore = Math.max(
-				left.clusterDefiningPosCoefficient,
-				left.clusterDefiningNegCoefficient
-			);
-			return rightScore - leftScore || compareIds(left.statementId, right.statementId);
-		});
+	const ranked = aggregates.filter(hasDefiningSignal).toSorted((left, right) => {
+		const rightScore = definingScore(right);
+		const leftScore = definingScore(left);
+		return rightScore - leftScore || compareIds(left.statementId, right.statementId);
+	});
 
 	for (const row of ranked) {
 		if (usedStatements.has(row.statementId)) continue;
@@ -155,8 +164,12 @@ export function assembleClusterStatementResults(
 				originalLanguage: metric.originalLanguage,
 				translations: [],
 				agreementPercentage: row.agreementPercentage,
+				...(row.skipPercentage === undefined ? {} : { skipPercentage: row.skipPercentage }),
 				agreementCoefficient: row.clusterDefiningPosCoefficient,
 				disagreementCoefficient: row.clusterDefiningNegCoefficient,
+				...(row.clusterDefiningSkipCoefficient === undefined
+					? {}
+					: { skipCoefficient: row.clusterDefiningSkipCoefficient }),
 				groups: groupStatsForStatement(clusters, aggregatesByStatement, row.statementId)
 			};
 			return [statement];

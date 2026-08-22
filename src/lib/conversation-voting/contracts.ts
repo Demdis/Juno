@@ -55,6 +55,7 @@ export interface ClusterStatementGroupStat {
 	clusterId: string;
 	label: string;
 	percentage: number;
+	skipPercentage?: number;
 }
 
 export interface ConsensusStatementResult {
@@ -73,8 +74,10 @@ export interface GroupDefiningStatementResult {
 	originalLanguage?: string;
 	translations?: Array<{ language: string; text: string }>;
 	agreementPercentage: number;
+	skipPercentage?: number;
 	agreementCoefficient: number;
 	disagreementCoefficient: number;
+	skipCoefficient?: number;
 	groups: ClusterStatementGroupStat[];
 }
 

@@ -90,6 +90,13 @@
 					{label}
 				</h2>
 				<div class="mt-5 flex flex-col gap-4">
+					{#if group.statements.length === 0}
+						<p
+							class="flex min-h-32 items-center rounded-[16px] border border-dashed border-border bg-muted/40 p-5 text-sm leading-6 text-muted-foreground"
+						>
+							{m.conversation_report_group_without_defining_statement()}
+						</p>
+					{/if}
 					{#each expanded ? group.statements : group.statements.slice(0, 1) as statement, statementIndex (statement.statementId)}
 						<div
 							in:slide={{
@@ -113,8 +120,10 @@
 								groupId={group.clusterId}
 								groupLabel={label}
 								agreementPercentage={statement.agreementPercentage}
+								skipPercentage={statement.skipPercentage}
 								agreementCoefficient={statement.agreementCoefficient}
 								disagreementCoefficient={statement.disagreementCoefficient}
+								skipCoefficient={statement.skipCoefficient}
 								accentColor={reportAccent(group.clusterId)}
 							/>
 						</div>
