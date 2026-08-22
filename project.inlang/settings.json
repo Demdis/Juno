@@ -18,7 +18,6 @@
 			"./messages/conversation/forms/{locale}.json",
 			"./messages/conversation/results/{locale}.json",
 			"./messages/conversation/statements/{locale}.json",
-			"./messages/public/{locale}.json",
 			"./messages/auth/{locale}.json",
 			"./messages/account/{locale}.json",
 			"./messages/organization-admin/{locale}.json",
