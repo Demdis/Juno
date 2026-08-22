@@ -26,6 +26,15 @@
 			(data.conversation.status === 'open' || data.conversation.status === 'closed')
 	);
 	const navigation = $derived([
+		...(data.conversationPermissions.canViewAmbassadorOverview
+			? [
+					{
+						label: 'Ambassador',
+						href: `${rootHref}/ambassador`,
+						exact: false
+					}
+				]
+			: []),
 		{ label: m.organization_admin_conversation_navigation_overview(), href: rootHref, exact: true },
 		{
 			label: m.organization_admin_conversation_navigation_statements(),

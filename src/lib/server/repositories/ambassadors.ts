@@ -10,17 +10,23 @@ import {
 	conversationAmbassadorAssignments,
 	conversationAmbassadorInvitationAcceptances,
 	conversationAmbassadorInvitations,
+	conversationCardSubmissions,
+	conversationParticipantAttributions,
 	conversations,
 	organizationEvents,
 	organizationMemberAmbassadorSources,
 	organizationSources,
-	organizationSourceTags
+	organizationSourceTags,
+	participants,
+	statements,
+	voteInvalidations,
+	votes
 } from '$lib/server/db/organization/schema';
 import { createOrganizationEventRecord } from '$lib/server/organization-events';
 import type { OrganizationAuthorization } from '$lib/server/organization-authorization';
 import { createParticipantContextRepository } from '$lib/server/repositories/participant-context';
 import { sourceSlugBase } from '$lib/server/repositories/organization-sources';
-import { and, count, desc, eq, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 
 export type AmbassadorInvitationStatus = 'active' | 'revoked';
 export type AmbassadorAssignmentStatus = 'active' | 'revoked';
@@ -102,6 +108,162 @@ export const createControlAmbassadorDirectory = (
 				.where(and(eq(member.organizationId, organizationId), eq(member.id, memberId)))
 				.limit(1);
 			return profile ?? null;
+		}
+	};
+};
+
+const participantKey = sql<string>`coalesce(${participants.mergedIntoId}, ${participants.id})`;
+
+const loadOverviewMetrics = async (
+	database: OrganizationDb,
+	organizationId: string,
+	conversationId: string,
+	sourceId: string
+) => {
+	const [
+		overallParticipants,
+		overallVotes,
+		overallStatements,
+		sourceParticipants,
+		sourceVotes,
+		sourceStatements
+	] = await Promise.all([
+		database
+			.select({ total: sql<number>`count(distinct ${participantKey})::int` })
+			.from(participants)
+			.where(
+				and(
+					eq(participants.organizationId, organizationId),
+					or(
+						sql`exists (
+								select 1 from ${conversationParticipantAttributions}
+								where ${conversationParticipantAttributions.organizationId} = ${participants.organizationId}
+									and ${conversationParticipantAttributions.conversationId} = ${conversationId}
+									and ${conversationParticipantAttributions.participantId} = ${participants.id}
+							)`,
+						sql`exists (
+								select 1 from ${votes}
+								left join ${voteInvalidations}
+									on ${voteInvalidations.organizationId} = ${votes.organizationId}
+									and ${voteInvalidations.conversationId} = ${votes.conversationId}
+									and ${voteInvalidations.voteId} = ${votes.id}
+								where ${votes.organizationId} = ${participants.organizationId}
+									and ${votes.conversationId} = ${conversationId}
+									and ${votes.participantId} = ${participants.id}
+									and ${voteInvalidations.voteId} is null
+							)`,
+						sql`exists (
+								select 1 from ${statements}
+								where ${statements.organizationId} = ${participants.organizationId}
+									and ${statements.conversationId} = ${conversationId}
+									and ${statements.participantId} = ${participants.id}
+							)`
+					)
+				)
+			)
+			.then((rows) => Number(rows[0]?.total ?? 0)),
+		database
+			.select({ total: count() })
+			.from(votes)
+			.leftJoin(
+				voteInvalidations,
+				and(
+					eq(voteInvalidations.organizationId, votes.organizationId),
+					eq(voteInvalidations.conversationId, votes.conversationId),
+					eq(voteInvalidations.voteId, votes.id)
+				)
+			)
+			.where(
+				and(
+					eq(votes.organizationId, organizationId),
+					eq(votes.conversationId, conversationId),
+					isNull(voteInvalidations.voteId)
+				)
+			)
+			.then((rows) => Number(rows[0]?.total ?? 0)),
+		database
+			.select({ total: count() })
+			.from(statements)
+			.where(
+				and(
+					eq(statements.organizationId, organizationId),
+					eq(statements.conversationId, conversationId),
+					isNotNull(statements.participantId)
+				)
+			)
+			.then((rows) => Number(rows[0]?.total ?? 0)),
+		database
+			.select({ total: sql<number>`count(distinct ${participantKey})::int` })
+			.from(conversationParticipantAttributions)
+			.innerJoin(
+				participants,
+				and(
+					eq(participants.organizationId, conversationParticipantAttributions.organizationId),
+					eq(participants.id, conversationParticipantAttributions.participantId)
+				)
+			)
+			.where(
+				and(
+					eq(conversationParticipantAttributions.organizationId, organizationId),
+					eq(conversationParticipantAttributions.conversationId, conversationId),
+					eq(conversationParticipantAttributions.sourceId, sourceId)
+				)
+			)
+			.then((rows) => Number(rows[0]?.total ?? 0)),
+		database
+			.select({ total: count() })
+			.from(votes)
+			.innerJoin(
+				conversationCardSubmissions,
+				and(
+					eq(conversationCardSubmissions.organizationId, votes.organizationId),
+					eq(conversationCardSubmissions.conversationId, votes.conversationId),
+					eq(conversationCardSubmissions.participantId, votes.participantId),
+					eq(conversationCardSubmissions.subjectType, 'statement'),
+					eq(conversationCardSubmissions.subjectId, votes.statementId),
+					eq(conversationCardSubmissions.sourceId, sourceId)
+				)
+			)
+			.leftJoin(
+				voteInvalidations,
+				and(
+					eq(voteInvalidations.organizationId, votes.organizationId),
+					eq(voteInvalidations.conversationId, votes.conversationId),
+					eq(voteInvalidations.voteId, votes.id)
+				)
+			)
+			.where(
+				and(
+					eq(votes.organizationId, organizationId),
+					eq(votes.conversationId, conversationId),
+					isNull(voteInvalidations.voteId)
+				)
+			)
+			.then((rows) => Number(rows[0]?.total ?? 0)),
+		database
+			.select({ total: count() })
+			.from(statements)
+			.where(
+				and(
+					eq(statements.organizationId, organizationId),
+					eq(statements.conversationId, conversationId),
+					isNotNull(statements.participantId),
+					eq(statements.sourceId, sourceId)
+				)
+			)
+			.then((rows) => Number(rows[0]?.total ?? 0))
+	]);
+
+	return {
+		overall: {
+			participants: overallParticipants,
+			validVotes: overallVotes,
+			participantStatements: overallStatements
+		},
+		source: {
+			participants: sourceParticipants,
+			validVotes: sourceVotes,
+			participantStatements: sourceStatements
 		}
 	};
 };
@@ -697,7 +859,56 @@ export const createAmbassadorRepository = (
 				)
 				.limit(1);
 			if (!source) throw new AmbassadorRepositoryError(404, 'not-found');
-			return { assignment, source };
+			const metrics = await loadOverviewMetrics(
+				database,
+				organizationId,
+				conversationId,
+				source.id
+			);
+			return { assignment, source, metrics };
+		},
+
+		async hasActiveAssignment(organizationId: string, conversationId: string) {
+			const membership = await directory.findMembership(organizationId, authorization.user.id);
+			if (!membership) return false;
+			const [assignment] = await database
+				.select({ id: conversationAmbassadorAssignments.id })
+				.from(conversationAmbassadorAssignments)
+				.where(
+					and(
+						eq(conversationAmbassadorAssignments.organizationId, organizationId),
+						eq(conversationAmbassadorAssignments.conversationId, conversationId),
+						eq(conversationAmbassadorAssignments.memberId, membership.id),
+						eq(conversationAmbassadorAssignments.status, 'active')
+					)
+				)
+				.limit(1);
+			return Boolean(assignment);
+		},
+
+		async getConversationShell(organizationId: string, conversationSlug: string) {
+			const [conversation] = await database
+				.select({
+					id: conversations.id,
+					slug: conversations.slug,
+					title: conversations.title,
+					description: conversations.description,
+					status: conversations.status,
+					accessMode: conversations.accessMode,
+					defaultLanguage: conversations.defaultLanguage,
+					additionalLanguages: conversations.additionalLanguages,
+					createdAt: conversations.createdAt,
+					updatedAt: conversations.updatedAt
+				})
+				.from(conversations)
+				.where(
+					and(
+						eq(conversations.organizationId, organizationId),
+						eq(conversations.slug, conversationSlug)
+					)
+				)
+				.limit(1);
+			return conversation ?? null;
 		},
 
 		async getAssignedOverviewBySlug(organizationSlug: string, conversationSlug: string) {

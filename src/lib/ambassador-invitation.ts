@@ -6,7 +6,7 @@ export const ambassadorInvitationPath = (
 	`/o/${encodeURIComponent(organizationSlug)}/c/${encodeURIComponent(conversationSlug)}/ambassador-invite/${encodeURIComponent(token)}`;
 
 export const ambassadorOverviewPath = (organizationSlug: string, conversationSlug: string) =>
-	`/o/${encodeURIComponent(organizationSlug)}/c/${encodeURIComponent(conversationSlug)}/ambassador`;
+	`/o/${encodeURIComponent(organizationSlug)}/admin/conversations/${encodeURIComponent(conversationSlug)}/ambassador`;
 
 export const isAmbassadorInvitationToken = (value: string) => /^[0-9a-f]{64}$/.test(value);
 

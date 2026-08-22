@@ -1,15 +1,51 @@
+import { ambassadorOverviewPath } from '$lib/ambassador-invitation';
 import * as m from '$lib/paraglide/messages';
 import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async (event) => {
 	const { organization } = await event.parent();
-	const { authorization, repository } = createRequestOrganizationsContext(event);
-	const conversation = await repository.findConversationBySlug(
+	const { authorization, repository, ambassadors } = createRequestOrganizationsContext(event);
+	const shell = await ambassadors.getConversationShell(
 		organization.id,
 		event.params.conversationSlug
 	);
+	if (!shell) error(404, m.organization_admin_conversation_not_found());
+
+	const [canReadAll, isAmbassador] = await Promise.all([
+		authorization.hasConversationPermission(organization.id, shell.id, {
+			conversation: ['readAll']
+		}),
+		ambassadors.hasActiveAssignment(organization.id, shell.id)
+	]);
+	if (!canReadAll && !isAmbassador) {
+		error(403, m.organization_admin_conversation_not_found());
+	}
+
+	const ambassadorHref = ambassadorOverviewPath(organization.slug, shell.slug);
+	const onAmbassadorPage = event.url.pathname === ambassadorHref;
+	if (!canReadAll && isAmbassador && !onAmbassadorPage) {
+		redirect(303, ambassadorHref);
+	}
+
+	const conversation = canReadAll
+		? await repository.findConversationBySlug(organization.id, event.params.conversationSlug)
+		: {
+				...shell,
+				authenticationRequired: false,
+				participantStatementsEnabled: false,
+				pendingStatementsVisible: false,
+				butterflyEnabled: false,
+				votingButtons: null,
+				initialVoteTarget: 0,
+				statementCount: 0,
+				pendingStatementCount: 0,
+				voteCount: 0,
+				participantCount: 0,
+				votingContent: {},
+				reportContent: {}
+			};
 	if (!conversation) error(404, m.organization_admin_conversation_not_found());
 
 	const [
@@ -67,7 +103,8 @@ export const load: LayoutServerLoad = async (event) => {
 			canReadReport,
 			canManageAccess,
 			canReadParticipantData,
-			canManageAmbassadorAssignments
+			canManageAmbassadorAssignments,
+			canViewAmbassadorOverview: isAmbassador
 		}
 	};
 };

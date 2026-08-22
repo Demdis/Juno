@@ -12,7 +12,9 @@ describe('ambassador invitation paths', () => {
 		expect(ambassadorInvitationPath('demo', 'example', token)).toBe(
 			`/o/demo/c/example/ambassador-invite/${token}`
 		);
-		expect(ambassadorOverviewPath('demo', 'example')).toBe('/o/demo/c/example/ambassador');
+		expect(ambassadorOverviewPath('demo', 'example')).toBe(
+			'/o/demo/admin/conversations/example/ambassador'
+		);
 		expect(isAmbassadorInvitationToken(token)).toBe(true);
 		expect(isAmbassadorInvitationToken('not-a-token')).toBe(false);
 		expect(
