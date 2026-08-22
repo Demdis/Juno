@@ -132,6 +132,29 @@ const channelMaxLength = 200;
 export const normalizeAttributionChannel = (value: string | null | undefined) =>
 	value?.trim().slice(0, channelMaxLength).trim() || null;
 
+const loadParticipantAttribution = async (
+	database: OrganizationDb,
+	organizationId: string,
+	conversationId: string,
+	participantId: string
+) => {
+	const [attribution] = await database
+		.select({
+			sourceId: conversationParticipantAttributions.sourceId,
+			channel: conversationParticipantAttributions.channel
+		})
+		.from(conversationParticipantAttributions)
+		.where(
+			and(
+				eq(conversationParticipantAttributions.organizationId, organizationId),
+				eq(conversationParticipantAttributions.conversationId, conversationId),
+				eq(conversationParticipantAttributions.participantId, participantId)
+			)
+		)
+		.limit(1);
+	return attribution ?? { sourceId: null, channel: null };
+};
+
 const normalizeAnswerForFingerprint = (answer: ConversationAnswer): ConversationAnswer => {
 	switch (answer.kind) {
 		case 'multiple-select':
@@ -380,6 +403,12 @@ export const createParticipantConversationRepository = (
 			.limit(1);
 		if (!stillEnabled) return undefined;
 
+		const attribution = await loadParticipantAttribution(
+			database,
+			conversation.organizationId,
+			conversation.id,
+			participantId
+		);
 		const id = crypto.randomUUID();
 		const voteId = crypto.randomUUID();
 		const occurredAt = new Date();
@@ -409,6 +438,8 @@ export const createParticipantConversationRepository = (
 			organizationId: conversation.organizationId,
 			conversationId: conversation.id,
 			participantId,
+			sourceId: attribution.sourceId,
+			channel: attribution.channel,
 			body,
 			originalLanguage: localized.originalLanguage,
 			authorName: author?.name ?? null,
@@ -1305,12 +1336,20 @@ export const createParticipantConversationRepository = (
 			};
 		}
 
+		const attribution = await loadParticipantAttribution(
+			database,
+			conversation.organizationId,
+			conversation.id,
+			participantId
+		);
 		const receipt = database.insert(conversationCardSubmissions).values({
 			id: submission.submissionId,
 			organizationId: conversation.organizationId,
 			conversationId: conversation.id,
 			participantId,
 			subjectType: submission.answer.kind === 'statement' ? 'statement' : 'flow-card',
+			sourceId: attribution.sourceId,
+			channel: attribution.channel,
 			subjectId: submission.cardInstanceId,
 			answerFingerprint: fingerprint
 		});
