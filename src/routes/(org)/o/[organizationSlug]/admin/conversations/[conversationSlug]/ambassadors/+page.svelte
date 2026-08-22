@@ -1,0 +1,24 @@
+<script lang="ts">
+	import AmbassadorInvitationManager from '../ambassador-invitation-manager.svelte';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+</script>
+
+<div class="mt-8 max-w-4xl">
+	<header>
+		<p class="text-sm font-medium text-muted-foreground">Ambassadors</p>
+		<h2 class="mt-1 text-2xl font-semibold tracking-tight">Invite ambassadors</h2>
+		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
+			Share one link so multiple people can become ambassadors for this conversation. Revoking
+			access removes their overview and does not disable their source.
+		</p>
+	</header>
+
+	<section class="mt-7 overflow-hidden rounded-xl border bg-background p-5 shadow-sm sm:p-6">
+		<AmbassadorInvitationManager
+			organizationSlug={data.organization.slug}
+			conversationSlug={data.conversation.slug}
+		/>
+	</section>
+</div>

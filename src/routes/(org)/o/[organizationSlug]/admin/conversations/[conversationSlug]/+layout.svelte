@@ -31,7 +31,7 @@
 					{
 						label: 'Ambassador',
 						href: `${rootHref}/ambassador`,
-						exact: false
+						exact: true
 					}
 				]
 			: []),
@@ -79,6 +79,15 @@
 						label: m.organization_admin_conversation_navigation_access(),
 						href: `${rootHref}/access`,
 						exact: false
+					}
+				]
+			: []),
+		...(data.conversationPermissions.canManageAmbassadorAssignments
+			? [
+					{
+						label: 'Ambassadors',
+						href: `${rootHref}/ambassadors`,
+						exact: true
 					}
 				]
 			: [])

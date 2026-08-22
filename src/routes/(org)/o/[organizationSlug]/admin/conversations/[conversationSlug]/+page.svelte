@@ -7,7 +7,6 @@
 		type ActivityMetric
 	} from '$lib/components/conversation-activity-chart.svelte';
 	import ConversationLinkBuilder from '$lib/components/conversation-link-builder.svelte';
-	import AmbassadorInvitationManager from './ambassador-invitation-manager.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
 	import { Badge } from '$lib/components/ui/badge';
@@ -213,23 +212,6 @@
 		</Card.Content>
 	{/if}
 </Card.Root>
-
-{#if data.conversationPermissions.canManageAmbassadorAssignments}
-	<Card.Root class="mt-6">
-		<Card.Header>
-			<Card.Title>Ambassador invitations</Card.Title>
-			<Card.Description>
-				Share one link so multiple people can become ambassadors for this conversation.
-			</Card.Description>
-		</Card.Header>
-		<Card.Content>
-			<AmbassadorInvitationManager
-				organizationSlug={data.organization.slug}
-				conversationSlug={data.conversation.slug}
-			/>
-		</Card.Content>
-	</Card.Root>
-{/if}
 
 {#if data.permissions.canReadSources}
 	<Card.Root class="mt-6">
