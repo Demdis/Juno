@@ -21,7 +21,9 @@ export const load: LayoutServerLoad = async (event) => {
 			authorization.has(organization.id, { conversation: ['update'] }),
 			authorization.has(organization.id, { flow: ['manage'] }),
 			authorization.has(organization.id, { statement: ['moderate'] }),
-			authorization.has(organization.id, { report: ['read'] })
+			authorization.has(organization.id, { report: ['read'] }),
+			authorization.has(organization.id, { source: ['read'] }),
+			authorization.has(organization.id, { source: ['edit'] })
 		]),
 		listOrganizationAdministrationOptions(event)
 	]);
@@ -34,7 +36,9 @@ export const load: LayoutServerLoad = async (event) => {
 		canUpdateConversation,
 		canManageFlow,
 		canModerate,
-		canReadReports
+		canReadReports,
+		canReadSources,
+		canEditSources
 	] = permissionEntries;
 
 	return {
@@ -49,7 +53,9 @@ export const load: LayoutServerLoad = async (event) => {
 			canUpdateConversation,
 			canManageFlow,
 			canModerate,
-			canReadReports
+			canReadReports,
+			canReadSources,
+			canEditSources
 		},
 		currentUser: {
 			id: currentUser.id,

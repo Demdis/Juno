@@ -20,6 +20,7 @@
 			"./messages/auth/{locale}.json",
 			"./messages/account/{locale}.json",
 			"./messages/organization-admin/{locale}.json",
+			"./messages/organization-admin-sources/{locale}.json",
 			"./messages/platform-admin/{locale}.json",
 			"./messages/development/{locale}.json"
 		],

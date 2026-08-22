@@ -15,9 +15,11 @@
 				? m.organization_admin_navigation_conversations()
 				: page.url.pathname.startsWith(`${rootPath}/members`)
 					? m.organization_admin_navigation_members()
-					: page.url.pathname.startsWith(`${rootPath}/settings`)
-						? m.organization_admin_navigation_settings()
-						: m.organization_admin_chrome_description()
+					: page.url.pathname.startsWith(`${rootPath}/sources`)
+						? m.organization_sources_navigation()
+						: page.url.pathname.startsWith(`${rootPath}/settings`)
+							? m.organization_admin_navigation_settings()
+							: m.organization_admin_chrome_description()
 	);
 </script>
 

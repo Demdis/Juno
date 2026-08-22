@@ -10,6 +10,7 @@
 	import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
 	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
+	import TagsIcon from '@lucide/svelte/icons/tags';
 	import UsersIcon from '@lucide/svelte/icons/users';
 
 	let {
@@ -40,6 +41,7 @@
 			canReadWorkspace: boolean;
 			canManageMembers: boolean;
 			canUpdateOrganization: boolean;
+			canReadSources: boolean;
 		};
 	} = $props();
 
@@ -51,6 +53,7 @@
 		`${organizationPath}/admin/conversations` as `/o/${string}/admin/conversations`
 	);
 	const membersHref = $derived(`${organizationPath}/admin/members` as `/o/${string}/admin/members`);
+	const sourcesHref = $derived(`${organizationPath}/admin/sources` as `/o/${string}/admin/sources`);
 	const settingsHref = $derived(
 		`${organizationPath}/admin/settings` as `/o/${string}/admin/settings`
 	);
@@ -79,6 +82,16 @@
 						href: membersHref,
 						label: m.organization_admin_navigation_members(),
 						icon: UsersIcon,
+						exact: false
+					}
+				]
+			: []),
+		...(permissions.canReadSources
+			? [
+					{
+						href: sourcesHref,
+						label: m.organization_sources_navigation(),
+						icon: TagsIcon,
 						exact: false
 					}
 				]

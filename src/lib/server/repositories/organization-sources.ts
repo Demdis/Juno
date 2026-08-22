@@ -7,7 +7,6 @@ import {
 import { createOrganizationEventRecord } from '$lib/server/organization-events';
 import type { OrganizationAuthorization } from '$lib/server/organization-authorization';
 import { and, asc, eq, ilike, inArray, sql } from 'drizzle-orm';
-import { error } from '@sveltejs/kit';
 
 export type OrganizationSource = {
 	id: string;
@@ -21,6 +20,18 @@ export type OrganizationSource = {
 	updatedAt: Date;
 };
 
+export type OrganizationSourceErrorCode =
+	'invalid-name' | 'note-too-long' | 'invalid-tags' | 'not-found' | 'stale';
+
+export class OrganizationSourceError extends Error {
+	constructor(
+		readonly status: 400 | 404 | 409,
+		readonly code: OrganizationSourceErrorCode
+	) {
+		super(code);
+	}
+}
+
 const sourceNameMaxLength = 120;
 const sourceNoteMaxLength = 2_000;
 const sourceTagMaxLength = 50;
@@ -28,20 +39,24 @@ const sourceTagLimit = 20;
 
 const normalizeName = (value: string) => {
 	const name = value.trim();
-	if (!name || name.length > sourceNameMaxLength) error(400, 'Enter a valid source name.');
+	if (!name || name.length > sourceNameMaxLength) {
+		throw new OrganizationSourceError(400, 'invalid-name');
+	}
 	return name;
 };
 
 const normalizeNote = (value: string | null | undefined) => {
 	const note = value?.trim() || null;
-	if (note && note.length > sourceNoteMaxLength) error(400, 'Source note is too long.');
+	if (note && note.length > sourceNoteMaxLength) {
+		throw new OrganizationSourceError(400, 'note-too-long');
+	}
 	return note;
 };
 
 const normalizeTags = (values: string[]) => {
 	const tags = [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 	if (tags.length > sourceTagLimit || tags.some((tag) => tag.length > sourceTagMaxLength)) {
-		error(400, 'Enter valid source tags.');
+		throw new OrganizationSourceError(400, 'invalid-tags');
 	}
 	return tags.sort();
 };
@@ -145,7 +160,7 @@ export const createOrganizationSourcesRepository = (
 	async get(organizationId: string, sourceId: string) {
 		await authorization.require(organizationId, { source: ['read'] });
 		const source = await loadSource(database, organizationId, sourceId);
-		if (!source) error(404, 'Source not found.');
+		if (!source) throw new OrganizationSourceError(404, 'not-found');
 		return source;
 	},
 
@@ -225,9 +240,9 @@ export const createOrganizationSourcesRepository = (
 	}) {
 		await authorization.require(input.organizationId, { source: ['edit'] });
 		const before = await loadSource(database, input.organizationId, input.sourceId);
-		if (!before) error(404, 'Source not found.');
+		if (!before) throw new OrganizationSourceError(404, 'not-found');
 		if (before.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()) {
-			error(409, 'This source changed while you were editing it.');
+			throw new OrganizationSourceError(409, 'stale');
 		}
 		const name = normalizeName(input.name);
 		const note = normalizeNote(input.note);
@@ -248,7 +263,7 @@ export const createOrganizationSourcesRepository = (
 					)
 				)
 				.returning({ id: organizationSources.id });
-			if (!updated) error(409, 'This source changed while you were editing it.');
+			if (!updated) throw new OrganizationSourceError(409, 'stale');
 			await transaction
 				.delete(organizationSourceTags)
 				.where(
@@ -309,9 +324,9 @@ export const createOrganizationSourcesRepository = (
 	}) {
 		await authorization.require(input.organizationId, { source: ['edit'] });
 		const before = await loadSource(database, input.organizationId, input.sourceId);
-		if (!before) error(404, 'Source not found.');
+		if (!before) throw new OrganizationSourceError(404, 'not-found');
 		if (before.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()) {
-			error(409, 'This source changed while you were editing it.');
+			throw new OrganizationSourceError(409, 'stale');
 		}
 		if (before.status === input.status) return before;
 		const now = new Date();
@@ -327,7 +342,7 @@ export const createOrganizationSourcesRepository = (
 					)
 				)
 				.returning({ id: organizationSources.id });
-			if (!updated) error(409, 'This source changed while you were editing it.');
+			if (!updated) throw new OrganizationSourceError(409, 'stale');
 			const event =
 				input.status === 'active'
 					? createOrganizationEventRecord({
