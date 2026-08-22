@@ -143,6 +143,13 @@ export async function resolveConversationParticipation(
 		if (!anonymousParticipantId) throw new Error('Anonymous participant could not be resolved');
 		participantId = anonymousParticipantId;
 	}
+
+	const attributionParameters = new URL(event.request.url).searchParams;
+	await repository.ensureConversationAttribution(organization.id, conversation.id, participantId, {
+		sourceSlug: attributionParameters.get('source'),
+		channel: attributionParameters.get('channel')
+	});
+
 	const preferredLanguages = [
 		...(storedLanguage ? [storedLanguage] : []),
 		...parseAcceptLanguage(event.request.headers.get('accept-language'))

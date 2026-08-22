@@ -26,6 +26,7 @@ import { timestampMsValue } from '$lib/server/db/columns';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import { createOrganizationEventInsert } from '$lib/server/organization-events';
 import { createAnalysisResultRepository } from '$lib/server/repositories/analysis-results';
+import { createParticipantSourceResolver } from '$lib/server/repositories/organization-sources';
 import { traced } from '$lib/server/tracing';
 import {
 	createTextTranslationService,
@@ -37,6 +38,7 @@ import {
 	conversationClusterStates,
 	conversationFlowCards,
 	conversationParticipantActivity,
+	conversationParticipantAttributions,
 	conversationSurfaceContent,
 	conversations,
 	metadataAnswers,
@@ -124,6 +126,11 @@ export const shouldOfferClusterResultCutover = (input: {
 
 const answerMatchesCard = (answer: ConversationAnswer, card: ConversationCard) =>
 	answer.kind === card.kind;
+
+const channelMaxLength = 200;
+
+export const normalizeAttributionChannel = (value: string | null | undefined) =>
+	value?.trim().slice(0, channelMaxLength).trim() || null;
 
 const normalizeAnswerForFingerprint = (answer: ConversationAnswer): ConversationAnswer => {
 	switch (answer.kind) {
@@ -285,6 +292,46 @@ export const createParticipantConversationRepository = (
 			.limit(1);
 		if (!anonymousParticipant) throw new Error('Anonymous participant could not be resolved');
 		return anonymousParticipant.id;
+	},
+
+	async ensureConversationAttribution(
+		organizationId: string,
+		conversationId: string,
+		participantId: string,
+		hints: { sourceSlug?: string | null; channel?: string | null } = {}
+	) {
+		const source = await createParticipantSourceResolver(database).resolveActive(
+			organizationId,
+			hints.sourceSlug
+		);
+		await database
+			.insert(conversationParticipantAttributions)
+			.values({
+				organizationId,
+				conversationId,
+				participantId,
+				sourceId: source?.id ?? null,
+				channel: normalizeAttributionChannel(hints.channel)
+			})
+			.onConflictDoNothing();
+
+		const [attribution] = await database
+			.select({
+				sourceId: conversationParticipantAttributions.sourceId,
+				channel: conversationParticipantAttributions.channel,
+				firstEnteredAt: conversationParticipantAttributions.firstEnteredAt
+			})
+			.from(conversationParticipantAttributions)
+			.where(
+				and(
+					eq(conversationParticipantAttributions.organizationId, organizationId),
+					eq(conversationParticipantAttributions.conversationId, conversationId),
+					eq(conversationParticipantAttributions.participantId, participantId)
+				)
+			)
+			.limit(1);
+		if (!attribution) throw new Error('Conversation attribution could not be resolved');
+		return attribution;
 	},
 
 	async createParticipantStatement(
