@@ -457,16 +457,28 @@ export const createAmbassadorRepository = (
 
 		async listAssignments(organizationId: string, conversationId: string) {
 			await requireManager(organizationId, conversationId);
-			return database
+			const assignments = await database
 				.select({
 					id: conversationAmbassadorAssignments.id,
 					memberId: conversationAmbassadorAssignments.memberId,
 					sourceId: conversationAmbassadorAssignments.sourceId,
+					sourceName: organizationSources.name,
+					sourceSlug: organizationSources.slug,
 					status: conversationAmbassadorAssignments.status,
 					acceptedAt: conversationAmbassadorAssignments.acceptedAt,
 					revokedAt: conversationAmbassadorAssignments.revokedAt
 				})
 				.from(conversationAmbassadorAssignments)
+				.innerJoin(
+					organizationSources,
+					and(
+						eq(
+							organizationSources.organizationId,
+							conversationAmbassadorAssignments.organizationId
+						),
+						eq(organizationSources.id, conversationAmbassadorAssignments.sourceId)
+					)
+				)
 				.where(
 					and(
 						eq(conversationAmbassadorAssignments.organizationId, organizationId),
@@ -477,6 +489,15 @@ export const createAmbassadorRepository = (
 					desc(conversationAmbassadorAssignments.acceptedAt),
 					desc(conversationAmbassadorAssignments.id)
 				);
+			const profiles = await Promise.all(
+				assignments.map((assignment) =>
+					directory.findMemberProfile(organizationId, assignment.memberId)
+				)
+			);
+			return assignments.map((assignment, index) => ({
+				...assignment,
+				memberName: profiles[index]?.name ?? assignment.memberId
+			}));
 		},
 
 		async revokeAssignment(organizationId: string, conversationId: string, assignmentId: string) {

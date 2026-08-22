@@ -7,7 +7,9 @@
 	import { toast } from 'svelte-sonner';
 	import {
 		createAmbassadorInvitation,
+		listAmbassadorAssignments,
 		listAmbassadorInvitations,
+		revokeAmbassadorAssignment,
 		revokeAmbassadorInvitation
 	} from './ambassadors.remote';
 
@@ -21,6 +23,7 @@
 
 	const locator = untrack(() => ({ organizationSlug, conversationSlug }));
 	const invitations = listAmbassadorInvitations(locator);
+	const assignments = listAmbassadorAssignments(locator);
 	let pending = $state(false);
 	let issuedUrl = $state<string | null>(null);
 	let copied = $state(false);
@@ -47,6 +50,19 @@
 			await copyUrl(created.url);
 		} catch {
 			toast.error('The invitation link could not be created.');
+		} finally {
+			pending = false;
+		}
+	};
+
+	const revokeAssignment = async (assignmentId: string) => {
+		pending = true;
+		try {
+			await revokeAmbassadorAssignment({ ...locator, assignmentId });
+			await assignments.refresh();
+			toast.success('Ambassador assignment revoked.');
+		} catch {
+			toast.error('The ambassador assignment could not be revoked.');
 		} finally {
 			pending = false;
 		}
@@ -132,4 +148,52 @@
 			</Table.Root>
 		</div>
 	{/if}
+
+	<div class="space-y-2">
+		<h3 class="text-sm font-medium">Current ambassadors</h3>
+		{#if (assignments.current ?? []).length === 0}
+			<p class="text-sm text-muted-foreground">No one has accepted an invitation yet.</p>
+		{:else}
+			<div class="overflow-x-auto rounded-md border">
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head>Ambassador</Table.Head>
+							<Table.Head>Source</Table.Head>
+							<Table.Head>Status</Table.Head>
+							<Table.Head class="text-right">Actions</Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
+						{#each assignments.current ?? [] as assignment (assignment.id)}
+							<Table.Row>
+								<Table.Cell class="font-medium">{assignment.memberName}</Table.Cell>
+								<Table.Cell>
+									<p>{assignment.sourceName}</p>
+									<code class="text-xs text-muted-foreground">{assignment.sourceSlug}</code>
+								</Table.Cell>
+								<Table.Cell>
+									<Badge variant={assignment.status === 'active' ? 'default' : 'secondary'}>
+										{assignment.status === 'active' ? 'Active' : 'Revoked'}
+									</Badge>
+								</Table.Cell>
+								<Table.Cell class="text-right">
+									{#if assignment.status === 'active'}
+										<Button
+											size="sm"
+											variant="outline"
+											disabled={pending}
+											onclick={() => void revokeAssignment(assignment.id)}
+										>
+											Revoke access
+										</Button>
+									{/if}
+								</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				</Table.Root>
+			</div>
+		{/if}
+	</div>
 </div>

@@ -351,4 +351,70 @@ describe.skipIf(!database)('ambassador repository', () => {
 			}
 		);
 	});
+
+	it('lets multiple members accept one shared link concurrently and keeps invitation revocation independent', async () => {
+		await inRollbackTransaction(
+			async ({
+				database: transaction,
+				organizationId,
+				conversationId,
+				organizationSlug,
+				conversationSlug
+			}) => {
+				const members: Record<string, { id: string; role: string; name: string }> = {
+					'admin-user': { id: 'member-admin', role: 'admin', name: 'Ada Admin' },
+					'first-user': { id: 'member-first', role: 'participant', name: 'First' },
+					'second-user': { id: 'member-second', role: 'moderator', name: 'Second' }
+				};
+				const org = { id: organizationId, name: 'Demo', slug: organizationSlug };
+				const conversation = {
+					id: conversationId,
+					title: 'Ambassador conversation',
+					slug: conversationSlug
+				};
+				const adminRepository = createAmbassadorRepository(
+					transaction,
+					authorization(),
+					directory(org, conversation, members)
+				);
+				const created = await adminRepository.createInvitation(organizationId, conversationId);
+				const firstRepository = createAmbassadorRepository(
+					transaction,
+					authorization(true, 'first-user'),
+					directory(org, conversation, members)
+				);
+				const secondRepository = createAmbassadorRepository(
+					transaction,
+					authorization(true, 'second-user'),
+					directory(org, conversation, members)
+				);
+				const [first, second] = await Promise.all([
+					firstRepository.acceptInvitation({
+						organizationSlug,
+						conversationSlug,
+						token: created.token
+					}),
+					secondRepository.acceptInvitation({
+						organizationSlug,
+						conversationSlug,
+						token: created.token
+					})
+				]);
+				expect(first.sourceId).not.toBe(second.sourceId);
+				expect(first.memberId).toBe('member-first');
+				expect(second.memberId).toBe('member-second');
+				const listed = await adminRepository.listAssignments(organizationId, conversationId);
+				expect(listed).toHaveLength(2);
+				expect(listed.map(({ memberName }) => memberName).sort()).toEqual(['First', 'Second']);
+				await adminRepository.revokeInvitation(
+					organizationId,
+					conversationId,
+					created.invitation.id
+				);
+				await expect(
+					firstRepository.getAssignedOverview(organizationId, conversationId)
+				).resolves.toMatchObject({ assignment: { id: first.assignmentId } });
+			}
+		);
+	});
 });

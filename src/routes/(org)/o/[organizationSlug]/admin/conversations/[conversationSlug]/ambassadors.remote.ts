@@ -74,6 +74,44 @@ export const createAmbassadorInvitation = command(conversationLocatorSchema, asy
 	}
 });
 
+export const listAmbassadorAssignments = query(conversationLocatorSchema, async (locator) => {
+	const { context, organization, conversation } = await resolveManagedConversation(locator);
+	const assignments = await context.ambassadors.listAssignments(organization.id, conversation.id);
+	return assignments.map((assignment) => ({
+		...assignment,
+		acceptedAt: assignment.acceptedAt.toISOString(),
+		revokedAt: assignment.revokedAt?.toISOString() ?? null
+	}));
+});
+
+export const revokeAmbassadorAssignment = command(
+	conversationLocatorSchema.extend({ assignmentId: z.string().trim().min(1).max(256) }),
+	async ({ assignmentId, ...locator }) => {
+		const { event, context, organization, conversation } =
+			await resolveManagedConversation(locator);
+		try {
+			const assignment = await context.ambassadors.revokeAssignment(
+				organization.id,
+				conversation.id,
+				assignmentId
+			);
+			event.locals.log.set({
+				organization: { id: organization.id, slug: organization.slug },
+				conversation: { id: conversation.id, operation: 'revoke-ambassador-assignment' },
+				outcome: { assignmentId, memberId: assignment.memberId }
+			});
+			return {
+				id: assignment.id,
+				status: assignment.status,
+				memberId: assignment.memberId,
+				sourceId: assignment.sourceId
+			};
+		} catch (cause) {
+			throwAmbassadorError(cause);
+		}
+	}
+);
+
 export const revokeAmbassadorInvitation = command(
 	conversationLocatorSchema.extend({ invitationId: z.string().trim().min(1).max(256) }),
 	async ({ invitationId, ...locator }) => {
