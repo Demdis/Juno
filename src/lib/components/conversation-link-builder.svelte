@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FilterableSelect from '$lib/components/filterable-select.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { buildConversationLink, type ConversationLinkSourceMode } from '$lib/conversation-link';
@@ -18,6 +19,14 @@
 	];
 	const sourceSlug = $derived(mode.kind === 'fixed' ? mode.source.slug : selectedSourceSlug);
 	const relativeLink = $derived(buildConversationLink(basePath, { sourceSlug, channel }));
+	const sourceOptions = $derived(
+		mode.kind === 'select'
+			? [
+					{ value: '', label: m.conversation_admin_link_direct_option() },
+					...mode.sources.map((source) => ({ value: source.slug, label: source.name }))
+				]
+			: []
+	);
 
 	const clearFeedback = () => (copyState = 'idle');
 	const chooseSuggestion = (suggestion: string) => {
@@ -40,17 +49,15 @@
 			<label for="conversation-link-source" class="text-sm font-medium">
 				{m.conversation_admin_link_source_label()}
 			</label>
-			<select
+			<FilterableSelect
 				id="conversation-link-source"
-				class="h-11 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 				bind:value={selectedSourceSlug}
-				onchange={clearFeedback}
-			>
-				<option value="">{m.conversation_admin_link_direct_option()}</option>
-				{#each mode.sources as source (source.id)}
-					<option value={source.slug}>{source.name}</option>
-				{/each}
-			</select>
+				options={sourceOptions}
+				placeholder={m.conversation_admin_link_direct_option()}
+				searchPlaceholder={m.conversation_admin_link_source_search()}
+				emptyLabel={m.conversation_admin_link_source_empty()}
+				onValueChange={clearFeedback}
+			/>
 			<p class="text-xs text-muted-foreground">{m.conversation_admin_link_source_help()}</p>
 		</div>
 	{:else}

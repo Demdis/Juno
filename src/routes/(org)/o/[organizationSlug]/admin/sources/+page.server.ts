@@ -62,28 +62,6 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions: Actions = {
-	create: async (event) => {
-		const context = await findOrganization(event);
-		if (!context)
-			return fail(404, { message: m.organization_sources_error_organization_not_found() });
-		const formData = await event.request.formData();
-		try {
-			const source = await context.sources.create({
-				organizationId: context.organization.id,
-				name: String(formData.get('name') ?? ''),
-				note: String(formData.get('note') ?? ''),
-				tags: parseTags(formData)
-			});
-			event.locals.log.set({
-				organization: { id: context.organization.id, slug: context.organization.slug },
-				outcome: { action: 'source_created', sourceId: source.id }
-			});
-		} catch (cause) {
-			return actionFailure(cause);
-		}
-		redirect(303, `/o/${context.organization.slug}/admin/sources?notice=created`);
-	},
-
 	update: async (event) => {
 		const context = await findOrganization(event);
 		if (!context)

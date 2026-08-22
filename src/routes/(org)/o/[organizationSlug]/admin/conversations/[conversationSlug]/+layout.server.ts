@@ -13,12 +13,13 @@ export const load: LayoutServerLoad = async (event) => {
 	);
 	if (!shell) error(404, m.organization_admin_conversation_not_found());
 
-	const [canReadAll, isAmbassador] = await Promise.all([
+	const [canReadAll, ambassadorSource] = await Promise.all([
 		authorization.hasConversationPermission(organization.id, shell.id, {
 			conversation: ['readAll']
 		}),
-		ambassadors.hasActiveAssignment(organization.id, shell.id)
+		ambassadors.findActiveAssignmentSource(organization.id, shell.id)
 	]);
+	const isAmbassador = Boolean(ambassadorSource);
 	if (!canReadAll && !isAmbassador) {
 		error(403, m.organization_admin_conversation_not_found());
 	}
@@ -104,7 +105,9 @@ export const load: LayoutServerLoad = async (event) => {
 			canManageAccess,
 			canReadParticipantData,
 			canManageAmbassadorAssignments,
+			canReadAll,
 			canViewAmbassadorOverview: isAmbassador
-		}
+		},
+		ambassadorSource
 	};
 };

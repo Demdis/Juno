@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import * as Table from '$lib/components/ui/table';
@@ -29,6 +28,11 @@
 				{m.organization_sources_description()}
 			</p>
 		</div>
+		{#if data.canEdit}
+			<Button href={`/o/${encodeURIComponent(data.organization.slug)}/admin/sources/new`}>
+				{m.organization_sources_new_action()}
+			</Button>
+		{/if}
 	</header>
 
 	{#if form?.message}
@@ -48,42 +52,6 @@
 						? m.organization_sources_notice_disabled()
 						: m.organization_sources_notice_enabled()}
 		</p>
-	{/if}
-
-	{#if data.canEdit}
-		<Card.Root class="mt-8">
-			<Card.Header>
-				<Card.Title>{m.organization_sources_create_title()}</Card.Title>
-				<Card.Description>{m.organization_sources_create_description()}</Card.Description>
-			</Card.Header>
-			<Card.Content>
-				<form method="POST" action="?/create" class="grid gap-5 md:grid-cols-2">
-					<div class="grid gap-2">
-						<Label for="source-name">{m.organization_sources_name()}</Label>
-						<Input id="source-name" name="name" maxlength={120} required />
-					</div>
-					<div class="grid gap-2">
-						<Label for="source-tags">{m.organization_sources_tags()}</Label>
-						<Input
-							id="source-tags"
-							name="tags"
-							placeholder={m.organization_sources_tags_placeholder()}
-							aria-describedby="source-tags-help"
-						/>
-						<p id="source-tags-help" class="text-xs text-muted-foreground">
-							{m.organization_sources_tags_help()}
-						</p>
-					</div>
-					<div class="grid gap-2 md:col-span-2">
-						<Label for="source-note">{m.organization_sources_note()}</Label>
-						<Textarea id="source-note" name="note" maxlength={2000} rows={3} />
-					</div>
-					<div class="md:col-span-2">
-						<Button type="submit">{m.organization_sources_create_action()}</Button>
-					</div>
-				</form>
-			</Card.Content>
-		</Card.Root>
 	{/if}
 
 	<section class="mt-8" aria-labelledby="source-list-title">

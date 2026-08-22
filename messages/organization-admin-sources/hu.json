@@ -16,6 +16,7 @@
 	"organization_sources_tags_help": "A szabadon megadható címkéket vesszővel válassza el.",
 	"organization_sources_note": "Megjegyzés",
 	"organization_sources_create_action": "Forrás létrehozása",
+	"organization_sources_new_action": "Új forrás",
 	"organization_sources_list_title": "Szervezeti források",
 	"organization_sources_match_count": "Találatok: {count}",
 	"organization_sources_search": "Keresés",

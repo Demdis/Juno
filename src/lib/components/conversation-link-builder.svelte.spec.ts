@@ -17,10 +17,8 @@ describe('ConversationLinkBuilder', () => {
 			mode: { kind: 'select', sources: [source] }
 		});
 
-		await userEvent.selectOptions(
-			page.getByRole('combobox', { name: 'Source', exact: true }),
-			'daily-news'
-		);
+		await userEvent.click(page.getByRole('combobox', { name: 'Source', exact: true }));
+		await userEvent.click(page.getByRole('option', { name: 'Daily News' }));
 		await userEvent.click(page.getByRole('button', { name: 'Instagram' }));
 		await expect
 			.element(page.getByRole('textbox', { name: 'Channel', exact: true }))

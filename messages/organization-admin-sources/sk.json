@@ -16,6 +16,7 @@
 	"organization_sources_tags_help": "Voľné tagy oddeľte čiarkami.",
 	"organization_sources_note": "Poznámka",
 	"organization_sources_create_action": "Vytvoriť zdroj",
+	"organization_sources_new_action": "Nový zdroj",
 	"organization_sources_list_title": "Zdroje organizácie",
 	"organization_sources_match_count": "Počet výsledkov: {count}",
 	"organization_sources_search": "Hľadať",

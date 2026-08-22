@@ -889,12 +889,26 @@ export const createAmbassadorRepository = (
 			return { assignment, source, metrics };
 		},
 
-		async hasActiveAssignment(organizationId: string, conversationId: string) {
+		async findActiveAssignmentSource(organizationId: string, conversationId: string) {
 			const membership = await directory.findMembership(organizationId, authorization.user.id);
-			if (!membership) return false;
-			const [assignment] = await database
-				.select({ id: conversationAmbassadorAssignments.id })
+			if (!membership) return null;
+			const [source] = await database
+				.select({
+					id: organizationSources.id,
+					name: organizationSources.name,
+					slug: organizationSources.slug
+				})
 				.from(conversationAmbassadorAssignments)
+				.innerJoin(
+					organizationSources,
+					and(
+						eq(
+							organizationSources.organizationId,
+							conversationAmbassadorAssignments.organizationId
+						),
+						eq(organizationSources.id, conversationAmbassadorAssignments.sourceId)
+					)
+				)
 				.where(
 					and(
 						eq(conversationAmbassadorAssignments.organizationId, organizationId),
@@ -904,7 +918,11 @@ export const createAmbassadorRepository = (
 					)
 				)
 				.limit(1);
-			return Boolean(assignment);
+			return source ?? null;
+		},
+
+		async hasActiveAssignment(organizationId: string, conversationId: string) {
+			return Boolean(await this.findActiveAssignmentSource(organizationId, conversationId));
 		},
 
 		async getConversationShell(organizationId: string, conversationSlug: string) {

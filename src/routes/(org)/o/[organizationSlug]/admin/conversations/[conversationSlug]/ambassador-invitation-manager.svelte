@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { browser } from '$app/environment';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Table from '$lib/components/ui/table';
+	import { buildConversationLink } from '$lib/conversation-link';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { untrack } from 'svelte';
@@ -25,30 +27,58 @@
 	const locator = untrack(() => ({ organizationSlug, conversationSlug }));
 	const invitations = listAmbassadorInvitations(locator);
 	const assignments = listAmbassadorAssignments(locator);
+	const conversationParticipantPath = $derived(
+		`/o/${encodeURIComponent(organizationSlug)}/c/${encodeURIComponent(conversationSlug)}`
+	);
+	const invitationUrlStorageKey = $derived(
+		`juno:ambassador-invite-urls:${organizationSlug}:${conversationSlug}`
+	);
+	const loadKnownInvitationUrls = () => {
+		if (!browser) return {};
+		try {
+			const stored = sessionStorage.getItem(invitationUrlStorageKey);
+			return stored ? (JSON.parse(stored) as Record<string, string>) : {};
+		} catch {
+			return {};
+		}
+	};
 	let pending = $state(false);
 	let issuedUrl = $state<string | null>(null);
-	let copied = $state(false);
+	let copiedInvitationId = $state<string | null>(null);
+	let knownInvitationUrls = $state<Record<string, string>>(untrack(loadKnownInvitationUrls));
+
+	const rememberInvitationUrl = (invitationId: string, url: string) => {
+		knownInvitationUrls = { ...knownInvitationUrls, [invitationId]: url };
+		if (!browser) return;
+		sessionStorage.setItem(invitationUrlStorageKey, JSON.stringify(knownInvitationUrls));
+	};
 
 	const formatDate = (value: string) =>
 		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
 			new Date(value)
 		);
 
-	const copyUrl = async (url: string) => {
+	const copyUrl = async (url: string, invitationId?: string) => {
 		await navigator.clipboard.writeText(new URL(url, window.location.origin).href);
-		copied = true;
+		copiedInvitationId = invitationId ?? 'issued';
 		toast.success(m.conversation_ambassador_copy_success());
+	};
+
+	const copySourceLink = async (sourceSlug: string) => {
+		const relative = buildConversationLink(conversationParticipantPath, { sourceSlug });
+		await navigator.clipboard.writeText(new URL(relative, window.location.origin).href);
+		toast.success(m.conversation_ambassador_copy_source_success());
 	};
 
 	const createLink = async () => {
 		pending = true;
-		copied = false;
 		try {
 			const created = await createAmbassadorInvitation(locator);
 			if (!created) throw new Error('Invitation was not created');
 			issuedUrl = created.url;
+			rememberInvitationUrl(created.invitation.id, created.url);
 			await invitations.refresh();
-			await copyUrl(created.url);
+			await copyUrl(created.url, created.invitation.id);
 		} catch {
 			toast.error(m.conversation_ambassador_create_error());
 		} finally {
@@ -100,9 +130,9 @@
 			</p>
 			<code class="mt-1 block break-all text-sm">{issuedUrl}</code>
 			<Button class="mt-2" size="sm" variant="outline" onclick={() => void copyUrl(issuedUrl!)}>
-				{copied
+				{copiedInvitationId === 'issued'
 					? m.conversation_admin_link_copied_action()
-					: m.conversation_admin_link_copy_action()}
+					: m.conversation_ambassador_copy_invite_action()}
 			</Button>
 		</div>
 	{/if}
@@ -136,16 +166,30 @@
 							</Table.Cell>
 							<Table.Cell class="text-right tabular-nums">{invitation.acceptanceCount}</Table.Cell>
 							<Table.Cell class="text-right">
-								{#if invitation.status === 'active'}
-									<Button
-										size="sm"
-										variant="outline"
-										disabled={pending}
-										onclick={() => void revokeLink(invitation.id)}
-									>
-										{m.conversation_ambassador_revoke_link()}
-									</Button>
-								{/if}
+								<div class="flex justify-end gap-2">
+									{#if knownInvitationUrls[invitation.id]}
+										<Button
+											size="sm"
+											variant="outline"
+											onclick={() =>
+												void copyUrl(knownInvitationUrls[invitation.id], invitation.id)}
+										>
+											{copiedInvitationId === invitation.id
+												? m.conversation_admin_link_copied_action()
+												: m.conversation_ambassador_copy_invite_action()}
+										</Button>
+									{/if}
+									{#if invitation.status === 'active'}
+										<Button
+											size="sm"
+											variant="outline"
+											disabled={pending}
+											onclick={() => void revokeLink(invitation.id)}
+										>
+											{m.conversation_ambassador_revoke_link()}
+										</Button>
+									{/if}
+								</div>
 							</Table.Cell>
 						</Table.Row>
 					{/each}
@@ -187,16 +231,25 @@
 									</Badge>
 								</Table.Cell>
 								<Table.Cell class="text-right">
-									{#if assignment.status === 'active'}
+									<div class="flex justify-end gap-2">
 										<Button
 											size="sm"
 											variant="outline"
-											disabled={pending}
-											onclick={() => void revokeAssignment(assignment.id)}
+											onclick={() => void copySourceLink(assignment.sourceSlug)}
 										>
-											{m.conversation_ambassador_revoke_assignment()}
+											{m.conversation_ambassador_copy_source_action()}
 										</Button>
-									{/if}
+										{#if assignment.status === 'active'}
+											<Button
+												size="sm"
+												variant="outline"
+												disabled={pending}
+												onclick={() => void revokeAssignment(assignment.id)}
+											>
+												{m.conversation_ambassador_revoke_assignment()}
+											</Button>
+										{/if}
+									</div>
 								</Table.Cell>
 							</Table.Row>
 						{/each}

@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { Badge, type BadgeVariant } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
+	import { buildConversationLink } from '$lib/conversation-link';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
@@ -17,10 +18,13 @@
 	const listHref = $derived(
 		`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations` as `/o/${string}/admin/conversations`
 	);
-	const participantHref = $derived(
+	const participantPath = $derived(
 		`/o/${encodeURIComponent(data.organization.slug)}/c/${encodeURIComponent(data.conversation.slug)}`
 	);
-	const publicReportHref = $derived(`${participantHref}/report`);
+	const participantHref = $derived(
+		buildConversationLink(participantPath, { sourceSlug: data.ambassadorSource?.slug })
+	);
+	const publicReportHref = $derived(`${participantPath}/report`);
 	const publicReportAvailable = $derived(
 		data.conversation.accessMode !== 'private' &&
 			(data.conversation.status === 'open' || data.conversation.status === 'closed')
@@ -35,17 +39,25 @@
 					}
 				]
 			: []),
-		{ label: m.organization_admin_conversation_navigation_overview(), href: rootHref, exact: true },
-		{
-			label: m.organization_admin_conversation_navigation_statements(),
-			href: `${rootHref}/statements`,
-			exact: false
-		},
-		{
-			label: m.organization_admin_conversation_navigation_flow(),
-			href: `${rootHref}/flow`,
-			exact: false
-		},
+		...(data.conversationPermissions.canReadAll
+			? [
+					{
+						label: m.organization_admin_conversation_navigation_overview(),
+						href: rootHref,
+						exact: true
+					},
+					{
+						label: m.organization_admin_conversation_navigation_statements(),
+						href: `${rootHref}/statements`,
+						exact: false
+					},
+					{
+						label: m.organization_admin_conversation_navigation_flow(),
+						href: `${rootHref}/flow`,
+						exact: false
+					}
+				]
+			: []),
 		...(data.conversationPermissions.canReadParticipantData
 			? [
 					{

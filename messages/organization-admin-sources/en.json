@@ -16,6 +16,7 @@
 	"organization_sources_tags_help": "Separate free-form tags with commas.",
 	"organization_sources_note": "Note",
 	"organization_sources_create_action": "Create source",
+	"organization_sources_new_action": "New source",
 	"organization_sources_list_title": "Organization sources",
 	"organization_sources_match_count": "Matches: {count}",
 	"organization_sources_search": "Search",
