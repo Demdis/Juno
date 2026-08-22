@@ -46,11 +46,47 @@ Source maps are uploaded when that token is set, then deleted from the runtime i
 
 Secrets such as `RESEND_API_KEY` and `AUTH_EMAIL_FROM` are runtime env on the container. They are not in the image. Changing them only requires a Coolify restart/redeploy, not a new version.
 
-For a new image:
+### One-time API setup
 
-1. Set `JUNO_IMAGE_TAG=0.1.1` (runtime variable).
-2. Redeploy. Coolify must **pull** those two tags, not build Dockerfiles.
-3. Leave Postgres volumes alone. Keep exactly one `web` replica.
+Coolify exposes supported API endpoints for
+[updating service environment variables](https://coolify.io/docs/api-reference/api/services/update-env-by-service-uuid)
+and [restarting a service](https://coolify.io/docs/api-reference/api/services/restart-service-by-uuid).
+Follow its [API authorization guide](https://coolify.io/docs/api-reference/authorization): enable API
+access in **Settings → Advanced**, then create a team-scoped token in
+**Security → API Tokens** with `write` and `deploy` permissions (or full access on older Coolify
+versions that do not expose those scopes separately). Store it outside the repository:
+
+```sh
+mkdir -p ~/.config/juno
+chmod 700 ~/.config/juno
+read -rs COOLIFY_TOKEN
+printf '%s' "$COOLIFY_TOKEN" > ~/.config/juno/coolify-token
+unset COOLIFY_TOKEN
+chmod 600 ~/.config/juno/coolify-token
+```
+
+The deploy script also accepts `COOLIFY_API_TOKEN` or `COOLIFY_API_TOKEN_FILE`. Override
+`COOLIFY_API_URL`, `COOLIFY_SERVICE_UUID`, or `JUNO_STAGING_SSH_HOST` only when the Coolify
+installation or staging resource changes. Never commit or print the token.
+
+### Automated release and deployment
+
+Publish both immutable images, update `JUNO_IMAGE_TAG` through the Coolify API, redeploy with image
+pulling enabled, wait for both containers, and run the public/development-route smoke checks:
+
+```sh
+./deploy.py release-version 0.1.1
+```
+
+Deploy an already-published version without rebuilding it:
+
+```sh
+./deploy.py deploy-version 0.1.1
+```
+
+These replace the manual steps of changing `JUNO_IMAGE_TAG` and clicking **Redeploy**. The Coolify
+service remains the deployment authority; the script does not edit its database or run Compose behind
+its back. Postgres volumes are left alone and the service must keep exactly one `web` replica.
 
 Confirm:
 
@@ -63,6 +99,7 @@ Confirm:
 
 ```sh
 ./deploy.py verify-version 0.1.1
+./deploy.py deploy-version 0.1.1                 # retry deployment of published images
 ./deploy.py publish-version 0.1.1 --skip-worker   # only the missing web image
 ./deploy.py publish-version 0.1.1 --skip-web      # only the missing worker image
 ```

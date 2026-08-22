@@ -19,7 +19,9 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import quote
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlencode
+from urllib.request import Request, urlopen
 
 import click
 
@@ -31,6 +33,10 @@ SEMVER_TAG_RE = re.compile(
 DEFAULT_WEB_IMAGE = "ghcr.io/demdis/juno-web"
 DEFAULT_WORKER_IMAGE = "ghcr.io/demdis/juno-analysis-worker"
 SOURCE_URL = "https://github.com/Demdis/Juno"
+DEFAULT_COOLIFY_API_URL = "https://coolify.notabot.me/api/v1"
+DEFAULT_COOLIFY_SERVICE_UUID = "tk0o00scwokcc44o0sccokcg"
+DEFAULT_COOLIFY_TOKEN_FILE = Path.home() / ".config/juno/coolify-token"
+DEFAULT_STAGING_URL = "https://staging.juno.demdis.sk"
 
 
 @dataclass(frozen=True)
@@ -42,6 +48,181 @@ class ReleaseImage:
 
     def ref(self, version: str) -> str:
         return f"{self.repository}:{version}"
+
+
+class CoolifyDeployer:
+    def __init__(self) -> None:
+        self.api_url = os.getenv("COOLIFY_API_URL", DEFAULT_COOLIFY_API_URL).rstrip("/")
+        self.service_uuid = os.getenv(
+            "COOLIFY_SERVICE_UUID", DEFAULT_COOLIFY_SERVICE_UUID
+        ).strip()
+        self.ssh_host = os.getenv("JUNO_STAGING_SSH_HOST", "larrisa").strip()
+        self.staging_url = os.getenv("JUNO_STAGING_URL", DEFAULT_STAGING_URL).rstrip(
+            "/"
+        )
+        self._token: str | None = None
+
+    def token(self) -> str:
+        if self._token is not None:
+            return self._token
+        token = os.getenv("COOLIFY_API_TOKEN", "").strip()
+        if not token:
+            token_file = Path(
+                os.getenv("COOLIFY_API_TOKEN_FILE", str(DEFAULT_COOLIFY_TOKEN_FILE))
+            ).expanduser()
+            if not token_file.is_file():
+                raise click.ClickException(
+                    "Coolify API token not found. Set COOLIFY_API_TOKEN or create "
+                    f"{token_file} with owner-only permissions. See docs/deploy.md."
+                )
+            if token_file.stat().st_mode & 0o077:
+                raise click.ClickException(
+                    f"Refusing insecure Coolify token file {token_file}; run chmod 600 on it."
+                )
+            token = token_file.read_text(encoding="utf-8").strip()
+        if not token:
+            raise click.ClickException("Coolify API token is empty")
+        self._token = token
+        return token
+
+    def api_request(
+        self,
+        method: str,
+        path: str,
+        *,
+        body: dict[str, object] | None = None,
+        query: dict[str, str] | None = None,
+        timeout: int = 30,
+    ) -> object:
+        url = f"{self.api_url}/{path.lstrip('/')}"
+        if query:
+            url = f"{url}?{urlencode(query)}"
+        request = Request(
+            url,
+            data=None if body is None else json.dumps(body).encode("utf-8"),
+            headers={
+                "Accept": "application/json",
+                "Authorization": f"Bearer {self.token()}",
+                **({"Content-Type": "application/json"} if body is not None else {}),
+            },
+            method=method,
+        )
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                payload = response.read().decode("utf-8")
+        except HTTPError as error:
+            detail = error.read().decode("utf-8", errors="replace").strip()
+            raise click.ClickException(
+                f"Coolify API {method} {path} failed ({error.code}): "
+                f"{detail or error.reason}"
+            ) from error
+        except URLError as error:
+            raise click.ClickException(
+                f"Could not reach Coolify API at {self.api_url}: {error.reason}"
+            ) from error
+        if not payload:
+            return None
+        try:
+            return json.loads(payload)
+        except json.JSONDecodeError:
+            return payload
+
+    def verify_images(self, version: str) -> None:
+        publisher = Publisher(os.getenv("BUILD_PLATFORM", "linux/amd64"))
+        publisher.verify_version(version, [publisher.web, publisher.worker])
+
+    def update_version(self, version: str) -> None:
+        click.echo(f"Updating Coolify service {self.service_uuid} to {version}...")
+        self.api_request(
+            "PATCH",
+            f"services/{self.service_uuid}/envs",
+            body={"key": "JUNO_IMAGE_TAG", "value": version, "is_literal": True},
+        )
+        self.api_request(
+            "POST",
+            f"services/{self.service_uuid}/restart",
+            query={"latest": "true"},
+        )
+        click.echo("Coolify redeployment queued.")
+
+    def deployed_images(self) -> set[str]:
+        result = subprocess.run(
+            [
+                "ssh",
+                self.ssh_host,
+                "docker",
+                "ps",
+                "--format",
+                "{{.Image}} {{.Names}}",
+            ],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        if result.returncode != 0:
+            raise click.ClickException(
+                f"Could not inspect staging containers through {self.ssh_host}: "
+                f"{(result.stderr or result.stdout).strip() or 'unknown SSH error'}"
+            )
+        return {
+            line.split(" ", 1)[0]
+            for line in result.stdout.splitlines()
+            if f"-{self.service_uuid}-" in line
+        }
+
+    def wait_until_deployed(self, version: str, timeout: int) -> None:
+        expected = {
+            f"{os.getenv('JUNO_WEB_IMAGE', DEFAULT_WEB_IMAGE)}:{version}",
+            f"{os.getenv('JUNO_ANALYSIS_WORKER_IMAGE', DEFAULT_WORKER_IMAGE)}:{version}",
+        }
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            running = self.deployed_images()
+            if expected <= running:
+                click.echo("  ✓ staging containers use the requested images")
+                return
+            time.sleep(5)
+        running = ", ".join(sorted(self.deployed_images())) or "none"
+        raise click.ClickException(
+            f"Timed out waiting for Coolify to deploy {version}. Running images: {running}"
+        )
+
+    def smoke_test(self) -> None:
+        checks = [
+            ("/", {200, 302, 303}),
+            ("/__dev/users", {404}),
+            ("/__dev/components", {404}),
+            ("/__dev/sentry", {404}),
+        ]
+        for path, expected_statuses in checks:
+            request = Request(f"{self.staging_url}{path}", method="GET")
+            try:
+                with urlopen(request, timeout=20) as response:
+                    status = response.status
+            except HTTPError as error:
+                status = error.code
+            except URLError as error:
+                raise click.ClickException(
+                    f"Staging smoke check failed for {path}: {error.reason}"
+                ) from error
+            if status not in expected_statuses:
+                expected = "/".join(str(value) for value in sorted(expected_statuses))
+                raise click.ClickException(
+                    f"Staging smoke check {path} returned {status}, expected {expected}."
+                )
+            click.echo(f"  ✓ {path} returned {status}")
+
+    def deploy(self, version: str, *, timeout: int, verify_images: bool = True) -> None:
+        version = Publisher.validate_version(version)
+        self.token()
+        if verify_images:
+            self.verify_images(version)
+        self.update_version(version)
+        self.wait_until_deployed(version, timeout)
+        self.smoke_test()
+        click.echo(f"\nDeployed Juno {version} to {self.staging_url}")
 
 
 class Publisher:
@@ -482,6 +663,56 @@ def publish_version(
         if not skipped
     ]
     publisher.publish(version, images, skip_checks)
+
+
+@cli.command("deploy-version")
+@click.argument("version")
+@click.option(
+    "--timeout",
+    type=click.IntRange(min=30),
+    default=600,
+    show_default=True,
+    help="Seconds to wait for the new staging containers.",
+)
+@click.option(
+    "--skip-image-verification",
+    is_flag=True,
+    help="Skip checking that both immutable GHCR images exist.",
+)
+def deploy_version(version: str, timeout: int, skip_image_verification: bool) -> None:
+    """Point staging at an existing VERSION and redeploy it through Coolify."""
+    CoolifyDeployer().deploy(
+        version, timeout=timeout, verify_images=not skip_image_verification
+    )
+
+
+@cli.command("release-version")
+@click.argument("version")
+@click.option(
+    "--platform",
+    default=lambda: os.getenv("BUILD_PLATFORM", "linux/amd64"),
+    show_default="BUILD_PLATFORM or linux/amd64",
+    help="Target image platform.",
+)
+@click.option(
+    "--skip-checks", is_flag=True, help="Skip pnpm and Python release checks."
+)
+@click.option(
+    "--timeout",
+    type=click.IntRange(min=30),
+    default=600,
+    show_default=True,
+    help="Seconds to wait for the new staging containers.",
+)
+def release_version(
+    version: str, platform: str, skip_checks: bool, timeout: int
+) -> None:
+    """Publish immutable VERSION images, then deploy them to staging."""
+    deployer = CoolifyDeployer()
+    deployer.token()
+    publisher = Publisher(platform)
+    publisher.publish(version, [publisher.web, publisher.worker], skip_checks)
+    deployer.deploy(version, timeout=timeout, verify_images=False)
 
 
 @cli.command("verify-version")
