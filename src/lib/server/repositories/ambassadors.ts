@@ -1,0 +1,749 @@
+import {
+	AMBASSADOR_INVITATION_TTL_MS,
+	createAmbassadorInvitationToken,
+	hashAmbassadorInvitationToken
+} from '$lib/server/ambassador-token';
+import type { ControlDb } from '$lib/server/db/control/client';
+import { member, user } from '$lib/server/db/control/schema';
+import type { OrganizationDb } from '$lib/server/db/organization/client';
+import {
+	conversationAmbassadorAssignments,
+	conversationAmbassadorInvitationAcceptances,
+	conversationAmbassadorInvitations,
+	conversations,
+	organizationEvents,
+	organizationMemberAmbassadorSources,
+	organizationSources,
+	organizationSourceTags
+} from '$lib/server/db/organization/schema';
+import { createOrganizationEventRecord } from '$lib/server/organization-events';
+import type { OrganizationAuthorization } from '$lib/server/organization-authorization';
+import { createParticipantContextRepository } from '$lib/server/repositories/participant-context';
+import { sourceSlugBase } from '$lib/server/repositories/organization-sources';
+import { and, count, desc, eq, inArray } from 'drizzle-orm';
+
+export type AmbassadorInvitationStatus = 'active' | 'revoked';
+export type AmbassadorAssignmentStatus = 'active' | 'revoked';
+export type AmbassadorInvitationInspectionStatus =
+	'active' | 'expired' | 'revoked' | 'unknown' | 'wrong-conversation';
+
+export class AmbassadorRepositoryError extends Error {
+	constructor(
+		readonly status: 400 | 401 | 403 | 404,
+		readonly code:
+			'not-found' | 'unavailable' | 'unauthenticated' | 'wrong-conversation' | 'expired' | 'revoked'
+	) {
+		super(code);
+	}
+}
+
+export type AmbassadorDirectory = {
+	findOrganizationBySlug(slug: string): Promise<{ id: string; name: string; slug: string } | null>;
+	findConversation(
+		organizationId: string,
+		slug: string
+	): Promise<{ id: string; title: string; slug: string } | null>;
+	findMembership(
+		organizationId: string,
+		userId: string
+	): Promise<{ id: string; role: string } | null>;
+	ensureParticipantMembership(
+		organizationId: string,
+		userId: string
+	): Promise<{ id: string; role: string }>;
+	findMemberProfile(
+		organizationId: string,
+		memberId: string
+	): Promise<{ id: string; name: string } | null>;
+};
+
+const isUniqueViolation = (cause: unknown): boolean => {
+	if (!cause || typeof cause !== 'object') return false;
+	if ('code' in cause && cause.code === '23505') return true;
+	return 'cause' in cause && isUniqueViolation(cause.cause);
+};
+
+const invitationState = (
+	invitation: { status: AmbassadorInvitationStatus; expiresAt: Date },
+	now: Date
+): Exclude<AmbassadorInvitationInspectionStatus, 'unknown' | 'wrong-conversation'> => {
+	if (invitation.status === 'revoked') return 'revoked';
+	if (invitation.expiresAt.getTime() <= now.getTime()) return 'expired';
+	return 'active';
+};
+
+export const createControlAmbassadorDirectory = (
+	controlDatabase: ControlDb,
+	organizationDatabase: OrganizationDb
+): AmbassadorDirectory => {
+	const participants = createParticipantContextRepository(controlDatabase);
+	return {
+		findOrganizationBySlug: (slug) => participants.findOrganizationBySlug(slug),
+		async findConversation(organizationId, slug) {
+			const [conversation] = await organizationDatabase
+				.select({
+					id: conversations.id,
+					title: conversations.title,
+					slug: conversations.slug
+				})
+				.from(conversations)
+				.where(and(eq(conversations.organizationId, organizationId), eq(conversations.slug, slug)))
+				.limit(1);
+			return conversation ?? null;
+		},
+		findMembership: (organizationId, userId) => participants.findMembership(organizationId, userId),
+		ensureParticipantMembership: (organizationId, userId) =>
+			participants.ensureParticipantMembership(organizationId, userId),
+		async findMemberProfile(organizationId, memberId) {
+			const [profile] = await controlDatabase
+				.select({ id: member.id, name: user.name })
+				.from(member)
+				.innerJoin(user, eq(user.id, member.userId))
+				.where(and(eq(member.organizationId, organizationId), eq(member.id, memberId)))
+				.limit(1);
+			return profile ?? null;
+		}
+	};
+};
+
+export const createAmbassadorRepository = (
+	database: OrganizationDb,
+	authorization: OrganizationAuthorization,
+	directory: AmbassadorDirectory,
+	clock: () => Date = () => new Date()
+) => {
+	const requireManager = (organizationId: string, conversationId: string) =>
+		authorization.requireConversationPermission(organizationId, conversationId, {
+			ambassadorAssignment: ['manage']
+		});
+
+	const requireCurrentMembership = async (organizationId: string) => {
+		const membership = await directory.findMembership(organizationId, authorization.user.id);
+		if (!membership) throw new AmbassadorRepositoryError(403, 'unavailable');
+		return membership;
+	};
+
+	const loadInvitation = async (
+		organizationId: string,
+		conversationId: string,
+		invitationId: string
+	) => {
+		const [invitation] = await database
+			.select()
+			.from(conversationAmbassadorInvitations)
+			.where(
+				and(
+					eq(conversationAmbassadorInvitations.organizationId, organizationId),
+					eq(conversationAmbassadorInvitations.conversationId, conversationId),
+					eq(conversationAmbassadorInvitations.id, invitationId)
+				)
+			)
+			.limit(1);
+		return invitation ?? null;
+	};
+
+	const listInvitationRows = async (organizationId: string, conversationId: string) => {
+		const invitations = await database
+			.select({
+				id: conversationAmbassadorInvitations.id,
+				status: conversationAmbassadorInvitations.status,
+				expiresAt: conversationAmbassadorInvitations.expiresAt,
+				revokedAt: conversationAmbassadorInvitations.revokedAt,
+				createdAt: conversationAmbassadorInvitations.createdAt,
+				createdByMemberId: conversationAmbassadorInvitations.createdByMemberId
+			})
+			.from(conversationAmbassadorInvitations)
+			.where(
+				and(
+					eq(conversationAmbassadorInvitations.organizationId, organizationId),
+					eq(conversationAmbassadorInvitations.conversationId, conversationId)
+				)
+			)
+			.orderBy(
+				desc(conversationAmbassadorInvitations.createdAt),
+				desc(conversationAmbassadorInvitations.id)
+			);
+		if (invitations.length === 0) return [];
+		const counts = await database
+			.select({
+				invitationId: conversationAmbassadorInvitationAcceptances.invitationId,
+				acceptanceCount: count()
+			})
+			.from(conversationAmbassadorInvitationAcceptances)
+			.where(
+				and(
+					eq(conversationAmbassadorInvitationAcceptances.organizationId, organizationId),
+					eq(conversationAmbassadorInvitationAcceptances.conversationId, conversationId),
+					inArray(
+						conversationAmbassadorInvitationAcceptances.invitationId,
+						invitations.map(({ id }) => id)
+					)
+				)
+			)
+			.groupBy(conversationAmbassadorInvitationAcceptances.invitationId);
+		const countByInvitation = new Map(
+			counts.map(({ invitationId, acceptanceCount }) => [invitationId, Number(acceptanceCount)])
+		);
+		return invitations.map((invitation) => ({
+			...invitation,
+			acceptanceCount: countByInvitation.get(invitation.id) ?? 0
+		}));
+	};
+
+	return {
+		async listInvitations(organizationId: string, conversationId: string) {
+			await requireManager(organizationId, conversationId);
+			return listInvitationRows(organizationId, conversationId);
+		},
+
+		async createInvitation(organizationId: string, conversationId: string) {
+			await requireManager(organizationId, conversationId);
+			const membership = await requireCurrentMembership(organizationId);
+			const now = clock();
+			const token = createAmbassadorInvitationToken();
+			const tokenHash = await hashAmbassadorInvitationToken(token);
+			const invitationId = crypto.randomUUID();
+			const expiresAt = new Date(now.getTime() + AMBASSADOR_INVITATION_TTL_MS);
+			await database.transaction(async (transaction) => {
+				await transaction.insert(conversationAmbassadorInvitations).values({
+					id: invitationId,
+					organizationId,
+					conversationId,
+					tokenHash,
+					createdByMemberId: membership.id,
+					expiresAt,
+					createdAt: now
+				});
+				await transaction.insert(organizationEvents).values(
+					createOrganizationEventRecord({
+						organizationId,
+						conversationId,
+						actorType: 'user',
+						actorId: authorization.user.id,
+						eventType: 'ambassador.invitation.created',
+						subjectType: 'ambassador-invitation',
+						subjectId: invitationId,
+						data: {
+							invitation: { createdByMemberId: membership.id, expiresAt: expiresAt.toISOString() }
+						},
+						occurredAt: now
+					})
+				);
+			});
+			return {
+				token,
+				invitation: {
+					id: invitationId,
+					status: 'active' as const,
+					expiresAt,
+					revokedAt: null,
+					createdAt: now,
+					createdByMemberId: membership.id,
+					acceptanceCount: 0
+				}
+			};
+		},
+
+		async revokeInvitation(organizationId: string, conversationId: string, invitationId: string) {
+			await requireManager(organizationId, conversationId);
+			const membership = await requireCurrentMembership(organizationId);
+			const invitation = await loadInvitation(organizationId, conversationId, invitationId);
+			if (!invitation) throw new AmbassadorRepositoryError(404, 'not-found');
+			if (invitation.status === 'revoked') return invitation;
+			const now = clock();
+			await database.transaction(async (transaction) => {
+				const [updated] = await transaction
+					.update(conversationAmbassadorInvitations)
+					.set({
+						status: 'revoked',
+						revokedAt: now,
+						revokedByMemberId: membership.id
+					})
+					.where(
+						and(
+							eq(conversationAmbassadorInvitations.organizationId, organizationId),
+							eq(conversationAmbassadorInvitations.conversationId, conversationId),
+							eq(conversationAmbassadorInvitations.id, invitationId),
+							eq(conversationAmbassadorInvitations.status, 'active')
+						)
+					)
+					.returning();
+				if (!updated) return;
+				await transaction.insert(organizationEvents).values(
+					createOrganizationEventRecord({
+						organizationId,
+						conversationId,
+						actorType: 'user',
+						actorId: authorization.user.id,
+						eventType: 'ambassador.invitation.revoked',
+						subjectType: 'ambassador-invitation',
+						subjectId: invitationId,
+						data: {
+							invitation: {
+								createdByMemberId: invitation.createdByMemberId,
+								revokedByMemberId: membership.id
+							}
+						},
+						occurredAt: now
+					})
+				);
+			});
+			const revoked = await loadInvitation(organizationId, conversationId, invitationId);
+			if (!revoked) throw new AmbassadorRepositoryError(404, 'not-found');
+			return revoked;
+		},
+
+		async listAssignments(organizationId: string, conversationId: string) {
+			await requireManager(organizationId, conversationId);
+			return database
+				.select({
+					id: conversationAmbassadorAssignments.id,
+					memberId: conversationAmbassadorAssignments.memberId,
+					sourceId: conversationAmbassadorAssignments.sourceId,
+					status: conversationAmbassadorAssignments.status,
+					acceptedAt: conversationAmbassadorAssignments.acceptedAt,
+					revokedAt: conversationAmbassadorAssignments.revokedAt
+				})
+				.from(conversationAmbassadorAssignments)
+				.where(
+					and(
+						eq(conversationAmbassadorAssignments.organizationId, organizationId),
+						eq(conversationAmbassadorAssignments.conversationId, conversationId)
+					)
+				)
+				.orderBy(
+					desc(conversationAmbassadorAssignments.acceptedAt),
+					desc(conversationAmbassadorAssignments.id)
+				);
+		},
+
+		async revokeAssignment(organizationId: string, conversationId: string, assignmentId: string) {
+			await requireManager(organizationId, conversationId);
+			const membership = await requireCurrentMembership(organizationId);
+			const [assignment] = await database
+				.select()
+				.from(conversationAmbassadorAssignments)
+				.where(
+					and(
+						eq(conversationAmbassadorAssignments.organizationId, organizationId),
+						eq(conversationAmbassadorAssignments.conversationId, conversationId),
+						eq(conversationAmbassadorAssignments.id, assignmentId)
+					)
+				)
+				.limit(1);
+			if (!assignment) throw new AmbassadorRepositoryError(404, 'not-found');
+			if (assignment.status === 'revoked') return assignment;
+			const now = clock();
+			await database.transaction(async (transaction) => {
+				const [updated] = await transaction
+					.update(conversationAmbassadorAssignments)
+					.set({
+						status: 'revoked',
+						revokedAt: now,
+						revokedByMemberId: membership.id,
+						updatedAt: now
+					})
+					.where(
+						and(
+							eq(conversationAmbassadorAssignments.organizationId, organizationId),
+							eq(conversationAmbassadorAssignments.conversationId, conversationId),
+							eq(conversationAmbassadorAssignments.id, assignmentId),
+							eq(conversationAmbassadorAssignments.status, 'active')
+						)
+					)
+					.returning();
+				if (!updated) return;
+				await transaction.insert(organizationEvents).values(
+					createOrganizationEventRecord({
+						organizationId,
+						conversationId,
+						actorType: 'user',
+						actorId: authorization.user.id,
+						eventType: 'ambassador.assignment.revoked',
+						subjectType: 'ambassador-assignment',
+						subjectId: assignmentId,
+						data: {
+							assignment: {
+								memberId: assignment.memberId,
+								sourceId: assignment.sourceId,
+								revokedByMemberId: membership.id
+							}
+						},
+						occurredAt: now
+					})
+				);
+			});
+			const [revoked] = await database
+				.select()
+				.from(conversationAmbassadorAssignments)
+				.where(eq(conversationAmbassadorAssignments.id, assignmentId));
+			if (!revoked) throw new AmbassadorRepositoryError(404, 'not-found');
+			return revoked;
+		},
+
+		async inspectInvitation(input: {
+			organizationSlug: string;
+			conversationSlug: string;
+			token: string;
+		}) {
+			const organization = await directory.findOrganizationBySlug(input.organizationSlug);
+			const conversation = organization
+				? await directory.findConversation(organization.id, input.conversationSlug)
+				: null;
+			if (!organization || !conversation) {
+				return { status: 'unknown' as const };
+			}
+			const tokenHash = await hashAmbassadorInvitationToken(input.token);
+			const [invitation] = await database
+				.select()
+				.from(conversationAmbassadorInvitations)
+				.where(eq(conversationAmbassadorInvitations.tokenHash, tokenHash))
+				.limit(1);
+			if (!invitation) return { status: 'unknown' as const };
+			if (
+				invitation.organizationId !== organization.id ||
+				invitation.conversationId !== conversation.id
+			) {
+				return { status: 'wrong-conversation' as const };
+			}
+			const status = invitationState(invitation, clock());
+			if (status !== 'active') return { status };
+			const inviter = await directory.findMemberProfile(
+				organization.id,
+				invitation.createdByMemberId
+			);
+			return {
+				status,
+				organization: { name: organization.name, slug: organization.slug },
+				conversation: { title: conversation.title, slug: conversation.slug },
+				inviterName: inviter?.name ?? null
+			};
+		},
+
+		async declineInvitation(input: {
+			organizationSlug: string;
+			conversationSlug: string;
+			token: string;
+		}) {
+			const inspection = await this.inspectInvitation(input);
+			if (inspection.status === 'unknown') throw new AmbassadorRepositoryError(404, 'unavailable');
+			if (inspection.status === 'wrong-conversation') {
+				throw new AmbassadorRepositoryError(404, 'wrong-conversation');
+			}
+			if (inspection.status !== 'active') {
+				throw new AmbassadorRepositoryError(404, inspection.status);
+			}
+			return inspection;
+		},
+
+		async acceptInvitation(input: {
+			organizationSlug: string;
+			conversationSlug: string;
+			token: string;
+		}) {
+			const user = authorization.user;
+			const inspection = await this.inspectInvitation(input);
+			if (inspection.status === 'unknown') throw new AmbassadorRepositoryError(404, 'unavailable');
+			if (inspection.status === 'wrong-conversation') {
+				throw new AmbassadorRepositoryError(404, 'wrong-conversation');
+			}
+			if (inspection.status !== 'active') {
+				throw new AmbassadorRepositoryError(404, inspection.status);
+			}
+			const organization = (await directory.findOrganizationBySlug(input.organizationSlug))!;
+			const conversation = (await directory.findConversation(
+				organization.id,
+				input.conversationSlug
+			))!;
+			const tokenHash = await hashAmbassadorInvitationToken(input.token);
+			const [invitation] = await database
+				.select()
+				.from(conversationAmbassadorInvitations)
+				.where(eq(conversationAmbassadorInvitations.tokenHash, tokenHash))
+				.limit(1);
+			if (!invitation) throw new AmbassadorRepositoryError(404, 'unavailable');
+			const membership = await directory.ensureParticipantMembership(organization.id, user.id);
+			const profile = await directory.findMemberProfile(organization.id, membership.id);
+			const now = clock();
+			const sourceName = profile?.name?.trim() || 'Ambassador';
+			const [existingMapping] = await database
+				.select()
+				.from(organizationMemberAmbassadorSources)
+				.where(
+					and(
+						eq(organizationMemberAmbassadorSources.organizationId, organization.id),
+						eq(organizationMemberAmbassadorSources.memberId, membership.id)
+					)
+				)
+				.limit(1);
+
+			const result = await database.transaction(async (transaction) => {
+				const reused = Boolean(existingMapping);
+				let resolvedSource: { id: string; slug: string } | undefined = existingMapping
+					? { id: existingMapping.sourceId, slug: '' }
+					: undefined;
+				if (!resolvedSource) {
+					const source = await createAmbassadorSource(transaction, {
+						organizationId: organization.id,
+						name: sourceName,
+						actorId: user.id,
+						occurredAt: now
+					});
+					resolvedSource = source;
+					await transaction.insert(organizationMemberAmbassadorSources).values({
+						organizationId: organization.id,
+						memberId: membership.id,
+						sourceId: resolvedSource.id,
+						createdAt: now
+					});
+					await transaction.insert(organizationEvents).values(
+						createOrganizationEventRecord({
+							organizationId: organization.id,
+							conversationId: conversation.id,
+							actorType: 'user',
+							actorId: user.id,
+							eventType: 'ambassador.source.associated',
+							subjectType: 'source',
+							subjectId: resolvedSource.id,
+							data: {
+								source: {
+									sourceId: resolvedSource.id,
+									memberId: membership.id,
+									slug: resolvedSource.slug,
+									reused: false
+								}
+							},
+							occurredAt: now
+						})
+					);
+				} else {
+					const [source] = await transaction
+						.select({ slug: organizationSources.slug })
+						.from(organizationSources)
+						.where(
+							and(
+								eq(organizationSources.organizationId, organization.id),
+								eq(organizationSources.id, resolvedSource.id)
+							)
+						)
+						.limit(1);
+					resolvedSource = { id: resolvedSource.id, slug: source?.slug ?? '' };
+				}
+				const sourceId = resolvedSource.id;
+
+				await transaction
+					.insert(conversationAmbassadorInvitationAcceptances)
+					.values({
+						id: crypto.randomUUID(),
+						organizationId: organization.id,
+						conversationId: conversation.id,
+						invitationId: invitation.id,
+						memberId: membership.id,
+						acceptedAt: now
+					})
+					.onConflictDoNothing({
+						target: [
+							conversationAmbassadorInvitationAcceptances.organizationId,
+							conversationAmbassadorInvitationAcceptances.conversationId,
+							conversationAmbassadorInvitationAcceptances.memberId
+						]
+					});
+
+				const [existingAssignment] = await transaction
+					.select()
+					.from(conversationAmbassadorAssignments)
+					.where(
+						and(
+							eq(conversationAmbassadorAssignments.organizationId, organization.id),
+							eq(conversationAmbassadorAssignments.conversationId, conversation.id),
+							eq(conversationAmbassadorAssignments.memberId, membership.id)
+						)
+					)
+					.limit(1);
+
+				const assignmentId = existingAssignment?.id ?? crypto.randomUUID();
+				if (!existingAssignment) {
+					await transaction.insert(conversationAmbassadorAssignments).values({
+						id: assignmentId,
+						organizationId: organization.id,
+						conversationId: conversation.id,
+						memberId: membership.id,
+						sourceId,
+						invitationId: invitation.id,
+						invitedByMemberId: invitation.createdByMemberId,
+						status: 'active',
+						acceptedAt: now,
+						createdAt: now,
+						updatedAt: now
+					});
+				} else if (existingAssignment.status === 'revoked') {
+					await transaction
+						.update(conversationAmbassadorAssignments)
+						.set({
+							status: 'active',
+							sourceId,
+							invitationId: invitation.id,
+							invitedByMemberId: invitation.createdByMemberId,
+							acceptedAt: now,
+							revokedAt: null,
+							revokedByMemberId: null,
+							updatedAt: now
+						})
+						.where(
+							and(
+								eq(conversationAmbassadorAssignments.organizationId, organization.id),
+								eq(conversationAmbassadorAssignments.id, existingAssignment.id)
+							)
+						);
+				}
+
+				const events = [
+					createOrganizationEventRecord({
+						organizationId: organization.id,
+						conversationId: conversation.id,
+						actorType: 'user',
+						actorId: user.id,
+						eventType: 'ambassador.invitation.accepted',
+						subjectType: 'ambassador-invitation',
+						subjectId: invitation.id,
+						data: { invitation: { invitationId: invitation.id, memberId: membership.id } },
+						occurredAt: now
+					})
+				];
+				if (!existingAssignment || existingAssignment.status === 'revoked') {
+					events.push(
+						createOrganizationEventRecord({
+							organizationId: organization.id,
+							conversationId: conversation.id,
+							actorType: 'user',
+							actorId: user.id,
+							eventType: 'ambassador.assignment.activated',
+							subjectType: 'ambassador-assignment',
+							subjectId: assignmentId,
+							data: {
+								assignment: {
+									memberId: membership.id,
+									sourceId,
+									invitationId: invitation.id
+								}
+							},
+							occurredAt: now
+						})
+					);
+				}
+				if (reused && existingMapping) {
+					events.push(
+						createOrganizationEventRecord({
+							organizationId: organization.id,
+							conversationId: conversation.id,
+							actorType: 'user',
+							actorId: user.id,
+							eventType: 'ambassador.source.associated',
+							subjectType: 'source',
+							subjectId: sourceId,
+							data: {
+								source: {
+									sourceId,
+									memberId: membership.id,
+									slug: resolvedSource.slug,
+									reused: true
+								}
+							},
+							occurredAt: now
+						})
+					);
+				}
+				await transaction.insert(organizationEvents).values(events);
+				return { assignmentId, sourceId, memberId: membership.id };
+			});
+
+			return result;
+		},
+
+		async getAssignedOverview(organizationId: string, conversationId: string) {
+			const membership = await directory.findMembership(organizationId, authorization.user.id);
+			if (!membership) throw new AmbassadorRepositoryError(403, 'unavailable');
+			const [assignment] = await database
+				.select({
+					id: conversationAmbassadorAssignments.id,
+					sourceId: conversationAmbassadorAssignments.sourceId,
+					status: conversationAmbassadorAssignments.status,
+					acceptedAt: conversationAmbassadorAssignments.acceptedAt
+				})
+				.from(conversationAmbassadorAssignments)
+				.where(
+					and(
+						eq(conversationAmbassadorAssignments.organizationId, organizationId),
+						eq(conversationAmbassadorAssignments.conversationId, conversationId),
+						eq(conversationAmbassadorAssignments.memberId, membership.id),
+						eq(conversationAmbassadorAssignments.status, 'active')
+					)
+				)
+				.limit(1);
+			if (!assignment) throw new AmbassadorRepositoryError(403, 'unavailable');
+			const [source] = await database
+				.select({
+					id: organizationSources.id,
+					name: organizationSources.name,
+					slug: organizationSources.slug,
+					status: organizationSources.status
+				})
+				.from(organizationSources)
+				.where(
+					and(
+						eq(organizationSources.organizationId, organizationId),
+						eq(organizationSources.id, assignment.sourceId)
+					)
+				)
+				.limit(1);
+			if (!source) throw new AmbassadorRepositoryError(404, 'not-found');
+			return { assignment, source };
+		}
+	};
+};
+
+const createAmbassadorSource = async (
+	transaction: OrganizationDb,
+	input: { organizationId: string; name: string; actorId: string; occurredAt: Date }
+) => {
+	const sourceId = crypto.randomUUID();
+	const baseSlug = sourceSlugBase(input.name);
+	for (let suffix = 1; suffix <= 100; suffix += 1) {
+		const slug = suffix === 1 ? baseSlug : `${baseSlug}-${suffix}`;
+		try {
+			await transaction.insert(organizationSources).values({
+				id: sourceId,
+				organizationId: input.organizationId,
+				name: input.name,
+				slug,
+				createdAt: input.occurredAt,
+				updatedAt: input.occurredAt
+			});
+			await transaction.insert(organizationSourceTags).values({
+				organizationId: input.organizationId,
+				sourceId,
+				tag: 'ambassador'
+			});
+			await transaction.insert(organizationEvents).values(
+				createOrganizationEventRecord({
+					organizationId: input.organizationId,
+					actorType: 'user',
+					actorId: input.actorId,
+					eventType: 'source.created',
+					subjectType: 'source',
+					subjectId: sourceId,
+					data: {
+						source: { name: input.name, slug, status: 'active', tags: ['ambassador'] }
+					},
+					occurredAt: input.occurredAt
+				})
+			);
+			return { id: sourceId, slug };
+		} catch (cause) {
+			if (!isUniqueViolation(cause)) throw cause;
+		}
+	}
+	throw new Error('Unable to allocate a unique ambassador source slug.');
+};
+
+export type AmbassadorRepository = ReturnType<typeof createAmbassadorRepository>;
