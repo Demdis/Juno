@@ -8,7 +8,9 @@
 		description: 'Public map, defining group statements, convergence, and shared ground.',
 		states: [
 			{ id: 'four-groups', label: 'Four groups' },
-			{ id: 'three-groups', label: 'Three groups' }
+			{ id: 'three-groups', label: 'Three groups' },
+			{ id: 'two-consensus', label: 'Two consensus' },
+			{ id: 'one-consensus', label: 'One consensus' }
 		]
 	} satisfies ScenarioDefinition;
 </script>
@@ -20,7 +22,24 @@
 	let { state }: { state: string } = $props();
 
 	const report = $derived.by(() => {
-		if (state !== 'three-groups') return publicReportFixture;
+		const consensusLimit =
+			state === 'one-consensus' ? 1 : state === 'two-consensus' ? 2 : undefined;
+		const withConsensusLimit = (source: typeof publicReportFixture) =>
+			consensusLimit === undefined
+				? source
+				: {
+						...source,
+						statementResults: {
+							...source.statementResults,
+							consensusStatements: source.statementResults.consensusStatements.slice(
+								0,
+								consensusLimit
+							)
+						}
+					};
+
+		if (state !== 'three-groups') return withConsensusLimit(publicReportFixture);
+
 		const clusters = publicReportFixture.clusters.slice(0, 3);
 		const clusterIds = new Set(clusters.map((cluster) => cluster.id));
 		return {

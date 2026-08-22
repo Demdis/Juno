@@ -43,8 +43,17 @@
 		groups.map((group, index) => ({
 			id: group.clusterId,
 			x: ((index + 0.5) / groups.length) * 1000,
+			left: `${((index + 0.5) / groups.length) * 100}%`,
 			color: clusterColorById(colorClusters, group.clusterId)
 		}))
+	);
+	const consensusStatements = $derived(report.statementResults.consensusStatements.slice(0, 3));
+	const consensusGridClass = $derived(
+		consensusStatements.length <= 1
+			? 'mx-auto max-w-md md:grid-cols-1'
+			: consensusStatements.length === 2
+				? 'mx-auto max-w-3xl md:grid-cols-2'
+				: 'md:grid-cols-3'
 	);
 
 	function reportAccent(id: string) {
@@ -129,25 +138,35 @@
 	</div>
 
 	{#if groups.length > 1}
-		<svg
-			class={`mx-auto mt-10 hidden h-40 w-full lg:block ${groupWidthClass}`}
-			viewBox="0 0 1000 160"
-			preserveAspectRatio="none"
-			aria-hidden="true"
-		>
+		<div class={`relative mx-auto mt-10 hidden h-40 w-full lg:block ${groupWidthClass}`}>
+			<svg
+				class="absolute inset-0 h-full w-full"
+				viewBox="0 0 1000 160"
+				preserveAspectRatio="none"
+				aria-hidden="true"
+			>
+				{#each connectorLines as line (line.id)}
+					<path d={`M${line.x} 8 L500 94`} fill="none" stroke={line.color} stroke-width="2" />
+				{/each}
+				<path
+					d="M500 94 V157"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-dasharray="5 5"
+				/>
+				<path d="m493 150 7 8 7-8" fill="none" stroke="currentColor" stroke-width="2" />
+			</svg>
 			{#each connectorLines as line (line.id)}
-				<path d={`M${line.x} 8 L500 94`} fill="none" stroke={line.color} stroke-width="2" />
-				<circle cx={line.x} cy="8" r="6" fill={line.color} />
+				<span
+					class="absolute top-2 size-3 rounded-full"
+					style:left={line.left}
+					style:background={line.color}
+					style:transform="translate(-50%, -50%)"
+					aria-hidden="true"
+				></span>
 			{/each}
-			<path
-				d="M500 94 V157"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-dasharray="5 5"
-			/>
-			<path d="m493 150 7 8 7-8" fill="none" stroke="currentColor" stroke-width="2" />
-		</svg>
+		</div>
 	{/if}
 
 	<section class="mt-14 lg:mt-8" aria-labelledby="report-consensus-heading">
@@ -159,8 +178,8 @@
 				{m.conversation_report_shared_ground_description()}
 			</p>
 		</div>
-		<div class="mt-9 grid gap-5 md:grid-cols-3">
-			{#each report.statementResults.consensusStatements.slice(0, 3) as statement (statement.statementId)}
+		<div class={`mt-9 grid gap-5 ${consensusGridClass}`}>
+			{#each consensusStatements as statement (statement.statementId)}
 				<div class="rounded-[18px] border border-dashed border-primary/45 bg-primary/[0.025] p-1">
 					<ClusterStatementCard
 						variant="consensus"
