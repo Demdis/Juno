@@ -20,6 +20,11 @@ export const organizationEventTypes = [
 	'conversation.closed',
 	'conversation.returned-to-draft',
 	'conversation.archived',
+	'source.created',
+	'source.updated',
+	'source.enabled',
+	'source.disabled',
+	'source.note.updated',
 	'statement.submitted',
 	'statement.translation.saved',
 	'statement.translation.deleted',
@@ -34,7 +39,8 @@ export type OrganizationEventType = (typeof organizationEventTypes)[number];
 export type OrganizationEventActorType = 'user' | 'participant' | 'system';
 export type OrganizationEventVisibility = 'private' | 'participant' | 'public';
 export type OrganizationEventRetentionClass = 'standard' | 'permanent';
-export type OrganizationEventSubjectType = 'member' | 'conversation' | 'flow-card' | 'statement';
+export type OrganizationEventSubjectType =
+	'member' | 'conversation' | 'flow-card' | 'source' | 'statement';
 
 /**
  * Append-only organization-domain history. Operational diagnostics belong in
@@ -104,8 +110,41 @@ export const organizationEvents = pgTable(
 			sql`${table.retentionClass} in ('standard', 'permanent')`
 		),
 		check(
+			'organization_event_event_type_check',
+			sql`${table.eventType} in (
+				'member.role.updated',
+				'conversation.access.granted',
+				'conversation.access.updated',
+				'conversation.access.revoked',
+				'conversation.created',
+				'conversation.settings.updated',
+				'conversation.flow-card.created',
+				'conversation.flow-card.updated',
+				'conversation.flow-card.replaced',
+				'conversation.flow-card.reordered',
+				'conversation.flow-card.archived',
+				'conversation.opened',
+				'conversation.closed',
+				'conversation.returned-to-draft',
+				'conversation.archived',
+				'source.created',
+				'source.updated',
+				'source.enabled',
+				'source.disabled',
+				'source.note.updated',
+				'statement.submitted',
+				'statement.translation.saved',
+				'statement.translation.deleted',
+				'statement.moderation.approved',
+				'statement.moderation.rejected',
+				'statement.moderation.reverted',
+				'statement.reworded',
+				'statement.archived'
+			)`
+		),
+		check(
 			'organization_event_subject_type_check',
-			sql`${table.subjectType} in ('member', 'conversation', 'flow-card', 'statement')`
+			sql`${table.subjectType} in ('member', 'conversation', 'flow-card', 'source', 'statement')`
 		)
 	]
 );

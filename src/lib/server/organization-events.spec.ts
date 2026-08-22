@@ -33,6 +33,60 @@ describe('organization events', () => {
 		expect(event.retentionClass).toBe('permanent');
 	});
 
+	it.each([
+		{
+			eventType: 'source.created' as const,
+			data: {
+				source: { name: 'Daily News', slug: 'daily-news', status: 'active' as const, tags: [] }
+			}
+		},
+		{
+			eventType: 'source.updated' as const,
+			data: {
+				source: {
+					before: {
+						name: 'Daily News',
+						slug: 'daily-news',
+						status: 'active' as const,
+						tags: []
+					},
+					after: {
+						name: 'Daily Journal',
+						slug: 'daily-news',
+						status: 'active' as const,
+						tags: ['news']
+					}
+				}
+			}
+		},
+		{
+			eventType: 'source.enabled' as const,
+			data: { source: { statusBefore: 'disabled' as const, statusAfter: 'active' as const } }
+		},
+		{
+			eventType: 'source.disabled' as const,
+			data: { source: { statusBefore: 'active' as const, statusAfter: 'disabled' as const } }
+		},
+		{
+			eventType: 'source.note.updated' as const,
+			data: { sourceNote: { before: null, after: 'Priority publication' } }
+		}
+	])('keeps $eventType as private permanent history', ({ eventType, data }) => {
+		const event = createOrganizationEventRecord({
+			organizationId: 'organization-1',
+			actorType: 'user',
+			actorId: 'admin-1',
+			eventType,
+			subjectType: 'source',
+			subjectId: 'source-1',
+			data
+		} as OrganizationEventInput);
+
+		expect(event.visibility).toBe('private');
+		expect(event.retentionClass).toBe('permanent');
+		expect(event.subjectType).toBe('source');
+	});
+
 	it('classifies submitted statements as private permanent participant history', () => {
 		const occurredAt = new Date('2026-08-16T10:00:00.000Z');
 		const event = createOrganizationEventRecord({

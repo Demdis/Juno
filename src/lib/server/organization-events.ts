@@ -29,6 +29,11 @@ const eventPolicy: Record<
 	'conversation.closed': { visibility: 'public', retentionClass: 'permanent' },
 	'conversation.returned-to-draft': { visibility: 'public', retentionClass: 'permanent' },
 	'conversation.archived': { visibility: 'public', retentionClass: 'permanent' },
+	'source.created': { visibility: 'private', retentionClass: 'permanent' },
+	'source.updated': { visibility: 'private', retentionClass: 'permanent' },
+	'source.enabled': { visibility: 'private', retentionClass: 'permanent' },
+	'source.disabled': { visibility: 'private', retentionClass: 'permanent' },
+	'source.note.updated': { visibility: 'private', retentionClass: 'permanent' },
 	'statement.submitted': { visibility: 'private', retentionClass: 'permanent' },
 	'statement.translation.saved': { visibility: 'private', retentionClass: 'permanent' },
 	'statement.translation.deleted': { visibility: 'private', retentionClass: 'permanent' },
@@ -59,6 +64,13 @@ type ConversationSettingsSnapshot = {
 	pendingStatementsVisible: boolean;
 	butterflyEnabled: boolean;
 	votingButtons: VotingButtonConfiguration | null;
+};
+
+type SourceEventSnapshot = {
+	name: string;
+	slug: string;
+	status: 'active' | 'disabled';
+	tags: string[];
 };
 
 type OrganizationEventDataMap = {
@@ -159,6 +171,11 @@ type OrganizationEventDataMap = {
 	'conversation.archived': {
 		conversation: { statusBefore: 'closed'; statusAfter: 'archived' };
 	};
+	'source.created': { source: SourceEventSnapshot };
+	'source.updated': { source: { before: SourceEventSnapshot; after: SourceEventSnapshot } };
+	'source.enabled': { source: { statusBefore: 'disabled'; statusAfter: 'active' } };
+	'source.disabled': { source: { statusBefore: 'active'; statusAfter: 'disabled' } };
+	'source.note.updated': { sourceNote: { before: string | null; after: string | null } };
 	'statement.submitted': {
 		statement: {
 			body: string;
