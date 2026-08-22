@@ -49,6 +49,18 @@ describe('organization roles', () => {
 		);
 	});
 
+	it('grants organization-wide source access without leaking it through participant roles', () => {
+		for (const role of ['owner', 'admin'] as const) {
+			expect(organizationRoles[role].authorize({ source: ['read', 'edit'] }).success).toBe(true);
+		}
+		for (const role of ['moderator', 'viewer'] as const) {
+			expect(organizationRoles[role].authorize({ source: ['read'] }).success).toBe(true);
+			expect(organizationRoles[role].authorize({ source: ['edit'] }).success).toBe(false);
+		}
+		expect(organizationRoles.participant.authorize({ source: ['read'] }).success).toBe(false);
+		expect(organizationRoles.participant.authorize({ source: ['edit'] }).success).toBe(false);
+	});
+
 	it('reserves organization deletion and internal events for owners', () => {
 		expect(organizationRoles.owner.authorize({ organization: ['delete'] }).success).toBe(true);
 		expect(organizationRoles.admin.authorize({ organization: ['delete'] }).success).toBe(false);

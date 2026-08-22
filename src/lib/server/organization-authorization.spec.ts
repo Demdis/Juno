@@ -69,6 +69,11 @@ describe('organization administrator authorization', () => {
 				conversation: ['update']
 			})
 		).resolves.toBe(false);
+		await expect(
+			authorization.hasConversationPermission('org-1', 'conversation-1', {
+				source: ['read']
+			})
+		).resolves.toBe(false);
 	});
 
 	it('uses the request membership role for repeated organization permission checks', async () => {
