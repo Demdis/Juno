@@ -15,6 +15,7 @@
 		"dev:stop": "tsx scripts/dev-service.ts stop",
 		"dev:conversation-live": "wrangler dev --config workers/conversation-live/wrangler.jsonc",
 		"build": "vite build",
+		"benchmark:report": "tsx scripts/benchmark-report.ts",
 		"preview": "pnpm build && wrangler dev --port 4173",
 		"preview:test": "pnpm build && wrangler dev --port 4173 --var BETTER_AUTH_SECRET:test-only-secret-at-least-32-characters --var BETTER_AUTH_URL:http://127.0.0.1:4173 --var DEV_ROUTES_ENABLED:true",
 		"deploy:staging": "pnpm verify && wrangler deploy --env staging",

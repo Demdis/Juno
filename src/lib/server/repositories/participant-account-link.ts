@@ -303,13 +303,6 @@ export const createParticipantAccountLinkRepository = (database: OrganizationDb)
 		};
 	},
 
-	async listAnonymousParticipants() {
-		return database
-			.select({ id: participants.id, organizationId: participants.organizationId })
-			.from(participants)
-			.where(eq(participants.status, 'anonymous'));
-	},
-
 	async hasActivity(organizationId: string, participantId: string) {
 		const [activity] = await database
 			.select({ id: conversationCardSubmissions.id })

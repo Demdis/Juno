@@ -1,14 +1,21 @@
 <script lang="ts">
 	import '@fontsource-variable/geist';
 	import '@fontsource-variable/vollkorn';
-	import { browser, dev } from '$app/environment';
 	import { afterNavigate } from '$app/navigation';
+	import { onMount, type Component } from 'svelte';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import { redactAmbassadorInvitationPath } from '$lib/ambassador-invitation';
 	import { log } from 'evlog/client';
 	import './layout.css';
 
 	let { children } = $props();
+	let DevAgentation = $state<Component>();
+
+	if (import.meta.env.DEV) {
+		onMount(async () => {
+			DevAgentation = (await import('$lib/dev/agentation.svelte')).default;
+		});
+	}
 
 	afterNavigate(({ to, type }) => {
 		log.info({
@@ -25,8 +32,6 @@
 
 {@render children()}
 <Toaster />
-{#if browser && dev}
-	{#await import('$lib/dev/agentation.svelte') then { default: DevAgentation }}
-		<DevAgentation />
-	{/await}
+{#if DevAgentation}
+	<DevAgentation />
 {/if}

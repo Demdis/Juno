@@ -74,29 +74,21 @@ export async function resolveConversationParticipation(
 		const accountLinkRepository = createParticipantAccountLinkRepository(
 			organizationDbFromEnv(event.platform.env)
 		);
-		const anonymousParticipants = await accountLinkRepository.listAnonymousParticipants();
-		const matchingParticipants = [];
-		for (const participant of anonymousParticipants) {
-			if (
-				participant.id ===
-				(await participantIdForOrganization(participant.organizationId, anonymousIdentity))
-			) {
-				matchingParticipants.push(participant);
-			}
-		}
-		for (const participant of matchingParticipants) {
-			const membership = await contextRepository.ensureParticipantMembership(
-				participant.organizationId,
-				permanentUser.id
-			);
-			await accountLinkRepository.linkAnonymousParticipant({
-				organizationId: participant.organizationId,
-				anonymousParticipantId: participant.id,
-				memberId: membership.id,
-				analysisEnvironment: event.platform.env
-			});
-		}
-		if (matchingParticipants.length > 0) ensureAnonymousParticipantCookie(event.cookies, true);
+		const anonymousParticipantId = await participantIdForOrganization(
+			organization.id,
+			anonymousIdentity
+		);
+		const membership = await contextRepository.ensureParticipantMembership(
+			organization.id,
+			permanentUser.id
+		);
+		const linkResult = await accountLinkRepository.linkAnonymousParticipant({
+			organizationId: organization.id,
+			anonymousParticipantId,
+			memberId: membership.id,
+			analysisEnvironment: event.platform.env
+		});
+		if (linkResult.status !== 'missing') ensureAnonymousParticipantCookie(event.cookies, true);
 	}
 
 	const [conversation, existingMembership, storedLanguage, anonymousParticipant] =

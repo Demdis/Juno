@@ -311,6 +311,19 @@ This project currently uses one replaceable baseline migration per database. Dur
 development, regenerate the relevant baseline and verify it against fresh local Postgres. See the
 database section of the [README](../README.md) for schema-generation commands.
 
+Benchmark a production-shaped report against the local Themis dataset with saved development
+identity. Results are written under ignored `.dev/benchmarks/`, while the terminal only prints compact
+medians and a semantic report fingerprint:
+
+```sh
+pnpm benchmark:report -- --label baseline --runs 5
+pnpm benchmark:report -- --label candidate --runs 5 --compare .dev/benchmarks/<baseline>.json
+```
+
+The default command measures both anonymous and authenticated cold-browser loads of the imported
+Demdis report. Use `--path`, `--base-url`, or `--mode` to target another report or one access path.
+A comparison fails if the rendered report text or markup differs, independently of generated asset filenames.
+
 Use focused checks while working and the complete suite before handing off runtime or routing work:
 
 ```sh
