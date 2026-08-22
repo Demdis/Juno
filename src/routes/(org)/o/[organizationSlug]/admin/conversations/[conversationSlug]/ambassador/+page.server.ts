@@ -1,3 +1,4 @@
+import * as m from '$lib/paraglide/messages';
 import { AmbassadorRepositoryError } from '$lib/server/repositories/ambassadors';
 import { createRequestAmbassadorRepository } from '$lib/server/repositories/request-organizations';
 import { error } from '@sveltejs/kit';
@@ -15,7 +16,7 @@ export const load: PageServerLoad = async (event) => {
 		};
 	} catch (cause) {
 		if (cause instanceof AmbassadorRepositoryError) {
-			error(cause.status, 'Ambassador overview is unavailable.');
+			error(cause.status, m.conversation_ambassador_overview_unavailable());
 		}
 		throw cause;
 	}

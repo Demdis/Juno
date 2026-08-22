@@ -2,6 +2,7 @@
 	import ConversationLinkBuilder from '$lib/components/conversation-link-builder.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
+	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import type { PageProps } from './$types';
@@ -16,18 +17,29 @@
 			(data.conversation.status === 'open' || data.conversation.status === 'closed')
 	);
 	const groups = $derived([
-		{ title: 'Overall conversation', metrics: data.metrics.overall },
-		{ title: 'My source', metrics: data.metrics.source }
+		{ title: m.conversation_ambassador_overview_overall(), metrics: data.metrics.overall },
+		{ title: m.conversation_ambassador_overview_my_source(), metrics: data.metrics.source }
 	]);
 </script>
 
+<svelte:head>
+	<title
+		>{m.conversation_ambassador_overview_meta_title({
+			conversation: data.conversation.title
+		})}</title
+	>
+</svelte:head>
+
 <div class="mt-8 max-w-4xl space-y-6">
 	<header>
-		<p class="text-sm font-medium text-muted-foreground">Ambassador overview</p>
-		<h2 class="mt-1 text-2xl font-semibold tracking-tight">Share this conversation</h2>
+		<p class="text-sm font-medium text-muted-foreground">
+			{m.conversation_ambassador_overview_eyebrow()}
+		</p>
+		<h2 class="mt-1 text-2xl font-semibold tracking-tight">
+			{m.conversation_ambassador_overview_title()}
+		</h2>
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
-			See overall activity and the people who arrived through your source. Your source is fixed on
-			the link you copy.
+			{m.conversation_ambassador_overview_description()}
 		</p>
 	</header>
 
@@ -39,19 +51,23 @@
 				</Card.Header>
 				<Card.Content class="grid grid-cols-3 gap-3">
 					<div>
-						<p class="text-xs text-muted-foreground">Participants</p>
+						<p class="text-xs text-muted-foreground">
+							{m.conversation_ambassador_metric_participants()}
+						</p>
 						<p class="text-2xl font-semibold tabular-nums">
 							{formatNumber(group.metrics.participants)}
 						</p>
 					</div>
 					<div>
-						<p class="text-xs text-muted-foreground">Valid votes</p>
+						<p class="text-xs text-muted-foreground">{m.conversation_ambassador_metric_votes()}</p>
 						<p class="text-2xl font-semibold tabular-nums">
 							{formatNumber(group.metrics.validVotes)}
 						</p>
 					</div>
 					<div>
-						<p class="text-xs text-muted-foreground">Statements</p>
+						<p class="text-xs text-muted-foreground">
+							{m.conversation_ambassador_metric_statements()}
+						</p>
 						<p class="text-2xl font-semibold tabular-nums">
 							{formatNumber(group.metrics.participantStatements)}
 						</p>
@@ -63,9 +79,9 @@
 
 	<Card.Root>
 		<Card.Header>
-			<Card.Title>Your invitation link</Card.Title>
+			<Card.Title>{m.conversation_ambassador_link_title()}</Card.Title>
 			<Card.Description>
-				Source {data.source.name} is included automatically. Channel is optional.
+				{m.conversation_ambassador_link_description({ name: data.source.name })}
 			</Card.Description>
 		</Card.Header>
 		<Card.Content>
@@ -75,7 +91,7 @@
 			/>
 			{#if publicReportAvailable}
 				<Button class="mt-4" href={`${conversationParticipantPath}/report`} variant="outline">
-					View public report
+					{m.conversation_ambassador_view_report()}
 					<ExternalLinkIcon data-icon="inline-end" />
 				</Button>
 			{/if}

@@ -2,6 +2,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Table from '$lib/components/ui/table';
+	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
@@ -36,7 +37,7 @@
 	const copyUrl = async (url: string) => {
 		await navigator.clipboard.writeText(new URL(url, window.location.origin).href);
 		copied = true;
-		toast.success('Invitation link copied.');
+		toast.success(m.conversation_ambassador_copy_success());
 	};
 
 	const createLink = async () => {
@@ -49,7 +50,7 @@
 			await invitations.refresh();
 			await copyUrl(created.url);
 		} catch {
-			toast.error('The invitation link could not be created.');
+			toast.error(m.conversation_ambassador_create_error());
 		} finally {
 			pending = false;
 		}
@@ -60,9 +61,9 @@
 		try {
 			await revokeAmbassadorAssignment({ ...locator, assignmentId });
 			await assignments.refresh();
-			toast.success('Ambassador assignment revoked.');
+			toast.success(m.conversation_ambassador_revoke_assignment_success());
 		} catch {
-			toast.error('The ambassador assignment could not be revoked.');
+			toast.error(m.conversation_ambassador_revoke_assignment_error());
 		} finally {
 			pending = false;
 		}
@@ -73,9 +74,9 @@
 		try {
 			await revokeAmbassadorInvitation({ ...locator, invitationId });
 			await invitations.refresh();
-			toast.success('Invitation link revoked.');
+			toast.success(m.conversation_ambassador_revoke_link_success());
 		} catch {
-			toast.error('The invitation link could not be revoked.');
+			toast.error(m.conversation_ambassador_revoke_link_error());
 		} finally {
 			pending = false;
 		}
@@ -85,38 +86,40 @@
 <div class="space-y-4">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<p class="max-w-2xl text-sm text-muted-foreground">
-			Create a seven-day link that multiple people can accept. The full URL is shown only when you
-			create or copy it.
+			{m.conversation_ambassador_create_help()}
 		</p>
 		<Button type="button" disabled={pending} onclick={() => void createLink()}>
-			Create invitation link
+			{m.conversation_ambassador_create_action()}
 		</Button>
 	</div>
 
 	{#if issuedUrl}
 		<div class="rounded-md border bg-muted/30 p-3">
 			<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-				New invitation link
+				{m.conversation_ambassador_created_label()}
 			</p>
 			<code class="mt-1 block break-all text-sm">{issuedUrl}</code>
 			<Button class="mt-2" size="sm" variant="outline" onclick={() => void copyUrl(issuedUrl!)}>
-				{copied ? 'Copied' : 'Copy link'}
+				{copied
+					? m.conversation_admin_link_copied_action()
+					: m.conversation_admin_link_copy_action()}
 			</Button>
 		</div>
 	{/if}
 
 	{#if (invitations.current ?? []).length === 0}
-		<p class="text-sm text-muted-foreground">No ambassador invitation links yet.</p>
+		<p class="text-sm text-muted-foreground">{m.conversation_ambassador_links_empty()}</p>
 	{:else}
 		<div class="overflow-x-auto rounded-md border">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
-						<Table.Head>Created</Table.Head>
-						<Table.Head>Expires</Table.Head>
-						<Table.Head>Status</Table.Head>
-						<Table.Head class="text-right">Accepted</Table.Head>
-						<Table.Head class="text-right">Actions</Table.Head>
+						<Table.Head>{m.conversation_ambassador_column_created()}</Table.Head>
+						<Table.Head>{m.conversation_ambassador_column_expires()}</Table.Head>
+						<Table.Head>{m.conversation_ambassador_column_status()}</Table.Head>
+						<Table.Head class="text-right">{m.conversation_ambassador_column_accepted()}</Table.Head
+						>
+						<Table.Head class="text-right">{m.conversation_ambassador_column_actions()}</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
@@ -126,7 +129,9 @@
 							<Table.Cell>{formatDate(invitation.expiresAt)}</Table.Cell>
 							<Table.Cell>
 								<Badge variant={invitation.status === 'active' ? 'default' : 'secondary'}>
-									{invitation.status === 'active' ? 'Active' : 'Revoked'}
+									{invitation.status === 'active'
+										? m.conversation_ambassador_status_active()
+										: m.conversation_ambassador_status_revoked()}
 								</Badge>
 							</Table.Cell>
 							<Table.Cell class="text-right tabular-nums">{invitation.acceptanceCount}</Table.Cell>
@@ -138,7 +143,7 @@
 										disabled={pending}
 										onclick={() => void revokeLink(invitation.id)}
 									>
-										Revoke
+										{m.conversation_ambassador_revoke_link()}
 									</Button>
 								{/if}
 							</Table.Cell>
@@ -150,18 +155,20 @@
 	{/if}
 
 	<div class="space-y-2">
-		<h3 class="text-sm font-medium">Current ambassadors</h3>
+		<h3 class="text-sm font-medium">{m.conversation_ambassador_current_title()}</h3>
 		{#if (assignments.current ?? []).length === 0}
-			<p class="text-sm text-muted-foreground">No one has accepted an invitation yet.</p>
+			<p class="text-sm text-muted-foreground">{m.conversation_ambassador_current_empty()}</p>
 		{:else}
 			<div class="overflow-x-auto rounded-md border">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
-							<Table.Head>Ambassador</Table.Head>
-							<Table.Head>Source</Table.Head>
-							<Table.Head>Status</Table.Head>
-							<Table.Head class="text-right">Actions</Table.Head>
+							<Table.Head>{m.conversation_ambassador_column_ambassador()}</Table.Head>
+							<Table.Head>{m.conversation_ambassador_column_source()}</Table.Head>
+							<Table.Head>{m.conversation_ambassador_column_status()}</Table.Head>
+							<Table.Head class="text-right"
+								>{m.conversation_ambassador_column_actions()}</Table.Head
+							>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -174,7 +181,9 @@
 								</Table.Cell>
 								<Table.Cell>
 									<Badge variant={assignment.status === 'active' ? 'default' : 'secondary'}>
-										{assignment.status === 'active' ? 'Active' : 'Revoked'}
+										{assignment.status === 'active'
+											? m.conversation_ambassador_status_active()
+											: m.conversation_ambassador_status_revoked()}
 									</Badge>
 								</Table.Cell>
 								<Table.Cell class="text-right">
@@ -185,7 +194,7 @@
 											disabled={pending}
 											onclick={() => void revokeAssignment(assignment.id)}
 										>
-											Revoke access
+											{m.conversation_ambassador_revoke_assignment()}
 										</Button>
 									{/if}
 								</Table.Cell>

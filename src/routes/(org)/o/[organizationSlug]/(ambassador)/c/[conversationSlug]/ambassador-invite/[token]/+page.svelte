@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
+	import * as m from '$lib/paraglide/messages';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -18,19 +19,22 @@
 </script>
 
 <svelte:head>
-	<title>Ambassador invitation · Juno</title>
+	<title>{m.conversation_ambassador_invite_meta_title()}</title>
 </svelte:head>
 
 <section class="mx-auto max-w-xl px-4 py-16">
 	<Card.Root>
 		<Card.Header>
-			<Card.Title>Ambassador invitation</Card.Title>
+			<Card.Title>{m.conversation_ambassador_invite_title()}</Card.Title>
 			<Card.Description>
 				{#if inspection.status === 'active'}
-					{inspection.inviterName ?? 'An organizer'} invited you to help share {inspection
-						.conversation.title} for {inspection.organization.name}.
+					{m.conversation_ambassador_invite_body({
+						inviter: inspection.inviterName ?? m.conversation_ambassador_invite_organizer(),
+						conversation: inspection.conversation.title,
+						organization: inspection.organization.name
+					})}
 				{:else}
-					This invitation cannot be used.
+					{m.conversation_ambassador_invite_unavailable_title()}
 				{/if}
 			</Card.Description>
 		</Card.Header>
@@ -41,24 +45,28 @@
 
 			{#if inspection.status === 'active' && !data.signedIn}
 				<p class="text-sm text-muted-foreground">
-					Sign in or create an account to accept. You will return to this invitation.
+					{m.conversation_ambassador_invite_sign_in_help()}
 				</p>
 				<div class="flex flex-wrap gap-2">
-					<Button href={signInHref}>Sign in</Button>
-					<Button href={signUpHref} variant="outline">Create account</Button>
+					<Button href={signInHref}>{m.auth_sign_in_action()}</Button>
+					<Button href={signUpHref} variant="outline"
+						>{m.conversation_card_create_account_action()}</Button
+					>
 				</div>
 			{:else if inspection.status === 'active'}
 				<div class="flex flex-wrap gap-2">
 					<form method="POST" action="?/accept" use:enhance>
-						<Button type="submit">Accept</Button>
+						<Button type="submit">{m.conversation_ambassador_invite_accept()}</Button>
 					</form>
 					<form method="POST" action="?/decline" use:enhance>
-						<Button type="submit" variant="outline">Decline</Button>
+						<Button type="submit" variant="outline"
+							>{m.conversation_ambassador_invite_decline()}</Button
+						>
 					</form>
 				</div>
 			{:else}
 				<p class="text-sm text-muted-foreground">
-					The invitation may have expired, been revoked, or the link may be incorrect.
+					{m.conversation_ambassador_invite_unavailable_help()}
 				</p>
 			{/if}
 		</Card.Content>

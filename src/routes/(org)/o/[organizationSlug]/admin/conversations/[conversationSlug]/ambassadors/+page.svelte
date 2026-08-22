@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as m from '$lib/paraglide/messages';
 	import AmbassadorInvitationManager from '../ambassador-invitation-manager.svelte';
 	import type { PageProps } from './$types';
 
@@ -7,11 +8,14 @@
 
 <div class="mt-8 max-w-4xl">
 	<header>
-		<p class="text-sm font-medium text-muted-foreground">Ambassadors</p>
-		<h2 class="mt-1 text-2xl font-semibold tracking-tight">Invite ambassadors</h2>
+		<p class="text-sm font-medium text-muted-foreground">
+			{m.conversation_ambassador_manage_eyebrow()}
+		</p>
+		<h2 class="mt-1 text-2xl font-semibold tracking-tight">
+			{m.conversation_ambassador_manage_title()}
+		</h2>
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
-			Share one link so multiple people can become ambassadors for this conversation. Revoking
-			access removes their overview and does not disable their source.
+			{m.conversation_ambassador_manage_description()}
 		</p>
 	</header>
 

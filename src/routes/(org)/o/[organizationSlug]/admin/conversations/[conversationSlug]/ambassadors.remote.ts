@@ -1,5 +1,6 @@
 import { command, getRequestEvent, query } from '$app/server';
 import { ambassadorInvitationPath } from '$lib/ambassador-invitation';
+import * as m from '$lib/paraglide/messages';
 import { AmbassadorRepositoryError } from '$lib/server/repositories/ambassadors';
 import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
 import { error } from '@sveltejs/kit';
@@ -34,18 +35,18 @@ const resolveManagedConversation = async (locator: z.infer<typeof conversationLo
 	const event = getRequestEvent();
 	const context = createRequestOrganizationsContext(event);
 	const organization = await context.repository.findOrganizationBySlug(locator.organizationSlug);
-	if (!organization) error(404, 'Organization not found.');
+	if (!organization) error(404, m.organization_admin_organization_not_found());
 	const conversation = await context.repository.findConversationBySlug(
 		organization.id,
 		locator.conversationSlug
 	);
-	if (!conversation) error(404, 'Conversation not found.');
+	if (!conversation) error(404, m.organization_admin_conversation_not_found());
 	return { event, context, organization, conversation };
 };
 
 const throwAmbassadorError = (cause: unknown): never => {
 	if (cause instanceof AmbassadorRepositoryError) {
-		error(cause.status, 'The ambassador invitation could not be updated.');
+		error(cause.status, m.conversation_ambassador_update_error());
 	}
 	throw cause;
 };

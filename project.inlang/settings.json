@@ -12,6 +12,7 @@
 			"./messages/conversation/admin-settings/{locale}.json",
 			"./messages/conversation/admin-flow/{locale}.json",
 			"./messages/conversation/admin-links/{locale}.json",
+			"./messages/conversation/ambassadors/{locale}.json",
 			"./messages/conversation/clustering/{locale}.json",
 			"./messages/conversation/public-report/{locale}.json",
 			"./messages/conversation/forms/{locale}.json",

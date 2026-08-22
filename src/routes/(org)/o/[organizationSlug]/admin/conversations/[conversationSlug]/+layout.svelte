@@ -29,7 +29,7 @@
 		...(data.conversationPermissions.canViewAmbassadorOverview
 			? [
 					{
-						label: 'Ambassador',
+						label: m.conversation_ambassador_nav_overview(),
 						href: `${rootHref}/ambassador`,
 						exact: true
 					}
@@ -85,7 +85,7 @@
 		...(data.conversationPermissions.canManageAmbassadorAssignments
 			? [
 					{
-						label: 'Ambassadors',
+						label: m.conversation_ambassador_nav_manage(),
 						href: `${rootHref}/ambassadors`,
 						exact: true
 					}
