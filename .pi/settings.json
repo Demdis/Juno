@@ -1,5 +1,11 @@
 {
   "packages": [
-    "npm:pi-mcp-adapter@2.25.0"
+    {
+      "source": "npm:pi-mcp-adapter@2.25.0",
+      "extensions": [],
+      "skills": [],
+      "prompts": [],
+      "themes": []
+    }
   ]
 }
