@@ -68,6 +68,12 @@ describe('authentication email service', () => {
 			to: ['person@example.com'],
 			subject: 'Verify your Juno email address'
 		});
+		expect(body.html).toContain('color-scheme" content="light dark"');
+		expect(body.html).toContain('background-color:#183a2a');
+		expect(body.html).toContain('background-image:linear-gradient(#183a2a,#183a2a)');
+		expect(body.html).toContain('@media (prefers-color-scheme: dark)');
+		expect(body.html).toContain('color: #183a2a !important;');
+		expect(body.html).not.toContain('background:#171717');
 		expect(String(init?.body)).not.toContain('resend-secret');
 	});
 

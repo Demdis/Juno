@@ -7,6 +7,7 @@ describe('component playground registry', () => {
 	it('discovers valid, deterministic scenarios and states', () => {
 		expect(componentScenarios.map(({ id }) => id)).toEqual(
 			expect.arrayContaining([
+				'auth-email',
 				'butterfly',
 				'avatar-upload',
 				'markdown',

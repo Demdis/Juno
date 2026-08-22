@@ -1,4 +1,5 @@
 import { dev } from '$app/environment';
+import { renderAuthEmailHtml, renderAuthEmailText } from '$lib/auth-email-template';
 
 const resendEndpoint = 'https://api.resend.com/emails';
 
@@ -30,37 +31,6 @@ export interface AuthEmailService {
 	sendPasswordReset(input: AuthEmailInput): Promise<void>;
 	sendVerification(input: AuthEmailInput): Promise<void>;
 }
-
-const escapeHtml = (value: string) =>
-	value
-		.replaceAll('&', '&amp;')
-		.replaceAll('<', '&lt;')
-		.replaceAll('>', '&gt;')
-		.replaceAll('"', '&quot;')
-		.replaceAll("'", '&#039;');
-
-const emailHtml = ({ intro, action, url, expires, ignore }: AuthEmailMessage) => {
-	const safeUrl = escapeHtml(url);
-	return `<!doctype html>
-<html lang="en">
-<body style="margin:0;background:#f6f5f2;color:#171717;font-family:Arial,sans-serif">
-  <div style="max-width:560px;margin:0 auto;padding:40px 20px">
-    <div style="background:#fff;border:1px solid #e5e3de;border-radius:12px;padding:32px">
-      <p style="margin:0 0 24px;font-size:24px;font-weight:700">Juno</p>
-      <p style="margin:0 0 24px;line-height:1.6">${escapeHtml(intro)}</p>
-      <p style="margin:0 0 24px">
-        <a href="${safeUrl}" style="display:inline-block;border-radius:8px;background:#171717;color:#fff;padding:12px 18px;text-decoration:none;font-weight:600">${escapeHtml(action)}</a>
-      </p>
-      <p style="margin:0;color:#68645d;font-size:14px;line-height:1.5">${escapeHtml(expires)}</p>
-      <p style="margin:16px 0 0;color:#68645d;font-size:14px;line-height:1.5">${escapeHtml(ignore)}</p>
-    </div>
-  </div>
-</body>
-</html>`;
-};
-
-const emailText = ({ intro, action, url, expires, ignore }: AuthEmailMessage) =>
-	`Juno\n\n${intro}\n\n${action}: ${url}\n\n${expires}\n\n${ignore}`;
 
 const logAuthEmail = (kind: 'verification' | 'password-reset', to: string, url: string) => {
 	// Development-only delivery intentionally prints the sign-in URL for local testing.
@@ -98,8 +68,8 @@ export function createAuthEmailService(
 				from,
 				to: [message.to],
 				subject: message.subject,
-				html: emailHtml(message),
-				text: emailText(message)
+				html: renderAuthEmailHtml(message),
+				text: renderAuthEmailText(message)
 			})
 		});
 		if (!response.ok) {
