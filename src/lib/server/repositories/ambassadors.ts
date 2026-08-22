@@ -483,7 +483,7 @@ export const createAmbassadorRepository = (
 					? { id: existingMapping.sourceId, slug: '' }
 					: undefined;
 				if (!resolvedSource) {
-					const source = await createAmbassadorSource(transaction, {
+					const source = await createAmbassadorSource(transaction as unknown as OrganizationDb, {
 						organizationId: organization.id,
 						name: sourceName,
 						actorId: user.id,
@@ -698,6 +698,16 @@ export const createAmbassadorRepository = (
 				.limit(1);
 			if (!source) throw new AmbassadorRepositoryError(404, 'not-found');
 			return { assignment, source };
+		},
+
+		async getAssignedOverviewBySlug(organizationSlug: string, conversationSlug: string) {
+			const organization = await directory.findOrganizationBySlug(organizationSlug);
+			const conversation = organization
+				? await directory.findConversation(organization.id, conversationSlug)
+				: null;
+			if (!organization || !conversation) throw new AmbassadorRepositoryError(404, 'not-found');
+			const overview = await this.getAssignedOverview(organization.id, conversation.id);
+			return { organization, conversation, ...overview };
 		}
 	};
 };

@@ -3,6 +3,7 @@
 	import '@fontsource-variable/vollkorn';
 	import { afterNavigate } from '$app/navigation';
 	import { Toaster } from '$lib/components/ui/sonner';
+	import { redactAmbassadorInvitationPath } from '$lib/ambassador-invitation';
 	import { log } from 'evlog/client';
 	import './layout.css';
 
@@ -11,7 +12,7 @@
 	afterNavigate(({ to, type }) => {
 		log.info({
 			action: 'page_view',
-			path: to?.url.pathname ?? location.pathname,
+			path: redactAmbassadorInvitationPath(to?.url.pathname ?? location.pathname),
 			navigation: type
 		});
 	});

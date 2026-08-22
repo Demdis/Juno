@@ -9,6 +9,7 @@ import {
 } from '$lib/server/application-services';
 import { resolveDatabaseUrls } from '$lib/server/db/env';
 import { withRequestPostgres } from '$lib/server/db/postgres';
+import { redactAmbassadorInvitationPath } from '$lib/ambassador-invitation';
 import { ensureAnonymousParticipantCookie } from '$lib/server/conversation-participation';
 import { getSessionCookie } from 'better-auth/cookies';
 import {
@@ -85,6 +86,7 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 	event.locals.log.set({
 		source: 'server',
 		route: event.route.id ?? 'unmatched',
+		path: redactAmbassadorInvitationPath(`${event.url.pathname}${event.url.search}`),
 		...(event.params.organizationSlug
 			? { organization: { slug: event.params.organizationSlug } }
 			: {})
