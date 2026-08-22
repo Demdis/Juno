@@ -222,18 +222,16 @@ conversation and belongs to iframe publishing configuration.
 Distribution controls where and how a conversation is published; it does not grant participant
 access.
 
-Every conversation has a canonical URL. Administrators may manually create named sources, each with:
+Every conversation has a canonical URL. Sources are reusable organization-owned records rather than
+conversation-owned links. Each source has a name, stable organization-unique slug, enabled or
+disabled status, one optional note, free-form tags, and creation/update timestamps. Media,
+ambassadors, and other referrers all use this model; an ambassador source is an ordinary source with
+the `ambassador` tag.
 
-- name;
-- opaque generated link/reference;
-- enabled or disabled status;
-- participant, vote, and statement attribution counts; and
-- creation and update timestamps.
-
-Media, ambassadors, and other referrers all use the same source model. Entering without a source is
-valid and represents direct participation. A source is resolved when participation begins and is
-associated with the conversation participation context. Votes inherit that context. Participant
-statement source attribution may remain optional.
+A conversation link may contain a source slug and an optional arbitrary channel string. Channels are
+not records or a fixed taxonomy. Instagram, Facebook, email, and QR code may be offered as input
+suggestions only. Entering without a source or channel is valid. Source and channel values are
+attribution only and never grant access.
 
 Participant sharing is separate provenance, not a new source and not permission to rewrite one. A
 share link records that the recipient arrived through sharing and which participant created the link.
@@ -245,66 +243,54 @@ requires a separate design pass.
 ### Minimal source model
 
 ```text
-conversation_source
+organization_source
 - id
 - organization_id
-- conversation_id
 - name
-- reference_key
-- status                 active | disabled
+- slug                    stable after creation
+- status                  active | disabled
+- note nullable
 - created_at
 - updated_at
+
+organization_source_tag
+- organization_id
+- source_id
+- tag                     free-form exact value
 
 conversation_participant_attribution
 - organization_id
 - conversation_id
 - participant_id
 - source_id nullable
-- referred_by_share_link_id nullable
+- channel nullable
 - first_entered_at
-
-conversation_share_link
-- id
-- organization_id
-- conversation_id
-- created_by_participant_id
-- source_id nullable
-- reference_key
-- status                 active | disabled
-- created_at
 ```
 
-The reference key is opaque and stable but is not an access credential. A source URL may use a form
-such as:
+A source URL may use a form such as:
 
 ```text
-/o/demdis/c/digital-participation?source=[referenceKey]
+/o/demdis/c/digital-participation?source=[slug]&channel=[arbitraryText]
 ```
 
-The server resolves the source within the trusted organization and conversation. The initial policy
-is first-touch attribution: the first valid source used when that participant begins the conversation
-is retained for participant counts. Entering directly records a nullable source. A later source URL
-does not silently rewrite the participant's initial attribution.
+The server resolves the source within the trusted organization. The initial policy is first-touch
+attribution per participant per conversation: the first valid source and channel are retained, while
+later links do not rewrite them. Missing, unknown, or disabled sources are ignored and participation
+continues without source attribution.
 
-Accepted votes and other card submissions record the effective nullable source at submission time so
-historical source analysis remains reproducible after participant merges or later configuration
-changes. They may also record nullable sharing provenance when needed for sharing analysis, without
-changing their source attribution. Participant-created statements may record a nullable source, but
-source is not required for the statement to remain valid. Raw source parameters are never trusted as
-IDs and disabled or cross-conversation sources cannot be recorded. Opening a disabled source or
-share link shows an explicit inactive-link page rather than silently treating the visit as direct.
+Accepted votes, card submissions, and participant-created statements snapshot the effective nullable
+source and channel so historical analysis remains reproducible after participant merges or later
+configuration changes. Raw source parameters are never trusted as IDs and cross-organization sources
+cannot be recorded.
 
 A predefined external-participant link may optionally carry a configured `source_id`; participant
 pairing and source attribution remain independent. One identifies the imported participant record,
 while the other records where participation originated.
 
-The initial source-management screen provides:
-
-- manual source creation and naming;
-- generated source-link copying;
-- active and disabled states;
-- distinct participant, vote, and participant-statement counts; and
-- direct/no-source totals alongside named sources.
+The initial organization source-management screen provides list/search/filter, manual creation,
+note and tag editing, and enable/disable controls. Conversation links are built from the conversation
+administration context, not from source management. Source analytics, channel performance, and
+direct/no-source totals are deferred.
 
 Iframe voting must work together with the same conversation, access, source, and external-participant
 mechanisms whenever iframe publishing is enabled. Iframe rendering uses a dedicated participant
@@ -455,7 +441,7 @@ all reads, writes, uniqueness constraints, and foreign keys.
 - Re-importing an external record preserves its participant pairing.
 - Pairing resets and regenerated personal links are explicitly confirmed and audited.
 - Later source and share links do not rewrite an existing participant's first-touch source.
-- Disabled source, share, and personal links fail explicitly rather than becoming direct traffic.
+- Disabled source slugs are ignored; disabled share and personal links fail explicitly.
 - The same external record can resolve the same participant across conversations in one organization.
 - No external-participant pairing crosses organization boundaries.
 - A personal-link redirect removes the token from the visible canonical URL.

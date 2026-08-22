@@ -9,4 +9,5 @@ export * from './conversation-surface-content.schema';
 export * from './metadata-answers.schema';
 export * from './participants.schema';
 export * from './statement-translations.schema';
+export * from './sources.schema';
 export * from './votes.schema';
