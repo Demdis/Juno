@@ -93,7 +93,7 @@
 
 	<div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
 		<div class="grid content-start gap-6">
-			<Card.Root class="overflow-hidden">
+			<Card.Root class="gap-0 overflow-hidden py-0">
 				<Card.Content class="p-6 sm:p-8">
 					<div
 						class="flex size-10 items-center justify-center rounded-full bg-[#f2cb05] text-black"
