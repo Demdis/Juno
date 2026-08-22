@@ -5,7 +5,10 @@ import {
 	isConversationLifecycleStatus,
 	type ConversationLifecycleTarget
 } from '$lib/server/repositories/organizations';
-import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
+import {
+	createRequestOrganizationsContext,
+	createRequestOrganizationsRepository
+} from '$lib/server/repositories/request-organizations';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
@@ -45,19 +48,24 @@ const createActivityTimeline = (
 };
 
 export const load: PageServerLoad = async (event) => {
-	const { organization, conversation, conversationPermissions } = await event.parent();
+	const { organization, conversation, conversationPermissions, permissions } = await event.parent();
 	const repository = createRequestOrganizationsRepository(event);
-	const [pendingStatements, statements, activity] = await Promise.all([
+	const sourcesRepository = createRequestOrganizationsContext(event).sources;
+	const [pendingStatements, statements, activity, activeSources] = await Promise.all([
 		conversationPermissions.canModerate
 			? repository.listPendingStatements(organization.id, conversation.id)
 			: Promise.resolve([]),
 		conversationPermissions.canReadStatements
 			? repository.listStatements(organization.id, conversation.id)
 			: Promise.resolve([]),
-		repository.listConversationActivity(organization.id, conversation.id)
+		repository.listConversationActivity(organization.id, conversation.id),
+		permissions.canReadSources
+			? sourcesRepository.list(organization.id, { status: 'active' })
+			: Promise.resolve([])
 	]);
 
 	return {
+		activeSources: activeSources.map(({ id, name, slug }) => ({ id, name, slug })),
 		activityTimeline: createActivityTimeline(new Date(conversation.createdAt), activity),
 		pendingStatements: pendingStatements.map((statement) => ({
 			...statement,

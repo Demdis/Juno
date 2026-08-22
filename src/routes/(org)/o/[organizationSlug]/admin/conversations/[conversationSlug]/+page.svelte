@@ -6,6 +6,7 @@
 	import ConversationActivityChart, {
 		type ActivityMetric
 	} from '$lib/components/conversation-activity-chart.svelte';
+	import ConversationLinkBuilder from '$lib/components/conversation-link-builder.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import {
@@ -42,6 +43,9 @@
 		visibleActivityMetrics = [...visibleActivityMetrics, metric];
 	};
 	const activityTimeline = $derived(data.activityTimeline);
+	const conversationParticipantPath = $derived(
+		`/o/${encodeURIComponent(data.organization.slug)}/c/${encodeURIComponent(data.conversation.slug)}`
+	);
 	const latestActivity = $derived(activityTimeline.at(-1));
 	const activityTimeDomain = $derived.by(() => {
 		const start = activityTimeline[0]?.at ?? 0;
@@ -206,6 +210,21 @@
 		</Card.Content>
 	{/if}
 </Card.Root>
+
+{#if data.permissions.canReadSources}
+	<Card.Root class="mt-6">
+		<Card.Header>
+			<Card.Title>{m.conversation_admin_link_title()}</Card.Title>
+			<Card.Description>{m.conversation_admin_link_description()}</Card.Description>
+		</Card.Header>
+		<Card.Content>
+			<ConversationLinkBuilder
+				basePath={conversationParticipantPath}
+				mode={{ kind: 'select', sources: data.activeSources }}
+			/>
+		</Card.Content>
+	</Card.Root>
+{/if}
 
 {#if lifecycleConfirmation && confirmingLifecycle}
 	<Dialog.Root
