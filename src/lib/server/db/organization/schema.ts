@@ -7,6 +7,7 @@ export * from './conversations.schema';
 export * from './conversation-access.schema';
 export * from './conversation-flow.schema';
 export * from './conversation-live.schema';
+export * from './conversation-reports.schema';
 export * from './conversation-surface-content.schema';
 export * from './metadata-answers.schema';
 export * from './participants.schema';

@@ -5,17 +5,28 @@ interface StoredMapPoint extends ConversationClusterMapPoint {
 	participantId: string;
 }
 
+const publicPoint = ({ clusterId, x, y }: StoredMapPoint): ConversationClusterMapPoint => ({
+	clusterId,
+	x: Number(x),
+	y: Number(y)
+});
+
 export function createPublicReportMap(
 	points: readonly StoredMapPoint[],
 	participantId: string
 ): { points: ConversationClusterMapPoint[]; me: ConversationClusterMapPoint | null } {
 	const me = points.find((point) => point.participantId === participantId);
 	return {
-		points: points
-			.filter((point) => point.participantId !== participantId)
-			.map(({ clusterId, x, y }) => ({ clusterId, x: Number(x), y: Number(y) })),
-		me: me ? { clusterId: me.clusterId, x: Number(me.x), y: Number(me.y) } : null
+		points: points.filter((point) => point.participantId !== participantId).map(publicPoint),
+		me: me ? publicPoint(me) : null
 	};
+}
+
+export function createUnpersonalizedPublicReportMap(points: readonly StoredMapPoint[]): {
+	points: ConversationClusterMapPoint[];
+	me: null;
+} {
+	return { points: points.map(publicPoint), me: null };
 }
 
 export function publicReportVotePercentages(breakdown: PublicReportVoteBreakdown) {

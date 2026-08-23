@@ -1,0 +1,13 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_report_sort_least_consensual": "Nejmenší shoda",
+	"conversation_report_sort_most_agree": "Nejvyšší podíl souhlasu",
+	"conversation_report_sort_most_disagree": "Nejvyšší podíl nesouhlasu",
+	"conversation_report_sort_most_skip": "Nejvyšší podíl přeskočení",
+	"conversation_report_sort_group_agree": "{group}: nejvyšší podíl souhlasu",
+	"conversation_report_sort_group_disagree": "{group}: nejvyšší podíl nesouhlasu",
+	"conversation_report_sort_group_skip": "{group}: nejvyšší podíl přeskočení",
+	"conversation_report_agree_count": "Souhlas {count} ({percentage} %)",
+	"conversation_report_disagree_count": "Nesouhlas {count} ({percentage} %)",
+	"conversation_report_skip_count": "Přeskočilo {count} ({percentage} %)"
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import ArrowDownUpIcon from '@lucide/svelte/icons/arrow-down-up';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { DownloadSimpleIcon } from 'phosphor-svelte';
@@ -22,22 +23,55 @@
 		statements,
 		language = 'en',
 		logoUrl = null,
-		logoAlt = ''
+		logoAlt = '',
+		showGroupsInitially = false,
+		showVoteCounts = false,
+		detailedSorting = false
 	}: {
 		statements: readonly PublicReportStatementResult[];
 		language?: string;
 		logoUrl?: string | null;
 		logoAlt?: string;
+		showGroupsInitially?: boolean;
+		showVoteCounts?: boolean;
+		detailedSorting?: boolean;
 	} = $props();
 
-	let showGroups = $state(false);
+	let showGroups = $state(untrack(() => showGroupsInitially));
 	let sort = $state<PublicReportStatementSort>('number-ascending');
 	const exporter = new StatementResultExportSession();
-	const sortOptions = $derived([
-		{ value: 'number-ascending', label: m.conversation_report_sort_ascending() },
-		{ value: 'number-descending', label: m.conversation_report_sort_descending() },
-		{ value: 'consensuality', label: m.conversation_report_sort_consensuality() }
-	] satisfies Array<{ value: PublicReportStatementSort; label: string }>);
+	const groups = $derived(statements[0]?.groups ?? []);
+	const sortOptions = $derived.by(() => {
+		const options: Array<{ value: PublicReportStatementSort; label: string }> = [
+			{ value: 'number-ascending', label: m.conversation_report_sort_ascending() },
+			{ value: 'number-descending', label: m.conversation_report_sort_descending() },
+			{ value: 'consensuality', label: m.conversation_report_sort_consensuality() }
+		];
+		if (!detailedSorting) return options;
+		options.push(
+			{ value: 'least-consensual', label: m.conversation_report_sort_least_consensual() },
+			{ value: 'most-agree', label: m.conversation_report_sort_most_agree() },
+			{ value: 'most-disagree', label: m.conversation_report_sort_most_disagree() },
+			{ value: 'most-skip', label: m.conversation_report_sort_most_skip() }
+		);
+		for (const group of groups) {
+			options.push(
+				{
+					value: `group:${group.clusterId}:agree`,
+					label: m.conversation_report_sort_group_agree({ group: group.label })
+				},
+				{
+					value: `group:${group.clusterId}:disagree`,
+					label: m.conversation_report_sort_group_disagree({ group: group.label })
+				},
+				{
+					value: `group:${group.clusterId}:skip`,
+					label: m.conversation_report_sort_group_skip({ group: group.label })
+				}
+			);
+		}
+		return options;
+	});
 	const selectedSortLabel = $derived(
 		sortOptions.find((option) => option.value === sort)?.label ?? sortOptions[0].label
 	);
@@ -151,7 +185,7 @@
 						<p class="text-sm leading-6 text-foreground" lang={language}>
 							{textForLanguage(statement)}
 						</p>
-						<ReportVoteBar votes={statement.overall} />
+						<ReportVoteBar votes={statement.overall} showCounts={showVoteCounts} />
 						<div class="flex justify-end md:pt-0.5">
 							<Button
 								variant="ghost"
@@ -171,7 +205,7 @@
 							{#each statement.groups as group (group.clusterId)}
 								<div class="rounded-xl bg-muted/45 p-3">
 									<p class="mb-2 text-xs font-semibold text-foreground">{group.label}</p>
-									<ReportVoteBar votes={group} compact />
+									<ReportVoteBar votes={group} compact showCounts={showVoteCounts} />
 								</div>
 							{/each}
 						</div>

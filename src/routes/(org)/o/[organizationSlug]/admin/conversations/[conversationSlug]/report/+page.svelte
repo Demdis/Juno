@@ -1,72 +1,304 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import FileChartColumnIcon from '@lucide/svelte/icons/file-chart-column';
+	import { MarkdownRenderer } from '$lib/components/markdown';
+	import { ReportClusterAnalysis, ReportStatementsTable } from '$lib/components/public-report';
+	import { VotingLanguageSelector } from '$lib/components/voting';
+	import { formatClusterLabel } from '$lib/components/voting/cluster-map';
+	import { Badge } from '$lib/components/ui/badge';
 	import * as Card from '$lib/components/ui/card';
+	import * as Table from '$lib/components/ui/table';
+	import { resolveConversationSurfaceContent } from '$lib/conversation-surface-content';
 	import * as m from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
+	import { getLocale, isLocale, setLocale } from '$lib/paraglide/runtime';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const formatNumber = (value: number) => new Intl.NumberFormat(getLocale()).format(value);
-	const publishedStatements = $derived(
-		Math.max(0, data.conversation.statementCount - data.conversation.pendingStatementCount)
+	let selectedLanguage = $state(
+		untrack(() =>
+			data.languages.some((language) => language.code === getLocale())
+				? getLocale()
+				: data.conversation.defaultLanguage
+		)
 	);
+	const reportContent = $derived(
+		resolveConversationSurfaceContent(
+			data.conversation.reportContent,
+			selectedLanguage,
+			data.conversation.defaultLanguage
+		)
+	);
+	const clusteredBySource = $derived(
+		new Map(
+			data.sourceClusterSummary.map((row) => [
+				`${row.sourceId}:${row.clusterId}`,
+				row.participantCount
+			])
+		)
+	);
+
+	async function chooseLanguage(language: string) {
+		if (isLocale(language)) await setLocale(language);
+		selectedLanguage = language;
+	}
+
+	const formatNumber = (value: number) => new Intl.NumberFormat(getLocale()).format(value);
+	const formatDateTime = (value: string) =>
+		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
+			new Date(value)
+		);
+	const clusterLabel = (cluster: { id: string; label: string }) =>
+		formatClusterLabel(cluster, (id) => m.conversation_cluster_group_label({ id }));
+	const sourceClusterCount = (sourceId: string, clusterId: string) =>
+		clusteredBySource.get(`${sourceId}:${clusterId}`) ?? 0;
+	const sourceClusteredTotal = (sourceId: string) =>
+		data.report?.clusters.reduce(
+			(total, cluster) => total + sourceClusterCount(sourceId, cluster.id),
+			0
+		) ?? 0;
 </script>
 
 <div class="mt-8">
-	<header>
-		<p class="text-sm font-medium text-muted-foreground">
-			{m.organization_admin_conversation_navigation_label()}
-		</p>
-		<h2 class="mt-1 text-2xl font-semibold tracking-tight">
-			{m.organization_admin_report_title()}
-		</h2>
-		<p class="mt-2 text-sm text-muted-foreground">
-			{m.organization_admin_report_description()}
-		</p>
+	<header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+		<div>
+			<p class="text-sm font-medium text-muted-foreground">
+				{m.organization_admin_conversation_navigation_label()}
+			</p>
+			<h2 class="mt-1 text-2xl font-semibold tracking-tight">
+				{m.conversation_admin_analysis_title()}
+			</h2>
+			<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
+				{m.conversation_admin_analysis_description()}
+			</p>
+		</div>
+		<VotingLanguageSelector
+			languages={data.languages}
+			currentLanguage={selectedLanguage}
+			onchange={chooseLanguage}
+		/>
 	</header>
 
-	<section
-		class="mt-6 grid gap-4 sm:grid-cols-3"
-		aria-label={m.organization_admin_report_summary()}
-	>
-		<Card.Root>
-			<Card.Header class="pb-2"
-				><Card.Description>{m.organization_admin_votes_recorded()}</Card.Description></Card.Header
-			>
-			<Card.Content
-				><p class="text-3xl font-semibold tabular-nums">
-					{formatNumber(data.conversation.voteCount)}
-				</p></Card.Content
-			>
-		</Card.Root>
-		<Card.Root>
-			<Card.Header class="pb-2"
-				><Card.Description>{m.organization_admin_table_statements()}</Card.Description></Card.Header
-			>
-			<Card.Content
-				><p class="text-3xl font-semibold tabular-nums">
-					{formatNumber(data.conversation.statementCount)}
-				</p></Card.Content
-			>
-		</Card.Root>
-		<Card.Root>
-			<Card.Header class="pb-2"
-				><Card.Description>{m.organization_admin_published_statements()}</Card.Description
-				></Card.Header
-			>
-			<Card.Content
-				><p class="text-3xl font-semibold tabular-nums">
-					{formatNumber(publishedStatements)}
-				</p></Card.Content
-			>
-		</Card.Root>
-	</section>
+	<div class="mt-6">
+		{#if data.report}
+			{#if reportContent.headerMarkdown}
+				<Card.Root class="mb-6">
+					<Card.Header>
+						<Card.Title>{data.conversation.title}</Card.Title>
+					</Card.Header>
+					<Card.Content class="prose prose-sm max-w-none text-muted-foreground">
+						<MarkdownRenderer markdown={reportContent.headerMarkdown} />
+					</Card.Content>
+				</Card.Root>
+			{/if}
 
-	<Card.Root class="mt-6 border-dashed">
-		<Card.Header>
-			<Card.Title>{m.organization_admin_analysis_coming()}</Card.Title>
-			<Card.Description>
-				{m.organization_admin_analysis_description()}
-			</Card.Description>
-		</Card.Header>
-	</Card.Root>
+			<section
+				class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+				aria-label={m.conversation_admin_analysis_statistics_title()}
+			>
+				<Card.Root>
+					<Card.Header class="pb-2">
+						<Card.Description>{m.conversation_admin_analysis_participants()}</Card.Description>
+					</Card.Header>
+					<Card.Content>
+						<p class="text-3xl font-semibold tabular-nums">
+							{formatNumber(data.report.summary.participantCount)}
+						</p>
+					</Card.Content>
+				</Card.Root>
+				<Card.Root>
+					<Card.Header class="pb-2">
+						<Card.Description>{m.conversation_admin_analysis_clustered()}</Card.Description>
+					</Card.Header>
+					<Card.Content>
+						<p class="text-3xl font-semibold tabular-nums">
+							{formatNumber(data.report.summary.participantsClustered)}
+						</p>
+					</Card.Content>
+				</Card.Root>
+				<Card.Root>
+					<Card.Header class="pb-2">
+						<Card.Description>{m.conversation_admin_analysis_statements()}</Card.Description>
+					</Card.Header>
+					<Card.Content>
+						<p class="text-3xl font-semibold tabular-nums">
+							{formatNumber(data.report.summary.statementCount)}
+						</p>
+					</Card.Content>
+				</Card.Root>
+				<Card.Root>
+					<Card.Header class="pb-2">
+						<Card.Description>{m.conversation_admin_analysis_rejected()}</Card.Description>
+					</Card.Header>
+					<Card.Content>
+						<p class="text-3xl font-semibold tabular-nums">
+							{formatNumber(data.conversation.rejectedStatementCount)}
+						</p>
+					</Card.Content>
+				</Card.Root>
+				<Card.Root>
+					<Card.Header class="pb-2">
+						<Card.Description>{m.conversation_admin_analysis_votes()}</Card.Description>
+					</Card.Header>
+					<Card.Content>
+						<p class="text-3xl font-semibold tabular-nums">
+							{formatNumber(data.report.summary.voteCount)}
+						</p>
+					</Card.Content>
+				</Card.Root>
+				<Card.Root>
+					<Card.Header class="pb-2">
+						<Card.Description>{m.conversation_admin_analysis_groups()}</Card.Description>
+					</Card.Header>
+					<Card.Content>
+						<p class="text-3xl font-semibold tabular-nums">
+							{formatNumber(data.report.summary.clusterCount)}
+						</p>
+					</Card.Content>
+				</Card.Root>
+				<Card.Root>
+					<Card.Header class="pb-2">
+						<Card.Description>{m.conversation_admin_analysis_generated()}</Card.Description>
+					</Card.Header>
+					<Card.Content>
+						<p class="text-base font-semibold">
+							<time datetime={data.report.generatedAt}
+								>{formatDateTime(data.report.generatedAt)}</time
+							>
+						</p>
+					</Card.Content>
+				</Card.Root>
+			</section>
+
+			<Card.Root class="mt-6">
+				<Card.Header>
+					<Card.Title>{m.conversation_admin_analysis_sources_title()}</Card.Title>
+					<Card.Description>{m.conversation_admin_analysis_sources_description()}</Card.Description>
+				</Card.Header>
+				<Card.Content>
+					{#if !data.sourcesAvailable}
+						<p class="text-sm text-muted-foreground">
+							{m.conversation_admin_analysis_sources_restricted()}
+						</p>
+					{:else if data.sourceSummary.length === 0}
+						<div
+							class="rounded-xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground"
+						>
+							{m.conversation_admin_analysis_sources_empty()}
+						</div>
+					{:else}
+						<div class="overflow-x-auto rounded-md border">
+							<Table.Root>
+								<Table.Header>
+									<Table.Row>
+										<Table.Head>{m.conversation_admin_analysis_source()}</Table.Head>
+										<Table.Head class="text-right"
+											>{m.conversation_admin_analysis_arrived()}</Table.Head
+										>
+										<Table.Head class="text-right"
+											>{m.conversation_admin_analysis_voters()}</Table.Head
+										>
+										<Table.Head class="text-right"
+											>{m.conversation_admin_analysis_votes()}</Table.Head
+										>
+										<Table.Head class="text-right"
+											>{m.conversation_admin_analysis_statements()}</Table.Head
+										>
+										<Table.Head class="text-right"
+											>{m.conversation_admin_analysis_clustered()}</Table.Head
+										>
+										{#each data.report.clusters as cluster (cluster.id)}
+											<Table.Head class="whitespace-nowrap text-right"
+												>{clusterLabel(cluster)}</Table.Head
+											>
+										{/each}
+									</Table.Row>
+								</Table.Header>
+								<Table.Body>
+									{#each data.sourceSummary as source (source.sourceId)}
+										<Table.Row>
+											<Table.Cell>
+												<div class="flex min-w-44 items-center gap-2">
+													<div>
+														<p class="font-medium">{source.name}</p>
+														<code class="text-xs text-muted-foreground">{source.slug}</code>
+													</div>
+													<Badge variant={source.status === 'active' ? 'default' : 'secondary'}>
+														{source.status === 'active'
+															? m.organization_sources_active()
+															: m.organization_sources_disabled()}
+													</Badge>
+												</div>
+											</Table.Cell>
+											<Table.Cell class="text-right tabular-nums"
+												>{formatNumber(source.arrivedParticipants)}</Table.Cell
+											>
+											<Table.Cell class="text-right tabular-nums"
+												>{formatNumber(source.votingParticipants)}</Table.Cell
+											>
+											<Table.Cell class="text-right tabular-nums"
+												>{formatNumber(source.validVotes)}</Table.Cell
+											>
+											<Table.Cell class="text-right tabular-nums"
+												>{formatNumber(source.submittedStatements)}</Table.Cell
+											>
+											<Table.Cell class="text-right font-medium tabular-nums"
+												>{formatNumber(sourceClusteredTotal(source.sourceId))}</Table.Cell
+											>
+											{#each data.report.clusters as cluster (cluster.id)}
+												<Table.Cell class="text-right tabular-nums"
+													>{formatNumber(
+														sourceClusterCount(source.sourceId, cluster.id)
+													)}</Table.Cell
+												>
+											{/each}
+										</Table.Row>
+									{/each}
+								</Table.Body>
+							</Table.Root>
+						</div>
+						<p class="mt-3 text-xs text-muted-foreground">
+							{m.conversation_admin_analysis_sources_help()}
+						</p>
+					{/if}
+				</Card.Content>
+			</Card.Root>
+
+			<section class="mt-6">
+				<div class="mb-4">
+					<h3 class="text-xl font-semibold">{m.conversation_admin_analysis_results_title()}</h3>
+					<p class="mt-1 text-sm text-muted-foreground">
+						{m.conversation_admin_analysis_results_description()}
+					</p>
+				</div>
+				<article class="w-full min-w-0 overflow-hidden rounded-[28px] border bg-card">
+					<ReportClusterAnalysis
+						report={data.report}
+						language={selectedLanguage}
+						personalizedMap={false}
+					/>
+					<ReportStatementsTable
+						statements={data.report.statements}
+						language={selectedLanguage}
+						showGroupsInitially
+						showVoteCounts
+						detailedSorting
+					/>
+				</article>
+			</section>
+		{:else}
+			<section class="rounded-3xl border bg-card px-6 py-12 text-center">
+				<div
+					class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground"
+				>
+					<FileChartColumnIcon class="size-6" />
+				</div>
+				<h3 class="mt-6 text-xl font-semibold">
+					{m.conversation_admin_analysis_preparing_title()}
+				</h3>
+				<p class="mx-auto mt-3 max-w-lg text-sm leading-6 text-muted-foreground">
+					{m.conversation_admin_analysis_preparing_description()}
+				</p>
+			</section>
+		{/if}
+	</div>
 </div>

@@ -79,8 +79,13 @@
 		...(data.conversationPermissions.canReadReport
 			? [
 					{
-						label: m.organization_admin_conversation_navigation_report(),
+						label: m.conversation_admin_analysis_navigation(),
 						href: `${rootHref}/report`,
+						exact: true
+					},
+					{
+						label: m.conversation_admin_reports_navigation(),
+						href: `${rootHref}/reports`,
 						exact: false
 					}
 				]

@@ -74,6 +74,16 @@ export async function loadPublishedPublicReport(
 	);
 }
 
+export async function loadPublishedUnpersonalizedPublicReport(
+	env: App.RuntimeEnv,
+	organizationId: string,
+	conversationId: string
+): Promise<PublicReportResult | null> {
+	return createAnalysisResultRepository(
+		organizationDbFromEnv(env)
+	).getPublishedUnpersonalizedPublicReport(organizationId, conversationId);
+}
+
 export async function loadPersonalizedClusterMap(
 	env: App.RuntimeEnv,
 	organizationId: string,

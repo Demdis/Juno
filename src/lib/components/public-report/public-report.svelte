@@ -10,12 +10,14 @@
 		headerMarkdown = null,
 		report,
 		language = 'en',
+		personalizedMap = true,
 		aiSummaryUrl
 	}: {
 		title: string;
 		headerMarkdown?: string | null;
 		report: PublicReportResult;
 		language?: string;
+		personalizedMap?: boolean;
 		aiSummaryUrl?: string;
 	} = $props();
 </script>
@@ -25,7 +27,7 @@
 	class="w-full min-w-0 overflow-hidden rounded-[28px] border border-border bg-card"
 >
 	<ReportSummary {title} {headerMarkdown} {report} {language} {aiSummaryUrl} />
-	<ReportClusterAnalysis {report} {language} />
+	<ReportClusterAnalysis {report} {language} {personalizedMap} />
 	<ReportStatementsTable statements={report.statements} {language} />
 	<footer
 		class="border-t border-border bg-muted/35 px-6 py-6 text-center text-xs text-muted-foreground"

@@ -22,8 +22,10 @@ The current design slice covers organization administrators managing:
 - durable moderation history.
 
 Participant voting, participant-facing moderation history, iframe rendering, reports, and advanced
-analysis will receive separate design passes. Their future routes may be represented in navigation,
-but they are not implementation-ready merely because they appear in Paper.
+analysis receive separate design passes. Canonical analysis views and managed report variants are
+specified in [conversation-reports.md](./conversation-reports.md); explanatory reports remain
+separate future work. Future routes represented in navigation are not implementation-ready merely
+because they appear in Paper.
 
 ## Boundaries
 

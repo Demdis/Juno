@@ -433,7 +433,7 @@ shows polling is inadequate.
 
 ## Authorization, audit, and privacy
 
-Existing organization permissions include `analysis:read`, `analysis:run`, `report:publish`, and
+Existing organization permissions include `analysis:read`, `analysis:run`, `report:read|edit`, and
 `participantData:read|export`. Before implementation, decide whether definition editing and cleanup
 need separate `analysis:manage` and `analysis:delete` actions; the recommended role policy is:
 

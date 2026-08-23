@@ -42,6 +42,7 @@ export const load: LayoutServerLoad = async (event) => {
 				initialVoteTarget: 0,
 				statementCount: 0,
 				pendingStatementCount: 0,
+				rejectedStatementCount: 0,
 				voteCount: 0,
 				participantCount: 0,
 				votingContent: {},
@@ -56,6 +57,7 @@ export const load: LayoutServerLoad = async (event) => {
 		canModerate,
 		canReadStatements,
 		canReadReport,
+		canEditReport,
 		canManageAccess,
 		canReadParticipantData,
 		canManageAmbassadorAssignments
@@ -77,6 +79,9 @@ export const load: LayoutServerLoad = async (event) => {
 		}),
 		authorization.hasConversationPermission(organization.id, conversation.id, {
 			report: ['read']
+		}),
+		authorization.hasConversationPermission(organization.id, conversation.id, {
+			report: ['edit']
 		}),
 		authorization.hasConversationPermission(organization.id, conversation.id, {
 			conversationAccess: ['manage']
@@ -102,6 +107,7 @@ export const load: LayoutServerLoad = async (event) => {
 			canModerate,
 			canReadStatements,
 			canReadReport,
+			canEditReport,
 			canManageAccess,
 			canReadParticipantData,
 			canManageAmbassadorAssignments,

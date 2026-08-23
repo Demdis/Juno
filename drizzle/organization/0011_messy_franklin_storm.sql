@@ -1,0 +1,2 @@
+ALTER TABLE "conversation_report" DROP CONSTRAINT "conversation_report_locator_check";--> statement-breakpoint
+ALTER TABLE "conversation_report" ADD CONSTRAINT "conversation_report_locator_check" CHECK ("conversation_report"."locator" ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$');

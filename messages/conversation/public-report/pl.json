@@ -14,6 +14,7 @@
 	"conversation_report_closed": "Dyskusja zamknięta:",
 	"conversation_report_map_title": "Rozmieszczenie uczestników",
 	"conversation_report_map_description": "Każda kropka oznacza anonimowego uczestnika. Położone bliżej siebie kropki głosowały podobniej. Twoja pozycja jest oznaczona jako „Ty”, jeśli należy do opublikowanego wyniku.",
+	"conversation_report_map_description_unpersonalized": "Każda kropka oznacza anonimowego uczestnika. Położone bliżej siebie kropki głosowały podobniej.",
 	"conversation_report_group_without_defining_statement": "Żadna pojedyncza wypowiedź nie wyróżnia jednoznacznie tej grupy.",
 	"conversation_report_show_more": "Pokaż więcej wypowiedzi",
 	"conversation_report_show_fewer": "Pokaż mniej wypowiedzi",

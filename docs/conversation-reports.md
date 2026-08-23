@@ -1,0 +1,495 @@
+# Conversation analysis and report variants
+
+**Status:** Initial canonical-alias release implemented
+**Last updated:** 2026-08-23
+
+This document defines three conversation reporting surfaces and the first implementation slice for
+managed report variants. It extends the canonical analysis described in
+[analysis-clustering.md](./analysis-clustering.md) without introducing custom analysis runs yet.
+Authorization follows [access-control.md](./access-control.md), and conversation administration
+continues to follow [conversation-administration.md](./conversation-administration.md).
+
+## Product model
+
+Juno has three reporting concepts in this plan:
+
+1. **Canonical participant report** is the existing report at
+   `/o/[organizationSlug]/c/[conversationSlug]/report`. It follows the conversation's existing access
+   and lifecycle rules, may personalize the cluster map for the current participant, and remains
+   otherwise unchanged.
+2. **Analysis** is an organization-administration view of the latest canonical result at
+   `/o/[organizationSlug]/admin/conversations/[conversationSlug]/report`. It is authorized with
+   `report:read`, does not create or personalize a participant, and provides the richer internal
+   analysis surface: canonical statistics, source attribution and per-group source distribution,
+   the unpersonalized cluster map, group-defining and consensus statements, and statement-level
+   vote breakdowns. Source analytics additionally require organization `source:read`.
+3. **Report variants** are stable, shareable views belonging to one conversation. A conversation can
+   have zero or more variants. Each variant has its own random URL and visibility but initially
+   renders the latest canonical result with the existing public-report UI.
+
+An explanatory report is a separate future product and is outside this plan.
+
+## First-release scope
+
+The first release provides:
+
+- a new **Reports** tab in conversation administration;
+- creation of any number of report variants for a conversation;
+- a stable random URL for each report;
+- public/private visibility, public by default;
+- an optional internal plain-text note;
+- list, copy-link, visibility, note-edit, and delete controls;
+- versioned JSONB configuration initialized to an empty object;
+- soft deletion with no restore operation;
+- unpersonalized rendering of the latest canonical publication;
+- a detailed Analysis tab with statistics (including rejected statements), source performance,
+  group distribution, statement-level vote counts, and detailed sorting; and
+- authorization, repository, route, and UI tests.
+
+The first release explicitly does **not** provide:
+
+- report names or generated “untitled” names;
+- a configuration editor;
+- report-specific analysis jobs, artifacts, results, or publication pointers;
+- manual regeneration;
+- separate background scheduling;
+- participant creation or source attribution when a report is viewed;
+- a detailed identity-bearing participant view; or
+- explanatory reports.
+
+Because every initial configuration is empty, running clustering independently for each report would
+only duplicate the canonical computation. Every active report therefore resolves
+`conversation_analysis_publication.active_result_id` at request time. When canonical analysis is
+republished after votes or other clustering input changes, all variants show the new result without
+report-specific work.
+
+## Report record
+
+A report belongs to exactly one trusted organization and conversation. It has no product-facing name.
+The administration list identifies it by its creation time, visibility, shortened locator, internal
+note, and actions.
+
+Proposed organization Postgres table:
+
+```text
+conversation_report
+- id                             text primary key
+- organization_id                text not null
+- conversation_id                text not null
+- locator                        text not null, globally unique
+- visibility                     public | private, default public
+- internal_note                  text nullable
+- configuration                  jsonb not null, default {}
+- configuration_schema_version   integer not null, default 1
+- created_by_user_id             text not null
+- updated_by_user_id             text not null
+- deleted_by_user_id             text nullable
+- created_at                     timestamp not null
+- updated_at                     timestamp not null
+- deleted_at                     timestamp nullable
+```
+
+Required database rules:
+
+- `(organization_id, conversation_id)` references the organization-owned conversation.
+- `locator` is globally unique, cryptographically random, URL-safe, stable, and never reused.
+- Visibility is exactly `public` or `private`.
+- A blank or whitespace-only internal note is normalized to `null`.
+- Internal notes are plain text and at most 500 characters.
+- Configuration must be a JSON object.
+- Configuration schema version is at least 1.
+- `deleted_at` and `deleted_by_user_id` are either both null or both populated.
+- Active administration listing is indexed by organization, conversation, deletion state, and
+  creation time.
+
+The initial implementation generates the internal ID and locator on the server. The browser cannot
+supply either value, trusted tenant IDs, actor IDs, configuration, or configuration schema version.
+A UUIDv4 or an equivalently strong random URL-safe value is sufficient for the locator.
+
+Configuration is deliberately inert in the first release:
+
+```json
+{}
+```
+
+There is no revision table yet. `configuration_schema_version = 1` exists only so future code can
+validate and migrate the JSON contract safely.
+
+## Visibility and URL behavior
+
+A report variant is available at:
+
+```text
+/o/[organizationSlug]/c/[conversationSlug]/reports/[reportLocator]
+```
+
+Visibility is independent from conversation access and lifecycle:
+
+- **Public:** anyone possessing the random URL can view the report without signing in.
+- **Private:** the caller must be signed in and currently have `report:read` for that specific
+  conversation.
+- Conversation `access_mode`, authentication policy, listed/unlisted state, and draft/open/closed/
+  archived lifecycle do not change report-variant availability.
+- A private conversation may deliberately have a public report variant.
+- Draft, open, closed, and archived conversations may all have public or private report variants.
+- Only report deletion disables the URL.
+
+Public means unlisted rather than discoverable:
+
+- variants are not linked from the participant voting page or canonical report;
+- variants are not included in a public report directory; and
+- responses instruct search engines not to index them.
+
+The locator remains stable when visibility changes. Making a report private immediately makes the
+same URL require authorization. Making it public again makes that same URL publicly usable, including
+from previously shared links.
+
+Unknown, deleted, and unauthorized private reports all return the same `404`. An unauthenticated
+private request also returns `404`; it does not redirect to sign-in. This avoids disclosing that a
+private report exists.
+
+Variant responses initially use `Cache-Control: private, no-store` for both visibility modes so
+visibility changes and deletion take effect immediately. They also send `X-Robots-Tag: noindex,
+nofollow` and render equivalent robots metadata. Public rendering must not serialize the internal
+note, configuration, actor IDs, deletion metadata, or participant IDs.
+
+## Participation and report data
+
+Opening a report variant is a read-only reporting action. It must not:
+
+- call `resolveConversationParticipation(...)`;
+- create a Better Auth anonymous user, organization membership, or conversation participant;
+- read or write participant/source attribution;
+- set participation cookies;
+- append a participation event; or
+- render a personalized `map.me` point.
+
+Add an unpersonalized canonical-report repository path rather than passing a synthetic participant ID
+to `getPublishedPublicReport(...)`. The unpersonalized report:
+
+- begins at the current canonical publication pointer;
+- uses the same privacy-safe report contract and components;
+- includes anonymous projected points without participant IDs;
+- sets `map.me` to `null`; and
+- does not alter the existing personalized canonical participant route.
+
+If no canonical publication exists, Analysis and report variants show the existing simple report-
+preparation/empty state. Creating a report does not trigger a separate analysis request.
+
+## Authorization
+
+The report permission resource is simplified to two actions:
+
+```text
+report:read
+report:edit
+```
+
+`report:edit` replaces the currently unused/planned `report:publish` action for this product surface.
+No separate `analysis:run` permission is required because the first release does not create custom
+analysis runs.
+
+Recommended role policy:
+
+| Caller                        |          `report:read` | `report:edit` |
+| ----------------------------- | ---------------------: | ------------: |
+| Organization owner            |                    yes |           yes |
+| Organization admin            |                    yes |           yes |
+| Organization moderator        |                    yes |            no |
+| Organization viewer           |                    yes |            no |
+| Conversation-scoped moderator | that conversation only |            no |
+| Conversation-scoped viewer    | that conversation only |            no |
+| Participant-only member       |                     no |            no |
+| Outsider                      |                     no |            no |
+
+Users with `report:read` can:
+
+- open the Analysis tab;
+- open the Reports tab;
+- list active report variants for the authorized conversation;
+- read internal notes;
+- open reports; and
+- copy report URLs.
+
+Users with `report:edit` can additionally:
+
+- create reports;
+- edit internal notes;
+- change visibility; and
+- delete reports.
+
+Public URL access bypasses `report:read` only for rendering an active public report. It never grants
+administration access or exposes the internal note.
+
+Every administration repository method independently checks the exact permission. Layout flags and
+hidden controls are presentation only. Conversation grants continue to satisfy only scoped
+`report:read`; they never satisfy `report:edit`.
+
+## Repository boundaries
+
+Create a request-bound conversation-report repository within the organization administration
+boundary. Routes and remote functions must not query organization Postgres directly.
+
+Administration operations:
+
+```text
+listReports                       report:read
+createReport                      report:edit
+setReportVisibility               report:edit
+updateReportNote                  report:edit
+deleteReport                      report:edit
+```
+
+Every operation receives trusted organization and conversation context and includes both IDs in every
+query. Normal reads return active reports only. Mutations reject deleted reports and cannot restore
+them. Locator generation, actor identity, empty configuration, and schema version are server-owned.
+
+Visibility, note, and deletion mutations should use `expectedUpdatedAt` optimistic concurrency. A
+stale mutation changes neither the report nor its event history.
+
+The URL-facing resolver is a separate narrow read boundary. It resolves an active report from the
+trusted organization, conversation, and locator, applies visibility authorization, and returns only
+the fields needed to render the report. It never returns internal administration fields.
+
+No participant conversation repository is used for report variants because report visibility is
+explicitly independent from participant conversation access.
+
+## Audit events and deletion
+
+Durable report mutations append private permanent organization events in the same transaction as the
+report write:
+
+```text
+conversation.report.created
+conversation.report.visibility-updated
+conversation.report.note-updated
+conversation.report.deleted
+```
+
+Add `report` as an organization-event subject type. Event payloads record the state transition,
+configuration schema version, and safe administrative state required for audit. They must not contain
+the random locator or full report URL. Actor IDs come from the request-bound identity.
+
+Deletion is soft and final from the product's perspective:
+
+- the report immediately disappears from active administration lists;
+- the URL returns `404`;
+- no restore operation or UI exists;
+- the locator remains reserved permanently; and
+- the row and immutable events remain for audit and future cleanup policy.
+
+The first release has no report-owned analysis data to clean up.
+
+## Routes and navigation
+
+### Canonical participant report
+
+```text
+/o/[organizationSlug]/c/[conversationSlug]/report
+```
+
+Keep this route unchanged. It continues to enforce conversation participation rules and may render a
+personalized map.
+
+### Analysis tab
+
+```text
+/o/[organizationSlug]/admin/conversations/[conversationSlug]/report
+```
+
+Keep the existing URL but rename its navigation label from **Report** to **Analysis**. The page:
+
+- requires `report:read`;
+- loads the latest canonical publication through the unpersonalized report reader;
+- renders analysis statistics separately from the participant-facing report;
+- shows source-attributed arrivals, voters, votes, submitted statements, clustered participants,
+  and the participant count in every canonical group when the caller also has `source:read`;
+- omits source rows with no valid votes and orders the remaining rows by valid vote count descending;
+- renders the unpersonalized participant map, group-defining opinions, consensus, and complete
+  statement-level agree/disagree/skip percentages and counts;
+- sorts statements by number, consensus in either direction, overall vote shares, or any canonical
+  group's agree/disagree/skip share;
+- shows the standard preparation state when no publication exists; and
+- does not include report-variant management.
+
+Analysis is an internal administrative surface rather than another presentation of the public
+report. Its aggregate source data remains separately authorized and is never added to public report
+contracts or report-variant responses.
+
+### Reports tab
+
+```text
+/o/[organizationSlug]/admin/conversations/[conversationSlug]/reports
+```
+
+The tab is visible to callers with `report:read`. It lists active report variants and exposes controls
+according to `report:edit`.
+
+Creation is a small inline form containing:
+
+- optional internal note;
+- visibility selector defaulting to Public; and
+- Create report button.
+
+After creation, show the generated URL and a copy action. There is no separate creation route or
+configuration wizard.
+
+Each list row shows creation time, visibility, shortened locator, internal note, open/copy actions,
+and editor-only visibility, note, and delete controls. Deletion requires confirmation and states that
+there is no restore operation.
+
+### Report variant
+
+```text
+/o/[organizationSlug]/c/[conversationSlug]/reports/[reportLocator]
+```
+
+Place this under a reporting route group that does not inherit voting participation behavior. The
+route independently resolves organization, conversation, report, visibility, and canonical result.
+It renders the existing public-report component and language behavior without participant
+personalization.
+
+## UI states
+
+The Reports tab must handle:
+
+- empty list for a read-only caller;
+- empty list with create controls for an editor;
+- populated reader and editor states;
+- pending create, update, and delete mutations without duplicate submission;
+- successful and failed clipboard copying with an accessible manual fallback;
+- stale optimistic-concurrency conflicts by reloading current state;
+- inline mutation errors while preserving entered note text; and
+- confirmed final deletion.
+
+Analysis and report-variant pages share the existing simple preparation state when no canonical result
+is published.
+
+## Security invariants
+
+- Organization slug resolves to a trusted organization ID before report lookup.
+- Every query includes trusted organization and conversation IDs.
+- Cross-organization or cross-conversation locator combinations return `404`.
+- Private authorization checks current membership and conversation grants on every request.
+- Soft-deleted reports are excluded in the repository, not only hidden in the UI.
+- Public/private viewing creates no participant, membership, attribution, or domain event.
+- Public serialization contains no internal note, configuration, actor ID, participant ID, or deletion
+  metadata.
+- `map.me` is always null for Analysis and report variants.
+- Locator and note values are excluded from custom logs and organization-event payloads.
+- Request telemetry should use the templated route ID rather than recording the raw locator path.
+- Mutation actor identity and configuration are never accepted from browser input.
+- Mutation/event writes are atomic.
+- Unauthorized private access uses the same `404` behavior as an unknown locator.
+- Visibility and lifecycle of the conversation do not silently override report visibility.
+
+## Verification
+
+### Schema and repository
+
+- Multiple reports can belong to one conversation.
+- Defaults are public visibility, `{}` configuration, and schema version 1.
+- Locator uniqueness and format are enforced.
+- Notes accept 500 characters and reject 501.
+- Blank notes normalize to null.
+- Configuration must be a JSON object.
+- Tenant-mismatched conversation/report references are rejected.
+- Readers can list but cannot mutate.
+- Owners/admins can create, edit, toggle, and delete.
+- Conversation grants read only their granted conversation.
+- Successful mutations emit exactly one typed permanent event; failed mutations emit none.
+- Stale writes change neither report nor events.
+- Deleted reports cannot be listed, opened, mutated, restored, or recreated with the same locator.
+
+### Routes and privacy
+
+- Public variants work anonymously for every conversation access mode and lifecycle state.
+- Private variants work for every valid source of conversation-scoped `report:read`.
+- Anonymous, unauthorized, missing, cross-tenant, and deleted private requests all return `404`.
+- Viewing creates no participant, membership, cookie, attribution, or event.
+- Admin-only fields never appear in variant page data or HTML.
+- Responses include no-store and noindex controls.
+
+### Canonical rendering
+
+- Analysis and variants resolve the latest canonical publication on every request.
+- Analysis source totals use first-touch attribution and its group columns use only participant
+  projections from the same active canonical result.
+- Analysis source rows with zero valid votes are excluded and remaining rows are ordered by valid
+  vote count descending.
+- Callers without `source:read` can use aggregate Analysis but receive no source rows.
+- Advancing the canonical pointer updates every variant without modifying report rows.
+- Two active variants render equivalent canonical results.
+- Unpersonalized output has no participant IDs and `map.me` is null.
+- The existing canonical report remains personalized and otherwise unchanged.
+- No report-specific request, job, artifact, result, or publication is created.
+
+### UI
+
+- Analysis and Reports are distinct conversation tabs with correct active states.
+- Reader/editor controls match server authorization.
+- Creation defaults to Public.
+- Internal notes render as plain text, never Markdown or HTML.
+- Copy action uses the stable variant URL.
+- Empty, preparing, pending, stale, error, and deletion states are keyboard-accessible and announced
+  appropriately.
+
+## Implementation sequence
+
+1. Replace `report:publish` with `report:edit` in the organization permission contract and role
+   bundles; preserve `report:read` for organization and conversation readers.
+2. Add organization Postgres report schema, constraints, indexes, schema export, and migration.
+3. Add typed report event subject/actions and event-schema migration support.
+4. Implement and test the request-bound administration repository and narrow URL-facing resolver.
+5. Add an unpersonalized canonical public-report assembly path without changing the personalized
+   participant reader.
+6. Convert the existing admin `/report` page into the Analysis view.
+7. Add the Reports navigation item, list page, creation form, and edit/delete controls.
+8. Add the report-variant rendering route outside the voting participation boundary.
+9. Add route, authorization, privacy, repository, component, and browser tests.
+10. Finalize user-facing copy through `/translate changes`, then run focused checks and the complete
+    verification suite appropriate to the change.
+
+Likely implementation files include:
+
+```text
+src/lib/server/auth-permissions.ts
+src/lib/server/organization-authorization.ts
+src/lib/server/db/organization/conversation-reports.schema.ts
+src/lib/server/db/organization/schema.ts
+src/lib/server/db/organization/events.schema.ts
+src/lib/server/organization-events.ts
+src/lib/server/repositories/conversation-reports.ts
+src/lib/server/repositories/request-organizations.ts
+src/lib/server/repositories/analysis-results.ts
+src/lib/server/conversation-live.ts
+src/lib/public-report/map.ts
+src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/+layout.server.ts
+src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/+layout.svelte
+src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/report/
+src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/reports/
+src/routes/(org)/o/[organizationSlug]/(reporting)/c/[conversationSlug]/reports/[reportLocator]/
+```
+
+## Future custom analysis
+
+The initial schema preserves a place for versioned configuration without prematurely defining its
+options. When the first analysis-changing option is designed:
+
+1. Define and validate the versioned configuration contract.
+2. Add immutable configuration revisions so completed runs retain their exact input definition.
+3. Add purpose-aware report runs that reuse analysis execution infrastructure but cannot update
+   `conversation_analysis_publication`.
+4. Freeze the report revision, conversation input version, algorithm version/options, and exact input
+   artifact for each run.
+5. Add a separate `conversation_report_publication` pointer scoped to organization, conversation, and
+   report.
+6. Refresh configured reports after canonical-sensitive mutations using a bounded, slower coalescing
+   interval, initially around one minute, rather than creating one job per vote.
+7. Keep the last successful report result visible while a replacement runs or fails.
+8. Continue using the canonical publication as the fallback for empty configuration.
+
+Future source-, participant-, vote-, and participant-authored-statement filters must wait for their
+source attribution models to become authoritative. Their identifiers and filter semantics belong in
+the versioned declarative configuration; they must never be accepted as SQL or trusted participant
+sets from the browser.

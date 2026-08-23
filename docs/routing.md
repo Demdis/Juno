@@ -74,8 +74,9 @@ Organization administration uses the real URL segment `/o/{organizationSlug}/adm
 organization authority and platform authority unambiguous. Conversation-management subroutes and
 behavior are specified in [conversation-administration.md](./conversation-administration.md).
 Dynamic draft and saved cohort-analysis routes are organization-administration surfaces specified in
-[cohort-analysis.md](./cohort-analysis.md). The conversation report may link to a preselected builder,
-but it does not own analysis job management.
+[cohort-analysis.md](./cohort-analysis.md). Canonical analysis views and managed report-variant routes
+are specified in [conversation-reports.md](./conversation-reports.md). Report variants initially read
+the canonical publication and do not own analysis job management.
 
 Organization registration belongs to `(account)`, not `(auth)`: account registration authenticates
 a user, while organization registration is a separate application submitted by an authenticated,

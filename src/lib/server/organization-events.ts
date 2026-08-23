@@ -29,6 +29,13 @@ const eventPolicy: Record<
 	'conversation.closed': { visibility: 'public', retentionClass: 'permanent' },
 	'conversation.returned-to-draft': { visibility: 'public', retentionClass: 'permanent' },
 	'conversation.archived': { visibility: 'public', retentionClass: 'permanent' },
+	'conversation.report.created': { visibility: 'private', retentionClass: 'permanent' },
+	'conversation.report.visibility-updated': {
+		visibility: 'private',
+		retentionClass: 'permanent'
+	},
+	'conversation.report.note-updated': { visibility: 'private', retentionClass: 'permanent' },
+	'conversation.report.deleted': { visibility: 'private', retentionClass: 'permanent' },
 	'source.created': { visibility: 'private', retentionClass: 'permanent' },
 	'source.updated': { visibility: 'private', retentionClass: 'permanent' },
 	'source.enabled': { visibility: 'private', retentionClass: 'permanent' },
@@ -176,6 +183,25 @@ type OrganizationEventDataMap = {
 	};
 	'conversation.archived': {
 		conversation: { statusBefore: 'closed'; statusAfter: 'archived' };
+	};
+	'conversation.report.created': {
+		report: {
+			visibility: 'public' | 'private';
+			hasInternalNote: boolean;
+			configurationSchemaVersion: number;
+		};
+	};
+	'conversation.report.visibility-updated': {
+		report: {
+			visibilityBefore: 'public' | 'private';
+			visibilityAfter: 'public' | 'private';
+		};
+	};
+	'conversation.report.note-updated': {
+		report: { hadInternalNote: boolean; hasInternalNote: boolean };
+	};
+	'conversation.report.deleted': {
+		report: { visibility: 'public' | 'private'; hadInternalNote: boolean };
 	};
 	'source.created': { source: SourceEventSnapshot };
 	'source.updated': { source: { before: SourceEventSnapshot; after: SourceEventSnapshot } };

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createPublicReportMap, publicReportVotePercentages } from './map';
+import {
+	createPublicReportMap,
+	createUnpersonalizedPublicReportMap,
+	publicReportVotePercentages
+} from './map';
 
 describe('createPublicReportMap', () => {
 	it('keeps the current participant separate and removes all participant identifiers', () => {
@@ -17,6 +21,22 @@ describe('createPublicReportMap', () => {
 		});
 		expect(map.points.every((point) => !('participantId' in point))).toBe(true);
 		expect(map.me && !('participantId' in map.me)).toBe(true);
+	});
+
+	it('keeps every anonymous point for an unpersonalized report', () => {
+		const map = createUnpersonalizedPublicReportMap([
+			{ participantId: 'participant-a', clusterId: 'A', x: 1, y: 2 },
+			{ participantId: 'participant-b', clusterId: 'B', x: 3, y: 4 }
+		]);
+
+		expect(map).toEqual({
+			points: [
+				{ clusterId: 'A', x: 1, y: 2 },
+				{ clusterId: 'B', x: 3, y: 4 }
+			],
+			me: null
+		});
+		expect(map.points.every((point) => !('participantId' in point))).toBe(true);
 	});
 });
 

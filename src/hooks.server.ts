@@ -10,6 +10,7 @@ import {
 import { resolveDatabaseUrls } from '$lib/server/db/env';
 import { withRequestPostgres } from '$lib/server/db/postgres';
 import { redactAmbassadorInvitationPath } from '$lib/ambassador-invitation';
+import { redactConversationReportLocatorPath } from '$lib/conversation-report';
 import { ensureAnonymousParticipantCookie } from '$lib/server/conversation-participation';
 import { getSessionCookie } from 'better-auth/cookies';
 import {
@@ -86,7 +87,9 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 	event.locals.log.set({
 		source: 'server',
 		route: event.route.id ?? 'unmatched',
-		path: redactAmbassadorInvitationPath(`${event.url.pathname}${event.url.search}`),
+		path: redactConversationReportLocatorPath(
+			redactAmbassadorInvitationPath(`${event.url.pathname}${event.url.search}`)
+		),
 		...(event.params.organizationSlug
 			? { organization: { slug: event.params.organizationSlug } }
 			: {})
@@ -109,7 +112,11 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 	if (isCloudflareAccessConfigured(env) && !(await verifyCloudflareAccess(event.request, env))) {
 		return new Response('Forbidden', { status: 403 });
 	}
-	ensureAnonymousParticipantCookie(event.cookies);
+	const routeId = event.route.id ?? '';
+	const isNonParticipatingReportRoute =
+		routeId.includes('/(reporting)/') ||
+		routeId.includes('/admin/conversations/[conversationSlug]/report');
+	if (!isNonParticipatingReportRoute) ensureAnonymousParticipantCookie(event.cookies);
 
 	return withRequestPostgres(async () => {
 		event.locals.auth = createAuth(databaseUrls.control, env, event.platform?.ctx);

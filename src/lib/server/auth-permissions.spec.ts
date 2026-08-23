@@ -24,6 +24,17 @@ describe('organization roles', () => {
 		expect(organizationRoles.viewer.authorize({ participantData: ['read'] }).success).toBe(false);
 	});
 
+	it('reserves report editing for owners and admins', () => {
+		for (const role of ['owner', 'admin'] as const) {
+			expect(organizationRoles[role].authorize({ report: ['read', 'edit'] }).success).toBe(true);
+		}
+		for (const role of ['viewer', 'moderator'] as const) {
+			expect(organizationRoles[role].authorize({ report: ['read'] }).success).toBe(true);
+			expect(organizationRoles[role].authorize({ report: ['edit'] }).success).toBe(false);
+		}
+		expect(organizationRoles.participant.authorize({ report: ['read'] }).success).toBe(false);
+	});
+
 	it('allows moderators to review statements without managing conversations', () => {
 		expect(
 			organizationRoles.moderator.authorize({

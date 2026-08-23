@@ -14,6 +14,7 @@
 	"conversation_report_closed": "Diskuse uzavřena:",
 	"conversation_report_map_title": "Rozložení účastníků",
 	"conversation_report_map_description": "Každý bod je anonymní účastník. Blízké body hlasovaly podobněji. Vaše pozice je označena „Vy“, pokud je součástí tohoto zveřejněného výsledku.",
+	"conversation_report_map_description_unpersonalized": "Každý bod je anonymní účastník. Blízké body hlasovaly podobněji.",
 	"conversation_report_group_without_defining_statement": "Tuto skupinu jednoznačně nevystihuje žádný výrok.",
 	"conversation_report_show_more": "Zobrazit další tvrzení",
 	"conversation_report_show_fewer": "Zobrazit méně tvrzení",

@@ -37,7 +37,17 @@ describe('organization administrator authorization', () => {
 				statement: ['moderate']
 			})
 		).resolves.toBe(false);
-		expect(listConversationGrants).toHaveBeenCalledTimes(2);
+		await expect(
+			authorization.hasConversationPermission('org-1', 'conversation-1', {
+				report: ['read']
+			})
+		).resolves.toBe(true);
+		await expect(
+			authorization.hasConversationPermission('org-1', 'conversation-1', {
+				report: ['edit']
+			})
+		).resolves.toBe(false);
+		expect(listConversationGrants).toHaveBeenCalledTimes(4);
 	});
 
 	it('limits a conversation-specific moderator grant to moderation in that conversation', async () => {

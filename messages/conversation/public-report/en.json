@@ -14,6 +14,7 @@
 	"conversation_report_closed": "Discussion closed:",
 	"conversation_report_map_title": "Where participants sit",
 	"conversation_report_map_description": "Each dot is an anonymous participant. Nearby dots voted more alike. Your position is marked “You” when it is part of this published result.",
+	"conversation_report_map_description_unpersonalized": "Each dot is an anonymous participant. Nearby dots voted more alike.",
 	"conversation_report_group_without_defining_statement": "No single statement uniquely defines this group.",
 	"conversation_report_show_more": "Show more statements",
 	"conversation_report_show_fewer": "Show fewer statements",

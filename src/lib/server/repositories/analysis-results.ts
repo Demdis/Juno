@@ -3,7 +3,7 @@ import type { StoredClusterMap } from '$lib/server/conversation-live';
 import { assembleClusterStatementResults } from '$lib/conversation-voting/cluster-statement-results';
 import type { ConversationClusterStatementResults } from '$lib/conversation-voting/contracts';
 import type { PublicReportResult } from '$lib/public-report/contracts';
-import { createPublicReportMap } from '$lib/public-report/map';
+import { createPublicReportMap, createUnpersonalizedPublicReportMap } from '$lib/public-report/map';
 import {
 	analysisResults,
 	clusterResultClusters,
@@ -437,7 +437,7 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 	async getPublishedPublicReport(
 		organizationId: string,
 		conversationId: string,
-		participantId: string
+		participantId: string | null
 	): Promise<PublicReportResult | null> {
 		const [published] = await database
 			.select({
@@ -670,7 +670,9 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 				lastVoteAt: published.lastVoteAt?.toISOString() ?? null
 			},
 			clusters,
-			map: createPublicReportMap(participantRows, participantId),
+			map: participantId
+				? createPublicReportMap(participantRows, participantId)
+				: createUnpersonalizedPublicReportMap(participantRows),
 			statementResults,
 			statements: metrics.map((metric) => {
 				const rows = aggregatesByStatement.get(metric.statementId) ?? [];
@@ -700,6 +702,13 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 				};
 			})
 		};
+	},
+
+	async getPublishedUnpersonalizedPublicReport(
+		organizationId: string,
+		conversationId: string
+	): Promise<PublicReportResult | null> {
+		return this.getPublishedPublicReport(organizationId, conversationId, null);
 	},
 
 	async getParticipantProjection(

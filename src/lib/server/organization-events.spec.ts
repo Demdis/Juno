@@ -35,6 +35,48 @@ describe('organization events', () => {
 
 	it.each([
 		{
+			eventType: 'conversation.report.created' as const,
+			data: {
+				report: {
+					visibility: 'public' as const,
+					hasInternalNote: false,
+					configurationSchemaVersion: 1
+				}
+			}
+		},
+		{
+			eventType: 'conversation.report.visibility-updated' as const,
+			data: {
+				report: { visibilityBefore: 'public' as const, visibilityAfter: 'private' as const }
+			}
+		},
+		{
+			eventType: 'conversation.report.note-updated' as const,
+			data: { report: { hadInternalNote: false, hasInternalNote: true } }
+		},
+		{
+			eventType: 'conversation.report.deleted' as const,
+			data: { report: { visibility: 'private' as const, hadInternalNote: true } }
+		}
+	])('keeps $eventType as private permanent report history', ({ eventType, data }) => {
+		const event = createOrganizationEventRecord({
+			organizationId: 'organization-1',
+			conversationId: 'conversation-1',
+			actorType: 'user',
+			actorId: 'admin-1',
+			eventType,
+			subjectType: 'report',
+			subjectId: 'report-1',
+			data
+		} as OrganizationEventInput);
+
+		expect(event.visibility).toBe('private');
+		expect(event.retentionClass).toBe('permanent');
+		expect(event.subjectType).toBe('report');
+	});
+
+	it.each([
+		{
 			eventType: 'source.created' as const,
 			data: {
 				source: { name: 'Daily News', slug: 'daily-news', status: 'active' as const, tags: [] }

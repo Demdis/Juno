@@ -11,7 +11,11 @@
 	import { clusterStatementTextForLanguage } from '$lib/conversation-voting/cluster-statement-results';
 	import type { PublicReportResult } from '$lib/public-report/contracts';
 
-	let { report, language = 'en' }: { report: PublicReportResult; language?: string } = $props();
+	let {
+		report,
+		language = 'en',
+		personalizedMap = true
+	}: { report: PublicReportResult; language?: string; personalizedMap?: boolean } = $props();
 
 	const expandedGroups = new SvelteSet<string>();
 	const colorClusters = $derived(
@@ -73,7 +77,9 @@
 			points={report.map.points}
 			me={report.map.me}
 			title={m.conversation_report_map_title()}
-			description={m.conversation_report_map_description()}
+			description={personalizedMap
+				? m.conversation_report_map_description()
+				: m.conversation_report_map_description_unpersonalized()}
 		/>
 	</div>
 

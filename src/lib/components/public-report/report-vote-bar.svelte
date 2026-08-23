@@ -5,10 +5,12 @@
 
 	let {
 		votes,
-		compact = false
+		compact = false,
+		showCounts = false
 	}: {
 		votes: PublicReportVoteBreakdown;
 		compact?: boolean;
+		showCounts?: boolean;
 	} = $props();
 
 	const percentages = $derived(publicReportVotePercentages(votes));
@@ -28,13 +30,28 @@
 	</div>
 	<div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] leading-4 tabular-nums">
 		<span class="text-success">
-			{m.conversation_report_agree_percent({ percentage: percent(percentages.agree) })}
+			{showCounts
+				? m.conversation_report_agree_count({
+						count: votes.agree,
+						percentage: percent(percentages.agree)
+					})
+				: m.conversation_report_agree_percent({ percentage: percent(percentages.agree) })}
 		</span>
 		<span class="text-destructive">
-			{m.conversation_report_disagree_percent({ percentage: percent(percentages.disagree) })}
+			{showCounts
+				? m.conversation_report_disagree_count({
+						count: votes.disagree,
+						percentage: percent(percentages.disagree)
+					})
+				: m.conversation_report_disagree_percent({ percentage: percent(percentages.disagree) })}
 		</span>
 		<span class="text-muted-foreground">
-			{m.conversation_report_skip_percent({ percentage: percent(percentages.skip) })}
+			{showCounts
+				? m.conversation_report_skip_count({
+						count: votes.skip,
+						percentage: percent(percentages.skip)
+					})
+				: m.conversation_report_skip_percent({ percentage: percent(percentages.skip) })}
 		</span>
 	</div>
 </div>

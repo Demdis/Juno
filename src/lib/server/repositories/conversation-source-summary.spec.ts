@@ -33,8 +33,12 @@ const suffix = crypto.randomUUID();
 const organizationId = `org_source_summary_${suffix}`;
 const conversationId = `conversation_source_summary_${suffix}`;
 const sourceId = `source_summary_${suffix}`;
+const secondarySourceId = `source_summary_secondary_${suffix}`;
+const inactiveSourceId = `source_summary_inactive_${suffix}`;
 const newParticipantId = `participant_source_summary_new_${suffix}`;
 const existingParticipantId = `participant_source_summary_existing_${suffix}`;
+const secondaryParticipantId = `participant_source_summary_secondary_${suffix}`;
+const inactiveParticipantId = `participant_source_summary_inactive_${suffix}`;
 const statementIds = [
 	`statement_source_summary_1_${suffix}`,
 	`statement_source_summary_2_${suffix}`
@@ -63,7 +67,9 @@ beforeAll(async () => {
 	await database.insert(organizationState).values({ organizationId });
 	await database.insert(participants).values([
 		{ id: newParticipantId, organizationId, status: 'anonymous' },
-		{ id: existingParticipantId, organizationId, status: 'anonymous' }
+		{ id: existingParticipantId, organizationId, status: 'anonymous' },
+		{ id: secondaryParticipantId, organizationId, status: 'anonymous' },
+		{ id: inactiveParticipantId, organizationId, status: 'anonymous' }
 	]);
 	await database.insert(conversations).values({
 		id: conversationId,
@@ -72,12 +78,26 @@ beforeAll(async () => {
 		title: 'Source summary',
 		status: 'open'
 	});
-	await database.insert(organizationSources).values({
-		id: sourceId,
-		organizationId,
-		name: 'Existing publication',
-		slug: `existing-publication-${suffix}`
-	});
+	await database.insert(organizationSources).values([
+		{
+			id: sourceId,
+			organizationId,
+			name: 'Existing publication',
+			slug: `existing-publication-${suffix}`
+		},
+		{
+			id: secondarySourceId,
+			organizationId,
+			name: 'Secondary publication',
+			slug: `secondary-publication-${suffix}`
+		},
+		{
+			id: inactiveSourceId,
+			organizationId,
+			name: 'No votes',
+			slug: `no-votes-${suffix}`
+		}
+	]);
 	await database.insert(conversationParticipantAttributions).values([
 		{
 			organizationId,
@@ -92,6 +112,20 @@ beforeAll(async () => {
 			participantId: existingParticipantId,
 			sourceId,
 			participantCreated: false
+		},
+		{
+			organizationId,
+			conversationId,
+			participantId: secondaryParticipantId,
+			sourceId: secondarySourceId,
+			participantCreated: true
+		},
+		{
+			organizationId,
+			conversationId,
+			participantId: inactiveParticipantId,
+			sourceId: inactiveSourceId,
+			participantCreated: true
 		}
 	]);
 	await database.insert(statements).values(
@@ -99,6 +133,8 @@ beforeAll(async () => {
 			id,
 			organizationId,
 			conversationId,
+			participantId: index === 0 ? newParticipantId : existingParticipantId,
+			sourceId,
 			body: `Summary statement ${index + 1}`,
 			status: 'published' as const
 		}))
@@ -123,6 +159,16 @@ beforeAll(async () => {
 			value: 'disagree',
 			voteVersion: 2,
 			idempotencyKey: `vote_source_summary_existing_${suffix}`
+		},
+		{
+			id: `vote_source_summary_secondary_${suffix}`,
+			organizationId,
+			conversationId,
+			participantId: secondaryParticipantId,
+			statementId: statementIds[0],
+			value: 'skip',
+			voteVersion: 3,
+			idempotencyKey: `vote_source_summary_secondary_${suffix}`
 		}
 	]);
 });
@@ -130,7 +176,7 @@ beforeAll(async () => {
 afterAll(clean);
 
 describe.skipIf(!database)('conversation source summary', () => {
-	it('separates newly created and existing participants while counting both as voters', async () => {
+	it('orders active source rows by votes and omits sources without votes', async () => {
 		if (!database) return;
 		const authorization = {
 			user: { id: 'summary-admin', isAnonymous: false },
@@ -150,9 +196,24 @@ describe.skipIf(!database)('conversation source summary', () => {
 				arrivedParticipants: 2,
 				newParticipants: 1,
 				votingParticipants: 2,
-				validVotes: 2
+				validVotes: 2,
+				submittedStatements: 2
+			},
+			{
+				sourceId: secondarySourceId,
+				name: 'Secondary publication',
+				slug: `secondary-publication-${suffix}`,
+				status: 'active',
+				arrivedParticipants: 1,
+				newParticipants: 1,
+				votingParticipants: 1,
+				validVotes: 1,
+				submittedStatements: 0
 			}
 		]);
+		await expect(
+			repository.listConversationSourceClusterSummary(organizationId, conversationId)
+		).resolves.toEqual([]);
 		expect(authorization.require).toHaveBeenCalledWith(organizationId, { source: ['read'] });
 		expect(authorization.requireConversationPermission).toHaveBeenCalledWith(
 			organizationId,

@@ -18,7 +18,9 @@ import type {
 	OrganizationEventVisibility
 } from '$lib/server/db/organization/events.schema';
 import {
+	clusterResultParticipants,
 	conversationAccessGrants,
+	conversationAnalysisPublications,
 	conversationCardSubmissions,
 	conversationFlowCards,
 	conversationParticipantAttributions,
@@ -582,7 +584,8 @@ export const createOrganizationsRepository = (
 				organizationDatabase
 					.select({
 						total: count(),
-						pending: sql<number>`sum(case when ${statements.status} = 'draft' then 1 else 0 end)`
+						pending: sql<number>`sum(case when ${statements.status} = 'draft' then 1 else 0 end)`,
+						rejected: sql<number>`sum(case when ${statements.status} = 'rejected' then 1 else 0 end)`
 					})
 					.from(statements)
 					.where(
@@ -651,6 +654,7 @@ export const createOrganizationsRepository = (
 			),
 			statementCount: statementSummary?.total ?? 0,
 			pendingStatementCount: Number(statementSummary?.pending ?? 0),
+			rejectedStatementCount: Number(statementSummary?.rejected ?? 0),
 			voteCount: voteSummary?.total ?? 0,
 			participantCount: Number(participantSummary?.total ?? 0)
 		};
@@ -725,7 +729,8 @@ export const createOrganizationsRepository = (
 				arrivedParticipants: sql<number>`count(distinct coalesce(${participants.mergedIntoId}, ${participants.id}))::int`,
 				newParticipants: sql<number>`count(distinct coalesce(${participants.mergedIntoId}, ${participants.id})) filter (where ${conversationParticipantAttributions.participantCreated})::int`,
 				votingParticipants: sql<number>`count(distinct coalesce(${participants.mergedIntoId}, ${participants.id})) filter (where ${votes.id} is not null and ${voteInvalidations.voteId} is null)::int`,
-				validVotes: sql<number>`count(${votes.id}) filter (where ${voteInvalidations.voteId} is null)::int`
+				validVotes: sql<number>`count(distinct ${votes.id}) filter (where ${voteInvalidations.voteId} is null)::int`,
+				submittedStatements: sql<number>`count(distinct ${statements.id})::int`
 			})
 			.from(conversationParticipantAttributions)
 			.innerJoin(
@@ -761,6 +766,14 @@ export const createOrganizationsRepository = (
 					eq(voteInvalidations.voteId, votes.id)
 				)
 			)
+			.leftJoin(
+				statements,
+				and(
+					eq(statements.organizationId, conversationParticipantAttributions.organizationId),
+					eq(statements.conversationId, conversationParticipantAttributions.conversationId),
+					eq(statements.sourceId, conversationParticipantAttributions.sourceId)
+				)
+			)
 			.where(
 				and(
 					eq(conversationParticipantAttributions.organizationId, organizationId),
@@ -773,7 +786,79 @@ export const createOrganizationsRepository = (
 				organizationSources.slug,
 				organizationSources.status
 			)
-			.orderBy(asc(organizationSources.name), asc(organizationSources.id));
+			.having(
+				sql`count(distinct ${votes.id}) filter (where ${voteInvalidations.voteId} is null) > 0`
+			)
+			.orderBy(
+				desc(sql`count(distinct ${votes.id}) filter (where ${voteInvalidations.voteId} is null)`),
+				asc(organizationSources.name),
+				asc(organizationSources.id)
+			);
+	},
+
+	async listConversationSourceClusterSummary(organizationId: string, conversationId: string) {
+		await Promise.all([
+			authorization.require(organizationId, { source: ['read'] }),
+			authorization.requireConversationPermission(organizationId, conversationId, {
+				analysis: ['read']
+			})
+		]);
+		return organizationDatabase
+			.select({
+				sourceId: organizationSources.id,
+				clusterId: clusterResultParticipants.clusterId,
+				participantCount: sql<number>`count(distinct ${clusterResultParticipants.participantId})::int`
+			})
+			.from(conversationParticipantAttributions)
+			.innerJoin(
+				organizationSources,
+				and(
+					eq(
+						organizationSources.organizationId,
+						conversationParticipantAttributions.organizationId
+					),
+					eq(organizationSources.id, conversationParticipantAttributions.sourceId)
+				)
+			)
+			.innerJoin(
+				conversationAnalysisPublications,
+				and(
+					eq(
+						conversationAnalysisPublications.organizationId,
+						conversationParticipantAttributions.organizationId
+					),
+					eq(
+						conversationAnalysisPublications.conversationId,
+						conversationParticipantAttributions.conversationId
+					)
+				)
+			)
+			.innerJoin(
+				clusterResultParticipants,
+				and(
+					eq(
+						clusterResultParticipants.organizationId,
+						conversationParticipantAttributions.organizationId
+					),
+					eq(
+						clusterResultParticipants.conversationId,
+						conversationParticipantAttributions.conversationId
+					),
+					eq(clusterResultParticipants.resultId, conversationAnalysisPublications.activeResultId),
+					eq(
+						clusterResultParticipants.participantId,
+						conversationParticipantAttributions.participantId
+					)
+				)
+			)
+			.where(
+				and(
+					eq(conversationParticipantAttributions.organizationId, organizationId),
+					eq(conversationParticipantAttributions.conversationId, conversationId)
+				)
+			)
+			.groupBy(organizationSources.id, clusterResultParticipants.clusterId)
+			.orderBy(asc(organizationSources.id), asc(clusterResultParticipants.clusterId));
 	},
 
 	async listConversationFlowCards(organizationId: string, conversationId: string) {

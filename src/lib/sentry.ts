@@ -1,5 +1,8 @@
 import { building, dev } from '$app/environment';
-import type { ErrorEvent, EventHint } from '@sentry/sveltekit';
+import { redactConversationReportLocatorPath } from '$lib/conversation-report';
+import type { ErrorEvent, EventHint, NodeOptions } from '@sentry/sveltekit';
+
+type TransactionEvent = Parameters<NonNullable<NodeOptions['beforeSendTransaction']>>[0];
 
 export const sentryDsn =
 	'https://770dbb97a9e1a762528854e966a3ec0a@o4505675411488768.ingest.us.sentry.io/4511939191898112';
@@ -41,6 +44,20 @@ export const shouldDropSentryEvent = (error: unknown, status?: number) => {
 	return false;
 };
 
+const redactSentryValue = (value: unknown): unknown => {
+	if (typeof value === 'string') return redactConversationReportLocatorPath(value);
+	if (Array.isArray(value)) return value.map(redactSentryValue);
+	if (!value || typeof value !== 'object') return value;
+	return Object.fromEntries(
+		Object.entries(value).map(([key, child]) => [key, redactSentryValue(child)])
+	);
+};
+
+/** Sentry events are serializable envelopes; redact the capability locator from every string field. */
+export const redactSentryReportLocator = <Event extends ErrorEvent | TransactionEvent>(
+	event: Event
+): Event => redactSentryValue(event) as Event;
+
 export const sentryInitOptions = {
 	dsn: sentryDsn,
 	environment: sentryEnvironment,
@@ -48,6 +65,9 @@ export const sentryInitOptions = {
 	sendDefaultPii: false,
 	tracesSampleRate: 1,
 	beforeSend(event: ErrorEvent, hint: EventHint) {
-		return shouldDropSentryEvent(hint.originalException) ? null : event;
+		return shouldDropSentryEvent(hint.originalException) ? null : redactSentryReportLocator(event);
+	},
+	beforeSendTransaction(event: TransactionEvent) {
+		return redactSentryReportLocator(event);
 	}
 };

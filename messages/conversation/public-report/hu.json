@@ -14,6 +14,7 @@
 	"conversation_report_closed": "A beszélgetés lezárva:",
 	"conversation_report_map_title": "A résztvevők elhelyezkedése",
 	"conversation_report_map_description": "Minden pont egy névtelen résztvevőt jelöl. Az egymáshoz közelebbi pontok hasonlóbban szavaztak. A saját helyzetét az „Ön” jelöli, ha szerepel ebben a közzétett eredményben.",
+	"conversation_report_map_description_unpersonalized": "Minden pont egy névtelen résztvevőt jelöl. Az egymáshoz közelebbi pontok hasonlóbban szavaztak.",
 	"conversation_report_group_without_defining_statement": "Egyetlen állítás sem jellemzi egyértelműen ezt a csoportot.",
 	"conversation_report_show_more": "További állítások megjelenítése",
 	"conversation_report_show_fewer": "Kevesebb állítás megjelenítése",

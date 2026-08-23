@@ -1,0 +1,247 @@
+import type { OrganizationDb } from '$lib/server/db/organization/client';
+import {
+	conversationReports,
+	conversations,
+	organizationEvents,
+	organizationState
+} from '$lib/server/db/organization/schema';
+import type { OrganizationAuthorization } from '$lib/server/organization-authorization';
+import { and, eq } from 'drizzle-orm';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { createOrganizationDb } from '../db/organization/client';
+import { createConversationReportsRepository } from './conversation-reports';
+
+const connectionStringFromDevVars = () => {
+	try {
+		for (const line of readFileSync('.dev.vars', 'utf8').split('\n')) {
+			const match = line.match(/^ORGANIZATION_DATABASE_URL\s*=\s*(.*)$/);
+			if (match) return match[1].trim().replace(/^['"]|['"]$/g, '');
+		}
+	} catch {
+		return undefined;
+	}
+	return undefined;
+};
+
+const connectionString = process.env.ORGANIZATION_DATABASE_URL ?? connectionStringFromDevVars();
+const database = connectionString ? createOrganizationDb(connectionString) : undefined;
+const rollback = new Error('rollback report repository transaction');
+
+const authorization = (allow = true) =>
+	({
+		user: { id: 'report-admin', isAnonymous: false },
+		requireConversationPermission: allow
+			? vi.fn().mockResolvedValue(undefined)
+			: vi.fn().mockRejectedValue(new Error('denied'))
+	}) as unknown as OrganizationAuthorization;
+
+const inRollbackTransaction = async (
+	callback: (input: {
+		database: OrganizationDb;
+		organizationId: string;
+		conversationId: string;
+		conversationSlug: string;
+	}) => Promise<void>
+) => {
+	if (!database) return;
+	await expect(
+		database.transaction(async (transaction) => {
+			const suffix = crypto.randomUUID();
+			const organizationId = `org_report_repo_${suffix}`;
+			const conversationId = `conversation_report_repo_${suffix}`;
+			const conversationSlug = `report-repo-${suffix}`;
+			await transaction.insert(organizationState).values({ organizationId });
+			await transaction.insert(conversations).values({
+				id: conversationId,
+				organizationId,
+				slug: conversationSlug,
+				title: 'Report conversation',
+				status: 'draft',
+				accessMode: 'private'
+			});
+			await callback({
+				database: transaction as unknown as OrganizationDb,
+				organizationId,
+				conversationId,
+				conversationSlug
+			});
+			throw rollback;
+		})
+	).rejects.toBe(rollback);
+};
+
+describe.skipIf(!database)('conversation reports repository', () => {
+	it('rejects malformed locators at the database boundary', async () => {
+		await inRollbackTransaction(async ({ database, organizationId, conversationId }) => {
+			await expect(
+				database.insert(conversationReports).values({
+					id: crypto.randomUUID(),
+					organizationId,
+					conversationId,
+					locator: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+					createdByUserId: 'report-admin',
+					updatedByUserId: 'report-admin'
+				})
+			).rejects.toThrow();
+		});
+	});
+
+	it('creates a public canonical alias with server-owned configuration and an audit event', async () => {
+		await inRollbackTransaction(async ({ database, organizationId, conversationId }) => {
+			const repository = createConversationReportsRepository(database, authorization());
+			const report = await repository.createReport({
+				organizationId,
+				conversationId,
+				internalNote: '  Board review  '
+			});
+
+			expect(report).toMatchObject({
+				organizationId,
+				conversationId,
+				visibility: 'public',
+				internalNote: 'Board review',
+				configuration: {},
+				configurationSchemaVersion: 1
+			});
+			expect(report.locator).toHaveLength(36);
+			const [event] = await database
+				.select({ eventType: organizationEvents.eventType, data: organizationEvents.data })
+				.from(organizationEvents)
+				.where(
+					and(
+						eq(organizationEvents.organizationId, organizationId),
+						eq(organizationEvents.subjectId, report.id)
+					)
+				);
+			expect(event.eventType).toBe('conversation.report.created');
+			expect(JSON.stringify(event.data)).not.toContain(report.locator);
+			expect(JSON.stringify(event.data)).not.toContain('Board review');
+		});
+	});
+
+	it('counts Unicode code points when validating the internal note limit', async () => {
+		await inRollbackTransaction(async ({ database, organizationId, conversationId }) => {
+			const repository = createConversationReportsRepository(database, authorization());
+			const acceptedNote = '😀'.repeat(300);
+			const report = await repository.createReport({
+				organizationId,
+				conversationId,
+				internalNote: acceptedNote
+			});
+
+			expect(report.internalNote).toBe(acceptedNote);
+			await expect(
+				repository.createReport({
+					organizationId,
+					conversationId,
+					internalNote: '😀'.repeat(501)
+				})
+			).rejects.toMatchObject({ status: 400, code: 'note-too-long' });
+		});
+	});
+
+	it('updates visibility and note, rejects stale writes, then soft deletes the report', async () => {
+		await inRollbackTransaction(
+			async ({ database, organizationId, conversationId, conversationSlug }) => {
+				const repository = createConversationReportsRepository(database, authorization());
+				const created = await repository.createReport({ organizationId, conversationId });
+				const privateReport = await repository.setReportVisibility({
+					organizationId,
+					conversationId,
+					reportId: created.id,
+					visibility: 'private',
+					expectedUpdatedAt: created.updatedAt
+				});
+				await expect(
+					repository.updateReportNote({
+						organizationId,
+						conversationId,
+						reportId: created.id,
+						internalNote: 'stale',
+						expectedUpdatedAt: created.updatedAt
+					})
+				).rejects.toMatchObject({ status: 409 });
+				const noted = await repository.updateReportNote({
+					organizationId,
+					conversationId,
+					reportId: created.id,
+					internalNote: 'Private link',
+					expectedUpdatedAt: privateReport.updatedAt
+				});
+				await repository.deleteReport({
+					organizationId,
+					conversationId,
+					reportId: created.id,
+					expectedUpdatedAt: noted.updatedAt
+				});
+
+				expect(await repository.listReports(organizationId, conversationId)).toEqual([]);
+				const [deleted] = await database
+					.select({
+						deletedAt: conversationReports.deletedAt,
+						locator: conversationReports.locator
+					})
+					.from(conversationReports)
+					.where(eq(conversationReports.id, created.id));
+				expect(deleted.deletedAt).toBeInstanceOf(Date);
+				expect(deleted.locator).toBe(created.locator);
+				const events = await database
+					.select({ eventType: organizationEvents.eventType })
+					.from(organizationEvents)
+					.where(eq(organizationEvents.subjectId, created.id));
+				expect(events.map(({ eventType }) => eventType)).toEqual([
+					'conversation.report.created',
+					'conversation.report.visibility-updated',
+					'conversation.report.note-updated',
+					'conversation.report.deleted'
+				]);
+				expect(
+					await repository.resolveForViewing(organizationId, conversationSlug, created.locator)
+				).toBeNull();
+			}
+		);
+	});
+
+	it('resolves only the exact active conversation and never returns administration fields', async () => {
+		await inRollbackTransaction(
+			async ({ database, organizationId, conversationId, conversationSlug }) => {
+				const repository = createConversationReportsRepository(database, authorization());
+				const report = await repository.createReport({
+					organizationId,
+					conversationId,
+					internalNote: 'Must stay private'
+				});
+				const resolved = await repository.resolveForViewing(
+					organizationId,
+					conversationSlug,
+					report.locator
+				);
+				expect(resolved).toMatchObject({
+					reportId: report.id,
+					conversationId,
+					visibility: 'public',
+					title: 'Report conversation'
+				});
+				expect(resolved).not.toHaveProperty('internalNote');
+				expect(resolved).not.toHaveProperty('configuration');
+				expect(
+					await repository.resolveForViewing(organizationId, 'wrong-slug', report.locator)
+				).toBeNull();
+			}
+		);
+	});
+});
+
+describe('conversation reports authorization boundary', () => {
+	it('rejects administration access before touching the database', async () => {
+		const repository = createConversationReportsRepository(
+			{} as OrganizationDb,
+			authorization(false)
+		);
+		await expect(repository.listReports('org', 'conversation')).rejects.toThrow('denied');
+		await expect(
+			repository.createReport({ organizationId: 'org', conversationId: 'conversation' })
+		).rejects.toThrow('denied');
+	});
+});
