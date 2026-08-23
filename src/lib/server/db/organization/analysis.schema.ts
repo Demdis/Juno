@@ -14,9 +14,12 @@ import {
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
 import { conversations, statements } from './conversations.schema';
+import { conversationReportRevisions, conversationReports } from './conversation-reports.schema';
 import { participants } from './participants.schema';
 
 const currentTimestamp = timestampMsDefault;
+
+export type AnalysisJobPurpose = 'canonical' | 'report';
 
 export const analysisAlgorithmVersions = pgTable(
 	'analysis_algorithm_version',
@@ -164,12 +167,179 @@ export const conversationAnalysisRequests = pgTable(
 	]
 );
 
+export const conversationReportAnalysisRequests = pgTable(
+	'conversation_report_analysis_request',
+	{
+		organizationId: text('organization_id').notNull(),
+		conversationId: text('conversation_id').notNull(),
+		reportId: text('report_id').notNull(),
+		windowId: text('window_id'),
+		requestRevision: integer('request_revision').notNull(),
+		status: text('status', {
+			enum: ['idle', 'pending', 'dispatched', 'processing']
+		}).notNull(),
+		reason: text('reason', {
+			enum: ['config-edit', 'vote-window', 'reconcile']
+		}),
+		targetConfigurationRevision: integer('target_configuration_revision').notNull(),
+		targetInputVersion: integer('target_input_version').notNull(),
+		targetVoteVersion: integer('target_vote_version').notNull(),
+		desiredAlgorithmVersionId: text('desired_algorithm_version_id').references(
+			() => analysisAlgorithmVersions.id,
+			{ onDelete: 'restrict' }
+		),
+		publicationGeneration: integer('publication_generation').notNull(),
+		eligibleAt: timestampMs('eligible_at'),
+		dispatchedAt: timestampMs('dispatched_at'),
+		hatchetRunId: text('hatchet_run_id'),
+		lastCompletedConfigurationRevision: integer('last_completed_configuration_revision'),
+		lastCompletedInputVersion: integer('last_completed_input_version'),
+		lastCompletedAt: timestampMs('last_completed_at'),
+		lastErrorCode: text('last_error_code'),
+		lastErrorMessage: text('last_error_message'),
+		updatedAt: timestampMs('updated_at')
+			.default(currentTimestamp)
+			.$onUpdate(() => new Date())
+			.notNull()
+	},
+	(table) => [
+		primaryKey({
+			name: 'conversation_report_analysis_request_pk',
+			columns: [table.organizationId, table.conversationId, table.reportId]
+		}),
+		uniqueIndex('conversation_report_analysis_request_window_uidx')
+			.on(table.organizationId, table.windowId)
+			.where(sql`${table.windowId} is not null`),
+		index('conversation_report_analysis_request_eligible_reconciliation_idx').on(
+			table.status,
+			table.eligibleAt,
+			table.organizationId,
+			table.conversationId,
+			table.reportId
+		),
+		index('conversation_report_analysis_request_stale_reconciliation_idx').on(
+			table.status,
+			table.updatedAt,
+			table.organizationId,
+			table.conversationId,
+			table.reportId
+		),
+		foreignKey({
+			name: 'conversation_report_analysis_request_report_fk',
+			columns: [table.organizationId, table.conversationId, table.reportId],
+			foreignColumns: [
+				conversationReports.organizationId,
+				conversationReports.conversationId,
+				conversationReports.id
+			]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'conversation_report_analysis_request_target_revision_fk',
+			columns: [
+				table.organizationId,
+				table.conversationId,
+				table.reportId,
+				table.targetConfigurationRevision
+			],
+			foreignColumns: [
+				conversationReportRevisions.organizationId,
+				conversationReportRevisions.conversationId,
+				conversationReportRevisions.reportId,
+				conversationReportRevisions.revision
+			]
+		}).onDelete('restrict'),
+		foreignKey({
+			name: 'conversation_report_analysis_request_last_completed_revision_fk',
+			columns: [
+				table.organizationId,
+				table.conversationId,
+				table.reportId,
+				table.lastCompletedConfigurationRevision
+			],
+			foreignColumns: [
+				conversationReportRevisions.organizationId,
+				conversationReportRevisions.conversationId,
+				conversationReportRevisions.reportId,
+				conversationReportRevisions.revision
+			]
+		}).onDelete('restrict'),
+		check(
+			'conversation_report_analysis_request_request_revision_check',
+			sql`${table.requestRevision} >= 0`
+		),
+		check(
+			'conversation_report_analysis_request_status_check',
+			sql`${table.status} in ('idle', 'pending', 'dispatched', 'processing')`
+		),
+		check(
+			'conversation_report_analysis_request_reason_check',
+			sql`${table.reason} is null or ${table.reason} in ('config-edit', 'vote-window', 'reconcile')`
+		),
+		check(
+			'conversation_report_analysis_request_target_configuration_revision_check',
+			sql`${table.targetConfigurationRevision} > 0`
+		),
+		check(
+			'conversation_report_analysis_request_target_input_version_check',
+			sql`${table.targetInputVersion} >= 0`
+		),
+		check(
+			'conversation_report_analysis_request_target_vote_version_check',
+			sql`${table.targetVoteVersion} >= 0 and ${table.targetVoteVersion} <= ${table.targetInputVersion}`
+		),
+		check(
+			'conversation_report_analysis_request_publication_generation_check',
+			sql`${table.publicationGeneration} >= 0`
+		),
+		check(
+			'conversation_report_analysis_request_last_completed_configuration_revision_check',
+			sql`${table.lastCompletedConfigurationRevision} is null or ${table.lastCompletedConfigurationRevision} > 0`
+		),
+		check(
+			'conversation_report_analysis_request_last_completed_input_version_check',
+			sql`${table.lastCompletedInputVersion} is null or ${table.lastCompletedInputVersion} >= 0`
+		),
+		check(
+			'conversation_report_analysis_request_completion_shape_check',
+			sql`(${table.lastCompletedAt} is null and ${table.lastCompletedConfigurationRevision} is null and ${table.lastCompletedInputVersion} is null)
+				or (${table.lastCompletedAt} is not null and ${table.lastCompletedConfigurationRevision} is not null and ${table.lastCompletedInputVersion} is not null)`
+		),
+		check(
+			'conversation_report_analysis_request_status_shape_check',
+			sql`(
+				(${table.status} = 'idle'
+					and ${table.windowId} is null
+					and ${table.reason} is null
+					and ${table.eligibleAt} is null
+					and ${table.dispatchedAt} is null
+					and ${table.hatchetRunId} is null)
+				or (${table.status} = 'pending'
+					and ${table.windowId} is not null
+					and ${table.reason} is not null
+					and ${table.eligibleAt} is not null
+					and ${table.dispatchedAt} is null
+					and ${table.hatchetRunId} is null)
+				or (${table.status} in ('dispatched', 'processing')
+					and ${table.windowId} is not null
+					and ${table.reason} is not null
+					and ${table.eligibleAt} is not null
+					and ${table.dispatchedAt} is not null
+					and ${table.hatchetRunId} is not null)
+			)`
+		)
+	]
+);
+
 export const analysisJobs = pgTable(
 	'analysis_job',
 	{
 		id: text('id').primaryKey(),
 		organizationId: text('organization_id').notNull(),
 		conversationId: text('conversation_id').notNull(),
+		purpose: text('purpose').$type<AnalysisJobPurpose>().default('canonical').notNull(),
+		reportId: text('report_id'),
+		reportConfigurationRevision: integer('report_configuration_revision'),
+		configurationSha256: text('configuration_sha256'),
 		windowId: text('window_id').notNull(),
 		requestRevision: integer('request_revision').notNull(),
 		analysisInputVersion: integer('analysis_input_version').notNull(),
@@ -202,13 +372,26 @@ export const analysisJobs = pgTable(
 	},
 	(table) => [
 		unique('analysis_job_tenant_id_uidx').on(table.organizationId, table.conversationId, table.id),
-		unique('analysis_job_domain_identity_uidx').on(
-			table.organizationId,
-			table.conversationId,
-			table.analysisInputVersion,
-			table.algorithmVersionId,
-			table.publicationGeneration
-		),
+		uniqueIndex('analysis_job_canonical_domain_identity_uidx')
+			.on(
+				table.organizationId,
+				table.conversationId,
+				table.analysisInputVersion,
+				table.algorithmVersionId,
+				table.publicationGeneration
+			)
+			.where(sql`${table.purpose} = 'canonical'`),
+		uniqueIndex('analysis_job_report_domain_identity_uidx')
+			.on(
+				table.organizationId,
+				table.conversationId,
+				table.reportId,
+				table.reportConfigurationRevision,
+				table.analysisInputVersion,
+				table.algorithmVersionId,
+				table.publicationGeneration
+			)
+			.where(sql`${table.purpose} = 'report'`),
 		index('analysis_job_history_idx').on(
 			table.organizationId,
 			table.conversationId,
@@ -226,6 +409,39 @@ export const analysisJobs = pgTable(
 			columns: [table.organizationId, table.conversationId],
 			foreignColumns: [conversations.organizationId, conversations.id]
 		}).onDelete('cascade'),
+		foreignKey({
+			name: 'analysis_job_report_revision_fk',
+			columns: [
+				table.organizationId,
+				table.conversationId,
+				table.reportId,
+				table.reportConfigurationRevision
+			],
+			foreignColumns: [
+				conversationReportRevisions.organizationId,
+				conversationReportRevisions.conversationId,
+				conversationReportRevisions.reportId,
+				conversationReportRevisions.revision
+			]
+		}).onDelete('restrict'),
+		check('analysis_job_purpose_check', sql`${table.purpose} in ('canonical', 'report')`),
+		check(
+			'analysis_job_purpose_shape_check',
+			sql`(
+				(${table.purpose} = 'canonical'
+					and ${table.reportId} is null
+					and ${table.reportConfigurationRevision} is null
+					and ${table.configurationSha256} is null)
+				or (${table.purpose} = 'report'
+					and ${table.reportId} is not null
+					and ${table.reportConfigurationRevision} is not null
+					and ${table.configurationSha256} is not null)
+			)`
+		),
+		check(
+			'analysis_job_configuration_sha256_check',
+			sql`${table.configurationSha256} is null or (length(${table.configurationSha256}) = 64 and ${table.configurationSha256} !~ '[^0-9a-f]')`
+		),
 		check('analysis_job_request_revision_check', sql`${table.requestRevision} >= 0`),
 		check('analysis_job_analysis_input_version_check', sql`${table.analysisInputVersion} >= 0`),
 		check(
@@ -547,6 +763,67 @@ export const conversationAnalysisPublications = pgTable(
 			]
 		}).onDelete('restrict'),
 		check('conversation_analysis_publication_revision_check', sql`${table.revision} >= 0`)
+	]
+);
+
+export const conversationReportPublications = pgTable(
+	'conversation_report_publication',
+	{
+		organizationId: text('organization_id').notNull(),
+		conversationId: text('conversation_id').notNull(),
+		reportId: text('report_id').notNull(),
+		activeResultId: text('active_result_id').notNull(),
+		activeConfigurationRevision: integer('active_configuration_revision').notNull(),
+		revision: integer('revision').notNull(),
+		publishedAt: timestampMs('published_at').notNull(),
+		updatedAt: timestampMs('updated_at')
+			.default(currentTimestamp)
+			.$onUpdate(() => new Date())
+			.notNull()
+	},
+	(table) => [
+		primaryKey({
+			name: 'conversation_report_publication_pk',
+			columns: [table.organizationId, table.conversationId, table.reportId]
+		}),
+		foreignKey({
+			name: 'conversation_report_publication_report_fk',
+			columns: [table.organizationId, table.conversationId, table.reportId],
+			foreignColumns: [
+				conversationReports.organizationId,
+				conversationReports.conversationId,
+				conversationReports.id
+			]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'conversation_report_publication_active_result_fk',
+			columns: [table.organizationId, table.conversationId, table.activeResultId],
+			foreignColumns: [
+				analysisResults.organizationId,
+				analysisResults.conversationId,
+				analysisResults.id
+			]
+		}).onDelete('restrict'),
+		foreignKey({
+			name: 'conversation_report_publication_active_revision_fk',
+			columns: [
+				table.organizationId,
+				table.conversationId,
+				table.reportId,
+				table.activeConfigurationRevision
+			],
+			foreignColumns: [
+				conversationReportRevisions.organizationId,
+				conversationReportRevisions.conversationId,
+				conversationReportRevisions.reportId,
+				conversationReportRevisions.revision
+			]
+		}).onDelete('restrict'),
+		check(
+			'conversation_report_publication_active_configuration_revision_check',
+			sql`${table.activeConfigurationRevision} > 0`
+		),
+		check('conversation_report_publication_revision_check', sql`${table.revision} >= 0`)
 	]
 );
 

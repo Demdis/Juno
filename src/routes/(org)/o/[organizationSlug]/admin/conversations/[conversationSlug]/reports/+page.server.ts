@@ -7,12 +7,20 @@ import { createRequestOrganizationsContext } from '$lib/server/repositories/requ
 import { error, fail, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
-const serializeReport = (report: ConversationReport) => ({
+const serializeReport = (report: ConversationReport, canEdit: boolean) => ({
 	id: report.id,
 	locator: report.locator,
 	visibility: report.visibility,
 	internalNote: report.internalNote,
 	configurationSchemaVersion: report.configurationSchemaVersion,
+	configurationRevision: report.configurationRevision,
+	renderMode: report.renderMode,
+	isRefreshing: report.isRefreshing,
+	lastSuccessfulAt: report.lastSuccessfulAt?.toISOString() ?? null,
+	lastErrorCode: report.lastErrorCode,
+	selectedSourceCount: report.configuration.sourceIds?.length ?? 0,
+	statementWeightCount: report.configuration.statementWeights?.length ?? 0,
+	configuration: canEdit ? report.configuration : undefined,
 	createdAt: report.createdAt.toISOString(),
 	updatedAt: report.updatedAt.toISOString()
 });
@@ -35,7 +43,13 @@ const mutationFailure = (
 				? m.conversation_admin_reports_error_note_too_long()
 				: cause.code === 'stale'
 					? m.conversation_admin_reports_error_stale()
-					: m.conversation_admin_reports_error_not_found()
+					: cause.code === 'configuration-invalid'
+						? m.conversation_admin_reports_error_configuration_invalid()
+						: cause.code === 'source-not-found'
+							? m.conversation_admin_reports_error_source_not_found()
+							: cause.code === 'statement-not-found'
+								? m.conversation_admin_reports_error_statement_not_found()
+								: m.conversation_admin_reports_error_not_found()
 	});
 };
 
@@ -50,13 +64,34 @@ const resolveContext = async (event: RequestEvent) => {
 		event.params.conversationSlug!
 	);
 	if (!conversation) error(404, m.organization_admin_conversation_not_found());
-	return { organization, conversation, reports: context.reports };
+	return {
+		organization,
+		conversation,
+		reports: context.reports,
+		sources: context.sources,
+		repository: context.repository
+	};
 };
 
 export const load: PageServerLoad = async (event) => {
-	const { organization, conversation, reports } = await resolveContext(event);
+	const { organization, conversation, reports, sources, repository } = await resolveContext(event);
+	const parent = await event.parent();
+	const canEdit = parent.conversationPermissions.canEditReport;
+	const [reportRows, sourceRows, statementRows] = await Promise.all([
+		reports.listReports(organization.id, conversation.id),
+		canEdit ? sources.list(organization.id) : Promise.resolve([]),
+		canEdit ? repository.listStatements(organization.id, conversation.id) : Promise.resolve([])
+	]);
 	return {
-		reports: (await reports.listReports(organization.id, conversation.id)).map(serializeReport)
+		reports: reportRows.map((report) => serializeReport(report, canEdit)),
+		configurationOptions: canEdit
+			? {
+					sources: sourceRows.map(({ id, name, status }) => ({ id, name, status })),
+					statements: statementRows
+						.filter(({ status }) => status === 'published')
+						.map(({ id, body }) => ({ id, body }))
+				}
+			: null
 	};
 };
 
@@ -82,6 +117,31 @@ export const actions: Actions = {
 			return { createdReportId: report.id };
 		} catch (cause) {
 			return mutationFailure(cause, { internalNote });
+		}
+	},
+
+	configuration: async (event) => {
+		const { organization, conversation, reports } = await resolveContext(event);
+		const formData = await event.request.formData();
+		const reportId = formString(formData, 'reportId');
+		const sourceIds = formData
+			.getAll('sourceId')
+			.filter((value): value is string => typeof value === 'string');
+		const statementWeights = Array.from(formData.entries()).flatMap(([key, value]) => {
+			if (!key.startsWith('weight:') || typeof value !== 'string' || value.trim() === '') return [];
+			return [{ statementId: key.slice('weight:'.length), weight: Number(value) }];
+		});
+		try {
+			await reports.updateReportConfiguration({
+				organizationId: organization.id,
+				conversationId: conversation.id,
+				reportId,
+				configuration: { sourceIds, statementWeights },
+				expectedUpdatedAt: new Date(formString(formData, 'expectedUpdatedAt'))
+			});
+			return { updated: true };
+		} catch (cause) {
+			return mutationFailure(cause, { reportId });
 		}
 	},
 

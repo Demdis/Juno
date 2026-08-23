@@ -437,45 +437,67 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 	async getPublishedPublicReport(
 		organizationId: string,
 		conversationId: string,
-		participantId: string | null
+		participantId: string | null,
+		resolvedResultId?: string
 	): Promise<PublicReportResult | null> {
-		const [published] = await database
-			.select({
-				resultId: conversationAnalysisPublications.activeResultId,
-				voteVersion: analysisResults.sourceVoteVersion,
-				generatedAt: analysisResults.generatedAt,
-				participantCount: analysisResults.participantCount,
-				participantsClustered: analysisResults.participantsClustered,
-				voteCount: analysisResults.voteCount,
-				statementCount: analysisResults.statementCount,
-				clusterCount: analysisResults.clusterCount,
-				lastVoteAt: analysisResults.lastVoteAt,
-				startedAt: conversations.createdAt,
-				conversationStatus: conversations.status
-			})
-			.from(conversationAnalysisPublications)
-			.innerJoin(
-				analysisResults,
-				and(
-					eq(analysisResults.organizationId, conversationAnalysisPublications.organizationId),
-					eq(analysisResults.conversationId, conversationAnalysisPublications.conversationId),
-					eq(analysisResults.id, conversationAnalysisPublications.activeResultId)
-				)
-			)
-			.innerJoin(
-				conversations,
-				and(
-					eq(conversations.organizationId, conversationAnalysisPublications.organizationId),
-					eq(conversations.id, conversationAnalysisPublications.conversationId)
-				)
-			)
-			.where(
-				and(
-					eq(conversationAnalysisPublications.organizationId, organizationId),
-					eq(conversationAnalysisPublications.conversationId, conversationId)
-				)
-			)
-			.limit(1);
+		const selection = {
+			resultId: analysisResults.id,
+			voteVersion: analysisResults.sourceVoteVersion,
+			generatedAt: analysisResults.generatedAt,
+			participantCount: analysisResults.participantCount,
+			participantsClustered: analysisResults.participantsClustered,
+			voteCount: analysisResults.voteCount,
+			statementCount: analysisResults.statementCount,
+			clusterCount: analysisResults.clusterCount,
+			lastVoteAt: analysisResults.lastVoteAt,
+			startedAt: conversations.createdAt,
+			conversationStatus: conversations.status
+		};
+		const [published] = resolvedResultId
+			? await database
+					.select(selection)
+					.from(analysisResults)
+					.innerJoin(
+						conversations,
+						and(
+							eq(conversations.organizationId, analysisResults.organizationId),
+							eq(conversations.id, analysisResults.conversationId)
+						)
+					)
+					.where(
+						and(
+							eq(analysisResults.organizationId, organizationId),
+							eq(analysisResults.conversationId, conversationId),
+							eq(analysisResults.id, resolvedResultId),
+							eq(analysisResults.status, 'ready')
+						)
+					)
+					.limit(1)
+			: await database
+					.select(selection)
+					.from(conversationAnalysisPublications)
+					.innerJoin(
+						analysisResults,
+						and(
+							eq(analysisResults.organizationId, conversationAnalysisPublications.organizationId),
+							eq(analysisResults.conversationId, conversationAnalysisPublications.conversationId),
+							eq(analysisResults.id, conversationAnalysisPublications.activeResultId)
+						)
+					)
+					.innerJoin(
+						conversations,
+						and(
+							eq(conversations.organizationId, conversationAnalysisPublications.organizationId),
+							eq(conversations.id, conversationAnalysisPublications.conversationId)
+						)
+					)
+					.where(
+						and(
+							eq(conversationAnalysisPublications.organizationId, organizationId),
+							eq(conversationAnalysisPublications.conversationId, conversationId)
+						)
+					)
+					.limit(1);
 		if (!published) return null;
 
 		const closedEvent =
@@ -709,6 +731,14 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 		conversationId: string
 	): Promise<PublicReportResult | null> {
 		return this.getPublishedPublicReport(organizationId, conversationId, null);
+	},
+
+	async getUnpersonalizedPublicReportForResult(
+		organizationId: string,
+		conversationId: string,
+		resultId: string
+	): Promise<PublicReportResult | null> {
+		return this.getPublishedPublicReport(organizationId, conversationId, null, resultId);
 	},
 
 	async getParticipantProjection(

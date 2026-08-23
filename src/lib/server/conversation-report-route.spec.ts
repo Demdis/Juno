@@ -20,6 +20,8 @@ describe('conversation report variant route boundary', () => {
 		expect(routeSource).toContain('canViewConversationReport');
 		expect(hooksSource).toContain("routeId.includes('/(reporting)/')");
 		expect(hooksSource).toContain("'/admin/conversations/[conversationSlug]/report'");
+		expect(routeSource).toContain('resolved.usesCanonicalAnalysis');
+		expect(routeSource).toContain('loadUnpersonalizedPublicReportForResult');
 	});
 
 	it('loads source analytics only through the private admin analysis boundary', () => {

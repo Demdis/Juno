@@ -1,6 +1,6 @@
 # Conversation analysis and report variants
 
-**Status:** Initial canonical-alias release implemented
+**Status:** Saved configurable reports implemented
 **Last updated:** 2026-08-23
 
 This document defines three conversation reporting surfaces and the first implementation slice for
@@ -41,7 +41,11 @@ The first release provides:
 - list, copy-link, visibility, note-edit, and delete controls;
 - versioned JSONB configuration initialized to an empty object;
 - soft deletion with no restore operation;
-- unpersonalized rendering of the latest canonical publication;
+- unpersonalized rendering of the latest canonical publication for empty configurations;
+- source-touch participant filtering and per-statement PCA contribution weights;
+- immutable configuration revisions, report-specific runs, and isolated publication pointers;
+- immediate regeneration after configuration edits and approximately one-minute vote refreshes;
+- retention of the last successful custom result while a replacement runs or fails;
 - a detailed Analysis tab with statistics (including rejected statements), source performance,
   group distribution, statement-level vote counts, and detailed sorting; and
 - authorization, repository, route, and UI tests.
@@ -49,19 +53,16 @@ The first release provides:
 The first release explicitly does **not** provide:
 
 - report names or generated “untitled” names;
-- a configuration editor;
-- report-specific analysis jobs, artifacts, results, or publication pointers;
-- manual regeneration;
-- separate background scheduling;
+- a separate manual regeneration button (saving changed configuration regenerates immediately);
 - participant creation or source attribution when a report is viewed;
 - a detailed identity-bearing participant view; or
 - explanatory reports.
 
-Because every initial configuration is empty, running clustering independently for each report would
-only duplicate the canonical computation. Every active report therefore resolves
-`conversation_analysis_publication.active_result_id` at request time. When canonical analysis is
-republished after votes or other clustering input changes, all variants show the new result without
-report-specific work.
+An empty configuration is a canonical alias and resolves
+`conversation_analysis_publication.active_result_id` at request time without duplicate computation.
+A non-empty configuration creates an immutable revision and a report-specific analysis request. Its
+result may advance only `conversation_report_publication`; it cannot affect participant voting or the
+canonical publication.
 
 ## Report record
 
@@ -106,14 +107,19 @@ The initial implementation generates the internal ID and locator on the server. 
 supply either value, trusted tenant IDs, actor IDs, configuration, or configuration schema version.
 A UUIDv4 or an equivalently strong random URL-safe value is sufficient for the locator.
 
-Configuration is deliberately inert in the first release:
+Configuration schema version 1 is declarative and normalized:
 
 ```json
-{}
+{
+	"sourceIds": ["source_123"],
+	"statementWeights": [{ "statementId": "statement_456", "weight": 3 }]
+}
 ```
 
-There is no revision table yet. `configuration_schema_version = 1` exists only so future code can
-validate and migrate the JSON contract safely.
+Source IDs and statement IDs are validated against the trusted organization/conversation. Weights are
+finite, greater than zero, and at most 10; weight 1 and empty arrays are omitted. `{}` is the sole
+canonical-alias representation. Every change creates an immutable `conversation_report_revision`
+with a canonical SHA-256 hash.
 
 ## Visibility and URL behavior
 
@@ -167,14 +173,16 @@ Opening a report variant is a read-only reporting action. It must not:
 Add an unpersonalized canonical-report repository path rather than passing a synthetic participant ID
 to `getPublishedPublicReport(...)`. The unpersonalized report:
 
-- begins at the current canonical publication pointer;
+- begins at the canonical publication pointer for `{}` or the report publication pointer for a
+  configured report;
 - uses the same privacy-safe report contract and components;
 - includes anonymous projected points without participant IDs;
 - sets `map.me` to `null`; and
 - does not alter the existing personalized canonical participant route.
 
-If no canonical publication exists, Analysis and report variants show the existing simple report-
-preparation/empty state. Creating a report does not trigger a separate analysis request.
+If the selected publication does not exist, Analysis and report variants show the existing simple
+report-preparation/empty state. Creating an empty report does not trigger duplicate analysis; saving a
+non-empty configuration requests report-specific analysis immediately.
 
 ## Authorization
 
@@ -186,8 +194,8 @@ report:edit
 ```
 
 `report:edit` replaces the currently unused/planned `report:publish` action for this product surface.
-No separate `analysis:run` permission is required because the first release does not create custom
-analysis runs.
+No separate `analysis:run` permission is required. Saved report configuration and regeneration remain
+part of `report:edit`.
 
 Recommended role policy:
 
@@ -278,7 +286,8 @@ Deletion is soft and final from the product's perspective:
 - the locator remains reserved permanently; and
 - the row and immutable events remain for audit and future cleanup policy.
 
-The first release has no report-owned analysis data to clean up.
+Soft deletion removes pending report work and immediately disables rendering. Immutable revisions,
+results, publications, artifacts, and events remain available for audit and later retention cleanup.
 
 ## Routes and navigation
 
@@ -347,7 +356,8 @@ there is no restore operation.
 Place this under a reporting route group that does not inherit voting participation behavior. The
 route independently resolves organization, conversation, report, visibility, and canonical result.
 It renders the existing public-report component and language behavior without participant
-personalization.
+personalization. Empty configurations follow canonical publication; configured reports render their
+last successful report publication and show preparation only before the first success.
 
 ## UI states
 
@@ -412,7 +422,9 @@ is published.
 
 ### Canonical rendering
 
-- Analysis and variants resolve the latest canonical publication on every request.
+- Analysis and empty report variants resolve the latest canonical publication on every request.
+- Configured variants resolve only their report-specific publication and never silently fall back to
+  canonical data.
 - Analysis source totals use first-touch attribution and its group columns use only participant
   projections from the same active canonical result.
 - Analysis source rows with zero valid votes are excluded and remaining rows are ordered by valid
@@ -422,7 +434,8 @@ is published.
 - Two active variants render equivalent canonical results.
 - Unpersonalized output has no participant IDs and `map.me` is null.
 - The existing canonical report remains personalized and otherwise unchanged.
-- No report-specific request, job, artifact, result, or publication is created.
+- Configured reports create purpose-marked jobs, artifacts, results, and isolated report
+  publications; database guards reject report results from the canonical publication.
 
 ### UI
 
@@ -471,29 +484,11 @@ src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/rep
 src/routes/(org)/o/[organizationSlug]/(reporting)/c/[conversationSlug]/reports/[reportLocator]/
 ```
 
-## Future custom analysis
+## Future on-demand analysis
 
-The initial schema preserves a place for versioned configuration. The shared worker now has tested
-algorithm primitives for whole-participant source-touch selection and multi-statement PCA contribution
-weights, but report configuration, report-owned runs, and publication remain unimplemented. The next
-slice should:
-
-1. Define and validate a versioned report configuration containing selected source IDs and optional
-   statement weights.
-2. Add immutable configuration revisions so completed runs retain their exact input definition.
-3. Add purpose-aware report runs that reuse analysis execution infrastructure but cannot update
-   `conversation_analysis_publication`.
-4. Freeze the report revision, conversation input version, algorithm version/options, and exact input
-   artifact for each run.
-5. Add a separate `conversation_report_publication` pointer scoped to organization, conversation, and
-   report.
-6. Refresh configured reports after canonical-sensitive mutations using a bounded, slower coalescing
-   interval, initially around one minute, rather than creating one job per vote.
-7. Keep the last successful report result visible while a replacement runs or fails.
-8. Continue using the canonical publication as the fallback for empty configuration.
-
-Source filtering uses the authoritative provenance union documented in
-[analysis-clustering.md](./analysis-clustering.md): any selected-source touch admits the canonical
-merged participant, then all of that participant's effective votes enter the run. Source identifiers
-and statement weights belong in validated versioned declarative configuration; the browser must never
-submit SQL or a trusted participant set.
+Saved custom reports now implement versioned source-touch filtering, statement weights, isolated
+report jobs/publications, and bounded automatic refresh. The next separate product is exploratory
+on-demand analysis: an administrator can adjust draft values, run temporary private analyses, compare
+results, and optionally save a successful setup as a report revision. That work must reuse the same
+validated configuration and purpose-isolated worker boundaries without exposing arbitrary SQL,
+trusted participant sets, or report publications to draft runs.

@@ -30,6 +30,10 @@ const eventPolicy: Record<
 	'conversation.returned-to-draft': { visibility: 'public', retentionClass: 'permanent' },
 	'conversation.archived': { visibility: 'public', retentionClass: 'permanent' },
 	'conversation.report.created': { visibility: 'private', retentionClass: 'permanent' },
+	'conversation.report.configuration-updated': {
+		visibility: 'private',
+		retentionClass: 'permanent'
+	},
 	'conversation.report.visibility-updated': {
 		visibility: 'private',
 		retentionClass: 'permanent'
@@ -189,6 +193,18 @@ type OrganizationEventDataMap = {
 			visibility: 'public' | 'private';
 			hasInternalNote: boolean;
 			configurationSchemaVersion: number;
+		};
+	};
+	'conversation.report.configuration-updated': {
+		report: {
+			revisionBefore: number;
+			revisionAfter: number;
+			wasCanonicalAlias: boolean;
+			isCanonicalAlias: boolean;
+			selectedSourceCount: number;
+			statementWeightCount: number;
+			configurationSchemaVersion: number;
+			configurationSha256: string;
 		};
 	};
 	'conversation.report.visibility-updated': {

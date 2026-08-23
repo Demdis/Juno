@@ -8,7 +8,12 @@ from pathlib import Path
 from hatchet_sdk import Context, Hatchet
 from pydantic import BaseModel, ConfigDict, Field
 
-from analysis_worker.persist import list_eligible_windows, process_window
+from analysis_worker.persist import (
+    list_eligible_report_windows,
+    list_eligible_windows,
+    process_report_window,
+    process_window,
+)
 
 
 class WindowInput(BaseModel):
@@ -22,6 +27,13 @@ class WindowInput(BaseModel):
     eligible_at: str | None = Field(default=None, alias="eligibleAt")
     target_input_version: int | None = Field(default=None, alias="targetInputVersion")
     target_vote_version: int | None = Field(default=None, alias="targetVoteVersion")
+
+
+class ReportWindowInput(WindowInput):
+    report_id: str = Field(alias="reportId")
+    target_configuration_revision: int | None = Field(
+        default=None, alias="targetConfigurationRevision"
+    )
 
 
 def load_dev_vars() -> None:
@@ -48,6 +60,9 @@ os.environ.setdefault("HATCHET_CLIENT_HOST_PORT", "127.0.0.1:7077")
 
 hatchet = Hatchet()
 workflow = hatchet.workflow(name="conversation-analysis", input_validator=WindowInput)
+report_workflow = hatchet.workflow(
+    name="conversation-report-analysis", input_validator=ReportWindowInput
+)
 
 
 @workflow.task(name="process-window", execution_timeout=timedelta(minutes=10))
@@ -55,6 +70,19 @@ def process_conversation_window(window: WindowInput, ctx: Context) -> dict:
     return process_window(
         organization_id=window.organization_id,
         conversation_id=window.conversation_id,
+        window_id=window.window_id,
+        hatchet_run_id=ctx.workflow_run_id,
+    )
+
+
+@report_workflow.task(
+    name="process-report-window", execution_timeout=timedelta(minutes=10)
+)
+def process_conversation_report_window(window: ReportWindowInput, ctx: Context) -> dict:
+    return process_report_window(
+        organization_id=window.organization_id,
+        conversation_id=window.conversation_id,
+        report_id=window.report_id,
         window_id=window.window_id,
         hatchet_run_id=ctx.workflow_run_id,
     )
@@ -71,11 +99,24 @@ def reconcile_once() -> None:
             hatchet_run_id=pending.get("hatchet_run_id"),
         )
         print(f"reconciled {pending['window_id']}: {result.get('status')}")
+    for pending in list_eligible_report_windows():
+        if not pending.get("window_id"):
+            continue
+        result = process_report_window(
+            organization_id=pending["organization_id"],
+            conversation_id=pending["conversation_id"],
+            report_id=pending["report_id"],
+            window_id=pending["window_id"],
+            hatchet_run_id=pending.get("hatchet_run_id"),
+        )
+        print(f"reconciled report {pending['window_id']}: {result.get('status')}")
 
 
 def main() -> None:
-    worker = hatchet.worker("juno-analysis-worker", workflows=[workflow])
-    print("Python analysis worker listening for conversation-analysis")
+    worker = hatchet.worker(
+        "juno-analysis-worker", workflows=[workflow, report_workflow]
+    )
+    print("Python analysis worker listening for conversation analysis workflows")
 
     def _reconcile() -> None:
         while True:

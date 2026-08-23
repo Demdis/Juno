@@ -1,3 +1,4 @@
+import type { ConversationReportConfigurationV1 } from '$lib/server/conversation-report-configuration';
 import { sql } from 'drizzle-orm';
 import { timestampMs, timestampMsDefault } from '../columns';
 import {
@@ -7,6 +8,7 @@ import {
 	integer,
 	jsonb,
 	pgTable,
+	primaryKey,
 	text,
 	unique
 } from 'drizzle-orm/pg-core';
@@ -27,10 +29,11 @@ export const conversationReports = pgTable(
 			.notNull(),
 		internalNote: text('internal_note'),
 		configuration: jsonb('configuration')
-			.$type<Record<string, unknown>>()
+			.$type<ConversationReportConfigurationV1>()
 			.default(sql`'{}'::jsonb`)
 			.notNull(),
 		configurationSchemaVersion: integer('configuration_schema_version').default(1).notNull(),
+		configurationRevision: integer('configuration_revision').default(1).notNull(),
 		createdByUserId: text('created_by_user_id').notNull(),
 		updatedByUserId: text('updated_by_user_id').notNull(),
 		deletedByUserId: text('deleted_by_user_id'),
@@ -43,6 +46,11 @@ export const conversationReports = pgTable(
 	},
 	(table) => [
 		unique('conversation_report_locator_uidx').on(table.locator),
+		unique('conversation_report_tenant_conversation_id_uidx').on(
+			table.organizationId,
+			table.conversationId,
+			table.id
+		),
 		index('conversation_report_active_list_idx').on(
 			table.organizationId,
 			table.conversationId,
@@ -76,8 +84,52 @@ export const conversationReports = pgTable(
 			sql`${table.configurationSchemaVersion} >= 1`
 		),
 		check(
+			'conversation_report_configuration_revision_check',
+			sql`${table.configurationRevision} > 0`
+		),
+		check(
 			'conversation_report_deletion_shape_check',
 			sql`(${table.deletedAt} is null and ${table.deletedByUserId} is null) or (${table.deletedAt} is not null and ${table.deletedByUserId} is not null)`
+		)
+	]
+);
+
+export const conversationReportRevisions = pgTable(
+	'conversation_report_revision',
+	{
+		organizationId: text('organization_id').notNull(),
+		conversationId: text('conversation_id').notNull(),
+		reportId: text('report_id').notNull(),
+		revision: integer('revision').notNull(),
+		schemaVersion: integer('schema_version').notNull(),
+		configuration: jsonb('configuration').$type<ConversationReportConfigurationV1>().notNull(),
+		sha256: text('sha256').notNull(),
+		createdByUserId: text('created_by_user_id').notNull(),
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull()
+	},
+	(table) => [
+		primaryKey({
+			name: 'conversation_report_revision_pk',
+			columns: [table.organizationId, table.conversationId, table.reportId, table.revision]
+		}),
+		foreignKey({
+			name: 'conversation_report_revision_report_fk',
+			columns: [table.organizationId, table.conversationId, table.reportId],
+			foreignColumns: [
+				conversationReports.organizationId,
+				conversationReports.conversationId,
+				conversationReports.id
+			]
+		}).onDelete('restrict'),
+		check('conversation_report_revision_revision_check', sql`${table.revision} > 0`),
+		check('conversation_report_revision_schema_version_check', sql`${table.schemaVersion} >= 1`),
+		check(
+			'conversation_report_revision_configuration_check',
+			sql`jsonb_typeof(${table.configuration}) = 'object'`
+		),
+		check(
+			'conversation_report_revision_sha256_check',
+			sql`length(${table.sha256}) = 64 and ${table.sha256} !~ '[^0-9a-f]'`
 		)
 	]
 );

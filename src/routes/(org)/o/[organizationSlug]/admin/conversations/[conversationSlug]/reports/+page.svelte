@@ -20,6 +20,8 @@
 	let submitting = $state(false);
 	let copyStatus = $state<string | null>(null);
 	let copyFailed = $state<string | null>(null);
+	let sourceSearch = $state('');
+	let statementSearch = $state('');
 	const canEdit = $derived(data.conversationPermissions.canEditReport);
 	const reportPath = (locator: string) =>
 		conversationReportPath(data.organization.slug, data.conversation.slug, locator);
@@ -35,6 +37,24 @@
 		form && 'reportId' in form && form.reportId === reportId && 'internalNote' in form
 			? (form.internalNote ?? '')
 			: (persisted ?? '');
+	const sourceSelected = (report: (typeof data.reports)[number], sourceId: string) =>
+		report.configuration?.sourceIds?.includes(sourceId) ?? false;
+	const statementWeight = (report: (typeof data.reports)[number], statementId: string) =>
+		report.configuration?.statementWeights?.find((weight) => weight.statementId === statementId)
+			?.weight ?? 1;
+	const matchesSearch = (value: string, search: string) =>
+		value.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
+	const reportStatus = (report: (typeof data.reports)[number]) => {
+		if (report.renderMode === 'canonical') return m.conversation_admin_reports_status_canonical();
+		if (!report.lastSuccessfulAt) {
+			return report.lastErrorCode
+				? m.conversation_admin_reports_status_failed()
+				: m.conversation_admin_reports_status_preparing();
+		}
+		if (report.isRefreshing) return m.conversation_admin_reports_status_refreshing();
+		if (report.lastErrorCode) return m.conversation_admin_reports_status_failed();
+		return m.conversation_admin_reports_status_ready();
+	};
 
 	const enhanceMutation: SubmitFunction = ({ cancel }) => {
 		if (submitting) {
@@ -163,13 +183,35 @@
 												? m.conversation_admin_reports_visibility_public()
 												: m.conversation_admin_reports_visibility_private()}
 										</Badge>
+										<Badge variant="outline">
+											{report.renderMode === 'canonical'
+												? m.conversation_admin_reports_analysis_canonical()
+												: m.conversation_admin_reports_analysis_custom()}
+										</Badge>
+										<Badge variant="outline">{reportStatus(report)}</Badge>
+										<Badge variant="outline">
+											{m.conversation_admin_reports_revision({
+												revision: report.configurationRevision
+											})}
+										</Badge>
 										<code class="text-xs text-muted-foreground">…{report.locator.slice(-8)}</code>
 									</div>
 									<Card.Description class="mt-2">
 										{m.conversation_admin_reports_created_at({
 											date: formatDate(report.createdAt)
 										})}
+										· {m.conversation_admin_reports_configuration_counts({
+											sources: report.selectedSourceCount,
+											statements: report.statementWeightCount
+										})}
 									</Card.Description>
+									{#if report.lastSuccessfulAt}
+										<p class="mt-1 text-xs text-muted-foreground">
+											{m.conversation_admin_reports_last_generated({
+												date: formatDate(report.lastSuccessfulAt)
+											})}
+										</p>
+									{/if}
 									<code class="mt-2 block max-w-2xl break-all text-xs text-muted-foreground">
 										{reportUrl(report.locator)}
 									</code>
@@ -199,6 +241,104 @@
 						</Card.Header>
 						<Card.Content class="grid gap-5">
 							{#if canEdit}
+								<details class="rounded-lg border p-4">
+									<summary class="cursor-pointer font-medium">
+										{m.conversation_admin_reports_configuration_title()}
+									</summary>
+									<p class="mt-2 text-sm text-muted-foreground">
+										{m.conversation_admin_reports_configuration_description()}
+									</p>
+									<form
+										method="POST"
+										action="?/configuration"
+										use:enhance={enhanceMutation}
+										class="mt-4 grid gap-5"
+									>
+										<input type="hidden" name="reportId" value={report.id} />
+										<input type="hidden" name="expectedUpdatedAt" value={report.updatedAt} />
+										<fieldset class="grid gap-2">
+											<legend class="text-sm font-medium">
+												{m.conversation_admin_reports_sources_label()}
+											</legend>
+											<p class="text-xs text-muted-foreground">
+												{m.conversation_admin_reports_sources_empty_hint()}
+											</p>
+											<input
+												type="search"
+												placeholder={m.conversation_admin_reports_search_sources()}
+												bind:value={sourceSearch}
+												class="h-9 max-w-sm rounded-md border border-input bg-background px-3 text-sm"
+											/>
+											<div class="max-h-64 overflow-y-auto">
+												<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+													{#each data.configurationOptions?.sources ?? [] as source (source.id)}
+														<label
+															class:hidden={!matchesSearch(source.name, sourceSearch)}
+															class="flex items-center gap-2 rounded-md border px-3 py-2 text-sm"
+														>
+															<input
+																type="checkbox"
+																name="sourceId"
+																value={source.id}
+																checked={sourceSelected(report, source.id)}
+																disabled={submitting}
+															/>
+															<span>{source.name}</span>
+															{#if source.status === 'disabled'}
+																<Badge variant="secondary">
+																	{m.conversation_admin_reports_source_disabled()}
+																</Badge>
+															{/if}
+														</label>
+													{/each}
+												</div>
+											</div>
+										</fieldset>
+										<fieldset class="grid gap-2">
+											<legend class="text-sm font-medium">
+												{m.conversation_admin_reports_weights_label()}
+											</legend>
+											<p class="text-xs text-muted-foreground">
+												{m.conversation_admin_reports_weights_hint()}
+											</p>
+											<input
+												type="search"
+												placeholder={m.conversation_admin_reports_search_statements()}
+												bind:value={statementSearch}
+												class="h-9 max-w-sm rounded-md border border-input bg-background px-3 text-sm"
+											/>
+											<div class="max-h-80 divide-y overflow-y-auto rounded-md border">
+												{#each data.configurationOptions?.statements ?? [] as statement, index (statement.id)}
+													<label
+														class:hidden={!matchesSearch(statement.body, statementSearch)}
+														class="grid grid-cols-[1fr_6rem] items-center gap-3 px-3 py-2 text-sm"
+													>
+														<span class="line-clamp-2">{index + 1}. {statement.body}</span>
+														<input
+															type="number"
+															name={`weight:${statement.id}`}
+															min="0.01"
+															max="10"
+															step="0.01"
+															value={statementWeight(report, statement.id)}
+															disabled={submitting}
+															aria-label={m.conversation_admin_reports_weight_aria({
+																number: index + 1
+															})}
+															class="h-9 rounded-md border border-input bg-background px-3"
+														/>
+													</label>
+												{/each}
+											</div>
+										</fieldset>
+										<div>
+											<Button type="submit" size="sm" disabled={submitting}>
+												{m.conversation_admin_reports_save_configuration()}
+											</Button>
+										</div>
+									</form>
+								</details>
+
 								<form
 									method="POST"
 									action="?/note"

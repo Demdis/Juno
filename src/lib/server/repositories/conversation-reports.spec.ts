@@ -1,12 +1,17 @@
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import {
+	conversationAnalysisRequests,
+	conversationReportAnalysisRequests,
+	conversationReportRevisions,
 	conversationReports,
 	conversations,
 	organizationEvents,
-	organizationState
+	organizationSources,
+	organizationState,
+	statements
 } from '$lib/server/db/organization/schema';
 import type { OrganizationAuthorization } from '$lib/server/organization-authorization';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { createOrganizationDb } from '../db/organization/client';
@@ -117,6 +122,187 @@ describe.skipIf(!database)('conversation reports repository', () => {
 			expect(event.eventType).toBe('conversation.report.created');
 			expect(JSON.stringify(event.data)).not.toContain(report.locator);
 			expect(JSON.stringify(event.data)).not.toContain('Board review');
+		});
+	});
+
+	it('creates immutable configuration revisions and queues custom analysis', async () => {
+		await inRollbackTransaction(async ({ database, organizationId, conversationId }) => {
+			const repository = createConversationReportsRepository(database, authorization());
+			const created = await repository.createReport({ organizationId, conversationId });
+			const sourceId = `source_${crypto.randomUUID()}`;
+			const statementId = `statement_${crypto.randomUUID()}`;
+			await database.insert(organizationSources).values({
+				id: sourceId,
+				organizationId,
+				name: 'Partner source',
+				slug: `partner-${crypto.randomUUID()}`
+			});
+			await database.insert(statements).values({
+				id: statementId,
+				organizationId,
+				conversationId,
+				body: 'Weighted statement',
+				status: 'published'
+			});
+
+			const configured = await repository.updateReportConfiguration({
+				organizationId,
+				conversationId,
+				reportId: created.id,
+				configuration: {
+					sourceIds: [sourceId],
+					statementWeights: [{ statementId, weight: 3 }]
+				},
+				expectedUpdatedAt: created.updatedAt
+			});
+			expect(configured).toMatchObject({
+				configurationRevision: 2,
+				renderMode: 'custom',
+				isRefreshing: true,
+				configuration: {
+					sourceIds: [sourceId],
+					statementWeights: [{ statementId, weight: 3 }]
+				}
+			});
+			const revisions = await database
+				.select()
+				.from(conversationReportRevisions)
+				.where(eq(conversationReportRevisions.reportId, created.id))
+				.orderBy(asc(conversationReportRevisions.revision));
+			expect(revisions.map(({ revision }) => revision)).toEqual([1, 2]);
+			const [request] = await database
+				.select()
+				.from(conversationReportAnalysisRequests)
+				.where(eq(conversationReportAnalysisRequests.reportId, created.id));
+			expect(request).toMatchObject({
+				status: 'pending',
+				reason: 'config-edit',
+				targetConfigurationRevision: 2
+			});
+			await database
+				.update(conversationReportAnalysisRequests)
+				.set({
+					windowId: null,
+					status: 'idle',
+					reason: null,
+					eligibleAt: null,
+					dispatchedAt: null,
+					hatchetRunId: null
+				})
+				.where(eq(conversationReportAnalysisRequests.reportId, created.id));
+			const dirtyAt = new Date();
+			await database.insert(conversationAnalysisRequests).values({
+				organizationId,
+				conversationId,
+				windowId: crypto.randomUUID(),
+				requestRevision: 1,
+				status: 'pending',
+				reason: 'vote-window',
+				targetInputVersion: 1,
+				targetVoteVersion: 1,
+				publicationGeneration: 1,
+				eligibleAt: dirtyAt,
+				updatedAt: dirtyAt
+			});
+			const [refreshed] = await database
+				.select()
+				.from(conversationReportAnalysisRequests)
+				.where(eq(conversationReportAnalysisRequests.reportId, created.id));
+			expect(refreshed).toMatchObject({
+				status: 'pending',
+				reason: 'vote-window',
+				targetInputVersion: 1,
+				targetVoteVersion: 1
+			});
+			expect(refreshed.eligibleAt!.getTime()).toBeGreaterThanOrEqual(dirtyAt.getTime() + 59_000);
+			const events = await database
+				.select({ eventType: organizationEvents.eventType, data: organizationEvents.data })
+				.from(organizationEvents)
+				.where(eq(organizationEvents.subjectId, created.id));
+			expect(events.map(({ eventType }) => eventType)).toEqual([
+				'conversation.report.created',
+				'conversation.report.configuration-updated'
+			]);
+			expect(JSON.stringify(events[1]?.data)).not.toContain(sourceId);
+			expect(JSON.stringify(events[1]?.data)).not.toContain(statementId);
+			await expect(
+				database
+					.update(conversationReportRevisions)
+					.set({ configuration: {} })
+					.where(
+						and(
+							eq(conversationReportRevisions.reportId, created.id),
+							eq(conversationReportRevisions.revision, 2)
+						)
+					)
+			).rejects.toThrow();
+		});
+	});
+
+	it('returns to canonical analysis and removes pending custom work', async () => {
+		await inRollbackTransaction(async ({ database, organizationId, conversationId }) => {
+			const repository = createConversationReportsRepository(database, authorization());
+			const created = await repository.createReport({ organizationId, conversationId });
+			const sourceId = `source_${crypto.randomUUID()}`;
+			await database.insert(organizationSources).values({
+				id: sourceId,
+				organizationId,
+				name: 'Temporary source',
+				slug: `temporary-${crypto.randomUUID()}`
+			});
+			const configured = await repository.updateReportConfiguration({
+				organizationId,
+				conversationId,
+				reportId: created.id,
+				configuration: { sourceIds: [sourceId] },
+				expectedUpdatedAt: created.updatedAt
+			});
+			const canonical = await repository.updateReportConfiguration({
+				organizationId,
+				conversationId,
+				reportId: created.id,
+				configuration: {},
+				expectedUpdatedAt: configured.updatedAt
+			});
+			expect(canonical).toMatchObject({
+				configuration: {},
+				configurationRevision: 3,
+				renderMode: 'canonical',
+				isRefreshing: false
+			});
+			expect(
+				await database
+					.select()
+					.from(conversationReportAnalysisRequests)
+					.where(eq(conversationReportAnalysisRequests.reportId, created.id))
+			).toEqual([]);
+		});
+	});
+
+	it('rejects configuration identifiers outside the trusted conversation', async () => {
+		await inRollbackTransaction(async ({ database, organizationId, conversationId }) => {
+			const repository = createConversationReportsRepository(database, authorization());
+			const created = await repository.createReport({ organizationId, conversationId });
+			await expect(
+				repository.updateReportConfiguration({
+					organizationId,
+					conversationId,
+					reportId: created.id,
+					configuration: { sourceIds: ['missing-source'] },
+					expectedUpdatedAt: created.updatedAt
+				})
+			).rejects.toMatchObject({ code: 'source-not-found' });
+			await expect(
+				repository.updateReportConfiguration({
+					organizationId,
+					conversationId,
+					reportId: created.id,
+					configuration: {
+						statementWeights: [{ statementId: 'missing-statement', weight: 2 }]
+					},
+					expectedUpdatedAt: created.updatedAt
+				})
+			).rejects.toMatchObject({ code: 'statement-not-found' });
 		});
 	});
 

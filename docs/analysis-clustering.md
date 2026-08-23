@@ -111,17 +111,18 @@ result-scoped projections.
 
 ## Analysis purposes
 
-The target execution foundation supports two isolated purposes:
+The execution foundation supports isolated purposes:
 
 - **canonical** analysis is conversation-wide, uses the five-second coalesced request, and may advance
   `conversation_analysis_publication`; and
-- **cohort** analysis evaluates a frozen revision of a dynamic administrator filter, dispatches
-  immediately or from its own refresh schedule, and may advance only its cohort publication pointer.
+- **report** analysis evaluates a frozen saved-report revision, runs immediately after configuration
+  changes or on an approximately one-minute dirty-input window, and may advance only that report's
+  `conversation_report_publication` pointer.
 
-Canonical and cohort runs may share attempts, immutable artifacts, validation, and result-scoped
-projection machinery only when schema constraints preserve those publication boundaries. Job
-identity and R2 keys must include the purpose and complete run-specification identity before cohort
-runs are implemented. A cohort result must never be accepted by participant-facing canonical reads.
+Canonical and report runs share attempts, immutable artifacts, validation, and result-scoped
+projections. Purpose-aware job identity and database publication guards preserve the boundary: a
+report result cannot enter participant-facing canonical reads. Temporary on-demand analysis remains a
+future third purpose and must retain the same isolation.
 
 ## Cohort input selection and statement weights
 

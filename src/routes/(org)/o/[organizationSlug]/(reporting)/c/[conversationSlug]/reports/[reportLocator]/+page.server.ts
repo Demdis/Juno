@@ -1,7 +1,10 @@
 import { conversationLanguageOptions } from '$lib/conversation-languages';
 import * as m from '$lib/paraglide/messages';
 import { canViewConversationReport } from '$lib/server/conversation-report-access';
-import { loadPublishedUnpersonalizedPublicReport } from '$lib/server/conversation-live';
+import {
+	loadPublishedUnpersonalizedPublicReport,
+	loadUnpersonalizedPublicReportForResult
+} from '$lib/server/conversation-live';
 import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
@@ -32,11 +35,20 @@ export const load: PageServerLoad = async (event) => {
 	}
 
 	const configuredLanguages = [resolved.defaultLanguage, ...resolved.additionalLanguages];
-	const report = await loadPublishedUnpersonalizedPublicReport(
-		event.platform!.env,
-		organization.id,
-		resolved.conversationId
-	);
+	const report = resolved.usesCanonicalAnalysis
+		? await loadPublishedUnpersonalizedPublicReport(
+				event.platform!.env,
+				organization.id,
+				resolved.conversationId
+			)
+		: resolved.activeResultId
+			? await loadUnpersonalizedPublicReportForResult(
+					event.platform!.env,
+					organization.id,
+					resolved.conversationId,
+					resolved.activeResultId
+				)
+			: null;
 	return {
 		conversation: {
 			title: resolved.title,
