@@ -464,9 +464,20 @@ class Publisher:
                 "run",
                 "--project",
                 "services/analysis-worker",
+                "pytest",
+                "services/analysis-worker/tests",
+            ]
+        )
+        self.run(
+            [
+                "uv",
+                "run",
+                "--project",
+                "services/analysis-worker",
                 "ruff",
                 "check",
                 "services/analysis-worker/src",
+                "services/analysis-worker/tests",
             ]
         )
 

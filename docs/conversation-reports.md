@@ -473,10 +473,13 @@ src/routes/(org)/o/[organizationSlug]/(reporting)/c/[conversationSlug]/reports/[
 
 ## Future custom analysis
 
-The initial schema preserves a place for versioned configuration without prematurely defining its
-options. When the first analysis-changing option is designed:
+The initial schema preserves a place for versioned configuration. The shared worker now has tested
+algorithm primitives for whole-participant source-touch selection and multi-statement PCA contribution
+weights, but report configuration, report-owned runs, and publication remain unimplemented. The next
+slice should:
 
-1. Define and validate the versioned configuration contract.
+1. Define and validate a versioned report configuration containing selected source IDs and optional
+   statement weights.
 2. Add immutable configuration revisions so completed runs retain their exact input definition.
 3. Add purpose-aware report runs that reuse analysis execution infrastructure but cannot update
    `conversation_analysis_publication`.
@@ -489,7 +492,8 @@ options. When the first analysis-changing option is designed:
 7. Keep the last successful report result visible while a replacement runs or fails.
 8. Continue using the canonical publication as the fallback for empty configuration.
 
-Future source-, participant-, vote-, and participant-authored-statement filters must wait for their
-source attribution models to become authoritative. Their identifiers and filter semantics belong in
-the versioned declarative configuration; they must never be accepted as SQL or trusted participant
-sets from the browser.
+Source filtering uses the authoritative provenance union documented in
+[analysis-clustering.md](./analysis-clustering.md): any selected-source touch admits the canonical
+merged participant, then all of that participant's effective votes enter the run. Source identifiers
+and statement weights belong in validated versioned declarative configuration; the browser must never
+submit SQL or a trusted participant set.

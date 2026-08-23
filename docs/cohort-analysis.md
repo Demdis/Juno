@@ -102,9 +102,8 @@ A representative v1 request is:
 {
 	"schemaVersion": 1,
 	"participant": {
-		"attribution": {
-			"sourceIds": ["source_123"],
-			"includeDirect": false
+		"sourceTouch": {
+			"sourceIds": ["source_123"]
 		},
 		"importedMetadata": [
 			{
@@ -129,9 +128,17 @@ another filter-schema version if demonstrated use cases justify their complexity
 
 ### Required semantics
 
-- **Participant source** means the participant's first-touch conversation attribution.
-- **Vote source** is a separate future predicate over the source recorded when each submission was
-  accepted.
+- **Participant source touch** selects a canonical merged participant when that participant or any
+  merged alias has touched a selected source through first-entry attribution, an accepted card/vote
+  submission's provenance, or a participant-authored statement's provenance.
+- Source touch is a participant-membership predicate, not a vote-row predicate. After membership is
+  resolved, the run includes all effective votes from selected participants, including votes with a
+  different source or no source. Voting on a statement authored through a selected source does not by
+  itself select that voter.
+- Historical source evidence remains evidence even if the source is later disabled, a statement is
+  moderated, or the corresponding vote is invalidated. Invalidated votes remain excluded from the
+  clustering matrix.
+- Participant merges are resolved before source evidence is combined and before votes are exported.
 - **Vote time** filters accepted effective votes by `cast_at`; it does not mean participant entry
   time.
 - **Participant entry time**, if added, is a separate predicate.
@@ -144,9 +151,8 @@ Juno canonicalizes ordering and empty clauses before hashing. Validation rejects
 unsupported versions, cross-tenant identifiers, unavailable dimensions, excessive predicate counts,
 oversized selected-ID lists, invalid ranges, and filters the caller is not authorized to use.
 
-Source attribution and imported external participant models are currently specification-only in
-[conversation-administration.md](./conversation-administration.md). Those storage and write-path
-prerequisites must exist before their corresponding controls are enabled. The builder should obtain
+Conversation source attribution and immutable submission/statement provenance are implemented.
+Imported external participant metadata remains a separate prerequisite. The builder should obtain
 capabilities from the server and omit unavailable dimensions rather than accepting definitions it
 cannot evaluate.
 
@@ -159,7 +165,14 @@ V1 exposes:
 
 ```text
 cluster count: automatic | 2 | 3 | 4
+statement weights: zero or more unique statement IDs with a finite weight greater than zero and at most 10
 ```
+
+An omitted statement has weight `1.0`. Weighting preserves the legacy Themis behavior: PCA is fitted
+on the ordinary imputed vote matrix, selected statement contributions are multiplied in both fitted
+components before projection, and K-means receives the resulting weighted coordinates. Weighting does
+not alter raw votes, sparse-input rules, imputation, agreement counts, percentages, consensus, or
+polarization metrics.
 
 Arbitrary Python settings are prohibited. Reference-center reuse should be deferred until it can be
 restricted to a compatible prior result from the same analysis and algorithm contract.
@@ -555,8 +568,9 @@ and stored size and supports confirmed individual or bulk cleanup.
 
 ### Phase 1 — provenance prerequisites
 
-- Implement conversation sources and first-touch participant attribution.
-- Persist source provenance on accepted submissions if vote-source filtering is required.
+- Conversation sources, first-touch attribution, and accepted submission/participant-statement
+  provenance are implemented.
+- Preserve those provenance paths in historical imports and source-touch cohort snapshots.
 - Implement external participants, imports, pairing, retained metadata definitions, and audited reset.
 - Advance/dirty analysis state for source, pairing, metadata, and participant-merge changes.
 
@@ -580,8 +594,9 @@ cannot ship before these data paths are authoritative.
 
 ### Phase 4 — snapshot, Python, and publication
 
-- Implement exact version-cutoff snapshot export and cohort filter evaluation.
-- Port and regression-test the preserved Themis numerical algorithm.
+- Integrate the tested version-cutoff source-touch snapshot into purpose-aware cohort runs.
+- Integrate the tested multi-statement contribution weights into frozen run specifications and
+  manifests.
 - Implement manifest/result validation, bounded projections, privacy projection, and purpose-specific
   activation.
 - Switch canonical live readers only after canonical publication is proven.

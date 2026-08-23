@@ -15,6 +15,7 @@ from psycopg.rows import dict_row
 from analysis_worker.algorithm import NotEnoughVotesError, run_clustering
 from analysis_worker.contracts import ClusteringInput, Vote, VoteValue
 from analysis_worker.flatten import flatten_clustering_result
+from analysis_worker.snapshot import load_snapshot
 
 ALGORITHM_VERSION = "2026-08-a"
 ALGORITHM_VERSION_ID = "algorithm_clustering_2026-08-a"
@@ -184,38 +185,23 @@ def process_window(
             (now, claim_run_id, now, organization_id, conversation_id),
         )
 
-        vote_rows = conn.execute(
-            """
-            select coalesce(p.merged_into_id, v.participant_id) as participant_id,
-                   v.statement_id, v.value, v.cast_at, v.vote_version,
-                   i.analysis_input_version as invalidation_version
-            from vote v
-            join participant p
-              on p.organization_id = v.organization_id and p.id = v.participant_id
-            left join vote_invalidation i on i.vote_id = v.id
-            where v.organization_id = %s
-              and v.conversation_id = %s
-              and v.vote_version <= %s
-            """,
-            (organization_id, conversation_id, target_vote),
-        ).fetchall()
-        effective = []
-        for row in vote_rows:
-            invalidation = row["invalidation_version"]
-            if invalidation is None:
-                effective.append(row)
-            elif int(invalidation) != 0 and int(invalidation) > target_input:
-                effective.append(row)
+        snapshot = load_snapshot(
+            conn,
+            organization_id=organization_id,
+            conversation_id=conversation_id,
+            vote_version_cutoff=target_vote,
+            analysis_input_version_cutoff=target_input,
+        )
 
         input_votes = [
             {
-                "participantId": row["participant_id"],
-                "statementId": row["statement_id"],
-                "value": row["value"],
-                "castAt": datetime.fromtimestamp(int(row["cast_at"]) / 1000, tz=timezone.utc).isoformat(),
-                "voteVersion": int(row["vote_version"]),
+                "participantId": vote.participant_id,
+                "statementId": vote.statement_id,
+                "value": vote.value,
+                "castAt": vote.cast_at.isoformat(),
+                "voteVersion": vote.vote_version,
             }
-            for row in effective
+            for vote in snapshot.votes
         ]
         input_body = "" if not input_votes else "\n".join(json.dumps(vote) for vote in input_votes) + "\n"
         input_key = f"analysis/{organization_id}/{conversation_id}/{target_input}/{ALGORITHM_VERSION}/input.ndjson"
@@ -235,12 +221,12 @@ def process_window(
 
         votes = [
             Vote(
-                participant_id=row["participant_id"],
-                statement_id=row["statement_id"],
-                value=VoteValue(row["value"]),
-                cast_at=datetime.fromtimestamp(int(row["cast_at"]) / 1000, tz=timezone.utc),
+                participant_id=vote.participant_id,
+                statement_id=vote.statement_id,
+                value=VoteValue(vote.value),
+                cast_at=vote.cast_at,
             )
-            for row in effective
+            for vote in snapshot.votes
         ]
         try:
             raw = run_clustering(
@@ -257,7 +243,7 @@ def process_window(
             _fail_job(conn, job_id, attempt_id, request, target_input, now, "insufficient-data", str(error))
             conn.commit()
             return {"status": "insufficient-data", "jobId": job_id, "errorMessage": str(error)}
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - persist the worker's terminal failure
             _fail_job(conn, job_id, attempt_id, request, target_input, now, "processing-failed", str(error))
             conn.commit()
             return {"status": "failed", "jobId": job_id, "errorMessage": str(error)}
@@ -274,7 +260,7 @@ def process_window(
                 target_input=target_input,
                 target_vote=target_vote,
             )
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - persist the worker's terminal failure
             _fail_job(conn, job_id, attempt_id, request, target_input, _now_ms(), "processing-failed", str(error))
             conn.commit()
             return {"status": "failed", "jobId": job_id, "errorMessage": str(error)}

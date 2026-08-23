@@ -161,11 +161,66 @@ const ingest = async (env: Record<string, string>) => {
 			}
 		});
 
-		console.log('Inserting organization state, conversations, participants, statements');
+		console.log('Inserting organization state, sources, conversations, participants, statements');
 		await org`
 			insert into organization_state (organization_id, participant_version, created_at, updated_at)
 			values (${orgId}, 0, ${Date.now()}, ${Date.now()})
 		`;
+
+		await org.unsafe(`
+			insert into organization_source (
+				id, organization_id, name, slug, status, note, created_at, updated_at
+			)
+			select
+				'themis_source_' || s.id::text,
+				'${orgId}',
+				s.name,
+				'themis-source-' || s.id::text,
+				case when s.is_active then 'active' else 'disabled' end,
+				s.note,
+				(extract(epoch from s.created_at) * 1000)::bigint,
+				(extract(epoch from s.updated_at) * 1000)::bigint
+			from dblink('${dblinkConn}', $q$
+				select s.id, s.name, s.note, s.valid_till is null as is_active,
+					s.created_at, s.updated_at
+				from sources s
+				where s.valid_till is null
+					or s.id in (
+						select st.source_id
+						from statements st
+						join conversations c on c.id = st.conversation_id and c.valid_till is null
+						where st.valid_till is null and st.source_id is not null
+						union
+						select v.source_id
+						from votes v
+						join conversations c on c.id = v.conversation_id and c.valid_till is null
+						where v.cancelled_at is null and v.source_id is not null
+						union
+						select p.source_id
+						from participants p
+						where p.valid_till is null and p.source_id is not null
+							and (
+								exists (
+									select 1 from statements st
+									join conversations c
+										on c.id = st.conversation_id and c.valid_till is null
+									where st.valid_till is null
+										and st.created_by_participant_id = p.id
+								)
+								or exists (
+									select 1 from votes v
+									join conversations c
+										on c.id = v.conversation_id and c.valid_till is null
+									where v.cancelled_at is null
+										and v.voted_by_participant_id = p.id
+								)
+							)
+					)
+			$q$) as s(
+				id int, name text, note text, is_active boolean,
+				created_at timestamp, updated_at timestamp
+			)
+		`);
 
 		await org.unsafe(`
 			insert into conversation (
@@ -277,7 +332,7 @@ const ingest = async (env: Record<string, string>) => {
 
 		await org.unsafe(`
 			insert into statement (
-				id, organization_id, conversation_id, participant_id, body, original_language,
+				id, organization_id, conversation_id, participant_id, source_id, body, original_language,
 				status, rejection_comment, rejection_type, moderated_by_user_id, moderated_at,
 				position, created_at, updated_at
 			)
@@ -286,6 +341,7 @@ const ingest = async (env: Record<string, string>) => {
 				'${orgId}',
 				'themis_c_' || s.conversation_id::text,
 				'themis_p_' || s.created_by_participant_id::text,
+				case when s.source_id is not null then 'themis_source_' || s.source_id::text else null end,
 				s.text,
 				coalesce(nullif(s.language_code, ''), 'sk'),
 				case s.moderation_state
@@ -307,7 +363,7 @@ const ingest = async (env: Record<string, string>) => {
 				(extract(epoch from s.created_at) * 1000)::bigint,
 				(extract(epoch from s.updated_at) * 1000)::bigint
 			from dblink('${dblinkConn}', $q$
-				select s.id, s.conversation_id, s.created_by_participant_id, s.text,
+				select s.id, s.conversation_id, s.created_by_participant_id, s.source_id, s.text,
 					s.moderation_state::text, s.moderated_by_user_id, s.language_code,
 					s.created_at, s.updated_at,
 					null::int as position
@@ -315,7 +371,7 @@ const ingest = async (env: Record<string, string>) => {
 				join conversations c on c.id = s.conversation_id and c.valid_till is null
 				where s.valid_till is null
 			$q$) as s(
-				id int, conversation_id int, created_by_participant_id int, text text,
+				id int, conversation_id int, created_by_participant_id int, source_id int, text text,
 				moderation_state text, moderated_by_user_id int, language_code text,
 				created_at timestamp, updated_at timestamp, position int
 			)
@@ -374,6 +430,74 @@ const ingest = async (env: Record<string, string>) => {
 				id int, conversation_id int, statement_id int, voted_by_participant_id int,
 				value text, created_at timestamp, vote_version int
 			)
+		`);
+
+		await org.unsafe(`
+			insert into conversation_card_submission (
+				id, organization_id, conversation_id, participant_id, subject_type, subject_id,
+				answer_fingerprint, source_id, channel, submitted_at
+			)
+			select
+				'themis-vote-' || v.id::text,
+				'${orgId}',
+				'themis_c_' || v.conversation_id::text,
+				'themis_p_' || v.voted_by_participant_id::text,
+				'statement',
+				'themis_s_' || v.statement_id::text,
+				case v.value
+					when 'AGREE' then 'aa9c67dd999e24d03408a4ed73eccbb29fef59d9cc8e25f8b69da5c627783867'
+					when 'DISAGREE' then 'fbb4c52bf1054941c7745bc2992904c2469995e7540fe98aa92acc04b008bd68'
+					else 'a816877b4756db78d9f89e6d7772b69d2c7954b87ce0e01743da414b0df39a32'
+				end,
+				case when v.source_id is not null then 'themis_source_' || v.source_id::text else null end,
+				null,
+				(extract(epoch from v.created_at) * 1000)::bigint
+			from dblink('${dblinkConn}', $q$
+				select id, conversation_id, statement_id, voted_by_participant_id, value::text,
+					source_id, created_at
+				from votes
+				where cancelled_at is null
+					and conversation_id in (select id from conversations where valid_till is null)
+			$q$) as v(
+				id int, conversation_id int, statement_id int, voted_by_participant_id int,
+				value text, source_id int, created_at timestamp
+			)
+		`);
+
+		await org.unsafe(`
+			insert into conversation_participant_attribution (
+				organization_id, conversation_id, participant_id, source_id, channel,
+				participant_created, first_entered_at
+			)
+			select
+				'${orgId}',
+				'themis_c_' || a.conversation_id::text,
+				'themis_p_' || a.participant_id::text,
+				case when a.source_id is not null then 'themis_source_' || a.source_id::text else null end,
+				null,
+				false,
+				(extract(epoch from a.first_entered_at) * 1000)::bigint
+			from dblink('${dblinkConn}', $q$
+				with interactions as (
+					select conversation_id, created_by_participant_id as participant_id, created_at
+					from statements
+					where valid_till is null
+					union all
+					select conversation_id, voted_by_participant_id as participant_id, created_at
+					from votes
+					where cancelled_at is null
+				)
+				select i.conversation_id, i.participant_id, p.source_id,
+					min(i.created_at) as first_entered_at
+				from interactions i
+				join conversations c on c.id = i.conversation_id and c.valid_till is null
+				join participants p on p.id = i.participant_id and p.valid_till is null
+				group by i.conversation_id, i.participant_id, p.source_id
+			$q$) as a(
+				conversation_id int, participant_id int, source_id int, first_entered_at timestamp
+			)
+			join conversation c on c.id = 'themis_c_' || a.conversation_id::text
+			join participant p on p.id = 'themis_p_' || a.participant_id::text
 		`);
 
 		await org.unsafe(`
@@ -841,23 +965,204 @@ const ingest = async (env: Record<string, string>) => {
 			join analysis_result ar on ar.id = p.result_id
 		`);
 
-		const summary = await org<
+		const [reconciliation] = await org<
 			{
+				expected_sources: number;
+				imported_sources: number;
+				expected_active_sources: number;
+				imported_active_sources: number;
+				source_mismatches: number;
+				expected_statements: number;
+				expected_sourced_statements: number;
+				imported_sourced_statements: number;
+				statement_source_mismatches: number;
+				expected_votes: number;
+				imported_votes: number;
+				imported_vote_receipts: number;
+				expected_sourced_votes: number;
+				imported_sourced_vote_receipts: number;
+				vote_receipt_mismatches: number;
+				expected_attributions: number;
+				imported_attributions: number;
+				attribution_mismatches: number;
 				conversations: number;
 				participants: number;
 				statements: number;
-				votes: number;
 				results: number;
 			}[]
 		>`
+			with
+			legacy_sources as (
+				select * from dblink(${dblinkConn}::text, $q$
+					select s.id, s.name, s.note, s.valid_till is null as is_active,
+						s.created_at, s.updated_at
+					from sources s
+					where s.valid_till is null
+						or s.id in (
+							select st.source_id
+							from statements st
+							join conversations c on c.id = st.conversation_id and c.valid_till is null
+							where st.valid_till is null and st.source_id is not null
+							union
+							select v.source_id
+							from votes v
+							join conversations c on c.id = v.conversation_id and c.valid_till is null
+							where v.cancelled_at is null and v.source_id is not null
+							union
+							select p.source_id
+							from participants p
+							where p.valid_till is null and p.source_id is not null
+								and (
+									exists (
+										select 1 from statements st
+										join conversations c
+											on c.id = st.conversation_id and c.valid_till is null
+										where st.valid_till is null
+											and st.created_by_participant_id = p.id
+									)
+									or exists (
+										select 1 from votes v
+										join conversations c
+											on c.id = v.conversation_id and c.valid_till is null
+										where v.cancelled_at is null
+											and v.voted_by_participant_id = p.id
+									)
+								)
+						)
+				$q$) as s(
+					id int, name text, note text, is_active boolean,
+					created_at timestamp, updated_at timestamp
+				)
+			),
+			legacy_statements as (
+				select * from dblink(${dblinkConn}::text, $q$
+					select s.id, s.source_id
+					from statements s
+					join conversations c on c.id = s.conversation_id and c.valid_till is null
+					where s.valid_till is null
+				$q$) as s(id int, source_id int)
+			),
+			legacy_votes as (
+				select * from dblink(${dblinkConn}::text, $q$
+					select v.id, v.conversation_id, v.statement_id, v.voted_by_participant_id,
+						v.value::text, v.source_id, v.created_at
+					from votes v
+					where v.cancelled_at is null
+						and v.conversation_id in (
+							select id from conversations where valid_till is null
+						)
+				$q$) as v(
+					id int, conversation_id int, statement_id int, voted_by_participant_id int,
+					value text, source_id int, created_at timestamp
+				)
+			),
+			legacy_attributions as (
+				select * from dblink(${dblinkConn}::text, $q$
+					with interactions as (
+						select conversation_id, created_by_participant_id as participant_id, created_at
+						from statements where valid_till is null
+						union all
+						select conversation_id, voted_by_participant_id as participant_id, created_at
+						from votes where cancelled_at is null
+					)
+					select i.conversation_id, i.participant_id, p.source_id,
+						min(i.created_at) as first_entered_at
+					from interactions i
+					join conversations c on c.id = i.conversation_id and c.valid_till is null
+					join participants p on p.id = i.participant_id and p.valid_till is null
+					group by i.conversation_id, i.participant_id, p.source_id
+				$q$) as a(
+					conversation_id int, participant_id int, source_id int, first_entered_at timestamp
+				)
+			)
 			select
+				(select count(*)::int from legacy_sources) as expected_sources,
+				(select count(*)::int from organization_source where organization_id = ${orgId}::text) as imported_sources,
+				(select count(*)::int from legacy_sources where is_active) as expected_active_sources,
+				(select count(*)::int from organization_source
+				 where organization_id = ${orgId}::text and status = 'active') as imported_active_sources,
+				(select count(*)::int
+				 from legacy_sources l
+				 left join organization_source s
+					on s.organization_id = ${orgId}::text and s.id = 'themis_source_' || l.id::text
+				 where s.id is null
+					or s.name is distinct from l.name
+					or s.slug is distinct from 'themis-source-' || l.id::text
+					or s.status is distinct from case when l.is_active then 'active' else 'disabled' end
+					or s.note is distinct from l.note
+					or s.created_at is distinct from (extract(epoch from l.created_at) * 1000)::bigint
+					or s.updated_at is distinct from (extract(epoch from l.updated_at) * 1000)::bigint
+				) as source_mismatches,
+				(select count(*)::int from legacy_statements) as expected_statements,
+				(select count(*)::int from legacy_statements where source_id is not null) as expected_sourced_statements,
+				(select count(*)::int from statement where source_id is not null) as imported_sourced_statements,
+				(select count(*)::int
+				 from legacy_statements l
+				 left join statement s on s.id = 'themis_s_' || l.id::text
+				 where l.source_id is not null
+					and s.source_id is distinct from 'themis_source_' || l.source_id::text
+				) as statement_source_mismatches,
+				(select count(*)::int from legacy_votes) as expected_votes,
+				(select count(*)::int from vote) as imported_votes,
+				(select count(*)::int from conversation_card_submission where subject_type = 'statement') as imported_vote_receipts,
+				(select count(*)::int from legacy_votes where source_id is not null) as expected_sourced_votes,
+				(select count(*)::int from conversation_card_submission
+				 where subject_type = 'statement' and source_id is not null) as imported_sourced_vote_receipts,
+				(select count(*)::int
+				 from legacy_votes l
+				 left join conversation_card_submission r on r.id = 'themis-vote-' || l.id::text
+				 where r.organization_id is distinct from ${orgId}::text
+					or r.conversation_id is distinct from 'themis_c_' || l.conversation_id::text
+					or r.participant_id is distinct from 'themis_p_' || l.voted_by_participant_id::text
+					or r.subject_type is distinct from 'statement'
+					or r.subject_id is distinct from 'themis_s_' || l.statement_id::text
+					or r.answer_fingerprint is distinct from case l.value
+						when 'AGREE' then 'aa9c67dd999e24d03408a4ed73eccbb29fef59d9cc8e25f8b69da5c627783867'
+						when 'DISAGREE' then 'fbb4c52bf1054941c7745bc2992904c2469995e7540fe98aa92acc04b008bd68'
+						else 'a816877b4756db78d9f89e6d7772b69d2c7954b87ce0e01743da414b0df39a32'
+					end
+					or r.source_id is distinct from case when l.source_id is not null
+						then 'themis_source_' || l.source_id::text else null end
+					or r.channel is not null
+					or r.submitted_at is distinct from (extract(epoch from l.created_at) * 1000)::bigint
+				) as vote_receipt_mismatches,
+				(select count(*)::int from legacy_attributions) as expected_attributions,
+				(select count(*)::int from conversation_participant_attribution) as imported_attributions,
+				(select count(*)::int
+				 from legacy_attributions l
+				 left join conversation_participant_attribution a
+					on a.organization_id = ${orgId}::text
+					and a.conversation_id = 'themis_c_' || l.conversation_id::text
+					and a.participant_id = 'themis_p_' || l.participant_id::text
+				 where a.source_id is distinct from case when l.source_id is not null
+						then 'themis_source_' || l.source_id::text else null end
+					or a.channel is not null
+					or a.first_entered_at is distinct from
+						(extract(epoch from l.first_entered_at) * 1000)::bigint
+				) as attribution_mismatches,
 				(select count(*)::int from conversation) as conversations,
 				(select count(*)::int from participant) as participants,
 				(select count(*)::int from statement) as statements,
-				(select count(*)::int from vote) as votes,
 				(select count(*)::int from analysis_result where status = 'ready') as results
 		`;
-		console.log(summary[0]);
+
+		console.log(reconciliation);
+		const failedReconciliation =
+			reconciliation.expected_sources !== reconciliation.imported_sources ||
+			reconciliation.expected_active_sources !== reconciliation.imported_active_sources ||
+			reconciliation.source_mismatches !== 0 ||
+			reconciliation.expected_statements !== reconciliation.statements ||
+			reconciliation.expected_sourced_statements !== reconciliation.imported_sourced_statements ||
+			reconciliation.statement_source_mismatches !== 0 ||
+			reconciliation.expected_votes !== reconciliation.imported_votes ||
+			reconciliation.expected_votes !== reconciliation.imported_vote_receipts ||
+			reconciliation.expected_sourced_votes !== reconciliation.imported_sourced_vote_receipts ||
+			reconciliation.vote_receipt_mismatches !== 0 ||
+			reconciliation.expected_attributions !== reconciliation.imported_attributions ||
+			reconciliation.attribution_mismatches !== 0;
+		if (failedReconciliation) {
+			throw new Error(`Themis provenance reconciliation failed: ${JSON.stringify(reconciliation)}`);
+		}
 	} finally {
 		await Promise.all([control.end(), org.end(), themis.end()]);
 	}

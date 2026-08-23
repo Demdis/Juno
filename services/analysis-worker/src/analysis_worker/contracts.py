@@ -2,8 +2,9 @@
 
 from datetime import datetime
 from enum import Enum
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 def _to_camel(name: str) -> str:
@@ -37,6 +38,11 @@ class ReferenceCenter(ContractModel):
     y: float
 
 
+class StatementWeight(ContractModel):
+    statement_id: str = Field(min_length=1)
+    weight: float = Field(gt=0, le=10, allow_inf_nan=False)
+
+
 class ClusteringInput(ContractModel):
     job_id: str
     organization_id: str
@@ -44,8 +50,16 @@ class ClusteringInput(ContractModel):
     vote_version: int = Field(ge=1)
     algorithm_version: str
     votes: list[Vote]
+    statement_weights: list[StatementWeight] = Field(default_factory=list)
     reference_centers: list[ReferenceCenter] | None = None
     specific_cluster_count: int | None = Field(default=None, ge=2, le=4)
+
+    @model_validator(mode="after")
+    def statement_weights_are_unique(self) -> Self:
+        statement_ids = [item.statement_id for item in self.statement_weights]
+        if len(statement_ids) != len(set(statement_ids)):
+            raise ValueError("statement weights must have unique statement IDs")
+        return self
 
 
 class ClusteringParticipant(ContractModel):

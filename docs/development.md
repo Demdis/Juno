@@ -38,8 +38,9 @@ pnpm db:seed:local:conversation
 pnpm db:seed:local:analysis
 ```
 
-To replace the demo fixtures with the historical Themis dump (participants, votes, and the latest
-clustering snapshot per conversation), restore it into the sibling `themis_old` database and ingest:
+To replace the demo fixtures with the historical Themis dump (participants, votes, source
+provenance, and the latest clustering snapshot per conversation), restore it into the sibling
+`themis_old` database and ingest:
 
 ```sh
 # default dump path: /Users/beowulf/Desktop/themis-old-backup.dump

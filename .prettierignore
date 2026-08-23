@@ -3,6 +3,9 @@ node_modules
 .wrangler
 build
 coverage
+.pytest_cache
+**/.pytest_cache
+**/.ruff_cache
 playwright-report
 test-results
 .pi

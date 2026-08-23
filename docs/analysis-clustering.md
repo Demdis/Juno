@@ -123,6 +123,62 @@ projection machinery only when schema constraints preserve those publication bou
 identity and R2 keys must include the purpose and complete run-specification identity before cohort
 runs are implemented. A cohort result must never be accepted by participant-facing canonical reads.
 
+## Cohort input selection and statement weights
+
+The shared numerical pipeline supports a future source-filtered cohort without changing canonical
+participant results. Source selection is evaluated before sparse-input filtering:
+
+1. Resolve participant merge chains to canonical identities.
+2. Select a canonical participant if that identity or any merged alias touched a selected source
+   through conversation first-entry attribution, accepted card/vote submission provenance, or a
+   participant-authored statement.
+3. Load every effective vote from the selected canonical participants, including votes attributed to
+   another source or no source.
+4. Apply the ordinary sparse-statement and sparse-participant rules, PCA, and clustering.
+
+This is deliberately participant inclusion rather than vote filtering. Historical source provenance
+remains membership evidence after source disablement, moderation, or vote invalidation, while the
+invalidated vote itself remains excluded from the clustering matrix. Merely voting on a statement
+whose author used a selected source is not source-touch evidence for the voter.
+
+A run may also provide unique finite weights greater than zero and at most `10` for multiple
+statements. The default weight is `1.0`. To preserve Themis behavior, the worker fits PCA on the
+ordinary imputed matrix, multiplies the selected statement columns in both fitted PCA components, and
+then projects the centered matrix:
+
+```text
+components = PCA.fit(imputedVotes).components
+weightedComponents[:, statement] = components[:, statement] * weight
+points = (imputedVotes - columnMeans) @ weightedComponents.T
+points = points * participantVoteCountScaling
+```
+
+The components are not refitted or renormalized. K-means therefore uses the weighted coordinates,
+while raw vote counts, percentages, consensus, polarization, sparse filtering, and imputation remain
+unweighted. Canonical runs omit source selection and weights and retain their existing behavior.
+
+The local Themis importer preserves active and historically referenced sources, statement provenance,
+per-vote submission provenance, and participant first-entry attribution. Exercise the shared snapshot
+and numerical path without writing jobs, artifacts, projections, or publications:
+
+```sh
+pnpm analysis:verify-local \
+  --organization-id org_demdis \
+  --conversation-id themis_c_83 \
+  --source-id themis_source_3 \
+  --statement-weight themis_s_5029=4 \
+  --statement-weight themis_s_5038=2 \
+  --cluster-count 4
+```
+
+The command opens a read-only Postgres transaction, freezes current conversation cutoffs, verifies
+that explicit `1.0` weights reproduce baseline output, checks aggregate vote integrity, and confirms
+that the canonical publication pointer is unchanged. On the current imported fixture, source 3 selects
+103 participants and all 2,812 of their effective votes; 1,780 of those votes have another or no
+source, proving whole-participant inclusion. Sparse filtering leaves 86 clustered participants and
+2,624 votes. The example weights change PCA coordinates and, with four fixed groups, change 47 of 86
+assignments after optimal label matching.
+
 ## Requesting clustering
 
 Every domain operation that changes effective clustering input uses

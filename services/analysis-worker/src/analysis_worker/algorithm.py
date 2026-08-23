@@ -4,7 +4,6 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 from sklearn.cluster import KMeans
-from sklearn.decomposition import PCA
 from sklearn.metrics import silhouette_score
 
 from analysis_worker.contracts import (
@@ -18,6 +17,7 @@ from analysis_worker.contracts import (
     Vote,
     VoteValue,
 )
+from analysis_worker.projection import project_2d
 
 NA_PERCENTAGE_CUTOFF = 0.85
 MINIMUM_PARTICIPANT_VOTES = 6
@@ -51,17 +51,19 @@ def run_clustering(request: ClusteringInput) -> ClusteringResult:
     imputed_matrix = vote_matrix.fillna(
         vote_matrix.mean(skipna=True) * VOTE_IMPUTATION_COEFFICIENT
     )
-    pca_points = _pca_2d(user_scaling, imputed_matrix)
+    statement_weights = {
+        item.statement_id: item.weight for item in request.statement_weights
+    }
+    projection = project_2d(imputed_matrix, user_scaling, statement_weights)
     labels, center_points = _cluster_points(
-        pca_points[:, :2], request.reference_centers, request.specific_cluster_count
+        projection.coordinates,
+        request.reference_centers,
+        request.specific_cluster_count,
     )
 
-    participants = pd.DataFrame(
-        np.column_stack((pca_points, labels)),
-        columns=["x", "y", "participant_id", "cluster"],
-    )
-    participants["participant_id"] = participants["participant_id"].astype(str)
-    participants["cluster"] = participants["cluster"].astype(int)
+    participants = pd.DataFrame(projection.coordinates, columns=["x", "y"])
+    participants["participant_id"] = projection.participant_ids.astype(str)
+    participants["cluster"] = labels.astype(int)
 
     votes_with_clusters = votes.merge(
         participants[["participant_id", "cluster"]],
@@ -193,18 +195,6 @@ def _user_scaling_coefficients(
 ) -> npt.NDArray[np.float64]:
     vote_counts = (~vote_matrix.isna()).sum(axis=1)
     return np.sqrt(len(vote_matrix.columns) / vote_counts).to_numpy()
-
-
-def _pca_2d(
-    user_scaling: npt.NDArray[np.float64], imputed_matrix: pd.DataFrame
-) -> npt.NDArray[np.object_]:
-    pca = PCA(n_components=2, random_state=RANDOM_STATE)
-    components = pca.fit(imputed_matrix).components_
-    centered_matrix = imputed_matrix - np.mean(imputed_matrix, axis=0)
-    unscaled_points = np.dot(centered_matrix, np.transpose(components))
-    points = np.multiply(unscaled_points, user_scaling[:, np.newaxis])
-    participant_ids = np.array(imputed_matrix.index, dtype=object)
-    return np.column_stack((points, participant_ids))
 
 
 def _cluster_points(
