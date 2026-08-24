@@ -9,6 +9,18 @@ const adminAnalysisRouteSource = readFileSync(
 	'src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/report/+page.server.ts',
 	'utf8'
 );
+const exploratoryRouteSource = readFileSync(
+	'src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/report/explore/+page.server.ts',
+	'utf8'
+);
+const exploratoryRunRouteSource = readFileSync(
+	'src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/report/runs/[runId]/+page.server.ts',
+	'utf8'
+);
+const exploratoryRunRemoteSource = readFileSync(
+	'src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/report/runs/[runId]/run.remote.ts',
+	'utf8'
+);
 const hooksSource = readFileSync('src/hooks.server.ts', 'utf8');
 
 describe('conversation report variant route boundary', () => {
@@ -22,6 +34,19 @@ describe('conversation report variant route boundary', () => {
 		expect(hooksSource).toContain("'/admin/conversations/[conversationSlug]/report'");
 		expect(routeSource).toContain('resolved.usesCanonicalAnalysis');
 		expect(routeSource).toContain('loadUnpersonalizedPublicReportForResult');
+	});
+
+	it('keeps exploratory analysis private and outside participation', () => {
+		for (const source of [exploratoryRouteSource, exploratoryRunRouteSource]) {
+			expect(source).not.toContain('resolveConversationParticipation');
+			expect(source).not.toContain('ensureAnonymousParticipantCookie');
+			expect(source).toContain("'cache-control': 'private, no-store'");
+			expect(source).toContain('createRequestOrganizationsContext');
+		}
+		expect(exploratoryRunRouteSource).toContain('loadUnpersonalizedPublicReportForResult');
+		expect(exploratoryRunRemoteSource).not.toContain('resolveConversationParticipation');
+		expect(exploratoryRunRemoteSource).toContain('createRequestOrganizationsContext');
+		expect(exploratoryRunRemoteSource).toContain('exploratoryAnalyses.getRun');
 	});
 
 	it('loads source analytics only through the private admin analysis boundary', () => {

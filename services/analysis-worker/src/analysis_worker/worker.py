@@ -9,8 +9,11 @@ from hatchet_sdk import Context, Hatchet
 from pydantic import BaseModel, ConfigDict, Field
 
 from analysis_worker.persist import (
+    cleanup_expired_exploratory_runs,
+    list_eligible_exploratory_runs,
     list_eligible_report_windows,
     list_eligible_windows,
+    process_exploratory_run,
     process_report_window,
     process_window,
 )
@@ -34,6 +37,12 @@ class ReportWindowInput(WindowInput):
     target_configuration_revision: int | None = Field(
         default=None, alias="targetConfigurationRevision"
     )
+
+
+class ExploratoryRunInput(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    run_id: str = Field(alias="runId")
 
 
 def load_dev_vars() -> None:
@@ -63,6 +72,9 @@ workflow = hatchet.workflow(name="conversation-analysis", input_validator=Window
 report_workflow = hatchet.workflow(
     name="conversation-report-analysis", input_validator=ReportWindowInput
 )
+exploratory_workflow = hatchet.workflow(
+    name="conversation-exploratory-analysis", input_validator=ExploratoryRunInput
+)
 
 
 @workflow.task(name="process-window", execution_timeout=timedelta(minutes=10))
@@ -84,6 +96,18 @@ def process_conversation_report_window(window: ReportWindowInput, ctx: Context) 
         conversation_id=window.conversation_id,
         report_id=window.report_id,
         window_id=window.window_id,
+        hatchet_run_id=ctx.workflow_run_id,
+    )
+
+
+@exploratory_workflow.task(
+    name="process-exploratory-run", execution_timeout=timedelta(minutes=10)
+)
+def process_conversation_exploratory_run(
+    run: ExploratoryRunInput, ctx: Context
+) -> dict:
+    return process_exploratory_run(
+        run_id=run.run_id,
         hatchet_run_id=ctx.workflow_run_id,
     )
 
@@ -110,18 +134,31 @@ def reconcile_once() -> None:
             hatchet_run_id=pending.get("hatchet_run_id"),
         )
         print(f"reconciled report {pending['window_id']}: {result.get('status')}")
+    for pending in list_eligible_exploratory_runs():
+        result = process_exploratory_run(
+            run_id=pending["run_id"],
+            hatchet_run_id=pending.get("hatchet_run_id"),
+        )
+        print(f"reconciled exploratory run {pending['run_id']}: {result.get('status')}")
 
 
 def main() -> None:
     worker = hatchet.worker(
-        "juno-analysis-worker", workflows=[workflow, report_workflow]
+        "juno-analysis-worker",
+        workflows=[workflow, report_workflow, exploratory_workflow],
     )
     print("Python analysis worker listening for conversation analysis workflows")
 
     def _reconcile() -> None:
+        cleanup_due_at = 0.0
         while True:
             try:
                 reconcile_once()
+                if time.monotonic() >= cleanup_due_at:
+                    deleted = cleanup_expired_exploratory_runs()
+                    if deleted:
+                        print(f"cleaned up {deleted} expired exploratory analysis runs")
+                    cleanup_due_at = time.monotonic() + 60
             except Exception as error:  # noqa: BLE001
                 print(f"analysis reconciliation failed: {error}")
             time.sleep(1)

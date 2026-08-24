@@ -1,0 +1,115 @@
+import * as m from '$lib/paraglide/messages';
+import { parseExploratoryAnalysisForm } from '$lib/server/conversation-exploratory-analysis-form';
+import {
+	loadPublishedUnpersonalizedPublicReport,
+	loadUnpersonalizedPublicReportForResult
+} from '$lib/server/conversation-live';
+import { ExploratoryAnalysisError } from '$lib/server/repositories/conversation-exploratory-analyses';
+import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
+import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+
+const resolveContext = async (event: RequestEvent) => {
+	const context = createRequestOrganizationsContext(event);
+	const organization = await context.repository.findOrganizationBySlug(
+		event.params.organizationSlug!
+	);
+	if (!organization) error(404, m.organization_admin_organization_not_found());
+	const conversation = await context.repository.findConversationBySlug(
+		organization.id,
+		event.params.conversationSlug!
+	);
+	if (!conversation) error(404, m.organization_admin_conversation_not_found());
+	return { organization, conversation, ...context };
+};
+
+export const load: PageServerLoad = async (event) => {
+	event.setHeaders({ 'cache-control': 'private, no-store' });
+	const { organization, conversation, conversationPermissions } = await event.parent();
+	const { exploratoryAnalyses, sources, repository } = createRequestOrganizationsContext(event);
+	const run = await exploratoryAnalyses.getRun(
+		organization.id,
+		conversation.id,
+		event.params.runId
+	);
+	if (!run) error(404, m.conversation_admin_explore_not_found());
+
+	const [report, canonicalReport, sourceRows, statementRows] = await Promise.all([
+		run.resultId
+			? loadUnpersonalizedPublicReportForResult(
+					event.platform!.env,
+					organization.id,
+					conversation.id,
+					run.resultId
+				)
+			: Promise.resolve(null),
+		loadPublishedUnpersonalizedPublicReport(event.platform!.env, organization.id, conversation.id),
+		conversationPermissions.canEditReport ? sources.list(organization.id) : Promise.resolve([]),
+		conversationPermissions.canEditReport
+			? repository.listStatements(organization.id, conversation.id)
+			: Promise.resolve([])
+	]);
+
+	return {
+		canEdit: conversationPermissions.canEditReport,
+		configurationOptions: conversationPermissions.canEditReport
+			? {
+					sources: sourceRows.map(({ id, name, status }) => ({ id, name, status })),
+					statements: statementRows
+						.filter(({ status }) => status === 'published')
+						.map(({ id, body }) => ({ id, body }))
+				}
+			: null,
+		run: {
+			id: run.id,
+			selectedSourceCount: run.configuration.sourceIds?.length ?? 0,
+			statementWeightCount: run.configuration.statementWeights?.length ?? 0,
+			configuration: conversationPermissions.canEditReport ? run.configuration : null,
+			configurationSchemaVersion: run.configurationSchemaVersion,
+			targetInputVersion: run.targetInputVersion,
+			targetVoteVersion: run.targetVoteVersion,
+			status: run.status,
+			errorCode: run.errorCode,
+			requestedAt: run.requestedAt.toISOString(),
+			startedAt: run.startedAt?.toISOString() ?? null,
+			completedAt: run.completedAt?.toISOString() ?? null,
+			expiresAt: run.expiresAt.toISOString()
+		},
+		report,
+		canonicalReport
+	};
+};
+
+export const actions: Actions = {
+	run: async (event) => {
+		const { organization, conversation, exploratoryAnalyses } = await resolveContext(event);
+		const configuration = parseExploratoryAnalysisForm(await event.request.formData());
+		try {
+			const run = await exploratoryAnalyses.requestRun({
+				organizationId: organization.id,
+				conversationId: conversation.id,
+				configuration
+			});
+			redirect(
+				303,
+				`/o/${encodeURIComponent(organization.slug)}/admin/conversations/${encodeURIComponent(conversation.slug)}/report/runs/${encodeURIComponent(run.id)}`
+			);
+		} catch (cause) {
+			if (!(cause instanceof ExploratoryAnalysisError)) throw cause;
+			return fail(cause.status, {
+				code: cause.code,
+				configuration,
+				message:
+					cause.code === 'configuration-empty'
+						? m.conversation_admin_explore_error_empty()
+						: cause.code === 'active-run'
+							? m.conversation_admin_explore_error_active()
+							: cause.code === 'source-not-found'
+								? m.conversation_admin_reports_error_source_not_found()
+								: cause.code === 'statement-not-found'
+									? m.conversation_admin_reports_error_statement_not_found()
+									: m.conversation_admin_reports_error_configuration_invalid()
+			});
+		}
+	}
+};

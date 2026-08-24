@@ -81,7 +81,7 @@
 					{
 						label: m.conversation_admin_analysis_navigation(),
 						href: `${rootHref}/report`,
-						exact: true
+						exact: false
 					},
 					{
 						label: m.conversation_admin_reports_navigation(),
@@ -185,7 +185,7 @@
 		{#each navigation as item (item.href)}
 			{@const active = item.exact
 				? page.url.pathname === item.href
-				: page.url.pathname.startsWith(item.href)}
+				: page.url.pathname === item.href || page.url.pathname.startsWith(`${item.href}/`)}
 			<a
 				href={resolve(item.href)}
 				aria-current={active ? 'page' : undefined}

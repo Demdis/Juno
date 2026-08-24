@@ -119,10 +119,15 @@ The execution foundation supports isolated purposes:
   changes or on an approximately one-minute dirty-input window, and may advance only that report's
   `conversation_report_publication` pointer.
 
-Canonical and report runs share attempts, immutable artifacts, validation, and result-scoped
-projections. Purpose-aware job identity and database publication guards preserve the boundary: a
-report result cannot enter participant-facing canonical reads. Temporary on-demand analysis remains a
-future third purpose and must retain the same isolation.
+- **exploratory** analysis evaluates an immutable administrator-requested configuration at frozen
+  input/vote cutoffs, stores a transient result behind a private run attachment, and advances no
+  publication pointer.
+
+All three purposes share attempts, immutable artifacts, validation, and result-scoped projections.
+Purpose-aware job identity and database publication guards preserve the boundaries: report and
+exploratory results cannot enter participant-facing canonical reads, and exploratory results cannot
+enter saved-report publications. The exploratory worker uses an exhaustive purpose switch and does
+not send canonical live-publication notifications.
 
 ## Cohort input selection and statement weights
 

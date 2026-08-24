@@ -710,6 +710,288 @@ def process_report_window(
         return published
 
 
+def _prepare_exploratory_clustering_input(
+    conn: psycopg.Connection,
+    *,
+    organization_id: str,
+    conversation_id: str,
+    job_id: str,
+    target_input: int,
+    target_vote: int,
+    source_ids: tuple[str, ...],
+    statement_weights: list[StatementWeight],
+    artifact_root: str,
+    now: int,
+) -> ClusteringInput:
+    snapshot = load_snapshot(
+        conn,
+        organization_id=organization_id,
+        conversation_id=conversation_id,
+        source_ids=source_ids,
+        vote_version_cutoff=target_vote,
+        analysis_input_version_cutoff=target_input,
+    )
+    input_votes = [
+        {
+            "participantId": vote.participant_id,
+            "statementId": vote.statement_id,
+            "value": vote.value,
+            "castAt": vote.cast_at.isoformat(),
+            "voteVersion": vote.vote_version,
+        }
+        for vote in snapshot.votes
+    ]
+    input_body = (
+        ""
+        if not input_votes
+        else "\n".join(json.dumps(vote) for vote in input_votes) + "\n"
+    )
+    _insert_artifact(
+        conn,
+        kind="input-data",
+        organization_id=organization_id,
+        conversation_id=conversation_id,
+        job_id=job_id,
+        attempt_id=None,
+        object_key=f"{artifact_root}/input.ndjson",
+        media_type="application/x-ndjson",
+        body=input_body,
+        row_count=len(input_votes),
+        now=now,
+    )
+    votes = [
+        Vote(
+            participant_id=vote.participant_id,
+            statement_id=vote.statement_id,
+            value=VoteValue(vote.value),
+            cast_at=vote.cast_at,
+        )
+        for vote in snapshot.votes
+    ]
+    return ClusteringInput(
+        job_id=job_id,
+        organization_id=organization_id,
+        conversation_id=conversation_id,
+        vote_version=max(target_vote, 1),
+        algorithm_version=ALGORITHM_VERSION,
+        votes=votes,
+        statement_weights=statement_weights,
+    )
+
+
+def process_exploratory_run(
+    *,
+    run_id: str,
+    hatchet_run_id: str | None,
+) -> dict[str, Any]:
+    with _connect() as conn:
+        _ensure_algorithm(conn)
+        now = _now_ms()
+        claim_run_id = hatchet_run_id or f"exploratory-reconciler_{run_id}"
+        run = conn.execute(
+            """
+            update conversation_exploratory_analysis_run
+            set status = 'processing',
+                dispatched_at = coalesce(dispatched_at, %s),
+                started_at = coalesce(started_at, %s),
+                hatchet_run_id = coalesce(%s, hatchet_run_id),
+                updated_at = %s,
+                error_code = null,
+                error_message = null
+            where id = %s and status in ('pending', 'dispatched')
+            returning *
+            """,
+            (now, now, claim_run_id, now, run_id),
+        ).fetchone()
+        if not run:
+            return {"status": "ignored", "reason": "run-not-claimable"}
+
+        organization_id = str(run["organization_id"])
+        conversation_id = str(run["conversation_id"])
+        target_input = int(run["target_input_version"])
+        target_vote = int(run["target_vote_version"])
+        configuration_sha256 = str(run["configuration_sha256"])
+        expires_at = int(run["expires_at"])
+        algorithm_version_id = run.get("desired_algorithm_version_id")
+        if algorithm_version_id not in (None, ALGORITHM_VERSION_ID):
+            message = f"Unsupported analysis algorithm version: {algorithm_version_id}"
+            _fail_exploratory_run_without_job(
+                conn,
+                run_id=run_id,
+                now=now,
+                error_code="unsupported-algorithm-version",
+                error_message=message,
+            )
+            conn.commit()
+            return {
+                "status": "failed",
+                "reason": "unsupported-algorithm-version",
+                "errorMessage": message,
+            }
+
+        job_id = f"job_exploratory_{run_id}"
+        artifact_root = (
+            f"analysis/exploratory/{organization_id}/{conversation_id}/{run_id}/"
+            f"{configuration_sha256}/{target_input}/{ALGORITHM_VERSION}"
+        )
+        attempt_id = f"attempt_{uuid.uuid4()}"
+        latest = conn.execute(
+            """
+            select coalesce(max(attempt_number), 0) as n
+            from analysis_job_attempt where job_id = %s
+            """,
+            (job_id,),
+        ).fetchone()
+        attempt_number = int(latest["n"]) + 1
+        fencing = uuid.uuid4().hex + uuid.uuid4().hex
+
+        conn.execute(
+            """
+            insert into analysis_job (
+                id, organization_id, conversation_id, window_id, request_revision,
+                analysis_input_version, source_vote_version, algorithm_version_id,
+                publication_generation, purpose, exploratory_run_id, configuration_sha256,
+                status, hatchet_run_id, started_at, updated_at
+            ) values (
+                %s, %s, %s, %s, 0, %s, %s, %s, %s,
+                'exploratory', %s, %s, 'running', %s, %s, %s
+            )
+            on conflict (id) do update set
+                status = 'running', hatchet_run_id = excluded.hatchet_run_id,
+                started_at = excluded.started_at, updated_at = excluded.updated_at,
+                error_code = null, error_message = null, completed_at = null
+            """,
+            (
+                job_id,
+                organization_id,
+                conversation_id,
+                run_id,
+                target_input,
+                target_vote,
+                ALGORITHM_VERSION_ID,
+                run["publication_generation"],
+                run_id,
+                configuration_sha256,
+                claim_run_id,
+                now,
+                now,
+            ),
+        )
+        conn.execute(
+            """
+            insert into analysis_job_attempt (
+                id, organization_id, conversation_id, job_id, attempt_number, status,
+                fencing_token_sha256, lease_expires_at, claimed_at, heartbeat_at
+            ) values (%s, %s, %s, %s, %s, 'active', %s, %s, %s, %s)
+            """,
+            (
+                attempt_id,
+                organization_id,
+                conversation_id,
+                job_id,
+                attempt_number,
+                _sha256(fencing),
+                now + 10 * 60 * 1000,
+                now,
+                now,
+            ),
+        )
+
+        try:
+            source_ids, statement_weights = _report_configuration(run["configuration"])
+        except (TypeError, ValueError, json.JSONDecodeError) as error:
+            _fail_exploratory_job(
+                conn,
+                job_id=job_id,
+                attempt_id=attempt_id,
+                run_id=run_id,
+                now=now,
+                error_code="invalid-configuration",
+                error_message=str(error),
+            )
+            conn.commit()
+            return {
+                "status": "failed",
+                "jobId": job_id,
+                "reason": "invalid-configuration",
+                "errorMessage": str(error),
+            }
+
+        try:
+            raw = run_clustering(
+                _prepare_exploratory_clustering_input(
+                    conn,
+                    organization_id=organization_id,
+                    conversation_id=conversation_id,
+                    job_id=job_id,
+                    target_input=target_input,
+                    target_vote=target_vote,
+                    source_ids=source_ids,
+                    statement_weights=statement_weights,
+                    artifact_root=artifact_root,
+                    now=now,
+                )
+            )
+        except NotEnoughVotesError as error:
+            _fail_exploratory_job(
+                conn,
+                job_id=job_id,
+                attempt_id=attempt_id,
+                run_id=run_id,
+                now=now,
+                error_code="insufficient-data",
+                error_message=str(error),
+            )
+            conn.commit()
+            return {
+                "status": "insufficient-data",
+                "jobId": job_id,
+                "errorMessage": str(error),
+            }
+        except Exception as error:  # noqa: BLE001
+            _fail_exploratory_job(
+                conn,
+                job_id=job_id,
+                attempt_id=attempt_id,
+                run_id=run_id,
+                now=now,
+                error_code="processing-failed",
+                error_message=str(error),
+            )
+            conn.commit()
+            return {"status": "failed", "jobId": job_id, "errorMessage": str(error)}
+
+        try:
+            return _publish_result(
+                conn,
+                raw=raw,
+                organization_id=organization_id,
+                conversation_id=conversation_id,
+                request=run,
+                job_id=job_id,
+                attempt_id=attempt_id,
+                target_input=target_input,
+                target_vote=target_vote,
+                purpose="exploratory",
+                exploratory_run_id=run_id,
+                configuration_sha256=configuration_sha256,
+                artifact_root=artifact_root,
+                delete_after=expires_at,
+            )
+        except Exception as error:  # noqa: BLE001
+            _fail_exploratory_job(
+                conn,
+                job_id=job_id,
+                attempt_id=attempt_id,
+                run_id=run_id,
+                now=_now_ms(),
+                error_code="processing-failed",
+                error_message=str(error),
+            )
+            conn.commit()
+            return {"status": "failed", "jobId": job_id, "errorMessage": str(error)}
+
+
 def _notify_live_publication(organization_id: str, conversation_id: str) -> None:
     base_url = os.environ.get("JUNO_ANALYSIS_API_URL") or os.environ.get(
         "BETTER_AUTH_URL"
@@ -749,9 +1031,41 @@ def _publish_result(
     purpose: str = "canonical",
     report_id: str | None = None,
     report_configuration_revision: int | None = None,
+    exploratory_run_id: str | None = None,
     configuration_sha256: str | None = None,
     artifact_root: str | None = None,
+    delete_after: int | None = None,
 ) -> dict[str, Any]:
+    if purpose not in ("canonical", "report", "exploratory"):
+        raise ValueError(f"Unsupported analysis purpose: {purpose}")
+    if purpose == "canonical" and any(
+        value is not None
+        for value in (
+            report_id,
+            report_configuration_revision,
+            exploratory_run_id,
+            configuration_sha256,
+            delete_after,
+        )
+    ):
+        raise ValueError("Canonical result received purpose-specific metadata.")
+    if purpose == "report" and (
+        report_id is None
+        or report_configuration_revision is None
+        or exploratory_run_id is not None
+        or configuration_sha256 is None
+        or delete_after is not None
+    ):
+        raise ValueError("Report result metadata is incomplete or inconsistent.")
+    if purpose == "exploratory" and (
+        exploratory_run_id is None
+        or report_id is not None
+        or report_configuration_revision is not None
+        or configuration_sha256 is None
+        or delete_after is None
+    ):
+        raise ValueError("Exploratory result metadata is incomplete or inconsistent.")
+
     flat = flatten_clustering_result(raw)
     result_id = f"result_{uuid.uuid4()}"
     generated_at = _now_ms()
@@ -858,10 +1172,10 @@ def _publish_result(
                 cluster_count, expected_cluster_projection_count,
                 expected_participant_projection_count, expected_statement_projection_count,
                 expected_cluster_statement_projection_count, last_vote_at, generated_at,
-                validated_at
+                validated_at, retention_class, delete_after
             ) values (
                 %s, %s, %s, %s, %s, 'staging', %s, %s, %s, %s, %s, %s,
-                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
             )
             """,
         (
@@ -888,6 +1202,8 @@ def _publish_result(
             last_vote_at,
             generated_at,
             generated_at,
+            "transient" if purpose == "exploratory" else "standard",
+            delete_after,
         ),
     )
     for cluster in flat["clusters"]:
@@ -985,11 +1301,16 @@ def _publish_result(
         "update analysis_result set status = 'ready', projection_verified_at = %s where id = %s",
         (published_at, result_id),
     )
-    if purpose == "report":
-        if report_id is None or report_configuration_revision is None:
-            raise ValueError(
-                "Report publication requires report identity and configuration revision."
-            )
+    if purpose == "canonical":
+        _advance_canonical_publication(
+            conn,
+            organization_id=organization_id,
+            conversation_id=conversation_id,
+            result_id=result_id,
+            published_at=published_at,
+        )
+        activation = {"activated": True}
+    elif purpose == "report":
         activation = _advance_report_publication(
             conn,
             organization_id=organization_id,
@@ -1002,15 +1323,40 @@ def _publish_result(
             configuration_sha256=configuration_sha256,
             published_at=published_at,
         )
-    else:
-        _advance_canonical_publication(
-            conn,
-            organization_id=organization_id,
-            conversation_id=conversation_id,
-            result_id=result_id,
-            published_at=published_at,
+    elif purpose == "exploratory":
+        conn.execute(
+            """
+            insert into conversation_exploratory_analysis_run_result (
+                organization_id, conversation_id, run_id, result_id, attached_at
+            ) values (%s, %s, %s, %s, %s)
+            """,
+            (
+                organization_id,
+                conversation_id,
+                exploratory_run_id,
+                result_id,
+                published_at,
+            ),
+        )
+        conn.execute(
+            """
+            update conversation_exploratory_analysis_run
+            set status = 'succeeded', completed_at = %s, updated_at = %s,
+                error_code = null, error_message = null
+            where organization_id = %s and conversation_id = %s and id = %s
+              and status = 'processing'
+            """,
+            (
+                published_at,
+                published_at,
+                organization_id,
+                conversation_id,
+                exploratory_run_id,
+            ),
         )
         activation = {"activated": True}
+    else:  # pragma: no cover - guarded before any persistence
+        raise AssertionError("Exhaustive purpose handling failed.")
     conn.execute(
         """
             update analysis_job
@@ -1027,7 +1373,9 @@ def _publish_result(
             """,
         (published_at, attempt_id),
     )
-    if purpose == "report":
+    if purpose == "canonical":
+        _close_or_reopen(conn, request, target_input, published_at)
+    elif purpose == "report":
         _close_or_reopen_report(
             conn,
             request,
@@ -1036,8 +1384,8 @@ def _publish_result(
             published_at,
             force_reconcile=activation.get("reason") == "request-stale",
         )
-    else:
-        _close_or_reopen(conn, request, target_input, published_at)
+    elif purpose != "exploratory":  # pragma: no cover - guarded above
+        raise AssertionError("Exhaustive purpose handling failed.")
     conn.commit()
     return {
         "status": "succeeded" if activation["activated"] else "stale",
@@ -1215,6 +1563,34 @@ def _advance_report_publication(
     return {"activated": True}
 
 
+def cleanup_expired_exploratory_runs() -> int:
+    with _connect() as conn:
+        deleted = conn.execute(
+            """
+            delete from conversation_exploratory_analysis_run
+            where status in ('succeeded', 'insufficient-data', 'failed')
+              and expires_at <= %s
+            returning id
+            """,
+            (_now_ms(),),
+        ).fetchall()
+        conn.commit()
+        return len(deleted)
+
+
+def list_eligible_exploratory_runs() -> list[dict[str, Any]]:
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            select id as run_id, hatchet_run_id
+            from conversation_exploratory_analysis_run
+            where status in ('pending', 'dispatched')
+            order by requested_at, id
+            """
+        ).fetchall()
+        return list(rows)
+
+
 def list_eligible_windows() -> list[dict[str, Any]]:
     now = _now_ms()
     with _connect() as conn:
@@ -1292,6 +1668,64 @@ def _insert_artifact(
         "select id from analysis_artifact where object_key = %s", (object_key,)
     ).fetchone()
     return existing["id"] if existing else artifact_id
+
+
+def _fail_exploratory_run_without_job(
+    conn: psycopg.Connection,
+    *,
+    run_id: str,
+    now: int,
+    error_code: str,
+    error_message: str,
+) -> None:
+    conn.execute(
+        """
+        update conversation_exploratory_analysis_run
+        set status = 'failed', completed_at = %s, updated_at = %s,
+            error_code = %s, error_message = %s
+        where id = %s and status = 'processing'
+        """,
+        (now, now, error_code, error_message, run_id),
+    )
+
+
+def _fail_exploratory_job(
+    conn: psycopg.Connection,
+    *,
+    job_id: str,
+    attempt_id: str,
+    run_id: str,
+    now: int,
+    error_code: str,
+    error_message: str,
+) -> None:
+    status = "insufficient-data" if error_code == "insufficient-data" else "failed"
+    conn.execute(
+        """
+        update analysis_job
+        set status = %s, completed_at = %s, error_code = %s,
+            error_message = %s, updated_at = %s
+        where id = %s and purpose = 'exploratory'
+        """,
+        (status, now, error_code, error_message, now, job_id),
+    )
+    conn.execute(
+        """
+        update analysis_job_attempt
+        set status = 'failed', completed_at = %s, error_code = %s, error_message = %s
+        where id = %s
+        """,
+        (now, error_code, error_message, attempt_id),
+    )
+    conn.execute(
+        """
+        update conversation_exploratory_analysis_run
+        set status = %s, completed_at = %s, updated_at = %s,
+            error_code = %s, error_message = %s
+        where id = %s and status = 'processing'
+        """,
+        (status, now, now, error_code, error_message, run_id),
+    )
 
 
 def _fail_report_job(

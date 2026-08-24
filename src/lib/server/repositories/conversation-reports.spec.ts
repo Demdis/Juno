@@ -219,12 +219,14 @@ describe.skipIf(!database)('conversation reports repository', () => {
 				.select({ eventType: organizationEvents.eventType, data: organizationEvents.data })
 				.from(organizationEvents)
 				.where(eq(organizationEvents.subjectId, created.id));
-			expect(events.map(({ eventType }) => eventType)).toEqual([
-				'conversation.report.created',
-				'conversation.report.configuration-updated'
-			]);
-			expect(JSON.stringify(events[1]?.data)).not.toContain(sourceId);
-			expect(JSON.stringify(events[1]?.data)).not.toContain(statementId);
+			expect(events.map(({ eventType }) => eventType).toSorted()).toEqual(
+				['conversation.report.created', 'conversation.report.configuration-updated'].toSorted()
+			);
+			const configurationEvent = events.find(
+				({ eventType }) => eventType === 'conversation.report.configuration-updated'
+			);
+			expect(JSON.stringify(configurationEvent?.data)).not.toContain(sourceId);
+			expect(JSON.stringify(configurationEvent?.data)).not.toContain(statementId);
 			await expect(
 				database
 					.update(conversationReportRevisions)

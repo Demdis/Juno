@@ -25,6 +25,7 @@ export const organizationEventTypes = [
 	'conversation.report.visibility-updated',
 	'conversation.report.note-updated',
 	'conversation.report.deleted',
+	'conversation.analysis.exploratory-run-requested',
 	'source.created',
 	'source.updated',
 	'source.enabled',
@@ -55,6 +56,7 @@ export type OrganizationEventSubjectType =
 	| 'conversation'
 	| 'flow-card'
 	| 'report'
+	| 'analysis-run'
 	| 'source'
 	| 'statement'
 	| 'ambassador-invitation'
@@ -150,6 +152,7 @@ export const organizationEvents = pgTable(
 				'conversation.report.visibility-updated',
 				'conversation.report.note-updated',
 				'conversation.report.deleted',
+				'conversation.analysis.exploratory-run-requested',
 				'source.created',
 				'source.updated',
 				'source.enabled',
@@ -173,7 +176,7 @@ export const organizationEvents = pgTable(
 		),
 		check(
 			'organization_event_subject_type_check',
-			sql`${table.subjectType} in ('member', 'conversation', 'flow-card', 'report', 'source', 'statement', 'ambassador-invitation', 'ambassador-assignment')`
+			sql`${table.subjectType} in ('member', 'conversation', 'flow-card', 'report', 'analysis-run', 'source', 'statement', 'ambassador-invitation', 'ambassador-assignment')`
 		)
 	]
 );

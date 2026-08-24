@@ -40,6 +40,10 @@ const eventPolicy: Record<
 	},
 	'conversation.report.note-updated': { visibility: 'private', retentionClass: 'permanent' },
 	'conversation.report.deleted': { visibility: 'private', retentionClass: 'permanent' },
+	'conversation.analysis.exploratory-run-requested': {
+		visibility: 'private',
+		retentionClass: 'permanent'
+	},
 	'source.created': { visibility: 'private', retentionClass: 'permanent' },
 	'source.updated': { visibility: 'private', retentionClass: 'permanent' },
 	'source.enabled': { visibility: 'private', retentionClass: 'permanent' },
@@ -218,6 +222,16 @@ type OrganizationEventDataMap = {
 	};
 	'conversation.report.deleted': {
 		report: { visibility: 'public' | 'private'; hadInternalNote: boolean };
+	};
+	'conversation.analysis.exploratory-run-requested': {
+		analysisRun: {
+			configurationSchemaVersion: number;
+			configurationSha256: string;
+			selectedSourceCount: number;
+			statementWeightCount: number;
+			inputVersion: number;
+			voteVersion: number;
+		};
 	};
 	'source.created': { source: SourceEventSnapshot };
 	'source.updated': { source: { before: SourceEventSnapshot; after: SourceEventSnapshot } };

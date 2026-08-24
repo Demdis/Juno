@@ -19,7 +19,7 @@ import { participants } from './participants.schema';
 
 const currentTimestamp = timestampMsDefault;
 
-export type AnalysisJobPurpose = 'canonical' | 'report';
+export type AnalysisJobPurpose = 'canonical' | 'report' | 'exploratory';
 
 export const analysisAlgorithmVersions = pgTable(
 	'analysis_algorithm_version',
@@ -330,6 +330,106 @@ export const conversationReportAnalysisRequests = pgTable(
 	]
 );
 
+export const conversationExploratoryAnalysisRuns = pgTable(
+	'conversation_exploratory_analysis_run',
+	{
+		id: text('id').primaryKey(),
+		organizationId: text('organization_id').notNull(),
+		conversationId: text('conversation_id').notNull(),
+		requestedByUserId: text('requested_by_user_id').notNull(),
+		configuration: jsonb('configuration').$type<Record<string, unknown>>().notNull(),
+		configurationSchemaVersion: integer('configuration_schema_version').notNull(),
+		configurationSha256: text('configuration_sha256').notNull(),
+		targetInputVersion: integer('target_input_version').notNull(),
+		targetVoteVersion: integer('target_vote_version').notNull(),
+		desiredAlgorithmVersionId: text('desired_algorithm_version_id').references(
+			() => analysisAlgorithmVersions.id,
+			{ onDelete: 'restrict' }
+		),
+		publicationGeneration: integer('publication_generation').notNull(),
+		status: text('status', {
+			enum: ['pending', 'dispatched', 'processing', 'succeeded', 'insufficient-data', 'failed']
+		}).notNull(),
+		hatchetRunId: text('hatchet_run_id'),
+		errorCode: text('error_code'),
+		errorMessage: text('error_message'),
+		requestedAt: timestampMs('requested_at').default(currentTimestamp).notNull(),
+		dispatchedAt: timestampMs('dispatched_at'),
+		startedAt: timestampMs('started_at'),
+		completedAt: timestampMs('completed_at'),
+		updatedAt: timestampMs('updated_at')
+			.default(currentTimestamp)
+			.$onUpdate(() => new Date())
+			.notNull(),
+		expiresAt: timestampMs('expires_at').notNull()
+	},
+	(table) => [
+		unique('conversation_exploratory_analysis_run_tenant_id_uidx').on(
+			table.organizationId,
+			table.conversationId,
+			table.id
+		),
+		uniqueIndex('conversation_exploratory_analysis_run_active_uidx')
+			.on(table.organizationId, table.conversationId)
+			.where(sql`${table.status} in ('pending', 'dispatched', 'processing')`),
+		index('conversation_exploratory_analysis_run_history_idx').on(
+			table.organizationId,
+			table.conversationId,
+			table.requestedAt,
+			table.id
+		),
+		index('conversation_exploratory_analysis_run_reconciliation_idx').on(
+			table.status,
+			table.updatedAt,
+			table.organizationId,
+			table.conversationId
+		),
+		index('conversation_exploratory_analysis_run_retention_idx').on(table.status, table.expiresAt),
+		foreignKey({
+			name: 'conversation_exploratory_analysis_run_conversation_fk',
+			columns: [table.organizationId, table.conversationId],
+			foreignColumns: [conversations.organizationId, conversations.id]
+		}).onDelete('cascade'),
+		check(
+			'conversation_exploratory_analysis_run_configuration_json_check',
+			sql`jsonb_typeof(${table.configuration}) = 'object'`
+		),
+		check(
+			'conversation_exploratory_analysis_run_configuration_schema_version_check',
+			sql`${table.configurationSchemaVersion} > 0`
+		),
+		check(
+			'conversation_exploratory_analysis_run_configuration_sha256_check',
+			sql`length(${table.configurationSha256}) = 64 and ${table.configurationSha256} !~ '[^0-9a-f]'`
+		),
+		check(
+			'conversation_exploratory_analysis_run_target_input_version_check',
+			sql`${table.targetInputVersion} >= 0`
+		),
+		check(
+			'conversation_exploratory_analysis_run_target_vote_version_check',
+			sql`${table.targetVoteVersion} >= 0 and ${table.targetVoteVersion} <= ${table.targetInputVersion}`
+		),
+		check(
+			'conversation_exploratory_analysis_run_publication_generation_check',
+			sql`${table.publicationGeneration} >= 0`
+		),
+		check(
+			'conversation_exploratory_analysis_run_status_check',
+			sql`${table.status} in ('pending', 'dispatched', 'processing', 'succeeded', 'insufficient-data', 'failed')`
+		),
+		check(
+			'conversation_exploratory_analysis_run_completion_shape_check',
+			sql`(${table.status} in ('pending', 'dispatched', 'processing') and ${table.completedAt} is null)
+				or (${table.status} in ('succeeded', 'insufficient-data', 'failed') and ${table.completedAt} is not null)`
+		),
+		check(
+			'conversation_exploratory_analysis_run_expiry_check',
+			sql`${table.expiresAt} > ${table.requestedAt}`
+		)
+	]
+);
+
 export const analysisJobs = pgTable(
 	'analysis_job',
 	{
@@ -339,6 +439,7 @@ export const analysisJobs = pgTable(
 		purpose: text('purpose').$type<AnalysisJobPurpose>().default('canonical').notNull(),
 		reportId: text('report_id'),
 		reportConfigurationRevision: integer('report_configuration_revision'),
+		exploratoryRunId: text('exploratory_run_id'),
 		configurationSha256: text('configuration_sha256'),
 		windowId: text('window_id').notNull(),
 		requestRevision: integer('request_revision').notNull(),
@@ -392,6 +493,9 @@ export const analysisJobs = pgTable(
 				table.publicationGeneration
 			)
 			.where(sql`${table.purpose} = 'report'`),
+		uniqueIndex('analysis_job_exploratory_run_uidx')
+			.on(table.organizationId, table.conversationId, table.exploratoryRunId)
+			.where(sql`${table.purpose} = 'exploratory'`),
 		index('analysis_job_history_idx').on(
 			table.organizationId,
 			table.conversationId,
@@ -410,6 +514,15 @@ export const analysisJobs = pgTable(
 			foreignColumns: [conversations.organizationId, conversations.id]
 		}).onDelete('cascade'),
 		foreignKey({
+			name: 'analysis_job_exploratory_run_fk',
+			columns: [table.organizationId, table.conversationId, table.exploratoryRunId],
+			foreignColumns: [
+				conversationExploratoryAnalysisRuns.organizationId,
+				conversationExploratoryAnalysisRuns.conversationId,
+				conversationExploratoryAnalysisRuns.id
+			]
+		}).onDelete('cascade'),
+		foreignKey({
 			name: 'analysis_job_report_revision_fk',
 			columns: [
 				table.organizationId,
@@ -424,17 +537,27 @@ export const analysisJobs = pgTable(
 				conversationReportRevisions.revision
 			]
 		}).onDelete('restrict'),
-		check('analysis_job_purpose_check', sql`${table.purpose} in ('canonical', 'report')`),
+		check(
+			'analysis_job_purpose_check',
+			sql`${table.purpose} in ('canonical', 'report', 'exploratory')`
+		),
 		check(
 			'analysis_job_purpose_shape_check',
 			sql`(
 				(${table.purpose} = 'canonical'
 					and ${table.reportId} is null
 					and ${table.reportConfigurationRevision} is null
+					and ${table.exploratoryRunId} is null
 					and ${table.configurationSha256} is null)
 				or (${table.purpose} = 'report'
 					and ${table.reportId} is not null
 					and ${table.reportConfigurationRevision} is not null
+					and ${table.exploratoryRunId} is null
+					and ${table.configurationSha256} is not null)
+				or (${table.purpose} = 'exploratory'
+					and ${table.reportId} is null
+					and ${table.reportConfigurationRevision} is null
+					and ${table.exploratoryRunId} is not null
 					and ${table.configurationSha256} is not null)
 			)`
 		),
@@ -727,6 +850,46 @@ export const analysisResults = pgTable(
 			'analysis_result_ready_shape_check',
 			sql`${table.status} <> 'ready' or (${table.validatedAt} is not null and ${table.projectionVerifiedAt} is not null)`
 		)
+	]
+);
+
+export const conversationExploratoryAnalysisRunResults = pgTable(
+	'conversation_exploratory_analysis_run_result',
+	{
+		organizationId: text('organization_id').notNull(),
+		conversationId: text('conversation_id').notNull(),
+		runId: text('run_id').notNull(),
+		resultId: text('result_id').notNull(),
+		attachedAt: timestampMs('attached_at').default(currentTimestamp).notNull()
+	},
+	(table) => [
+		primaryKey({
+			name: 'conversation_exploratory_analysis_run_result_pk',
+			columns: [table.organizationId, table.conversationId, table.runId]
+		}),
+		unique('conversation_exploratory_analysis_run_result_result_uidx').on(
+			table.organizationId,
+			table.conversationId,
+			table.resultId
+		),
+		foreignKey({
+			name: 'conversation_exploratory_analysis_run_result_run_fk',
+			columns: [table.organizationId, table.conversationId, table.runId],
+			foreignColumns: [
+				conversationExploratoryAnalysisRuns.organizationId,
+				conversationExploratoryAnalysisRuns.conversationId,
+				conversationExploratoryAnalysisRuns.id
+			]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'conversation_exploratory_analysis_run_result_result_fk',
+			columns: [table.organizationId, table.conversationId, table.resultId],
+			foreignColumns: [
+				analysisResults.organizationId,
+				analysisResults.conversationId,
+				analysisResults.id
+			]
+		}).onDelete('cascade')
 	]
 );
 

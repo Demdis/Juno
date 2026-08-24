@@ -5,6 +5,7 @@ import { createOrganizationAuthorization } from '$lib/server/organization-author
 import { and, eq, isNull } from 'drizzle-orm';
 import { error, type RequestEvent } from '@sveltejs/kit';
 import { createAmbassadorRepository, createControlAmbassadorDirectory } from './ambassadors';
+import { createConversationExploratoryAnalysesRepository } from './conversation-exploratory-analyses';
 import { createConversationReportsRepository } from './conversation-reports';
 import { createOrganizationSourcesRepository } from './organization-sources';
 import { createOrganizationsRepository } from './organizations';
@@ -67,6 +68,10 @@ export const createRequestOrganizationsContext = (event: OrganizationRequest) =>
 		repository: createOrganizationsRepository(controlDatabase, organizationDatabase, authorization),
 		sources: createOrganizationSourcesRepository(organizationDatabase, authorization),
 		reports: createConversationReportsRepository(organizationDatabase, authorization),
+		exploratoryAnalyses: createConversationExploratoryAnalysesRepository(
+			organizationDatabase,
+			authorization
+		),
 		ambassadors: createAmbassadorRepository(
 			organizationDatabase,
 			authorization,
@@ -87,6 +92,10 @@ export const createRequestOrganizationSourcesRepository = (event: OrganizationRe
 
 export const createRequestConversationReportsRepository = (event: OrganizationRequest) =>
 	createRequestOrganizationsContext(event).reports;
+
+export const createRequestConversationExploratoryAnalysesRepository = (
+	event: OrganizationRequest
+) => createRequestOrganizationsContext(event).exploratoryAnalyses;
 
 export const createRequestAmbassadorRepository = (event: OrganizationRequest) =>
 	createRequestOrganizationsContext(event).ambassadors;

@@ -1,11 +1,11 @@
 # Conversation analysis and report variants
 
-**Status:** Saved configurable reports implemented
-**Last updated:** 2026-08-23
+**Status:** Saved configurable reports and temporary exploratory analyses implemented
+**Last updated:** 2026-08-24
 
-This document defines three conversation reporting surfaces and the first implementation slice for
-managed report variants. It extends the canonical analysis described in
-[analysis-clustering.md](./analysis-clustering.md) without introducing custom analysis runs yet.
+This document defines the conversation reporting surfaces, managed report variants, and private
+on-demand exploratory runs. It extends the canonical analysis described in
+[analysis-clustering.md](./analysis-clustering.md).
 Authorization follows [access-control.md](./access-control.md), and conversation administration
 continues to follow [conversation-administration.md](./conversation-administration.md).
 
@@ -484,11 +484,38 @@ src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/rep
 src/routes/(org)/o/[organizationSlug]/(reporting)/c/[conversationSlug]/reports/[reportLocator]/
 ```
 
-## Future on-demand analysis
+## On-demand exploratory analysis
 
-Saved custom reports now implement versioned source-touch filtering, statement weights, isolated
-report jobs/publications, and bounded automatic refresh. The next separate product is exploratory
-on-demand analysis: an administrator can adjust draft values, run temporary private analyses, compare
-results, and optionally save a successful setup as a report revision. That work must reuse the same
-validated configuration and purpose-isolated worker boundaries without exposing arbitrary SQL,
-trusted participant sets, or report publications to draft runs.
+Organization owners and administrators can open **Explore** from the canonical Analysis page at:
+
+```text
+/o/[organizationSlug]/admin/conversations/[conversationSlug]/report/explore
+```
+
+The first implementation provides:
+
+- the same validated source-touch filters and statement weights used by saved reports;
+- an immutable run that freezes the current analysis-input and vote-version cutoffs;
+- one active exploratory run per conversation to bound clustering load;
+- a dedicated `conversation-exploratory-analysis` Hatchet workflow plus worker reconciliation;
+- `exploratory` purpose jobs, transient results, and a private run-result attachment;
+- database and worker guards preventing an exploratory result from advancing canonical or saved-report
+  publications;
+- queued, processing, insufficient-data, failed, and ready states, with the run page polling a
+  private remote function once per second while work is active and updating only the result state;
+- seven-day temporary run/result retention metadata;
+- a rich unpersonalized result with full group and statement breakdowns;
+- aggregate comparison against the current canonical result; and
+- compact controls on every completed or failed run that start from its frozen configuration, let an
+  editor adjust source checkboxes or add statement weights through search and 2×/3×/5× shortcuts,
+  and immediately create and redirect to a new UUID-addressed run.
+
+Starting runs requires `report:edit`; retained runs are visible with `report:read`. Routes are private,
+no-store administrative pages and do not resolve or create conversation participants. Audit events
+store only the configuration hash and counts, never selected source or statement IDs.
+
+An empty configuration is rejected rather than duplicating the canonical analysis. The initial UI
+does not persist a separate mutable draft, compare result-local groups directly, or promote an
+exploratory result. Saving a successful configuration into a new or existing report revision remains
+a later convenience; it must copy the frozen configuration server-side and queue a fresh
+report-purpose run rather than republishing the exploratory result.

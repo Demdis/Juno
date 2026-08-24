@@ -1,7 +1,10 @@
 import {
+	ConversationAnalysisConfigurationError,
+	normalizeAndValidateConversationAnalysisConfiguration
+} from '$lib/server/conversation-analysis-configuration';
+import {
 	CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION,
 	hashConversationReportConfiguration,
-	normalizeConversationReportConfiguration,
 	type ConversationReportConfigurationV1
 } from '$lib/server/conversation-report-configuration';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
@@ -13,13 +16,11 @@ import {
 	conversations,
 	conversationSurfaceContent,
 	organizationEvents,
-	organizationSources,
-	statements,
 	type ConversationReportVisibility
 } from '$lib/server/db/organization/schema';
 import { createOrganizationEventRecord } from '$lib/server/organization-events';
 import type { OrganizationAuthorization } from '$lib/server/organization-authorization';
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 
 export type ConversationReport = {
 	id: string;
@@ -133,45 +134,6 @@ const loadReport = async (
 		lastSuccessfulAt: publication[0]?.publishedAt ?? null,
 		lastErrorCode: request[0]?.lastErrorCode ?? null
 	};
-};
-
-const validateConfigurationOwnership = async (
-	database: OrganizationDb,
-	organizationId: string,
-	conversationId: string,
-	configuration: ConversationReportConfigurationV1
-) => {
-	const sourceIds = configuration.sourceIds ?? [];
-	if (sourceIds.length > 0) {
-		const rows = await database
-			.select({ id: organizationSources.id })
-			.from(organizationSources)
-			.where(
-				and(
-					eq(organizationSources.organizationId, organizationId),
-					inArray(organizationSources.id, sourceIds)
-				)
-			);
-		if (rows.length !== sourceIds.length) {
-			throw new ConversationReportError(400, 'source-not-found');
-		}
-	}
-	const statementIds = (configuration.statementWeights ?? []).map(({ statementId }) => statementId);
-	if (statementIds.length > 0) {
-		const rows = await database
-			.select({ id: statements.id })
-			.from(statements)
-			.where(
-				and(
-					eq(statements.organizationId, organizationId),
-					eq(statements.conversationId, conversationId),
-					inArray(statements.id, statementIds)
-				)
-			);
-		if (rows.length !== statementIds.length) {
-			throw new ConversationReportError(400, 'statement-not-found');
-		}
-	}
 };
 
 const queueReportConfigurationAnalysis = async (
@@ -366,21 +328,22 @@ export const createConversationReportsRepository = (
 		if (before.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()) {
 			throw new ConversationReportError(409, 'stale');
 		}
-		let configuration: ConversationReportConfigurationV1;
+		let validated;
 		try {
-			configuration = normalizeConversationReportConfiguration(input.configuration);
-		} catch {
-			throw new ConversationReportError(400, 'configuration-invalid');
+			validated = await normalizeAndValidateConversationAnalysisConfiguration(
+				database,
+				input.organizationId,
+				input.conversationId,
+				input.configuration
+			);
+		} catch (cause) {
+			if (cause instanceof ConversationAnalysisConfigurationError) {
+				throw new ConversationReportError(400, cause.code);
+			}
+			throw cause;
 		}
-		await validateConfigurationOwnership(
-			database,
-			input.organizationId,
-			input.conversationId,
-			configuration
-		);
+		const { configuration, configurationSha256 } = validated;
 		if (JSON.stringify(before.configuration) === JSON.stringify(configuration)) return before;
-
-		const configurationSha256 = await hashConversationReportConfiguration(configuration);
 		const configurationRevision = before.configurationRevision + 1;
 		const now = new Date();
 		await database.transaction(async (transaction) => {

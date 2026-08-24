@@ -6,11 +6,13 @@
 	import { VotingLanguageSelector } from '$lib/components/voting';
 	import { formatClusterLabel } from '$lib/components/voting/cluster-map';
 	import { Badge } from '$lib/components/ui/badge';
+	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
 	import { resolveConversationSurfaceContent } from '$lib/conversation-surface-content';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale, isLocale, setLocale } from '$lib/paraglide/runtime';
+	import FlaskConicalIcon from '@lucide/svelte/icons/flask-conical';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -27,6 +29,9 @@
 			selectedLanguage,
 			data.conversation.defaultLanguage
 		)
+	);
+	const exploreHref = $derived(
+		`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/report/explore`
 	);
 	const clusteredBySource = $derived(
 		new Map(
@@ -71,11 +76,17 @@
 				{m.conversation_admin_analysis_description()}
 			</p>
 		</div>
-		<VotingLanguageSelector
-			languages={data.languages}
-			currentLanguage={selectedLanguage}
-			onchange={chooseLanguage}
-		/>
+		<div class="flex flex-wrap items-center gap-2">
+			<Button href={exploreHref} variant="outline">
+				<FlaskConicalIcon class="size-4" />
+				{m.conversation_admin_analysis_explore_action()}
+			</Button>
+			<VotingLanguageSelector
+				languages={data.languages}
+				currentLanguage={selectedLanguage}
+				onchange={chooseLanguage}
+			/>
+		</div>
 	</header>
 
 	<div class="mt-6">
