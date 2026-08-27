@@ -15,8 +15,10 @@
 			{ id: 'agreement', label: 'Agreement question' },
 			{ id: 'single-empty', label: 'Single select · empty' },
 			{ id: 'single-selected', label: 'Single select · selected' },
+			{ id: 'single-other', label: 'Single select · Other' },
 			{ id: 'multiple-empty', label: 'Multiple select · empty' },
 			{ id: 'multiple-selected', label: 'Multiple select · selected' },
+			{ id: 'multiple-other', label: 'Multiple select · Other' },
 			{ id: 'multiple-error', label: 'Multiple select · error' },
 			{ id: 'short-empty', label: 'Short text · empty' },
 			{ id: 'short-filled', label: 'Short text · filled' },
@@ -29,6 +31,9 @@
 			{ id: 'consent-empty', label: 'Consent · empty' },
 			{ id: 'consent-selected', label: 'Consent · selected' },
 			{ id: 'consent-error', label: 'Consent · error' },
+			{ id: 'rating-empty', label: 'Rating · empty' },
+			{ id: 'rating-selected', label: 'Rating · selected' },
+			{ id: 'rating-required', label: 'Rating · required' },
 			{ id: 'text', label: 'Information text' },
 			{ id: 'cluster-processing', label: 'Cluster result · processing' },
 			{ id: 'cluster-ready', label: 'Cluster result · ready' }
@@ -47,6 +52,7 @@
 		LongTextCard,
 		MultipleSelectCard,
 		ParticipantStatementComposer,
+		RatingCard,
 		ShortTextCard,
 		SingleSelectCard,
 		StatementVotingCard,
@@ -114,15 +120,19 @@
 			<SingleSelectCard
 				prompt="Which area best describes where you live?"
 				options={locationOptions}
+				other={{ label: 'Somewhere else', placeholder: 'Describe where you live', maxLength: 120 }}
 				initialValue={state === 'single-selected' ? 'town' : null}
+				initialOtherText={state === 'single-other' ? 'A small island' : undefined}
 				onskip={() => {}}
 			/>
 		{:else if state.startsWith('multiple-')}
 			<MultipleSelectCard
 				prompt="Which topics matter most to you?"
 				options={topicOptions}
+				other={{ label: 'Another topic', placeholder: 'Name the topic', maxLength: 120 }}
 				maxSelections={3}
 				initialValues={state === 'multiple-selected' ? ['education', 'trust'] : []}
+				initialOtherText={state === 'multiple-other' ? 'Affordable housing' : undefined}
 				error={state === 'multiple-error' ? 'Choose at least one option to continue.' : undefined}
 			/>
 		{:else if state.startsWith('short-')}
@@ -155,6 +165,16 @@
 					? 'Enter a valid email address, for example name@example.com.'
 					: undefined}
 				onskip={() => {}}
+			/>
+		{:else if state.startsWith('rating-')}
+			<RatingCard
+				prompt="How important is this issue to you personally?"
+				ratingType="stars"
+				min={0}
+				max={5}
+				required={state === 'rating-required'}
+				initialValue={state === 'rating-selected' ? 4 : null}
+				onskip={state === 'rating-required' ? undefined : () => {}}
 			/>
 		{:else if state.startsWith('consent-')}
 			<ConsentCard

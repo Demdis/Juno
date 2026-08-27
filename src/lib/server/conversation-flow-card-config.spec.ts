@@ -38,6 +38,32 @@ describe('parseOrganizationFlowCard', () => {
 		});
 	});
 
+	it('parses configurable Other fields for select cards', () => {
+		const formData = new FormData();
+		formData.set('kind', 'single-select');
+		formData.set('prompt', 'Choose one');
+		formData.set('options', 'bus|Bus');
+		formData.set('otherEnabled', 'on');
+		formData.set('otherLabel', 'Another mode');
+		formData.set('otherPlaceholder', 'Name the mode');
+		formData.set('otherMaxLength', '120');
+
+		expect(parseOrganizationFlowCard(formData)).toEqual({
+			success: true,
+			kind: 'single-select',
+			config: {
+				prompt: 'Choose one',
+				options: [{ value: 'bus', label: 'Bus' }],
+				other: {
+					label: 'Another mode',
+					placeholder: 'Name the mode',
+					maxLength: 120
+				},
+				required: false
+			}
+		});
+	});
+
 	it('keeps option values unique when a new option repeats an existing label', () => {
 		const formData = new FormData();
 		formData.set('kind', 'single-select');
@@ -72,6 +98,31 @@ describe('parseOrganizationFlowCard', () => {
 				prompt: 'Where should we send updates?',
 				label: 'Email address',
 				placeholder: 'you@example.com',
+				required: false
+			}
+		});
+	});
+
+	it('parses a stars rating from 0 to 5', () => {
+		const formData = new FormData();
+		formData.set('kind', 'rating');
+		formData.set('prompt', 'How important is this issue to you personally?');
+		formData.set('ratingType', 'stars');
+		formData.set('min', '0');
+		formData.set('max', '5');
+		formData.set('lowLabel', 'Not at all');
+		formData.set('highLabel', 'Extremely');
+
+		expect(parseOrganizationFlowCard(formData)).toEqual({
+			success: true,
+			kind: 'rating',
+			config: {
+				prompt: 'How important is this issue to you personally?',
+				ratingType: 'stars',
+				min: 0,
+				max: 5,
+				lowLabel: 'Not at all',
+				highLabel: 'Extremely',
 				required: false
 			}
 		});

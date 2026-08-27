@@ -53,6 +53,12 @@
 			group: m.conversation_admin_flow_meta_question_group()
 		},
 		{
+			kind: 'rating',
+			label: m.conversation_admin_flow_rating_label(),
+			description: m.conversation_admin_flow_rating_description(),
+			group: m.conversation_admin_flow_meta_question_group()
+		},
+		{
 			kind: 'consent',
 			label: m.conversation_admin_flow_consent_label(),
 			description: m.conversation_admin_flow_consent_description(),

@@ -55,6 +55,12 @@
 				return m.conversation_validation_multiple_limit({ count: error.count ?? 0 });
 			case 'multiple-unavailable':
 				return m.conversation_validation_multiple_unavailable();
+			case 'other-required':
+				return m.conversation_validation_other_required();
+			case 'other-length':
+				return m.conversation_validation_other_length({ count: error.count ?? 0 });
+			case 'other-unavailable':
+				return m.conversation_validation_other_unavailable();
 			case 'text-required':
 				return m.conversation_validation_text_required();
 			case 'text-length':
@@ -63,6 +69,10 @@
 				return m.conversation_validation_email_required();
 			case 'email-invalid':
 				return m.conversation_form_email_invalid();
+			case 'rating-required':
+				return m.conversation_validation_rating_required();
+			case 'rating-range':
+				return m.conversation_validation_rating_range();
 		}
 	}
 

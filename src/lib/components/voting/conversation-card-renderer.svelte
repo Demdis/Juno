@@ -12,7 +12,8 @@
 		consent: true,
 		text: true,
 		'sign-in': true,
-		'cluster-result': true
+		'cluster-result': true,
+		rating: true
 	} satisfies Record<SupportedConversationCard['kind'], true>;
 
 	export const conversationCardKinds = Object.keys(
@@ -36,6 +37,7 @@
 	import ShortTextCard from './short-text-card.svelte';
 	import SignInCard from './sign-in-card.svelte';
 	import SingleSelectCard from './single-select-card.svelte';
+	import RatingCard from './rating-card.svelte';
 	import StatementVotingCard from './statement-voting-card.svelte';
 	import TextCard from './text-card.svelte';
 	import type { ComponentAction } from './types';
@@ -93,25 +95,27 @@
 			<SingleSelectCard
 				prompt={card.prompt}
 				options={card.options}
+				other={card.other}
 				required={card.required}
 				name={fieldName}
 				{error}
 				{pending}
 				disabled={blocked}
-				oncontinue={(value) => onanswer?.({ kind: 'single-select', value })}
+				oncontinue={(answer) => onanswer?.({ kind: 'single-select', ...answer })}
 				onskip={() => onanswer?.({ kind: 'single-select', value: null })}
 			/>
 		{:else if card.kind === 'multiple-select'}
 			<MultipleSelectCard
 				prompt={card.prompt}
 				options={card.options}
+				other={card.other}
 				required={card.required}
 				maxSelections={card.maxSelections}
 				name={fieldName}
 				{error}
 				{pending}
 				disabled={blocked}
-				oncontinue={(values) => onanswer?.({ kind: 'multiple-select', values })}
+				oncontinue={(answer) => onanswer?.({ kind: 'multiple-select', ...answer })}
 			/>
 		{:else if card.kind === 'short-text'}
 			<ShortTextCard
@@ -183,6 +187,22 @@
 				{pending}
 				disabled={blocked}
 				onskip={() => onanswer?.({ kind: 'sign-in', value: 'skip' })}
+			/>
+		{:else if card.kind === 'rating'}
+			<RatingCard
+				prompt={card.prompt}
+				ratingType={card.ratingType}
+				min={card.min}
+				max={card.max}
+				lowLabel={card.lowLabel}
+				highLabel={card.highLabel}
+				required={card.required}
+				name={fieldName}
+				{error}
+				{pending}
+				disabled={blocked}
+				oncontinue={(value) => onanswer?.({ kind: 'rating', value })}
+				onskip={() => onanswer?.({ kind: 'rating', value: null })}
 			/>
 		{:else}
 			<ClusterResultCard

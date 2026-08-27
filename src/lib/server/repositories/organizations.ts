@@ -1175,7 +1175,8 @@ export const createOrganizationsRepository = (
 			| 'consent'
 			| 'text'
 			| 'sign-in'
-			| 'cluster-result';
+			| 'cluster-result'
+			| 'rating';
 		position: number | null;
 		config: Record<string, unknown>;
 	}) {
@@ -1366,7 +1367,8 @@ export const createOrganizationsRepository = (
 			| 'consent'
 			| 'text'
 			| 'sign-in'
-			| 'cluster-result';
+			| 'cluster-result'
+			| 'rating';
 		position: number | null;
 		config: Record<string, unknown>;
 	}) {

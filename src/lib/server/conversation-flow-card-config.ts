@@ -13,6 +13,10 @@ const positiveInteger = (formData: FormData, name: string, fallback: number) => 
 	const value = Number(formData.get(name));
 	return Number.isInteger(value) && value > 0 ? value : fallback;
 };
+const integer = (formData: FormData, name: string, fallback: number) => {
+	const value = Number(formData.get(name));
+	return Number.isInteger(value) ? value : fallback;
+};
 const uniqueOptionValue = (candidate: string, usedValues: Set<string>) => {
 	let value = candidate.slice(0, 200);
 	let suffixNumber = 2;
@@ -23,6 +27,14 @@ const uniqueOptionValue = (candidate: string, usedValues: Set<string>) => {
 	usedValues.add(value);
 	return value;
 };
+const otherOption = (formData: FormData) =>
+	formData.get('otherEnabled') === 'on'
+		? {
+				label: text(formData, 'otherLabel'),
+				placeholder: optionalText(formData, 'otherPlaceholder'),
+				maxLength: positiveInteger(formData, 'otherMaxLength', 500)
+			}
+		: undefined;
 const options = (formData: FormData) => {
 	const usedValues = new Set<string>();
 	return text(formData, 'options')
@@ -56,11 +68,13 @@ export const parseOrganizationFlowCard = (formData: FormData) => {
 		'single-select': {
 			prompt: text(formData, 'prompt'),
 			options: options(formData),
+			other: otherOption(formData),
 			required
 		},
 		'multiple-select': {
 			prompt: text(formData, 'prompt'),
 			options: options(formData),
+			other: otherOption(formData),
 			required,
 			maxSelections: positiveInteger(formData, 'maxSelections', 1)
 		},
@@ -103,6 +117,15 @@ export const parseOrganizationFlowCard = (formData: FormData) => {
 		'cluster-result': {
 			title: text(formData, 'title'),
 			body: optionalText(formData, 'body')
+		},
+		rating: {
+			prompt: text(formData, 'prompt'),
+			ratingType: 'stars',
+			min: integer(formData, 'min', 0),
+			max: integer(formData, 'max', 5),
+			lowLabel: optionalText(formData, 'lowLabel'),
+			highLabel: optionalText(formData, 'highLabel'),
+			required
 		}
 	};
 	const candidate = { kind, cardInstanceId: 'admin-preview', ...configByKind[kind] };

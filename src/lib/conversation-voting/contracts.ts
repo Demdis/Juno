@@ -143,6 +143,12 @@ export interface ConversationOption {
 	disabled?: boolean;
 }
 
+export interface ConversationOtherOption {
+	label: string;
+	placeholder?: string;
+	maxLength: number;
+}
+
 interface CardBase {
 	cardInstanceId: string;
 }
@@ -180,6 +186,7 @@ export interface SingleSelectConversationCard extends CardBase {
 	kind: 'single-select';
 	prompt: string;
 	options: ConversationOption[];
+	other?: ConversationOtherOption;
 	required: boolean;
 }
 
@@ -187,6 +194,7 @@ export interface MultipleSelectConversationCard extends CardBase {
 	kind: 'multiple-select';
 	prompt: string;
 	options: ConversationOption[];
+	other?: ConversationOtherOption;
 	required: boolean;
 	maxSelections?: number;
 }
@@ -245,6 +253,19 @@ export interface ClusterResultConversationCard extends CardBase {
 	body?: string;
 }
 
+export type RatingType = 'stars';
+
+export interface RatingConversationCard extends CardBase {
+	kind: 'rating';
+	prompt: string;
+	ratingType: RatingType;
+	min: number;
+	max: number;
+	lowLabel?: string;
+	highLabel?: string;
+	required: boolean;
+}
+
 export type ConversationCard =
 	| StatementConversationCard
 	| AgreementConversationCard
@@ -256,7 +277,8 @@ export type ConversationCard =
 	| ConsentConversationCard
 	| TextConversationCard
 	| SignInConversationCard
-	| ClusterResultConversationCard;
+	| ClusterResultConversationCard
+	| RatingConversationCard;
 
 export interface ServerInterruption {
 	reason: 'rate-limited' | 'spam-protection';
@@ -292,15 +314,16 @@ export type ConversationVotingState =
 export type ConversationAnswer =
 	| { kind: 'statement'; value: VoteValue }
 	| { kind: 'agreement'; value: VoteValue }
-	| { kind: 'single-select'; value: string | null }
-	| { kind: 'multiple-select'; values: string[] }
+	| { kind: 'single-select'; value: string | null; otherText?: string }
+	| { kind: 'multiple-select'; values: string[]; otherText?: string }
 	| { kind: 'short-text'; value: string | null }
 	| { kind: 'long-text'; value: string | null }
 	| { kind: 'email'; value: string | null }
 	| { kind: 'consent'; value: true }
 	| { kind: 'text'; value: true }
 	| { kind: 'sign-in'; value: 'skip' }
-	| { kind: 'cluster-result'; value: true };
+	| { kind: 'cluster-result'; value: true }
+	| { kind: 'rating'; value: number | null };
 
 export interface CardSubmission {
 	submissionId: string;
@@ -325,10 +348,15 @@ export type ConversationValidationError = {
 		| 'multiple-required'
 		| 'multiple-limit'
 		| 'multiple-unavailable'
+		| 'other-required'
+		| 'other-length'
+		| 'other-unavailable'
 		| 'text-required'
 		| 'text-length'
 		| 'email-required'
-		| 'email-invalid';
+		| 'email-invalid'
+		| 'rating-required'
+		| 'rating-range';
 	message: string;
 	count?: number;
 };

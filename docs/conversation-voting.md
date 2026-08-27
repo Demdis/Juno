@@ -38,6 +38,7 @@ Flow cards collect metadata or communicate with the participant. Supported/plann
 - `short-text`
 - `long-text`
 - `email`
+- `rating` (configurable scale type, starting with stars 0–5)
 - `consent`
 - `text` (information only, acknowledged with Continue)
 - `sign-in` (an optional sign-in/create-account prompt that can be skipped)
@@ -47,7 +48,9 @@ Flow cards collect metadata or communicate with the participant. Supported/plann
 abstraction. More result card kinds can be added later when they are needed.
 
 Flow-card responses do not increment `voteVersion` and are not votes. Input responses are stored as
-metadata answers. Informational `text` and `cluster-result` acknowledgements and a `sign-in` card skip create only a
+metadata answers. Single-select and multiple-select cards may configure an explicit Other choice with
+its own label, placeholder, and maximum text length. Other counts as one selection, and its normalized
+free text is stored separately from ordinary option values. Informational `text` and `cluster-result` acknowledgements and a `sign-in` card skip create only a
 generic submission record. Permanently signed-in participants are ineligible for `sign-in` cards and
 bypass them without a synthetic submission.
 
@@ -318,7 +321,8 @@ updated_at
 Ordinary edits update the same card ID and append `conversation.flow-card.updated` with before/after
 snapshots. After a card has metadata answers, presentation fields stay editable (question text,
 labels, placeholders, help text, information-card copy, and placement). The answer contract is
-locked: option values and labels, requiredness, length and selection limits, and consent wording.
+locked: option values and labels, configured Other-choice fields, requiredness, length and selection
+limits, and consent wording.
 Informational `text`, `sign-in`, and `cluster-result` cards have no metadata answers, so their copy
 stays fully editable. To change a locked contract, archive the card and create a new one. Existing answers stay
 on the archived card.

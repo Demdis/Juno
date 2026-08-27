@@ -21,6 +21,7 @@
 		'short-text': m.conversation_admin_flow_short_text_label(),
 		'long-text': m.conversation_admin_flow_long_text_label(),
 		email: m.conversation_admin_flow_email_label(),
+		rating: m.conversation_admin_flow_rating_label(),
 		consent: m.conversation_admin_flow_consent_label(),
 		text: m.conversation_admin_flow_information_label(),
 		'cluster-result': m.conversation_admin_flow_cluster_result_label()

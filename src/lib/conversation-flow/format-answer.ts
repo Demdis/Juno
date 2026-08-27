@@ -23,6 +23,17 @@ const optionLabel = (config: Record<string, unknown>, value: string) => {
 
 const textOrEmpty = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
+const otherAnswer = (config: Record<string, unknown>, answer: Record<string, unknown>) => {
+	const value = textOrEmpty(answer.otherText);
+	if (!value) return '';
+	const other = config.other;
+	const label =
+		other && typeof other === 'object' && 'label' in other
+			? textOrEmpty((other as { label: unknown }).label)
+			: '';
+	return label ? m.conversation_admin_flow_answers_other_value({ label, value }) : value;
+};
+
 export const formatFlowCardAnswer = (input: {
 	kind: string;
 	answer: Record<string, unknown> | null;
@@ -43,6 +54,8 @@ export const formatFlowCardAnswer = (input: {
 			return m.conversation_admin_flow_answers_value_none();
 		}
 		case 'single-select': {
+			const other = otherAnswer(input.config, input.answer);
+			if (other) return other;
 			const value = input.answer.value;
 			return typeof value === 'string' && value
 				? optionLabel(input.config, value)
@@ -50,13 +63,14 @@ export const formatFlowCardAnswer = (input: {
 		}
 		case 'multiple-select': {
 			const values = input.answer.values;
-			if (!Array.isArray(values) || values.length === 0) {
-				return m.conversation_admin_flow_answers_value_none();
-			}
-			return values
-				.filter((value): value is string => typeof value === 'string' && value.length > 0)
-				.map((value) => optionLabel(input.config, value))
-				.join(', ');
+			const labels = Array.isArray(values)
+				? values
+						.filter((value): value is string => typeof value === 'string' && value.length > 0)
+						.map((value) => optionLabel(input.config, value))
+				: [];
+			const other = otherAnswer(input.config, input.answer);
+			if (other) labels.push(other);
+			return labels.length > 0 ? labels.join(', ') : m.conversation_admin_flow_answers_value_none();
 		}
 		case 'short-text':
 		case 'long-text':
@@ -68,6 +82,12 @@ export const formatFlowCardAnswer = (input: {
 			return input.answer.value === true
 				? m.conversation_admin_flow_answers_value_agreed()
 				: m.conversation_admin_flow_answers_value_none();
+		case 'rating': {
+			const value = input.answer.value;
+			return typeof value === 'number' && Number.isInteger(value)
+				? String(value)
+				: m.conversation_admin_flow_answers_value_none();
+		}
 		default:
 			return m.conversation_admin_flow_answers_value_none();
 	}

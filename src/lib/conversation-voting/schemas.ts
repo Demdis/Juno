@@ -61,6 +61,13 @@ const conversationOptionSchema = z
 		disabled: z.boolean().optional()
 	})
 	.strict();
+const conversationOtherOptionSchema = z
+	.object({
+		label: z.string().min(1).max(500),
+		placeholder: optionalText,
+		maxLength: z.number().int().positive().max(10_000)
+	})
+	.strict();
 
 export const conversationCardSchema: z.ZodType<ConversationCard> = z.discriminatedUnion('kind', [
 	z
@@ -129,6 +136,7 @@ export const conversationCardSchema: z.ZodType<ConversationCard> = z.discriminat
 			cardInstanceId: opaqueId,
 			prompt: z.string().min(1).max(2_000),
 			options: z.array(conversationOptionSchema).min(1).max(100),
+			other: conversationOtherOptionSchema.optional(),
 			required: z.boolean()
 		})
 		.strict(),
@@ -138,6 +146,7 @@ export const conversationCardSchema: z.ZodType<ConversationCard> = z.discriminat
 			cardInstanceId: opaqueId,
 			prompt: z.string().min(1).max(2_000),
 			options: z.array(conversationOptionSchema).min(1).max(100),
+			other: conversationOtherOptionSchema.optional(),
 			required: z.boolean(),
 			maxSelections: z.number().int().positive().max(100).optional()
 		})
@@ -209,6 +218,19 @@ export const conversationCardSchema: z.ZodType<ConversationCard> = z.discriminat
 			title: z.string().min(1).max(2_000),
 			body: z.string().max(20_000).optional()
 		})
+		.strict(),
+	z
+		.object({
+			kind: z.literal('rating'),
+			cardInstanceId: opaqueId,
+			prompt: z.string().min(1).max(2_000),
+			ratingType: z.enum(['stars']),
+			min: z.number().int().min(0).max(10),
+			max: z.number().int().min(1).max(10),
+			lowLabel: optionalText,
+			highLabel: optionalText,
+			required: z.boolean()
+		})
 		.strict()
 ]);
 
@@ -221,9 +243,19 @@ export const conversationAnswerSchema: z.ZodType<ConversationAnswer> = z.discrim
 		z
 			.object({ kind: z.literal('agreement'), value: z.enum(['agree', 'disagree', 'skip']) })
 			.strict(),
-		z.object({ kind: z.literal('single-select'), value: z.string().max(200).nullable() }).strict(),
 		z
-			.object({ kind: z.literal('multiple-select'), values: z.array(z.string().max(200)).max(100) })
+			.object({
+				kind: z.literal('single-select'),
+				value: z.string().max(200).nullable(),
+				otherText: z.string().max(10_000).optional()
+			})
+			.strict(),
+		z
+			.object({
+				kind: z.literal('multiple-select'),
+				values: z.array(z.string().max(200)).max(100),
+				otherText: z.string().max(10_000).optional()
+			})
 			.strict(),
 		z.object({ kind: z.literal('short-text'), value: z.string().max(10_000).nullable() }).strict(),
 		z.object({ kind: z.literal('long-text'), value: z.string().max(100_000).nullable() }).strict(),
@@ -231,7 +263,8 @@ export const conversationAnswerSchema: z.ZodType<ConversationAnswer> = z.discrim
 		z.object({ kind: z.literal('consent'), value: z.literal(true) }).strict(),
 		z.object({ kind: z.literal('text'), value: z.literal(true) }).strict(),
 		z.object({ kind: z.literal('sign-in'), value: z.literal('skip') }).strict(),
-		z.object({ kind: z.literal('cluster-result'), value: z.literal(true) }).strict()
+		z.object({ kind: z.literal('cluster-result'), value: z.literal(true) }).strict(),
+		z.object({ kind: z.literal('rating'), value: z.number().int().nullable() }).strict()
 	]
 );
 

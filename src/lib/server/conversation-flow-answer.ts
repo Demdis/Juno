@@ -53,25 +53,46 @@ export function validateFlowCardAnswer(
 		}
 
 		case 'single-select': {
-			const value = (answer as Extract<MetadataAnswer, { kind: 'single-select' }>).value;
-			if (value === null) {
+			const selection = answer as Extract<MetadataAnswer, { kind: 'single-select' }>;
+			const hasOther = selection.otherText !== undefined;
+			if (hasOther) {
+				if (!card.other || selection.value !== null) {
+					return invalid('other-unavailable', 'The Other option is unavailable.');
+				}
+				const otherText = normalizeOptionalText(selection.otherText ?? null);
+				if (otherText === null) {
+					return invalid('other-required', 'Enter a response for the Other option.');
+				}
+				if (otherText.length > card.other.maxLength) {
+					return invalid(
+						'other-length',
+						`Keep your Other response under ${card.other.maxLength} characters.`,
+						card.other.maxLength
+					);
+				}
+				return valid({ kind: card.kind, answer: { value: null, otherText } });
+			}
+			if (selection.value === null) {
 				return card.required
 					? invalid('single-required', 'Select one option to continue.')
 					: valid({ kind: card.kind, answer: { value: null } });
 			}
-			const option = card.options.find((candidate) => candidate.value === value);
+			const option = card.options.find((candidate) => candidate.value === selection.value);
 			if (!option || option.disabled)
 				return invalid('single-unavailable', 'Select one of the available options.');
-			return valid({ kind: card.kind, answer: { value } });
+			return valid({ kind: card.kind, answer: { value: selection.value } });
 		}
 
 		case 'multiple-select': {
-			const values = (answer as Extract<MetadataAnswer, { kind: 'multiple-select' }>).values;
+			const selection = answer as Extract<MetadataAnswer, { kind: 'multiple-select' }>;
+			const { values } = selection;
+			const hasOther = selection.otherText !== undefined;
+			const selectionCount = values.length + (hasOther ? 1 : 0);
 			if (new Set(values).size !== values.length)
 				return invalid('multiple-duplicate', 'Each option can be selected once.');
-			if (card.required && values.length === 0)
+			if (card.required && selectionCount === 0)
 				return invalid('multiple-required', 'Select at least one option to continue.');
-			if (card.maxSelections && values.length > card.maxSelections) {
+			if (card.maxSelections && selectionCount > card.maxSelections) {
 				return invalid(
 					'multiple-limit',
 					`Select no more than ${card.maxSelections} options.`,
@@ -83,6 +104,21 @@ export function validateFlowCardAnswer(
 			);
 			if (values.some((value) => !available.has(value))) {
 				return invalid('multiple-unavailable', 'One or more selected options are unavailable.');
+			}
+			if (hasOther) {
+				if (!card.other) return invalid('other-unavailable', 'The Other option is unavailable.');
+				const otherText = normalizeOptionalText(selection.otherText ?? null);
+				if (otherText === null) {
+					return invalid('other-required', 'Enter a response for the Other option.');
+				}
+				if (otherText.length > card.other.maxLength) {
+					return invalid(
+						'other-length',
+						`Keep your Other response under ${card.other.maxLength} characters.`,
+						card.other.maxLength
+					);
+				}
+				return valid({ kind: card.kind, answer: { values, otherText } });
 			}
 			return valid({ kind: card.kind, answer: { values } });
 		}
@@ -121,6 +157,23 @@ export function validateFlowCardAnswer(
 
 		case 'consent':
 			return valid({ kind: card.kind, answer: { value: true } });
+
+		case 'rating': {
+			const selection = answer as Extract<MetadataAnswer, { kind: 'rating' }>;
+			if (selection.value === null) {
+				return card.required
+					? invalid('rating-required', 'Choose a rating to continue.')
+					: valid({ kind: card.kind, answer: { value: null } });
+			}
+			if (
+				!Number.isInteger(selection.value) ||
+				selection.value < card.min ||
+				selection.value > card.max
+			) {
+				return invalid('rating-range', 'Choose a rating on the available scale.');
+			}
+			return valid({ kind: card.kind, answer: { value: selection.value } });
+		}
 
 		case 'text':
 		case 'sign-in':

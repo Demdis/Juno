@@ -436,6 +436,23 @@ VALUES
 			'consentLabel', 'I understand how my responses will be used.',
 			'helpText', 'Your individual voting record will not be displayed publicly.'
 		)
+	),
+	(
+		'showcase_rating',
+		'org_demo',
+		'conversation_demo_showcase',
+		'rating',
+		'active',
+		16,
+		jsonb_build_object(
+			'prompt', 'How important is this issue to you personally?',
+			'ratingType', 'stars',
+			'min', 0,
+			'max', 5,
+			'lowLabel', 'Not at all',
+			'highLabel', 'Extremely',
+			'required', false
+		)
 	)
 ON CONFLICT (id) DO UPDATE SET
 	kind = excluded.kind,

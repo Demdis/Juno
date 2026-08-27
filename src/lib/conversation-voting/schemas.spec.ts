@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+	conversationAnswerSchema,
+	conversationCardSchema,
 	conversationLanguagePreferenceInputSchema,
 	conversationLocatorSchema,
 	participantStatementInputSchema,
@@ -10,6 +12,52 @@ const locator = {
 	organizationSlug: 'demo',
 	conversationSlug: 'example'
 };
+
+describe('conversation select Other schemas', () => {
+	it('accepts explicit Other configuration and structured free-text answers', () => {
+		expect(
+			conversationCardSchema.parse({
+				kind: 'single-select',
+				cardInstanceId: 'single',
+				prompt: 'Choose one',
+				options: [{ value: 'bus', label: 'Bus' }],
+				other: { label: 'Other', placeholder: 'Describe it', maxLength: 100 },
+				required: true
+			})
+		).toMatchObject({ other: { label: 'Other', maxLength: 100 } });
+		expect(
+			conversationAnswerSchema.parse({
+				kind: 'multiple-select',
+				values: ['bus'],
+				otherText: 'Ferry'
+			})
+		).toEqual({ kind: 'multiple-select', values: ['bus'], otherText: 'Ferry' });
+	});
+});
+
+describe('conversation rating schemas', () => {
+	it('accepts a stars rating card and an integer or skipped answer', () => {
+		expect(
+			conversationCardSchema.parse({
+				kind: 'rating',
+				cardInstanceId: 'rating',
+				prompt: 'How important?',
+				ratingType: 'stars',
+				min: 0,
+				max: 5,
+				required: true
+			})
+		).toMatchObject({ kind: 'rating', ratingType: 'stars', min: 0, max: 5 });
+		expect(conversationAnswerSchema.parse({ kind: 'rating', value: 0 })).toEqual({
+			kind: 'rating',
+			value: 0
+		});
+		expect(conversationAnswerSchema.parse({ kind: 'rating', value: null })).toEqual({
+			kind: 'rating',
+			value: null
+		});
+	});
+});
 
 describe('conversation participant command schemas', () => {
 	it('accepts only slugs and card answers, never merge or participant identifiers', () => {

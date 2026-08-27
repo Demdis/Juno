@@ -8,7 +8,8 @@ export const organizationFlowCardKinds = [
 	'consent',
 	'text',
 	'sign-in',
-	'cluster-result'
+	'cluster-result',
+	'rating'
 ] as const;
 
 export type OrganizationFlowCardKind = (typeof organizationFlowCardKinds)[number];
@@ -23,7 +24,8 @@ export const flowCardPresentationConfigKeys: Record<OrganizationFlowCardKind, re
 	consent: ['helpText'],
 	text: ['title', 'body'],
 	'sign-in': ['title', 'body'],
-	'cluster-result': ['title', 'body']
+	'cluster-result': ['title', 'body'],
+	rating: ['prompt', 'lowLabel', 'highLabel', 'ratingType']
 };
 
 export type FlowCardUpdateResolution =

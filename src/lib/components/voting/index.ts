@@ -12,6 +12,7 @@ export { default as EmailCard } from './email-card.svelte';
 export { default as LongTextCard } from './long-text-card.svelte';
 export { default as MultipleSelectCard } from './multiple-select-card.svelte';
 export { default as ParticipantStatementComposer } from './participant-statement-composer.svelte';
+export { default as RatingCard } from './rating-card.svelte';
 export { default as ShortTextCard } from './short-text-card.svelte';
 export { default as SingleSelectCard } from './single-select-card.svelte';
 export { default as StatementVotingCard } from './statement-voting-card.svelte';

@@ -16,7 +16,8 @@ const singleSelectCard: Extract<ConversationCard, { kind: 'single-select' }> = {
 	options: [
 		{ value: 'available', label: 'Available' },
 		{ value: 'disabled', label: 'Disabled', disabled: true }
-	]
+	],
+	other: { label: 'Other', maxLength: 10 }
 };
 
 const multipleSelectCard: Extract<ConversationCard, { kind: 'multiple-select' }> = {
@@ -29,7 +30,8 @@ const multipleSelectCard: Extract<ConversationCard, { kind: 'multiple-select' }>
 		{ value: 'one', label: 'One' },
 		{ value: 'two', label: 'Two' },
 		{ value: 'three', label: 'Three' }
-	]
+	],
+	other: { label: 'Other', maxLength: 10 }
 };
 
 describe('validateFlowCardAnswer', () => {
@@ -58,6 +60,60 @@ describe('validateFlowCardAnswer', () => {
 		expect(
 			validateFlowCardAnswer(singleSelectCard, { kind: 'single-select', value: null })
 		).toMatchObject({ valid: false });
+	});
+
+	it('normalizes configured Other responses and rejects invalid combinations', () => {
+		expect(
+			validateFlowCardAnswer(singleSelectCard, {
+				kind: 'single-select',
+				value: null,
+				otherText: '  Island  '
+			})
+		).toEqual({
+			valid: true,
+			metadata: { kind: 'single-select', answer: { value: null, otherText: 'Island' } }
+		});
+		expect(
+			validateFlowCardAnswer(singleSelectCard, {
+				kind: 'single-select',
+				value: null,
+				otherText: '   '
+			})
+		).toMatchObject({ valid: false, code: 'other-required' });
+		expect(
+			validateFlowCardAnswer(singleSelectCard, {
+				kind: 'single-select',
+				value: 'available',
+				otherText: 'Island'
+			})
+		).toMatchObject({ valid: false, code: 'other-unavailable' });
+		expect(
+			validateFlowCardAnswer(multipleSelectCard, {
+				kind: 'multiple-select',
+				values: ['one'],
+				otherText: '  Ferry  '
+			})
+		).toEqual({
+			valid: true,
+			metadata: {
+				kind: 'multiple-select',
+				answer: { values: ['one'], otherText: 'Ferry' }
+			}
+		});
+		expect(
+			validateFlowCardAnswer(multipleSelectCard, {
+				kind: 'multiple-select',
+				values: ['one', 'two'],
+				otherText: 'Ferry'
+			})
+		).toMatchObject({ valid: false, code: 'multiple-limit' });
+		expect(
+			validateFlowCardAnswer(multipleSelectCard, {
+				kind: 'multiple-select',
+				values: [],
+				otherText: 'This is too long'
+			})
+		).toMatchObject({ valid: false, code: 'other-length' });
 	});
 
 	it('rejects duplicate, excessive, and unknown multiple selections', () => {
@@ -132,6 +188,34 @@ describe('validateFlowCardAnswer', () => {
 		});
 		expect(validateFlowCardAnswer(card, { kind: 'email', value: 'not-an-email' })).toMatchObject({
 			valid: false
+		});
+	});
+
+	it('stores integer ratings and treats skip as a null value', () => {
+		const card: Extract<ConversationCard, { kind: 'rating' }> = {
+			kind: 'rating',
+			cardInstanceId: 'rating',
+			prompt: 'How important?',
+			ratingType: 'stars',
+			min: 0,
+			max: 5,
+			required: false
+		};
+		expect(validateFlowCardAnswer(card, { kind: 'rating', value: 4 })).toEqual({
+			valid: true,
+			metadata: { kind: 'rating', answer: { value: 4 } }
+		});
+		expect(validateFlowCardAnswer(card, { kind: 'rating', value: 0 })).toEqual({
+			valid: true,
+			metadata: { kind: 'rating', answer: { value: 0 } }
+		});
+		expect(validateFlowCardAnswer(card, { kind: 'rating', value: null })).toEqual({
+			valid: true,
+			metadata: { kind: 'rating', answer: { value: null } }
+		});
+		expect(validateFlowCardAnswer(card, { kind: 'rating', value: 6 })).toMatchObject({
+			valid: false,
+			code: 'rating-range'
 		});
 	});
 });

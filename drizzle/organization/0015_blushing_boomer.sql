@@ -1,0 +1,2 @@
+ALTER TABLE "conversation_flow_card" DROP CONSTRAINT "conversation_flow_card_kind_check";--> statement-breakpoint
+ALTER TABLE "conversation_flow_card" ADD CONSTRAINT "conversation_flow_card_kind_check" CHECK ("conversation_flow_card"."kind" in ('agreement', 'single-select', 'multiple-select', 'short-text', 'long-text', 'email', 'consent', 'text', 'sign-in', 'cluster-result', 'rating'));

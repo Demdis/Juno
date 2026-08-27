@@ -21,8 +21,10 @@
 		| 'consent'
 		| 'text'
 		| 'sign-in'
-		| 'cluster-result';
+		| 'cluster-result'
+		| 'rating';
 	type Option = { value?: string; label: string; disabled?: boolean };
+	type OtherOption = { label: string; placeholder?: string; maxLength: number };
 
 	let {
 		kind,
@@ -55,6 +57,11 @@
 	const numberValue = (name: string, fallback: number) =>
 		typeof config[name] === 'number' ? Number(config[name]) : fallback;
 	const initialOptions = untrack(() => config.options);
+	const initialOther = untrack(() => config.other);
+	const configuredOther =
+		initialOther && typeof initialOther === 'object'
+			? (initialOther as Partial<OtherOption>)
+			: undefined;
 	const configuredOptions = Array.isArray(initialOptions)
 		? (initialOptions as Option[]).filter((option) => typeof option?.label === 'string')
 		: [];
@@ -76,7 +83,13 @@
 	let description = $state(untrack(() => stringValue('description')));
 	let consentLabel = $state(untrack(() => stringValue('consentLabel')));
 	let helpText = $state(untrack(() => stringValue('helpText')));
+	let lowLabel = $state(untrack(() => stringValue('lowLabel')));
+	let highLabel = $state(untrack(() => stringValue('highLabel')));
 	let answerRequired = $state(untrack(() => boolValue('required')));
+	let otherEnabled = $state(untrack(() => configuredOther !== undefined));
+	let otherLabel = $state(untrack(() => configuredOther?.label ?? ''));
+	let otherPlaceholder = $state(untrack(() => configuredOther?.placeholder ?? ''));
+	let otherMaxLength = $state(untrack(() => configuredOther?.maxLength ?? 500));
 	let maxSelections = $state(
 		untrack(() => numberValue('maxSelections', Math.min(2, startingOptions.length)))
 	);
@@ -101,6 +114,13 @@
 			.slice(0, 100);
 		const parsedMaxSelections = Math.max(1, Number(maxSelections) || 1);
 		const parsedMaxLength = Math.max(1, Number(maxLength) || 1);
+		const other = otherEnabled
+			? {
+					label: otherLabel.trim(),
+					placeholder: otherPlaceholder.trim() || undefined,
+					maxLength: Math.max(1, Number(otherMaxLength) || 1)
+				}
+			: undefined;
 		const candidate =
 			kind === 'agreement'
 				? { kind, cardInstanceId: 'admin-preview', prompt: fallback(prompt, 'Question') }
@@ -110,6 +130,7 @@
 							cardInstanceId: 'admin-preview',
 							prompt: fallback(prompt, 'Question'),
 							options,
+							other,
 							required: answerRequired
 						}
 					: kind === 'multiple-select'
@@ -118,6 +139,7 @@
 								cardInstanceId: 'admin-preview',
 								prompt: fallback(prompt, 'Question'),
 								options,
+								other,
 								required: answerRequired,
 								maxSelections: parsedMaxSelections
 							}
@@ -156,12 +178,22 @@
 												title: fallback(title, 'Card title'),
 												body: fallback(body, 'Card body')
 											}
-										: {
-												kind,
-												cardInstanceId: 'admin-preview',
-												title: fallback(title, 'Card title'),
-												body: body.trim() || undefined
-											};
+										: kind === 'rating'
+											? {
+													kind,
+													cardInstanceId: 'admin-preview',
+													prompt: fallback(prompt, 'Question'),
+													ratingType: 'stars' as const,
+													min: 0,
+													max: 5,
+													required: answerRequired
+												}
+											: {
+													kind,
+													cardInstanceId: 'admin-preview',
+													title: fallback(title, 'Card title'),
+													body: body.trim() || undefined
+												};
 		const parsed = conversationCardSchema.safeParse(candidate);
 		return parsed.success && parsed.data.kind !== 'statement' ? parsed.data : null;
 	});
@@ -318,6 +350,74 @@
 					{m.conversation_admin_flow_add_option()}
 				</Button>
 			</fieldset>
+			<label
+				class="flex items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4 transition-colors {lock(
+					'other'
+				)
+					? 'cursor-not-allowed opacity-80'
+					: 'cursor-pointer hover:bg-muted/35'}"
+			>
+				<span>
+					<span class="block text-sm font-medium">{m.conversation_admin_flow_other_enabled()}</span>
+					<span class="mt-1 block text-xs leading-5 text-muted-foreground"
+						>{m.conversation_admin_flow_other_enabled_help()}</span
+					>
+				</span>
+				<span class="relative shrink-0">
+					<input
+						type="checkbox"
+						name="otherEnabled"
+						bind:checked={otherEnabled}
+						disabled={lock('other')}
+						class="peer sr-only"
+					/>
+					{#if lock('other') && otherEnabled}
+						<input type="hidden" name="otherEnabled" value="on" />
+					{/if}
+					<span
+						class="block h-6 w-11 rounded-full bg-input transition-colors peer-checked:bg-foreground peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50"
+					></span>
+					<span
+						class="pointer-events-none absolute top-0.5 left-0.5 size-5 rounded-full bg-background shadow-sm transition-transform peer-checked:translate-x-5"
+					></span>
+				</span>
+			</label>
+			{#if otherEnabled}
+				<div class="grid gap-4 rounded-xl border bg-muted/10 p-4 sm:grid-cols-2">
+					<label class="grid gap-1.5 text-sm font-medium">
+						{m.conversation_admin_flow_other_label()}
+						<Input
+							name="otherLabel"
+							bind:value={otherLabel}
+							readonly={lock('other')}
+							class={lock('other') ? lockedFieldClass : undefined}
+							required
+						/>
+					</label>
+					<label class="grid gap-1.5 text-sm font-medium">
+						{m.conversation_admin_flow_other_placeholder()}
+						<Input
+							name="otherPlaceholder"
+							bind:value={otherPlaceholder}
+							readonly={lock('other')}
+							class={lock('other') ? lockedFieldClass : undefined}
+						/>
+					</label>
+					<label class="grid gap-1.5 text-sm font-medium sm:col-span-2">
+						{m.conversation_admin_flow_other_maximum_length()}
+						<Input
+							name="otherMaxLength"
+							type="number"
+							min="1"
+							max="10000"
+							bind:value={otherMaxLength}
+							readonly={lock('other')}
+							class={lock('other') ? lockedFieldClass : undefined}
+							required
+						/>
+					</label>
+				</div>
+			{/if}
 			{#if kind === 'multiple-select'}
 				<label class="grid gap-1.5 text-sm font-medium">
 					{m.conversation_admin_flow_maximum_selections()}
@@ -325,7 +425,7 @@
 						name="maxSelections"
 						type="number"
 						min="1"
-						max={selectOptions.length}
+						max={selectOptions.length + (otherEnabled ? 1 : 0)}
 						bind:value={maxSelections}
 						readonly={lock('maxSelections')}
 						class={lock('maxSelections') ? lockedFieldClass : undefined}
@@ -362,6 +462,32 @@
 				</label>
 			{/if}
 			{@render requiredToggle(m.conversation_admin_flow_required_answer_description())}
+		{:else if kind === 'rating'}
+			<label class="grid gap-1.5 text-sm font-medium">
+				{m.conversation_admin_flow_question_label()}
+				<Textarea name="prompt" rows={3} bind:value={prompt} required />
+			</label>
+			<label class="grid gap-1.5 text-sm font-medium">
+				{m.conversation_admin_flow_rating_type_label()}
+				<select
+					name="ratingType"
+					class="h-9 rounded-md border border-input bg-background px-3 text-sm {lock('ratingType')
+						? lockedFieldClass
+						: ''}"
+					disabled={lock('ratingType')}
+				>
+					<option value="stars" selected>{m.conversation_admin_flow_rating_type_stars()}</option>
+				</select>
+				{#if lock('ratingType')}
+					<input type="hidden" name="ratingType" value="stars" />
+				{/if}
+			</label>
+			<input type="hidden" name="min" value="0" />
+			<input type="hidden" name="max" value="5" />
+			<p class="rounded-lg border bg-muted/20 p-4 text-sm text-muted-foreground">
+				{m.conversation_admin_flow_rating_scale_note()}
+			</p>
+			{@render requiredToggle(m.conversation_admin_flow_required_selection_description())}
 		{:else if kind === 'consent'}
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_prompt_label()}
