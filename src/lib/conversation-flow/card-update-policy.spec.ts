@@ -58,7 +58,7 @@ describe('resolveOrganizationFlowCardUpdate', () => {
 		});
 	});
 
-	it('rejects option, required, and consent-text edits after answers', () => {
+	it('rejects option, Other, required, and consent-text edits after answers', () => {
 		expect(
 			resolveOrganizationFlowCardUpdate({
 				currentKind: 'single-select',
@@ -67,6 +67,19 @@ describe('resolveOrganizationFlowCardUpdate', () => {
 				nextConfig: {
 					...selectConfig,
 					options: [{ value: 'bus', label: 'Public bus' }]
+				},
+				hasAnswers: true
+			})
+		).toEqual({ status: 'locked' });
+
+		expect(
+			resolveOrganizationFlowCardUpdate({
+				currentKind: 'single-select',
+				nextKind: 'single-select',
+				currentConfig: selectConfig,
+				nextConfig: {
+					...selectConfig,
+					other: { label: 'Other', maxLength: 100 }
 				},
 				hasAnswers: true
 			})

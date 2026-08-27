@@ -60,7 +60,7 @@
 				disabled={blocked}
 				aria-invalid={Boolean(error)}
 				aria-describedby={describedBy}
-				class="h-[132px] resize-none rounded-[14px] border-input px-3 py-[15px] text-[15px] leading-[22px] shadow-none"
+				class="h-[132px] resize-none rounded-[14px] border-input px-3 py-[15px] text-[15px] leading-[22px] shadow-none focus-visible:border-success focus-visible:ring-success/30"
 			/>
 			<div class="flex justify-between gap-4 text-xs leading-3 text-muted-foreground">
 				{#if error}
@@ -84,7 +84,7 @@
 		{/if}
 		<VotingActionButton
 			action="continue"
-			color="blue"
+			color="green"
 			disabled={blocked || (required && !value.trim())}
 			onclick={() => void oncontinue?.(value.trim() ? value : null)}
 		/>

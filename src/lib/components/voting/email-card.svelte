@@ -73,7 +73,7 @@
 				aria-invalid={Boolean(displayedError)}
 				aria-describedby={displayedError ? errorId : undefined}
 				oninput={() => (localError = null)}
-				class="h-[54px] rounded-[14px] px-3 text-[15px] shadow-none"
+				class="h-[54px] rounded-[14px] px-3 text-[15px] shadow-none focus-visible:border-success focus-visible:ring-success/30"
 			/>
 			{#if displayedError}
 				<p id={errorId} class="text-xs leading-4 text-destructive" role="alert">
@@ -94,7 +94,7 @@
 		{/if}
 		<VotingActionButton
 			action="continue"
-			color="blue"
+			color="green"
 			disabled={blocked || (required && !value.trim())}
 			onclick={submit}
 		/>

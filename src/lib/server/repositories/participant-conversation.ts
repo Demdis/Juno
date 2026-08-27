@@ -157,8 +157,16 @@ const loadParticipantAttribution = async (
 
 const normalizeAnswerForFingerprint = (answer: ConversationAnswer): ConversationAnswer => {
 	switch (answer.kind) {
+		case 'single-select':
+			return answer.otherText === undefined
+				? answer
+				: { ...answer, otherText: answer.otherText.trim() };
 		case 'multiple-select':
-			return { ...answer, values: [...answer.values].sort() };
+			return {
+				...answer,
+				values: [...answer.values].sort(),
+				...(answer.otherText === undefined ? {} : { otherText: answer.otherText.trim() })
+			};
 		case 'short-text':
 		case 'long-text':
 		case 'email': {

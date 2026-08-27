@@ -26,15 +26,13 @@
 					{kind}
 				</p>
 				<span
-					class={required
-						? 'rounded-full bg-accent px-2.5 py-[7px] text-xs leading-3 font-bold text-accent-foreground'
-						: 'rounded-full bg-muted px-2.5 py-[7px] text-xs leading-3 font-bold text-muted-foreground'}
+					class="rounded-full bg-muted px-2.5 py-[7px] text-xs leading-3 font-bold text-muted-foreground"
 				>
 					{required ? m.conversation_form_required() : m.conversation_form_optional()}
 				</span>
 			</div>
 			<h2
-				class="text-[26px] leading-[34px] font-normal tracking-[-0.008em] break-words text-foreground"
+				class="font-serif text-[26px] leading-[34px] font-semibold tracking-[-0.008em] break-words text-foreground"
 			>
 				{prompt}
 			</h2>

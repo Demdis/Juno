@@ -31,7 +31,9 @@
 			<p class="text-xs leading-3 font-bold tracking-[0.12em] text-muted-foreground uppercase">
 				{m.conversation_card_information()}
 			</p>
-			<h2 class="text-[26px] leading-[34px] font-normal tracking-[-0.008em] text-foreground">
+			<h2
+				class="font-serif text-[26px] leading-[34px] font-semibold tracking-[-0.008em] text-foreground"
+			>
 				{title}
 			</h2>
 			<p class="whitespace-pre-line text-[15px] leading-6 text-muted-foreground">{body}</p>
@@ -40,7 +42,7 @@
 
 	<VotingActionButton
 		action="continue"
-		color="blue"
+		color="green"
 		disabled={blocked}
 		onclick={() => void oncontinue?.()}
 	/>

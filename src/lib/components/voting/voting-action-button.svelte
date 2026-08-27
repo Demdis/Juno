@@ -4,7 +4,7 @@
 
 	export type VotingAction =
 		'agree' | 'disagree' | 'skip' | 'continue' | 'sign-in' | 'create-account';
-	export type VotingActionColor = 'teal' | 'red' | 'blue' | 'neutral';
+	export type VotingActionColor = 'teal' | 'red' | 'blue' | 'green' | 'neutral';
 	export type VotingActionVariant = Extract<ButtonVariant, 'outline' | 'ghost'>;
 </script>
 
@@ -73,7 +73,7 @@
 				: 'text-foreground'
 	);
 	const selectedRingClass = $derived(
-		displayedColor === 'teal'
+		displayedColor === 'teal' || displayedColor === 'green'
 			? 'ring-success/25'
 			: displayedColor === 'red'
 				? 'ring-destructive/20'
@@ -88,25 +88,29 @@
 				: 'border-border bg-muted text-muted-foreground'
 			: displayedVariant === 'ghost'
 				? `border-transparent bg-transparent hover:border-border hover:bg-transparent ${ghostColorClass} ${selected ? `ring-2 ${selectedRingClass}` : ''}`
-				: displayedColor === 'teal'
-					? `border-success/30 bg-success/10 text-success hover:border-success/50 hover:bg-success/20 hover:text-success ${selected ? 'ring-2 ring-success/25' : ''}`
-					: displayedColor === 'red'
-						? `border-destructive/30 bg-destructive/10 text-destructive hover:border-destructive/50 hover:bg-destructive/20 hover:text-destructive ${selected ? 'ring-2 ring-destructive/20' : ''}`
-						: displayedColor === 'blue'
-							? `border-juno-blue-strong/70 bg-juno-blue-soft text-juno-blue-strong hover:border-juno-blue-strong-hover hover:bg-juno-blue-soft-hover hover:text-juno-blue-strong-hover ${selected ? 'ring-2 ring-juno-blue-strong/25' : ''}`
-							: `border-border bg-muted text-foreground hover:border-muted-foreground/40 hover:bg-muted/80 ${selected ? 'ring-2 ring-muted-foreground/20' : ''}`
+				: displayedColor === 'green'
+					? `border-primary bg-primary text-primary-foreground hover:border-success hover:bg-success hover:text-success-foreground ${selected ? 'ring-2 ring-success/25' : ''}`
+					: displayedColor === 'teal'
+						? `border-success/30 bg-success/10 text-success hover:border-success/50 hover:bg-success/20 hover:text-success ${selected ? 'ring-2 ring-success/25' : ''}`
+						: displayedColor === 'red'
+							? `border-destructive/30 bg-destructive/10 text-destructive hover:border-destructive/50 hover:bg-destructive/20 hover:text-destructive ${selected ? 'ring-2 ring-destructive/20' : ''}`
+							: displayedColor === 'blue'
+								? `border-juno-blue-strong/70 bg-juno-blue-soft text-juno-blue-strong hover:border-juno-blue-strong-hover hover:bg-juno-blue-soft-hover hover:text-juno-blue-strong-hover ${selected ? 'ring-2 ring-juno-blue-strong/25' : ''}`
+								: `border-border bg-muted text-foreground hover:border-muted-foreground/40 hover:bg-muted/80 ${selected ? 'ring-2 ring-muted-foreground/20' : ''}`
 	);
 
 	const iconClass = $derived(
 		disabled
 			? 'bg-muted text-muted-foreground'
-			: displayedColor === 'teal'
-				? 'bg-success text-success-foreground group-hover:bg-success/90'
-				: displayedColor === 'red'
-					? 'bg-destructive text-destructive-foreground group-hover:bg-destructive/90'
-					: displayedColor === 'blue'
-						? 'bg-juno-blue-strong text-white group-hover:bg-juno-blue-strong-hover'
-						: 'bg-background text-foreground'
+			: displayedColor === 'green'
+				? 'bg-background text-primary group-hover:bg-primary-foreground'
+				: displayedColor === 'teal'
+					? 'bg-success text-success-foreground group-hover:bg-success/90'
+					: displayedColor === 'red'
+						? 'bg-destructive text-destructive-foreground group-hover:bg-destructive/90'
+						: displayedColor === 'blue'
+							? 'bg-juno-blue-strong text-white group-hover:bg-juno-blue-strong-hover'
+							: 'bg-background text-foreground'
 	);
 </script>
 

@@ -29,7 +29,7 @@
 		disagree: 'red',
 		skip: 'neutral',
 		agree: 'teal',
-		continue: 'blue'
+		continue: 'green'
 	};
 	const customLabels: Record<(typeof actions)[number], string> = {
 		disagree: 'Not for me',
