@@ -1,0 +1,2 @@
+ALTER TABLE "metadata_answer" DROP CONSTRAINT "metadata_answer_kind_check";--> statement-breakpoint
+ALTER TABLE "metadata_answer" ADD CONSTRAINT "metadata_answer_kind_check" CHECK ("metadata_answer"."kind" in ('agreement', 'single-select', 'multiple-select', 'short-text', 'long-text', 'email', 'consent', 'rating'));

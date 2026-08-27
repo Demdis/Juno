@@ -22,7 +22,8 @@ export const metadataAnswers = pgTable(
 				'short-text',
 				'long-text',
 				'email',
-				'consent'
+				'consent',
+				'rating'
 			]
 		}).notNull(),
 		answer: jsonb('answer_json').$type<Record<string, unknown>>().notNull(),
@@ -81,7 +82,7 @@ export const metadataAnswers = pgTable(
 		}).onDelete('restrict'),
 		check(
 			'metadata_answer_kind_check',
-			sql`${table.kind} in ('agreement', 'single-select', 'multiple-select', 'short-text', 'long-text', 'email', 'consent')`
+			sql`${table.kind} in ('agreement', 'single-select', 'multiple-select', 'short-text', 'long-text', 'email', 'consent', 'rating')`
 		),
 		check('metadata_answer_json_check', sql`jsonb_typeof(${table.answer}) is not null`)
 	]
