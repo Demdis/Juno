@@ -98,6 +98,7 @@ The General settings page edits:
 - an optional Markdown voting header per configured language;
 - an optional Markdown voting footer per configured language;
 - an optional Markdown public-report header per configured language; and
+- whether participants can submit statements, on by default; and
 - whether the voting-page butterfly mascot is shown, on by default.
 
 Voting headers render above the participant voting experience and voting footers render below it.

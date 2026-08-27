@@ -36,7 +36,7 @@ export const conversations = pgTable(
 			.notNull(),
 		authenticationRequired: boolean('authentication_required').default(false).notNull(),
 		participantStatementsEnabled: boolean('participant_statements_enabled')
-			.default(false)
+			.default(true)
 			.notNull(),
 		pendingStatementsVisible: boolean('pending_statements_visible').default(true).notNull(),
 		butterflyEnabled: boolean('butterfly_enabled').default(true).notNull(),

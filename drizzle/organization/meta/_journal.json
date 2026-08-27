@@ -120,6 +120,13 @@
       "when": 1787850532642,
       "tag": "0016_mature_gauntlet",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1787852321991,
+      "tag": "0017_cold_vanisher",
+      "breakpoints": true
     }
   ]
 }
