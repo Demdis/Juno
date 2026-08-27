@@ -2435,13 +2435,37 @@ export const createOrganizationsRepository = (
 		conversationId: string;
 		body: string;
 		originalLanguage: string;
+		translations?: { language: string; body: string }[];
 	}) {
 		await authorization.requireConversationPermission(input.organizationId, input.conversationId, {
 			statement: ['create']
 		});
+		const translations = input.translations ?? [];
+		if (translations.length > 0) {
+			await authorization.requireConversationPermission(
+				input.organizationId,
+				input.conversationId,
+				{
+					statement: ['moderate']
+				}
+			);
+		}
 		const parsedBody = statementBodySchema.safeParse(input.body);
 		if (!parsedBody.success) return { status: 'invalid' as const };
 		const body = parsedBody.data;
+		const parsedTranslations: { language: string; body: string }[] = [];
+		for (const translation of translations) {
+			const language = canonicalizeLanguage(translation.language);
+			const parsedTranslation = statementBodySchema.safeParse(translation.body);
+			if (
+				!language ||
+				!parsedTranslation.success ||
+				language.toLowerCase() === input.originalLanguage.toLowerCase()
+			) {
+				return { status: 'invalid-translation' as const };
+			}
+			parsedTranslations.push({ language, body: parsedTranslation.data });
+		}
 		const id = crypto.randomUUID();
 		const occurredAt = new Date();
 		const statementInsert = organizationDatabase.insert(statements).values({
@@ -2467,13 +2491,45 @@ export const createOrganizationsRepository = (
 				statement: {
 					body,
 					originalLanguage: input.originalLanguage,
-					translationLanguages: [],
+					translationLanguages: parsedTranslations.map((translation) => translation.language),
 					status: 'draft'
 				}
 			},
 			occurredAt
 		});
-		await organizationDatabase.batch([statementInsert, eventInsert]);
+		const translationWrites = parsedTranslations.flatMap((translation) => {
+			const translationId = crypto.randomUUID();
+			return [
+				organizationDatabase.insert(statementTranslations).values({
+					id: translationId,
+					organizationId: input.organizationId,
+					conversationId: input.conversationId,
+					statementId: id,
+					language: translation.language,
+					label: getLanguageDisplayName(translation.language, translation.language),
+					body: translation.body,
+					createdAt: occurredAt
+				}),
+				createOrganizationEventInsert(organizationDatabase, {
+					organizationId: input.organizationId,
+					conversationId: input.conversationId,
+					actorType: 'user',
+					actorId: authorization.user.id,
+					eventType: 'statement.translation.saved',
+					subjectType: 'statement',
+					subjectId: id,
+					data: {
+						statementTranslation: {
+							language: translation.language,
+							bodyBefore: null,
+							bodyAfter: translation.body
+						}
+					},
+					occurredAt
+				})
+			];
+		});
+		await organizationDatabase.batch([statementInsert, eventInsert, ...translationWrites]);
 		return { status: 'created' as const, id };
 	},
 

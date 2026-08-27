@@ -165,7 +165,7 @@ published → denied
 The existing storage enum must be aligned with these product terms before implementation. A denial
 preserves the statement and existing votes but removes the statement from normal participant voting.
 
-The statement inventory can filter pending, published, and denied statements. Statement detail shows:
+The statement inventory can filter pending, published, and denied statements. Adding a statement stays on the create page after success so administrators can paste the next seed immediately (Shift+Enter). The form shows one field per conversation language and requires at least one; English is the original language when that field is filled, otherwise the first filled conversation language. Other filled languages are stored as translations. Statement detail shows:
 
 - submitted wording and its original language;
 - every configured translation, including missing translations;

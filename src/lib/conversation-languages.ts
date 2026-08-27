@@ -24,3 +24,24 @@ export function resolveConversationLanguages(values: FormDataEntryValue[]): stri
 	}
 	return selected.size > 0 ? [...selected] : null;
 }
+
+export function resolveConversationLanguage(value: FormDataEntryValue | null): string | null {
+	if (typeof value !== 'string' || !supportedLanguageCodes.has(value)) return null;
+	return value;
+}
+
+export function conversationContentLanguages(conversation: {
+	defaultLanguage: string;
+	additionalLanguages: string[];
+}): string[] {
+	return (
+		resolveConversationLanguages([
+			conversation.defaultLanguage,
+			...conversation.additionalLanguages
+		]) ?? []
+	);
+}
+
+export function preferredStatementLanguage(languages: readonly string[]): string {
+	return languages.find((language) => language === 'en') ?? languages[0] ?? 'en';
+}

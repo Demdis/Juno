@@ -1,10 +1,14 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { Label } from '$lib/components/ui/label';
 	import { Textarea } from '$lib/components/ui/textarea';
+	import { conversationLanguageOptions } from '$lib/conversation-languages';
 	import * as m from '$lib/paraglide/messages';
 	import { statementBodyLimits } from '$lib/statement-content';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import { tick } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -13,6 +17,16 @@
 			`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/statements` as `/o/${string}/admin/conversations/${string}/statements`
 		)
 	);
+	let bodies = $state<Record<string, string>>(form?.bodies ?? {});
+
+	const languageLabel = (code: string) =>
+		conversationLanguageOptions.find((option) => option.code === code)?.label ?? code;
+
+	function submitOnShiftEnter(event: KeyboardEvent) {
+		if (event.key !== 'Enter' || !event.shiftKey || event.isComposing) return;
+		event.preventDefault();
+		(event.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
+	}
 </script>
 
 <div class="mt-8 max-w-2xl">
@@ -35,24 +49,50 @@
 		</p>
 	</header>
 
-	<form method="POST" use:enhance class="mt-8 rounded-xl border bg-background p-6 shadow-sm">
-		<label for="statement-body" class="text-sm font-medium"
-			>{m.organization_admin_statement_body_label()}</label
-		>
-		<Textarea
-			id="statement-body"
-			name="body"
-			required
-			minlength={statementBodyLimits.minLength}
-			maxlength={statementBodyLimits.maxLength}
-			class="mt-2 min-h-32 resize-y"
-			placeholder={m.organization_admin_statement_body_placeholder()}
-		/>
+	<form
+		method="POST"
+		use:enhance={() => {
+			return async ({ result, update }) => {
+				await update({ reset: false });
+				if (result.type !== 'success' || !result.data?.created) return;
+				toast.success(m.organization_admin_add_statement_created());
+				bodies = {};
+				await tick();
+				document.getElementById(`statement-body-${data.preferredLanguage}`)?.focus();
+			};
+		}}
+		class="mt-8 rounded-xl border bg-background p-6 shadow-sm"
+	>
+		<div class="grid gap-5">
+			{#each data.languages as option (option)}
+				<div>
+					<Label for={`statement-body-${option}`}>{languageLabel(option)}</Label>
+					<Textarea
+						id={`statement-body-${option}`}
+						name={`body-${option}`}
+						bind:value={bodies[option]}
+						required={data.languages.length === 1}
+						autofocus={option === data.preferredLanguage}
+						minlength={statementBodyLimits.minLength}
+						maxlength={statementBodyLimits.maxLength}
+						class="mt-2 min-h-28 resize-y"
+						placeholder={m.organization_admin_statement_body_placeholder()}
+						onkeydown={submitOnShiftEnter}
+					/>
+				</div>
+			{/each}
+		</div>
 		<p class="mt-2 text-xs text-muted-foreground">
+			{m.organization_admin_add_statement_shortcut_hint()}
+		</p>
+		<p class="mt-1 text-xs text-muted-foreground">
 			{m.organization_admin_statement_anonymous_note()}
 		</p>
 		{#if form?.message}
 			<p class="mt-3 text-sm text-destructive" role="alert">{form.message}</p>
+		{/if}
+		{#if form?.created}
+			<p class="sr-only" role="status">{m.organization_admin_add_statement_created()}</p>
 		{/if}
 		<div class="mt-5 flex justify-end">
 			<button

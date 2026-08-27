@@ -1,12 +1,20 @@
+import {
+	conversationContentLanguages,
+	preferredStatementLanguage
+} from '$lib/conversation-languages';
 import * as m from '$lib/paraglide/messages';
 import { conversationLiveTopics } from '$lib/server/conversation-live';
 import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
-import { error, fail, redirect } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const { conversation } = await event.parent();
-	return { defaultLanguage: conversation.defaultLanguage };
+	const languages = conversationContentLanguages(conversation);
+	return {
+		languages,
+		preferredLanguage: preferredStatementLanguage(languages)
+	};
 };
 
 export const actions: Actions = {
@@ -20,16 +28,37 @@ export const actions: Actions = {
 		);
 		if (!conversation) error(404, m.organization_admin_conversation_not_found());
 
+		const languages = conversationContentLanguages(conversation);
 		const formData = await event.request.formData();
-		const body = String(formData.get('body') ?? '').trim();
+		const bodies = Object.fromEntries(
+			languages.map((language) => [language, String(formData.get(`body-${language}`) ?? '').trim()])
+		);
+		const filledLanguages = languages.filter((language) => bodies[language]);
+		if (filledLanguages.length === 0) {
+			return fail(400, {
+				message: m.organization_admin_add_statement_language_required(),
+				bodies
+			});
+		}
+
+		const originalLanguage = preferredStatementLanguage(filledLanguages);
+		const body = bodies[originalLanguage] ?? '';
+		const translations = filledLanguages.flatMap((language) =>
+			language === originalLanguage ? [] : [{ language, body: bodies[language] ?? '' }]
+		);
+
 		const result = await repository.createAdminStatement({
 			organizationId: organization.id,
 			conversationId: conversation.id,
 			body,
-			originalLanguage: conversation.defaultLanguage
+			originalLanguage,
+			translations
 		});
-		if (result.status === 'invalid') {
-			return fail(400, { message: m.organization_admin_statement_body_invalid() });
+		if (result.status === 'invalid' || result.status === 'invalid-translation') {
+			return fail(400, {
+				message: m.organization_admin_statement_body_invalid(),
+				bodies
+			});
 		}
 		if (conversation.pendingStatementsVisible) {
 			const { eligibility } = conversationLiveTopics(organization.id, conversation.id);
@@ -44,9 +73,6 @@ export const actions: Actions = {
 				statementId: result.id
 			}
 		});
-		redirect(
-			303,
-			`/o/${encodeURIComponent(organization.slug)}/admin/conversations/${encodeURIComponent(conversation.slug)}/statements/${encodeURIComponent(result.id)}`
-		);
+		return { created: true };
 	}
 };
