@@ -26,6 +26,7 @@ export const conversations = pgTable(
 		slug: text('slug').notNull(),
 		title: text('title').notNull(),
 		description: text('description'),
+		coverImage: text('cover_image'),
 		markdownHeader: text('markdown_header'),
 		markdownFooter: text('markdown_footer'),
 		accessMode: text('access_mode', {

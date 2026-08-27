@@ -5,10 +5,18 @@
 	import { resolveAvatarSeed } from '$lib/avatar/seed';
 	import UserAvatar from '$lib/components/user-avatar.svelte';
 	import * as m from '$lib/paraglide/messages';
+	import { getLocale, isLocale, locales, setLocale, type Locale } from '$lib/paraglide/runtime';
 	import Building2Icon from '@lucide/svelte/icons/building-2';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
+	import GlobeIcon from '@lucide/svelte/icons/globe';
 	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
 	import UserRoundIcon from '@lucide/svelte/icons/user-round';
+
+	function nativeLanguageLabel(locale: Locale) {
+		const name = new Intl.DisplayNames([locale], { type: 'language' }).of(locale);
+		if (!name) return locale;
+		return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+	}
 
 	let {
 		currentUser,
@@ -27,6 +35,11 @@
 		platformAdminHref?: '/admin/organizations';
 		organizations?: Array<{ id: string; name: string; href: `/o/${string}/admin` }>;
 	} = $props();
+
+	function chooseLocale(locale: string) {
+		if (!isLocale(locale) || locale === getLocale()) return;
+		void setLocale(locale);
+	}
 </script>
 
 <Sidebar.Menu>
@@ -64,6 +77,20 @@
 						>
 					{/snippet}
 				</DropdownMenu.Item>
+				<DropdownMenu.Sub>
+					<DropdownMenu.SubTrigger class="gap-2 p-2">
+						<GlobeIcon />{m.common_language_menu()}
+					</DropdownMenu.SubTrigger>
+					<DropdownMenu.SubContent class="min-w-44">
+						<DropdownMenu.RadioGroup value={getLocale()}>
+							{#each locales as locale (locale)}
+								<DropdownMenu.RadioItem value={locale} onclick={() => chooseLocale(locale)}>
+									<span lang={locale}>{nativeLanguageLabel(locale)}</span>
+								</DropdownMenu.RadioItem>
+							{/each}
+						</DropdownMenu.RadioGroup>
+					</DropdownMenu.SubContent>
+				</DropdownMenu.Sub>
 
 				{#if platformAdminHref || organizations.length}
 					<DropdownMenu.Separator />

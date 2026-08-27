@@ -69,6 +69,7 @@ export const load: PageServerLoad = async (event) => {
 			id: participation.conversation.id,
 			slug: participation.conversation.slug,
 			title: participation.conversation.title,
+			coverImage: participation.conversation.coverImage,
 			defaultLanguage: participation.conversation.defaultLanguage,
 			votingContent: participation.conversation.votingContent,
 			languages: conversationLanguageOptions.filter((language) =>

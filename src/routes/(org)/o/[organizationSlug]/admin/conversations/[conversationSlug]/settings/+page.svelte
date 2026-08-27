@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import ConversationLanguageSelect from '$lib/components/conversation-language-select.svelte';
+	import CoverImageUpload from '$lib/components/cover-image-upload.svelte';
 	import FormSelect from '$lib/components/form-select.svelte';
 	import { MarkdownEditor } from '$lib/components/markdown';
 	import VotingActionButton from '$lib/components/voting/voting-action-button.svelte';
@@ -171,6 +172,7 @@
 
 	<form
 		method="POST"
+		enctype="multipart/form-data"
 		use:enhance
 		class="mt-6 grid max-w-3xl gap-7 rounded-xl border bg-background p-6 shadow-sm"
 	>
@@ -185,6 +187,12 @@
 				{m.organization_admin_title_label()}
 				<Input name="title" value={data.conversation.title} required />
 			</label>
+			<CoverImageUpload
+				label={m.organization_admin_conversation_cover_label()}
+				hint={m.organization_admin_conversation_cover_hint()}
+				value={data.conversation.coverImage}
+				alt={data.conversation.title}
+			/>
 			<label class="grid gap-1.5 text-sm font-medium">
 				<span>{m.organization_admin_conversation_description_label()}</span>
 				<span class="text-xs font-normal text-muted-foreground">

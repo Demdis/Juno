@@ -442,18 +442,21 @@ export const createOrganizationsRepository = (
 
 	async createConversation(input: {
 		organizationId: string;
+		id?: string;
 		slug: string;
 		title: string;
 		description: string | null;
+		coverImage?: string | null;
 		defaultLanguage: string;
 		additionalLanguages: string[];
 	}) {
 		await authorization.require(input.organizationId, { conversation: ['create'] });
-		const id = crypto.randomUUID();
+		const { id: requestedId, ...values } = input;
+		const id = requestedId ?? crypto.randomUUID();
 		const occurredAt = new Date();
 		const conversationInsert = organizationDatabase
 			.insert(conversations)
-			.values({ id, ...input, createdAt: occurredAt, updatedAt: occurredAt });
+			.values({ id, ...values, createdAt: occurredAt, updatedAt: occurredAt });
 		const eventInsert = createOrganizationEventInsert(organizationDatabase, {
 			organizationId: input.organizationId,
 			conversationId: id,
@@ -466,6 +469,7 @@ export const createOrganizationsRepository = (
 				conversation: {
 					title: input.title,
 					description: input.description,
+					coverImage: input.coverImage ?? null,
 					votingContent: {},
 					defaultLanguage: input.defaultLanguage,
 					additionalLanguages: input.additionalLanguages,
@@ -558,6 +562,7 @@ export const createOrganizationsRepository = (
 				slug: conversations.slug,
 				title: conversations.title,
 				description: conversations.description,
+				coverImage: conversations.coverImage,
 				status: conversations.status,
 				accessMode: conversations.accessMode,
 				authenticationRequired: conversations.authenticationRequired,
@@ -1756,6 +1761,7 @@ export const createOrganizationsRepository = (
 		values: {
 			title: string;
 			description: string | null;
+			coverImage: string | null;
 			votingContent: LocalizedConversationSurfaceContent;
 			reportContent: LocalizedConversationSurfaceContent;
 			defaultLanguage: string;
@@ -1776,6 +1782,7 @@ export const createOrganizationsRepository = (
 				.select({
 					title: conversations.title,
 					description: conversations.description,
+					coverImage: conversations.coverImage,
 					defaultLanguage: conversations.defaultLanguage,
 					additionalLanguages: conversations.additionalLanguages,
 					accessMode: conversations.accessMode,
@@ -1838,6 +1845,7 @@ export const createOrganizationsRepository = (
 		const conversationValues = {
 			title: values.title,
 			description: values.description,
+			coverImage: values.coverImage,
 			defaultLanguage: values.defaultLanguage,
 			additionalLanguages: values.additionalLanguages,
 			accessMode: values.accessMode,

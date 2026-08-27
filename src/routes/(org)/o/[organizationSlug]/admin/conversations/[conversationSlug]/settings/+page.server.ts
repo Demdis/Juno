@@ -12,11 +12,29 @@ import {
 	votingButtonActions
 } from '$lib/conversation-voting/voting-buttons';
 import { conversationLiveTopics } from '$lib/server/conversation-live';
+import {
+	getManagedConversationCoverImageKey,
+	resolveConversationCoverImage,
+	type ConversationCoverImageError
+} from '$lib/server/conversation-cover-image';
 import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 const accessModes = ['public_listed', 'public_unlisted', 'private'] as const;
+
+const coverImageFailMessage = (error: ConversationCoverImageError) => {
+	switch (error) {
+		case 'cover-action-invalid':
+			return m.organization_admin_conversation_cover_action_invalid();
+		case 'cover-required':
+			return m.organization_admin_conversation_cover_required();
+		case 'cover-too-large':
+			return m.organization_admin_conversation_cover_too_large({ maxSize: 2 });
+		case 'cover-type-invalid':
+			return m.organization_admin_conversation_cover_type_invalid();
+	}
+};
 
 const parseVotingButtons = (
 	formData: FormData,
@@ -101,24 +119,59 @@ export const actions: Actions = {
 			return fail(400, { message: m.organization_admin_conversation_settings_invalid() });
 		}
 
+		if (!event.platform) error(503, 'Cloudflare storage bindings are unavailable.');
 		const defaultLanguage = languages.includes(conversation.defaultLanguage)
 			? conversation.defaultLanguage
 			: languages[0];
 		const additionalLanguages = languages.filter((language) => language !== defaultLanguage);
-		await repository.updateConversationSettings(organization.id, conversation.id, {
-			title,
-			description: description || null,
-			votingContent,
-			reportContent,
-			defaultLanguage,
-			additionalLanguages,
-			accessMode: accessMode as (typeof accessModes)[number],
-			authenticationRequired: formData.get('authenticationRequired') === 'on',
-			participantStatementsEnabled: formData.get('participantStatementsEnabled') === 'on',
-			pendingStatementsVisible,
-			butterflyEnabled: formData.get('butterflyEnabled') === 'on',
-			votingButtons
+		const cover = await resolveConversationCoverImage({
+			formData,
+			currentCoverImage: conversation.coverImage,
+			assets: event.platform.env.ORGANIZATION_ASSETS,
+			organizationId: organization.id,
+			organizationSlug: organization.slug,
+			conversationId: conversation.id,
+			conversationSlug: conversation.slug
 		});
+		if (!cover.ok) {
+			return fail(400, { message: coverImageFailMessage(cover.error) });
+		}
+		try {
+			await repository.updateConversationSettings(organization.id, conversation.id, {
+				title,
+				description: description || null,
+				coverImage: cover.coverImage,
+				votingContent,
+				reportContent,
+				defaultLanguage,
+				additionalLanguages,
+				accessMode: accessMode as (typeof accessModes)[number],
+				authenticationRequired: formData.get('authenticationRequired') === 'on',
+				participantStatementsEnabled: formData.get('participantStatementsEnabled') === 'on',
+				pendingStatementsVisible,
+				butterflyEnabled: formData.get('butterflyEnabled') === 'on',
+				votingButtons
+			});
+		} catch (cause) {
+			if (cover.uploadedKey) {
+				await event.platform.env.ORGANIZATION_ASSETS.delete(cover.uploadedKey);
+			}
+			throw cause;
+		}
+		const previousKey = getManagedConversationCoverImageKey(
+			organization.id,
+			conversation.id,
+			organization.slug,
+			conversation.slug,
+			conversation.coverImage
+		);
+		if (
+			previousKey &&
+			previousKey !== cover.uploadedKey &&
+			cover.coverImage !== conversation.coverImage
+		) {
+			event.platform.ctx.waitUntil(event.platform.env.ORGANIZATION_ASSETS.delete(previousKey));
+		}
 		if (!conversation.pendingStatementsVisible && pendingStatementsVisible) {
 			const { eligibility } = conversationLiveTopics(organization.id, conversation.id);
 			event.locals.services.liveUpdates.invalidate(eligibility);

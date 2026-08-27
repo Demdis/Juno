@@ -75,6 +75,7 @@ type OrganizationEventActor =
 type ConversationSettingsSnapshot = {
 	title: string;
 	description: string | null;
+	coverImage: string | null;
 	votingContent: LocalizedConversationSurfaceContent;
 	reportContent: LocalizedConversationSurfaceContent;
 	defaultLanguage: string;
@@ -114,6 +115,7 @@ type OrganizationEventDataMap = {
 		conversation: {
 			title: string;
 			description: string | null;
+			coverImage: string | null;
 			votingContent: LocalizedConversationSurfaceContent;
 			defaultLanguage: string;
 			additionalLanguages: string[];

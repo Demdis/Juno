@@ -57,6 +57,7 @@ export interface ResolvedParticipantConversation {
 	organizationId: string;
 	slug: string;
 	title: string;
+	coverImage: string | null;
 	votingContent: Record<string, { headerMarkdown: string | null; footerMarkdown: string | null }>;
 	reportContent: Record<string, { headerMarkdown: string | null; footerMarkdown: string | null }>;
 	accessMode: 'public_listed' | 'public_unlisted' | 'private';
@@ -199,6 +200,7 @@ export const createParticipantConversationRepository = (
 				organizationId: conversations.organizationId,
 				slug: conversations.slug,
 				title: conversations.title,
+				coverImage: conversations.coverImage,
 				accessMode: conversations.accessMode,
 				authenticationRequired: conversations.authenticationRequired,
 				participantStatementsEnabled: conversations.participantStatementsEnabled,

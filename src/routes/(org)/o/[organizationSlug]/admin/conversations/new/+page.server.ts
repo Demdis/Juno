@@ -3,6 +3,10 @@ import {
 	conversationLanguageOptions,
 	resolveConversationLanguages
 } from '$lib/conversation-languages';
+import {
+	resolveConversationCoverImage,
+	type ConversationCoverImageError
+} from '$lib/server/conversation-cover-image';
 import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -15,6 +19,19 @@ const toSlug = (value: string) =>
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-|-$/g, '')
 		.slice(0, 64);
+
+const coverImageFailMessage = (error: ConversationCoverImageError) => {
+	switch (error) {
+		case 'cover-action-invalid':
+			return m.organization_admin_conversation_cover_action_invalid();
+		case 'cover-required':
+			return m.organization_admin_conversation_cover_required();
+		case 'cover-too-large':
+			return m.organization_admin_conversation_cover_too_large({ maxSize: 2 });
+		case 'cover-type-invalid':
+			return m.organization_admin_conversation_cover_type_invalid();
+	}
+};
 
 export const load: PageServerLoad = async (event) => {
 	const { organization } = await event.parent();
@@ -30,15 +47,19 @@ export const actions: Actions = {
 		const organization = await repository.findOrganizationBySlug(event.params.organizationSlug);
 		if (!organization) error(404, m.organization_admin_settings_organization_not_found());
 
+		if (!event.platform) error(503, 'Cloudflare storage bindings are unavailable.');
 		const formData = await event.request.formData();
 		const title = String(formData.get('title') ?? '').trim();
 		const description = String(formData.get('description') ?? '').trim();
 		const languages = resolveConversationLanguages(formData.getAll('languages'));
+		const invalidPayload = {
+			title,
+			description,
+			languages: formData.getAll('languages').map(String)
+		};
 		if (!title || !languages) {
 			return fail(400, {
-				title,
-				description,
-				languages: formData.getAll('languages').map(String),
+				...invalidPayload,
 				message: m.organization_admin_conversation_create_invalid()
 			});
 		}
@@ -48,18 +69,41 @@ export const actions: Actions = {
 		const slug = (await repository.findConversationBySlug(organization.id, baseSlug))
 			? `${baseSlug}-${crypto.randomUUID().slice(0, 6)}`
 			: baseSlug;
-		const conversation = await repository.createConversation({
+		const conversationId = crypto.randomUUID();
+		const cover = await resolveConversationCoverImage({
+			formData,
+			currentCoverImage: null,
+			assets: event.platform.env.ORGANIZATION_ASSETS,
 			organizationId: organization.id,
-			slug,
-			title,
-			description: description || null,
-			defaultLanguage,
-			additionalLanguages
+			organizationSlug: organization.slug,
+			conversationId,
+			conversationSlug: slug
 		});
-		event.locals.log.set({
-			organization: { id: organization.id, slug: organization.slug },
-			outcome: { action: 'conversation_created', conversationId: conversation.id }
-		});
+		if (!cover.ok) {
+			return fail(400, { ...invalidPayload, message: coverImageFailMessage(cover.error) });
+		}
+
+		try {
+			const conversation = await repository.createConversation({
+				organizationId: organization.id,
+				id: conversationId,
+				slug,
+				title,
+				description: description || null,
+				coverImage: cover.coverImage,
+				defaultLanguage,
+				additionalLanguages
+			});
+			event.locals.log.set({
+				organization: { id: organization.id, slug: organization.slug },
+				outcome: { action: 'conversation_created', conversationId: conversation.id }
+			});
+		} catch (cause) {
+			if (cover.uploadedKey) {
+				await event.platform.env.ORGANIZATION_ASSETS.delete(cover.uploadedKey);
+			}
+			throw cause;
+		}
 
 		redirect(
 			303,

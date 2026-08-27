@@ -76,6 +76,7 @@ The conversation list provides:
 Creation produces the smallest valid draft. The initial form contains:
 
 - name;
+- an optional cover photo shown at the top of the voting page;
 - description; and
 - one or more conversation languages selected from the platform-owned language catalog.
 
@@ -91,6 +92,7 @@ targets. The generated URL identifier remains an implementation detail.
 The General settings page edits:
 
 - name;
+- an optional cover photo shown at the top of the voting page;
 - an internal description visible only to organization administrators;
 - one or more predefined conversation languages;
 - an optional Markdown voting header per configured language;

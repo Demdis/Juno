@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import ConversationLanguageSelect from '$lib/components/conversation-language-select.svelte';
+	import CoverImageUpload from '$lib/components/cover-image-upload.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Textarea } from '$lib/components/ui/textarea';
@@ -40,6 +41,7 @@
 	<div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,2fr)_20rem]">
 		<form
 			method="POST"
+			enctype="multipart/form-data"
 			use:enhance
 			class="grid gap-6 rounded-xl border bg-background p-6 shadow-sm"
 		>
@@ -49,6 +51,10 @@
 				{m.organization_admin_title_label()}
 				<Input name="title" value={form?.title ?? ''} required autofocus />
 			</label>
+			<CoverImageUpload
+				label={m.organization_admin_conversation_cover_label()}
+				hint={m.organization_admin_conversation_cover_hint()}
+			/>
 			<div class="grid gap-1.5 text-sm font-medium">
 				<span>{m.organization_admin_conversation_languages()}</span>
 				<ConversationLanguageSelect

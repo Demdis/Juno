@@ -6,5 +6,6 @@
 	"common_image_regenerate": "Wygeneruj ponownie",
 	"common_image_too_large": "Obraz musi mieć mniej niż {maxSize} MB.",
 	"common_image_upload": "Prześlij: {label}",
-	"common_image_upload_new": "Prześlij nowy"
+	"common_image_upload_new": "Prześlij nowy",
+	"common_language_menu": "Język"
 }

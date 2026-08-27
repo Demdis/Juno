@@ -37,6 +37,7 @@ export const load: LayoutServerLoad = async (event) => {
 				authenticationRequired: false,
 				participantStatementsEnabled: false,
 				pendingStatementsVisible: false,
+				coverImage: null,
 				butterflyEnabled: false,
 				votingButtons: null,
 				initialVoteTarget: 0,

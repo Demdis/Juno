@@ -235,6 +235,13 @@
 		{/if}
 
 		<div class="mb-8 w-full max-w-[640px]">
+			{#if data.conversation.coverImage}
+				<img
+					src={data.conversation.coverImage}
+					alt=""
+					class="mb-6 aspect-[16/9] w-full rounded-2xl object-cover"
+				/>
+			{/if}
 			<h1 class="text-3xl font-normal tracking-tight sm:text-4xl">{data.conversation.title}</h1>
 			{#if votingContent.headerMarkdown}
 				<div class="mt-4">

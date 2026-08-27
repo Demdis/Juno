@@ -6,5 +6,6 @@
 	"common_image_regenerate": "Vygenerovat znovu",
 	"common_image_too_large": "Obrázek musí být menší než {maxSize} MB.",
 	"common_image_upload": "Nahrát: {label}",
-	"common_image_upload_new": "Nahrát nový"
+	"common_image_upload_new": "Nahrát nový",
+	"common_language_menu": "Jazyk"
 }
