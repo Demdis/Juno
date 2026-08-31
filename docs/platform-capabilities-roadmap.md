@@ -79,12 +79,14 @@ Choose and document:
 The recommended first release permits a single operator-approved provider, exact normalized-email
 linking only when both provider and local email are verified, and no different-email linking.
 
-### Iframe identity
+### Iframe identity and origin policy
 
-Choose whether the first public iframe release provides:
-
-- only frame-lifetime anonymous continuity; or
-- an origin-scoped opaque resume credential from launch.
+The first public iframe release uses an origin-scoped opaque resume credential stored by the host
+loader in first-party storage. Approved exact-origin host integrations may alternatively supply an
+opaque external subject for continuity only; unsigned host subjects never authenticate or authorize.
+Organization policy supports disabled, allowlisted exact/subdomain origins, or intentional embedding
+anywhere, while each conversation placement remains explicitly enabled. Host-provided identity is
+disabled for wildcard and unrestricted origins.
 
 Do not rely on third-party cookies or weaken the normal Juno cookie policy. Authenticated and private
 iframes require a separate top-level authorization handoff.
@@ -167,7 +169,9 @@ when the new capabilities are disabled.
 ### Phase 2 — first product releases
 
 - Enable OIDC login against one validated provider.
-- Release public anonymous iframe voting for public conversations that do not require authentication.
+- Release public anonymous iframe voting with organization origin policy, named conversation
+  placements, a versioned host loader, and opaque resume credentials for public conversations that do
+  not require authentication.
 - Release asynchronous pseudonymous research exports for authorized organization owners/admins.
 
 **Exit:** all three releases have authorization, privacy, browser, operational-logging, and rollback
@@ -176,7 +180,7 @@ coverage.
 ### Phase 3 — lifecycle and hardening
 
 - Add explicit OIDC link/unlink UI and collision recovery.
-- Add origin-scoped iframe resume credentials and a small host helper.
+- Add optional exact-origin host-provided continuity while keeping it separate from authentication.
 - Add export expiry cleanup, download audit, schema compatibility fixtures, and realistic load tests.
 - Conduct a focused security review of OIDC claims, redirect handling, CSP, messaging, and export
   leakage.

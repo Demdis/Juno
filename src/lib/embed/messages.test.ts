@@ -26,7 +26,7 @@ describe('embed message protocol', () => {
 			payload: {
 				locale: 'pt-BR',
 				resumeCredential: 'opaque_resume_credential_12345678901234567890',
-				channel: 'homepage-campaign'
+				externalSubject: 'publisher-user:42'
 			}
 		},
 		{ ...envelope, kind: 'juno.embed.resize', payload: { height: 640.5 } },
@@ -110,9 +110,10 @@ describe('initialize payload safety', () => {
 			{ locale: 'en_US' },
 			{ resumeCredential: 'too-short' },
 			{ resumeCredential: `${'x'.repeat(32)}=` },
-			{ channel: '' },
-			{ channel: 'x'.repeat(101) },
-			{ channel: 'campaign\nforged' },
+			{ externalSubject: '' },
+			{ externalSubject: 'x'.repeat(257) },
+			{ externalSubject: 'person@example.org' },
+			{ externalSubject: 'display name' },
 			{ sourceId: 'source-1' },
 			{ cardId: 'card-1' },
 			{ nextState: {} }

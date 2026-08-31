@@ -12,8 +12,11 @@ is not a second voting product.
 
 - Let organizations place a Juno conversation inside their own website.
 - Preserve canonical access, participant, flow-card, vote, attribution, and analysis behavior.
-- Restrict embedding to explicit origins selected by an authorized organization administrator.
-- Work without weakening Juno's first-party cookies or depending on unrestricted third-party cookies.
+- Support organization-wide embedding policies with exact origins, controlled subdomain patterns, or
+  intentional unrestricted public embedding.
+- Support multiple reusable host integrations and conversation-specific embed placements.
+- Preserve anonymous continuity without third-party cookies and optionally reuse an approved host's
+  opaque user identifiers without making them Juno authentication.
 - Provide responsive, accessible embedded rendering with a canonical-page fallback.
 
 ## Non-goals
@@ -24,9 +27,29 @@ The first release does not provide:
 - authenticated or private participation entirely inside an iframe;
 - a React, Vue, or general web-component SDK;
 - parent access to votes, answers, participant IDs, or personalized results;
+- using unsigned host identifiers as authentication or authorization;
+- signed host identity federation in the first release;
 - parent-controlled card selection or progress;
 - parent scripts inside Juno's origin; or
 - an iframe-specific participant, vote, or analysis model.
+
+## Themis reference
+
+The historical Themis implementation uses a host-side loader, stores a stable external identifier in
+the host's first-party `localStorage`, creates the iframe, and resizes it through `postMessage`. Juno
+adopts that useful deployment pattern but does not copy its raw participant IDs in URLs, wildcard
+CORS, unrestricted framing, fixed DOM IDs, permissive messaging, or referrer-based restrictions.
+Every Juno embed instance has a unique frame identity and uses opaque credentials plus explicit
+origin policy.
+
+Reference implementation paths:
+
+```text
+../Themis/backend/src/embeds/router.py
+../Themis/backend/src/embeds/templates/external_embed_code.html
+../Themis/backend/src/embeds/templates/external_voting_embed_template.js
+../Themis/frontend/src/routes/conversations/$conversationSlug/_vote.tsx
+```
 
 ## Owning boundaries
 
@@ -48,20 +71,83 @@ into the embed route.
 
 ## Publishing model
 
-Use a conversation-scoped embed configuration rather than making every conversation embeddable.
-A proposed organization Postgres shape is:
+Embedding has three configuration levels: an organization policy, reusable trusted hosts, and
+conversation placements. A conversation is never embeddable merely because its organization permits
+embedding; every placement is explicitly created and enabled.
+
+### Organization policy
+
+```text
+organization_embed_policy
+- organization_id
+- mode                           disabled | allowlist | anywhere
+- allowed_origin_rules           normalized JSON array
+- updated_by_user_id
+- updated_at
+```
+
+Policy semantics:
+
+- `disabled` blocks every placement immediately.
+- `allowlist` permits only origins matching an organization rule.
+- `anywhere` permits any origin to frame an explicitly enabled public placement.
+- A placement may narrow an organization allowlist but never broaden it.
+- `anywhere` is an intentional publication choice, not the default.
+- Organization owners/admins manage policy and hosts under organization settings with the existing
+  organization-update authority; conversation placements separately require `conversation:publish`.
+
+Origin rules support:
+
+```text
+https://example.org
+https://www.example.org
+https://*.partner.example.org
+```
+
+Rules are scheme, hostname pattern, and optional exact port only. Reject paths, queries, fragments,
+credentials, opaque origins, `null`, public-suffix wildcards, IP wildcards, and non-HTTPS origins
+outside explicit local development. `https://*.example.org` matches non-apex subdomains and does not
+match `https://example.org`; both rules are required to permit both. Wildcards match hostname labels
+only and never cross to a sibling or parent domain.
+
+### Trusted host integrations
+
+A reusable host groups exact origins that share one external identity namespace:
+
+```text
+organization_embed_host
+- id
+- organization_id
+- name
+- status                         active | disabled
+- exact_origins                  normalized JSON array
+- identity_mode                  juno_anonymous | host_provided
+- created_by_user_id
+- updated_by_user_id
+- created_at
+- updated_at
+```
+
+Multiple exact origins are allowed. Host-provided identity is prohibited when the effective policy is
+`anywhere`, when a placement is reached through a wildcard rule, or when the current origin is not in
+the host's exact-origin list. A compromised origin in one host integration can claim any unsigned
+identifier in that host's namespace, so administrators should group origins only when they share the
+same trust boundary.
+
+### Conversation placements
 
 ```text
 conversation_embed
 - id
 - organization_id
 - conversation_id
+- host_id nullable
+- name
 - locator
 - status                         active | disabled
-- allowed_origins                normalized JSON array
+- allowed_origin_rules nullable  optional narrowing rules
 - source_id nullable
 - channel nullable
-- allow_parent_channel           boolean default false
 - created_by_user_id
 - updated_by_user_id
 - created_at
@@ -69,21 +155,19 @@ conversation_embed
 - disabled_at nullable
 ```
 
+Organizations may create multiple named placements per conversation, for example “Main website” and
+“Partner campaign.” Each receives its own locator, revocation boundary, attribution, and integration
+snippet. A placement without a trusted host always uses Juno-managed anonymous continuity.
+
 Required rules:
 
-- The locator is random, URL-safe, stable, globally unique, and never reused.
+- The locator is random, URL-safe, globally unique, and never reused.
 - Every record is scoped by trusted organization and conversation IDs.
-- Allowed entries are origins only: scheme, host, and optional port.
-- Reject paths, queries, fragments, credentials, wildcard subdomains, opaque origins, and `null`.
-- Require HTTPS except for explicit local-development origins.
-- Resolve any fixed source within the trusted organization.
+- Resolve a host and fixed source within the trusted organization.
 - A channel is bounded attribution text, never authorization.
-- Mutations use the owning distribution/publishing permission and optimistic concurrency.
-- Create, configuration-change, disable, and rotation actions append permanent private organization
-  events without locators, URLs, or credentials.
-
-Start with one embed configuration per conversation if that substantially simplifies delivery. The
-schema should still permit later host-specific configurations without changing the runtime contract.
+- Mutations require `conversation:publish` and use optimistic concurrency.
+- Policy, host, placement, disable, and locator-rotation actions append permanent private organization
+  events without locators, external identifiers, URLs containing credentials, or resume tokens.
 
 ## Routes
 
@@ -135,12 +219,9 @@ Therefore:
 - Do not put participant IDs, Better Auth tokens, session tokens, or external IDs in iframe URLs.
 - Do not create a separate iframe participant type.
 
-### First-release continuity
+### Default Juno-managed continuity
 
-The simplest release may provide frame-lifetime anonymous continuity and clearly state that reopening
-the host page can create a new anonymous participation identity.
-
-For durable continuity, use an opaque server-issued resume credential that is:
+The first release uses an opaque server-issued resume credential that is:
 
 - cryptographically random;
 - persisted only as a hash;
@@ -149,21 +230,51 @@ For durable continuity, use an opaque server-issued resume credential that is:
 - rotatable after use or suspicious activity; and
 - never equal to a user, membership, participant, or source ID.
 
-The host stores the opaque credential in its own first-party storage and returns it through the
-versioned messaging handshake. The server resolves it to the canonical organization participant
-before calling the existing participant repository.
+The versioned loader stores the opaque credential in the host's first-party `localStorage` and returns
+it through the messaging handshake. The server resolves it to the canonical organization participant
+before calling the existing participant repository. Use a namespaced key per placement and never
+expose the participant ID. The loader must continue with frame-lifetime continuity when host storage
+is unavailable.
 
-The Storage Access API may be evaluated later but is not the baseline. Authenticated participation
-uses top-level login followed by a short-lived, origin-bound embed grant rather than exposing a Better
-Auth session to the parent.
+Do not rotate a credential on every vote because that creates avoidable duplicate-tab races. Renew it
+near expiry or after explicit placement/security rotation.
+
+### Optional host-provided continuity
+
+An exact-origin trusted host with `identity_mode = host_provided` may send an opaque stable
+`externalSubject` during initialization. Juno stores a keyed digest, never the raw value, and maps:
+
+```text
+(organization_id, host_id, external_subject_digest) -> canonical participant_id
+```
+
+The mapping is reusable across that host's conversation placements. The subject must be bounded,
+opaque, and must not be an email address or display name. It never appears in URLs, logs, organization
+events, responses, or messages back to the host.
+
+Because the browser-supplied subject is unsigned, this mode provides continuity only. It does not
+prove a person's identity, grant private access, satisfy required authentication, or authorize any
+Juno operation. A malicious user or compromised allowed host can claim another subject. Hosts that
+need stronger guarantees require a separate signed identity design.
+
+If no subject is supplied, storage is unavailable, or host-provided mode is not permitted for the
+current exact origin, fall back to Juno-managed anonymous continuity.
+
+The Storage Access API is not the baseline. Authenticated participation later uses top-level login
+followed by a short-lived, origin-bound embed grant rather than exposing a Better Auth session to the
+parent.
 
 ## Origin and browser enforcement
 
-Every embed HTML response sets a route-specific header:
+Every embed HTML response sets a route-specific header calculated from the effective organization,
+host, and placement policy:
 
 ```text
-Content-Security-Policy: frame-ancestors [normalized allowed origins]
+Content-Security-Policy: frame-ancestors [effective normalized origin rules]
 ```
+
+An intentional effective `anywhere` policy emits the corresponding unrestricted `frame-ancestors`
+source. Disabled or invalid configurations return a non-embeddable response.
 
 Requirements:
 
@@ -205,8 +316,10 @@ Rules:
   kind, and payload schema.
 - Use an exact `targetOrigin`; never `"*"`.
 - Ignore unknown message kinds and excess fields.
-- Parent initialization may supply only locale, an opaque resume credential, and an allowed channel.
-- The parent cannot supply trusted IDs, access rules, card IDs, next state, progress, or cluster.
+- Parent initialization may supply only locale, a Juno resume credential, and—when enabled for the
+  exact trusted host—an opaque external subject.
+- The parent cannot supply organization, participant, source, access-rule, card, next-state, progress,
+  or cluster IDs.
 - Never send votes, answers, free text, email-card values, participant identifiers, account data,
   source IDs, or personalized cluster membership to the parent.
 - Parent navigation requests are limited to documented top-level Juno destinations.
@@ -225,11 +338,8 @@ Rules:
 
 ## Attribution
 
-Attribution precedence is:
-
-1. fixed source and channel from the embed configuration;
-2. an optional parent channel only when explicitly enabled; and
-3. no source.
+Attribution uses the fixed source and channel from the placement, or no source when neither is
+configured. The parent cannot choose or rewrite attribution.
 
 The server resolves source values within the trusted organization and retains existing first-touch
 semantics. Reloads and later messages cannot rewrite attribution. Votes, answers, and participant
@@ -241,7 +351,11 @@ analytics, document it explicitly as limited metadata and exclude it from public
 ## Privacy and abuse
 
 - Describe the pseudonymous relationship that embedding may create between Juno and the host.
-- Scope resume credentials to one conversation and origin to prevent cross-site tracking.
+- Scope Juno resume credentials to one conversation placement and origin to prevent cross-site
+  tracking.
+- Treat host-provided identity as pseudonymous, spoofable continuity unless a later signed protocol
+  explicitly establishes stronger assurance.
+- Disable host-provided identity for wildcard and unrestricted origins.
 - Apply current idempotency and rapid-voting protection.
 - Add embed-level request limits and immediate credential/configuration revocation.
 - Never log credentials, answers, free text, raw parent URLs, or external IDs.
@@ -257,40 +371,52 @@ analytics, document it explicitly as limited metadata and exclude it from public
 Refactor transport-specific cookie handling away from access, identity resolution, state loading, and
 submission. Preserve canonical route behavior with regression tests.
 
-### 2. Public anonymous iframe
+### 2. Publishing configuration
 
-Add embed configuration, allowed origins, CSP, dedicated shell, canonical state/submission services,
-fixed attribution, and a canonical-page fallback. Support only public conversations without required
-authentication.
+Add organization policy, origin-rule parsing, reusable host integrations, conversation placements,
+fixed attribution, organization events, and immediate disablement/rotation.
 
-### 3. Host helper
+### 3. Public anonymous iframe
 
-Publish the small versioned messaging and resize helper plus copyable integration markup. This is not
-yet a general component SDK.
+Add CSP, a dedicated shell, canonical state/submission services, Juno-managed resume credentials, and
+a canonical-page fallback. Support only public conversations without required authentication.
 
-### 4. Durable anonymous resume
+### 4. Versioned host loader
 
-Add origin-scoped opaque resume credentials, expiry, revocation, and host first-party persistence.
+Publish an immutable, minimal loader with copyable markup, strict messaging, resize behavior,
+first-party resume storage, multiple-embed support, and optional SRI metadata. This is not a general
+component SDK.
 
-### 5. Authenticated/private participation
+### 5. Host-provided continuity
 
-Add top-level sign-in and short-lived origin-bound embed grants. Reauthorize membership and
-conversation access on every load and submission.
+Add exact-origin host namespaces and keyed external-subject mappings. Keep this explicitly separate
+from authentication and authorization.
 
-### 6. Advanced publishing
+### 6. Authenticated/private participation
 
-Add multiple host configurations, locator rotation, host-specific presentation, and privacy-safe
-usage analytics.
+Add top-level sign-in and short-lived origin-bound embed grants only after a separate security design.
+Reauthorize membership and conversation access on every load and submission.
+
+### 7. Advanced publishing
+
+Consider signed host identity, host-specific presentation, and privacy-safe usage analytics.
 
 ## Validation
 
 - Canonical and iframe submissions produce equivalent ledger records and next states.
 - No selector, participant resolution, vote SQL, or analysis scheduling is duplicated in iframe code.
-- Disallowed origins are blocked by `frame-ancestors`.
-- Allowed-origin changes and disablement apply immediately.
+- Exact, multiple-origin, wildcard-subdomain, narrowed placement, disabled, and `anywhere` policies
+  produce the expected `frame-ancestors` behavior.
+- Wildcard rules never match the apex, sibling domains, public suffixes, or the wrong scheme/port.
+- Organization policy, host, origin, placement, and locator changes apply immediately.
 - Allowed origins never bypass authentication or private access.
-- The supported anonymous flow works with third-party cookies blocked.
-- Resume credentials cannot cross organization, conversation, embed, or origin boundaries.
+- The supported anonymous flow works with third-party cookies blocked and degrades when host storage
+  is unavailable.
+- Resume credentials cannot cross organization, conversation, placement, or origin boundaries.
+- Host subjects map consistently across placements for the same organization host but never across
+  organizations or host namespaces.
+- Host-provided identity is rejected for wildcard, unrestricted, unlisted, and disabled origins.
+- Spoofing a host subject cannot grant authentication, membership, private access, or authorization.
 - Source attribution remains first-touch and tenant-scoped.
 - Parent input cannot select participants, cards, progress, source IDs, or next state.
 - Every mutation rechecks access and embed status.
@@ -308,19 +434,22 @@ src/lib/server/repositories/request-organizations.ts
 src/lib/server/repositories/organizations.ts
 src/lib/server/db/organization/conversation-embeds.schema.ts
 src/lib/server/db/organization/schema.ts
+src/lib/embed/origin-rules.ts
+src/lib/embed/messages.ts
+src/routes/embed/v1.js/+server.ts
 src/routes/(org)/o/[organizationSlug]/(voting)/c/[conversationSlug]/conversation.remote.ts
 src/routes/(org)/o/[organizationSlug]/c/[conversationSlug]/embed/[embedLocator]/
+src/routes/(org)/o/[organizationSlug]/admin/settings/embeds/
 src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/settings/distribution/
 ```
 
 ## Open decisions
 
-- Is frame-lifetime continuity acceptable for the first release?
 - Which identifying card kinds are allowed in public embeds?
-- Is one embed configuration per conversation sufficient initially?
-- Which permission owns embed publishing?
-- Should host origin be retained as distribution metadata?
-- When are authenticated/private embeds required?
+- What default and maximum lifetimes apply to Juno resume credentials?
+- Should host origin be retained as distribution metadata beyond the active security binding?
+- Which keyed-digest secret and rotation strategy owns external-subject mappings?
+- When are signed host identity and authenticated/private embeds required?
 
 ## Related documents
 

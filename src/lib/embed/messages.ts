@@ -30,17 +30,13 @@ const opaqueResumeCredentialSchema = z
 	.min(32)
 	.max(512)
 	.regex(/^[A-Za-z0-9_-]+$/, 'Resume credential must be opaque and URL-safe');
-const channelSchema = z
+export const externalSubjectSchema = z
 	.string()
 	.min(1)
-	.max(100)
-	.refine(
-		(value) =>
-			[...value].every((character) => {
-				const codePoint = character.codePointAt(0)!;
-				return codePoint >= 32 && codePoint !== 127;
-			}),
-		'Channel cannot contain control characters'
+	.max(256)
+	.regex(
+		/^[A-Za-z0-9._:-]+$/,
+		'External subject must be an opaque identifier, not an email address or display name'
 	);
 
 export const readyMessageSchema = z.strictObject({
@@ -55,7 +51,7 @@ export const initializeMessageSchema = z.strictObject({
 	payload: z.strictObject({
 		locale: localeSchema.optional(),
 		resumeCredential: opaqueResumeCredentialSchema.optional(),
-		channel: channelSchema.optional()
+		externalSubject: externalSubjectSchema.optional()
 	})
 });
 

@@ -1,5 +1,5 @@
 {
-  "id": "8b8de70b-aadc-4a29-bce4-b8fc5c013bba",
+  "id": "d396393c-9a93-44cc-b58b-536d2ed1d73b",
   "prevId": "41dd7014-afe8-4eb6-9162-06ebe1f2f39d",
   "version": "7",
   "dialect": "postgresql",
@@ -6297,6 +6297,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
         "identity_mode": {
           "name": "identity_mode",
           "type": "text",
@@ -6331,8 +6338,8 @@
         }
       },
       "indexes": {
-        "conversation_embed_host_organization_identity_idx": {
-          "name": "conversation_embed_host_organization_identity_idx",
+        "conversation_embed_host_organization_status_idx": {
+          "name": "conversation_embed_host_organization_status_idx",
           "columns": [
             {
               "expression": "organization_id",
@@ -6341,7 +6348,7 @@
               "nulls": "last"
             },
             {
-              "expression": "identity_mode",
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -6395,6 +6402,10 @@
       },
       "policies": {},
       "checkConstraints": {
+        "conversation_embed_host_status_check": {
+          "name": "conversation_embed_host_status_check",
+          "value": "\"conversation_embed_host\".\"status\" in ('active', 'disabled')"
+        },
         "conversation_embed_host_identity_mode_check": {
           "name": "conversation_embed_host_identity_mode_check",
           "value": "\"conversation_embed_host\".\"identity_mode\" in ('juno_anonymous', 'host_provided')"
@@ -6503,6 +6514,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
+        },
+        "disabled_at": {
+          "name": "disabled_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -6676,7 +6693,7 @@
         },
         "conversation_embed_placement_origin_rules_json_check": {
           "name": "conversation_embed_placement_origin_rules_json_check",
-          "value": "\"conversation_embed_placement\".\"origin_rules\" is null or jsonb_typeof(\"conversation_embed_placement\".\"origin_rules\") = 'object'"
+          "value": "\"conversation_embed_placement\".\"origin_rules\" is null or jsonb_typeof(\"conversation_embed_placement\".\"origin_rules\") = 'array'"
         },
         "conversation_embed_placement_channel_check": {
           "name": "conversation_embed_placement_channel_check",
@@ -6685,6 +6702,10 @@
         "conversation_embed_placement_security_generation_check": {
           "name": "conversation_embed_placement_security_generation_check",
           "value": "\"conversation_embed_placement\".\"security_generation\" > 0"
+        },
+        "conversation_embed_placement_disabled_at_check": {
+          "name": "conversation_embed_placement_disabled_at_check",
+          "value": "(\"conversation_embed_placement\".\"status\" = 'active' and \"conversation_embed_placement\".\"disabled_at\" is null) or (\"conversation_embed_placement\".\"status\" = 'disabled' and \"conversation_embed_placement\".\"disabled_at\" is not null)"
         }
       },
       "isRLSEnabled": false
@@ -6711,7 +6732,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::jsonb"
+          "default": "'[]'::jsonb"
         },
         "created_by_user_id": {
           "name": "created_by_user_id",
@@ -6766,7 +6787,7 @@
         },
         "conversation_embed_policy_origin_rules_json_check": {
           "name": "conversation_embed_policy_origin_rules_json_check",
-          "value": "jsonb_typeof(\"conversation_embed_policy\".\"origin_rules\") = 'object'"
+          "value": "jsonb_typeof(\"conversation_embed_policy\".\"origin_rules\") = 'array'"
         }
       },
       "isRLSEnabled": false
@@ -6835,6 +6856,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {

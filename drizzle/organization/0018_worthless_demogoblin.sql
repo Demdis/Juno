@@ -27,6 +27,7 @@ CREATE TABLE "conversation_embed_host" (
 	"id" text PRIMARY KEY NOT NULL,
 	"organization_id" text NOT NULL,
 	"name" text NOT NULL,
+	"status" text DEFAULT 'active' NOT NULL,
 	"identity_mode" text NOT NULL,
 	"created_by_user_id" text NOT NULL,
 	"updated_by_user_id" text NOT NULL,
@@ -34,6 +35,7 @@ CREATE TABLE "conversation_embed_host" (
 	"updated_at" bigint DEFAULT (floor(extract(epoch from clock_timestamp()) * 1000)::bigint) NOT NULL,
 	CONSTRAINT "conversation_embed_host_organization_id_uidx" UNIQUE("organization_id","id"),
 	CONSTRAINT "conversation_embed_host_organization_name_uidx" UNIQUE("organization_id","name"),
+	CONSTRAINT "conversation_embed_host_status_check" CHECK ("conversation_embed_host"."status" in ('active', 'disabled')),
 	CONSTRAINT "conversation_embed_host_identity_mode_check" CHECK ("conversation_embed_host"."identity_mode" in ('juno_anonymous', 'host_provided')),
 	CONSTRAINT "conversation_embed_host_name_check" CHECK (length("conversation_embed_host"."name") between 1 and 200 and "conversation_embed_host"."name" = btrim("conversation_embed_host"."name"))
 );
@@ -54,27 +56,29 @@ CREATE TABLE "conversation_embed_placement" (
 	"updated_by_user_id" text NOT NULL,
 	"created_at" bigint DEFAULT (floor(extract(epoch from clock_timestamp()) * 1000)::bigint) NOT NULL,
 	"updated_at" bigint DEFAULT (floor(extract(epoch from clock_timestamp()) * 1000)::bigint) NOT NULL,
+	"disabled_at" bigint,
 	CONSTRAINT "conversation_embed_placement_organization_id_uidx" UNIQUE("organization_id","id"),
 	CONSTRAINT "conversation_embed_placement_locator_uidx" UNIQUE("locator"),
 	CONSTRAINT "conversation_embed_placement_conversation_name_uidx" UNIQUE("organization_id","conversation_id","name"),
 	CONSTRAINT "conversation_embed_placement_status_check" CHECK ("conversation_embed_placement"."status" in ('active', 'disabled')),
 	CONSTRAINT "conversation_embed_placement_name_check" CHECK (length("conversation_embed_placement"."name") between 1 and 200 and "conversation_embed_placement"."name" = btrim("conversation_embed_placement"."name")),
 	CONSTRAINT "conversation_embed_placement_locator_check" CHECK (length("conversation_embed_placement"."locator") between 16 and 200 and "conversation_embed_placement"."locator" = btrim("conversation_embed_placement"."locator")),
-	CONSTRAINT "conversation_embed_placement_origin_rules_json_check" CHECK ("conversation_embed_placement"."origin_rules" is null or jsonb_typeof("conversation_embed_placement"."origin_rules") = 'object'),
+	CONSTRAINT "conversation_embed_placement_origin_rules_json_check" CHECK ("conversation_embed_placement"."origin_rules" is null or jsonb_typeof("conversation_embed_placement"."origin_rules") = 'array'),
 	CONSTRAINT "conversation_embed_placement_channel_check" CHECK ("conversation_embed_placement"."channel" is null or (length("conversation_embed_placement"."channel") between 1 and 200 and "conversation_embed_placement"."channel" = btrim("conversation_embed_placement"."channel"))),
-	CONSTRAINT "conversation_embed_placement_security_generation_check" CHECK ("conversation_embed_placement"."security_generation" > 0)
+	CONSTRAINT "conversation_embed_placement_security_generation_check" CHECK ("conversation_embed_placement"."security_generation" > 0),
+	CONSTRAINT "conversation_embed_placement_disabled_at_check" CHECK (("conversation_embed_placement"."status" = 'active' and "conversation_embed_placement"."disabled_at" is null) or ("conversation_embed_placement"."status" = 'disabled' and "conversation_embed_placement"."disabled_at" is not null))
 );
 --> statement-breakpoint
 CREATE TABLE "conversation_embed_policy" (
 	"organization_id" text PRIMARY KEY NOT NULL,
 	"mode" text DEFAULT 'disabled' NOT NULL,
-	"origin_rules" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"origin_rules" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"created_by_user_id" text NOT NULL,
 	"updated_by_user_id" text NOT NULL,
 	"created_at" bigint DEFAULT (floor(extract(epoch from clock_timestamp()) * 1000)::bigint) NOT NULL,
 	"updated_at" bigint DEFAULT (floor(extract(epoch from clock_timestamp()) * 1000)::bigint) NOT NULL,
 	CONSTRAINT "conversation_embed_policy_mode_check" CHECK ("conversation_embed_policy"."mode" in ('disabled', 'allowlist', 'anywhere')),
-	CONSTRAINT "conversation_embed_policy_origin_rules_json_check" CHECK (jsonb_typeof("conversation_embed_policy"."origin_rules") = 'object')
+	CONSTRAINT "conversation_embed_policy_origin_rules_json_check" CHECK (jsonb_typeof("conversation_embed_policy"."origin_rules") = 'array')
 );
 --> statement-breakpoint
 CREATE TABLE "conversation_embed_resume_credential" (
@@ -88,6 +92,7 @@ CREATE TABLE "conversation_embed_resume_credential" (
 	"expires_at" bigint NOT NULL,
 	"revoked_at" bigint,
 	"created_at" bigint DEFAULT (floor(extract(epoch from clock_timestamp()) * 1000)::bigint) NOT NULL,
+	"last_used_at" bigint,
 	CONSTRAINT "conversation_embed_resume_credential_organization_id_uidx" UNIQUE("organization_id","id"),
 	CONSTRAINT "conversation_embed_resume_credential_hash_uidx" UNIQUE("credential_hash"),
 	CONSTRAINT "conversation_embed_resume_credential_hash_check" CHECK (length("conversation_embed_resume_credential"."credential_hash") = 64 and "conversation_embed_resume_credential"."credential_hash" ~ '^[0-9a-f]+$'),
@@ -111,7 +116,7 @@ ALTER TABLE "conversation_embed_policy" ADD CONSTRAINT "conversation_embed_polic
 ALTER TABLE "conversation_embed_resume_credential" ADD CONSTRAINT "conversation_embed_resume_credential_placement_fk" FOREIGN KEY ("organization_id","placement_id") REFERENCES "public"."conversation_embed_placement"("organization_id","id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "conversation_embed_resume_credential" ADD CONSTRAINT "conversation_embed_resume_credential_participant_fk" FOREIGN KEY ("organization_id","participant_id") REFERENCES "public"."participant"("organization_id","id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "conversation_embed_host_subject_mapping_participant_idx" ON "conversation_embed_host_subject_mapping" USING btree ("organization_id","participant_id","host_id");--> statement-breakpoint
-CREATE INDEX "conversation_embed_host_organization_identity_idx" ON "conversation_embed_host" USING btree ("organization_id","identity_mode","id");--> statement-breakpoint
+CREATE INDEX "conversation_embed_host_organization_status_idx" ON "conversation_embed_host" USING btree ("organization_id","status","id");--> statement-breakpoint
 CREATE INDEX "conversation_embed_placement_conversation_status_idx" ON "conversation_embed_placement" USING btree ("organization_id","conversation_id","status","id");--> statement-breakpoint
 CREATE INDEX "conversation_embed_placement_host_status_idx" ON "conversation_embed_placement" USING btree ("organization_id","host_id","status","id");--> statement-breakpoint
 CREATE INDEX "conversation_embed_resume_credential_placement_participant_idx" ON "conversation_embed_resume_credential" USING btree ("organization_id","placement_id","participant_id","expires_at");--> statement-breakpoint

@@ -16,7 +16,7 @@ import { participants } from './participants.schema';
 import { organizationSources } from './sources.schema';
 import { organizationState } from './tenancy.schema';
 
-export type ConversationEmbedOriginRules = Record<string, unknown>;
+export type ConversationEmbedOriginRules = string[];
 
 export const conversationEmbedPolicies = pgTable(
 	'conversation_embed_policy',
@@ -29,7 +29,7 @@ export const conversationEmbedPolicies = pgTable(
 			.notNull(),
 		originRules: jsonb('origin_rules')
 			.$type<ConversationEmbedOriginRules>()
-			.default(sql`'{}'::jsonb`)
+			.default(sql`'[]'::jsonb`)
 			.notNull(),
 		createdByUserId: text('created_by_user_id').notNull(),
 		updatedByUserId: text('updated_by_user_id').notNull(),
@@ -46,7 +46,7 @@ export const conversationEmbedPolicies = pgTable(
 		),
 		check(
 			'conversation_embed_policy_origin_rules_json_check',
-			sql`jsonb_typeof(${table.originRules}) = 'object'`
+			sql`jsonb_typeof(${table.originRules}) = 'array'`
 		)
 	]
 );
@@ -59,6 +59,9 @@ export const conversationEmbedHosts = pgTable(
 			.notNull()
 			.references(() => organizationState.organizationId, { onDelete: 'restrict' }),
 		name: text('name').notNull(),
+		status: text('status', { enum: ['active', 'disabled'] })
+			.default('active')
+			.notNull(),
 		identityMode: text('identity_mode', { enum: ['juno_anonymous', 'host_provided'] }).notNull(),
 		createdByUserId: text('created_by_user_id').notNull(),
 		updatedByUserId: text('updated_by_user_id').notNull(),
@@ -71,11 +74,12 @@ export const conversationEmbedHosts = pgTable(
 	(table) => [
 		unique('conversation_embed_host_organization_id_uidx').on(table.organizationId, table.id),
 		unique('conversation_embed_host_organization_name_uidx').on(table.organizationId, table.name),
-		index('conversation_embed_host_organization_identity_idx').on(
+		index('conversation_embed_host_organization_status_idx').on(
 			table.organizationId,
-			table.identityMode,
+			table.status,
 			table.id
 		),
+		check('conversation_embed_host_status_check', sql`${table.status} in ('active', 'disabled')`),
 		check(
 			'conversation_embed_host_identity_mode_check',
 			sql`${table.identityMode} in ('juno_anonymous', 'host_provided')`
@@ -116,7 +120,7 @@ export const conversationEmbedHostOrigins = pgTable(
 	]
 );
 
-export type ConversationEmbedPlacementOriginRules = Record<string, unknown>;
+export type ConversationEmbedPlacementOriginRules = string[];
 
 export const conversationEmbedPlacements = pgTable(
 	'conversation_embed_placement',
@@ -142,7 +146,8 @@ export const conversationEmbedPlacements = pgTable(
 		updatedAt: timestampMs('updated_at')
 			.default(timestampMsDefault)
 			.$onUpdate(() => new Date())
-			.notNull()
+			.notNull(),
+		disabledAt: timestampMs('disabled_at')
 	},
 	(table) => [
 		unique('conversation_embed_placement_organization_id_uidx').on(table.organizationId, table.id),
@@ -193,7 +198,7 @@ export const conversationEmbedPlacements = pgTable(
 		),
 		check(
 			'conversation_embed_placement_origin_rules_json_check',
-			sql`${table.originRules} is null or jsonb_typeof(${table.originRules}) = 'object'`
+			sql`${table.originRules} is null or jsonb_typeof(${table.originRules}) = 'array'`
 		),
 		check(
 			'conversation_embed_placement_channel_check',
@@ -202,6 +207,10 @@ export const conversationEmbedPlacements = pgTable(
 		check(
 			'conversation_embed_placement_security_generation_check',
 			sql`${table.securityGeneration} > 0`
+		),
+		check(
+			'conversation_embed_placement_disabled_at_check',
+			sql`(${table.status} = 'active' and ${table.disabledAt} is null) or (${table.status} = 'disabled' and ${table.disabledAt} is not null)`
 		)
 	]
 );
@@ -218,7 +227,8 @@ export const conversationEmbedResumeCredentials = pgTable(
 		securityGeneration: integer('security_generation').notNull(),
 		expiresAt: timestampMs('expires_at').notNull(),
 		revokedAt: timestampMs('revoked_at'),
-		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull()
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
+		lastUsedAt: timestampMs('last_used_at')
 	},
 	(table) => [
 		unique('conversation_embed_resume_credential_organization_id_uidx').on(
