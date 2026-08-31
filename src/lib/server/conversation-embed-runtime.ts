@@ -116,7 +116,7 @@ export async function initializeConversationEmbed(
 				credential: input.resumeCredential
 			});
 			participant = { id: resumed.participantId, created: false };
-		} else if (input.externalSubject) {
+		} else if (input.externalSubject && runtime.placement.hostIdentityEligible) {
 			participant = await runtime.embedRepository.resolveHostSubject({
 				organizationId: runtime.organization.id,
 				conversationId: runtime.conversation.id,
