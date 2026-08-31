@@ -26,6 +26,15 @@ export const organizationEventTypes = [
 	'conversation.report.note-updated',
 	'conversation.report.deleted',
 	'conversation.analysis.exploratory-run-requested',
+	'conversation.embed-policy.created',
+	'conversation.embed-policy.updated',
+	'conversation.embed-host.created',
+	'conversation.embed-host.updated',
+	'conversation.embed-placement.created',
+	'conversation.embed-placement.updated',
+	'conversation.embed-placement.status-updated',
+	'conversation.embed-placement.locator-rotated',
+	'conversation.embed-placement.security-generation-advanced',
 	'source.created',
 	'source.updated',
 	'source.enabled',
@@ -57,6 +66,9 @@ export type OrganizationEventSubjectType =
 	| 'flow-card'
 	| 'report'
 	| 'analysis-run'
+	| 'conversation-embed-policy'
+	| 'conversation-embed-host'
+	| 'conversation-embed-placement'
 	| 'source'
 	| 'statement'
 	| 'ambassador-invitation'
@@ -153,6 +165,15 @@ export const organizationEvents = pgTable(
 				'conversation.report.note-updated',
 				'conversation.report.deleted',
 				'conversation.analysis.exploratory-run-requested',
+				'conversation.embed-policy.created',
+				'conversation.embed-policy.updated',
+				'conversation.embed-host.created',
+				'conversation.embed-host.updated',
+				'conversation.embed-placement.created',
+				'conversation.embed-placement.updated',
+				'conversation.embed-placement.status-updated',
+				'conversation.embed-placement.locator-rotated',
+				'conversation.embed-placement.security-generation-advanced',
 				'source.created',
 				'source.updated',
 				'source.enabled',
@@ -176,7 +197,7 @@ export const organizationEvents = pgTable(
 		),
 		check(
 			'organization_event_subject_type_check',
-			sql`${table.subjectType} in ('member', 'conversation', 'flow-card', 'report', 'analysis-run', 'source', 'statement', 'ambassador-invitation', 'ambassador-assignment')`
+			sql`${table.subjectType} in ('member', 'conversation', 'flow-card', 'report', 'analysis-run', 'conversation-embed-policy', 'conversation-embed-host', 'conversation-embed-placement', 'source', 'statement', 'ambassador-invitation', 'ambassador-assignment')`
 		)
 	]
 );

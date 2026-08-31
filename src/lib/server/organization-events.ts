@@ -44,6 +44,24 @@ const eventPolicy: Record<
 		visibility: 'private',
 		retentionClass: 'permanent'
 	},
+	'conversation.embed-policy.created': { visibility: 'private', retentionClass: 'permanent' },
+	'conversation.embed-policy.updated': { visibility: 'private', retentionClass: 'permanent' },
+	'conversation.embed-host.created': { visibility: 'private', retentionClass: 'permanent' },
+	'conversation.embed-host.updated': { visibility: 'private', retentionClass: 'permanent' },
+	'conversation.embed-placement.created': { visibility: 'private', retentionClass: 'permanent' },
+	'conversation.embed-placement.updated': { visibility: 'private', retentionClass: 'permanent' },
+	'conversation.embed-placement.status-updated': {
+		visibility: 'private',
+		retentionClass: 'permanent'
+	},
+	'conversation.embed-placement.locator-rotated': {
+		visibility: 'private',
+		retentionClass: 'permanent'
+	},
+	'conversation.embed-placement.security-generation-advanced': {
+		visibility: 'private',
+		retentionClass: 'permanent'
+	},
 	'source.created': { visibility: 'private', retentionClass: 'permanent' },
 	'source.updated': { visibility: 'private', retentionClass: 'permanent' },
 	'source.enabled': { visibility: 'private', retentionClass: 'permanent' },
@@ -93,6 +111,27 @@ type SourceEventSnapshot = {
 	slug: string;
 	status: 'active' | 'disabled';
 	tags: string[];
+};
+
+type EmbedPolicyEventSnapshot = {
+	mode: 'disabled' | 'allowlist' | 'anywhere';
+	originRules: Record<string, unknown>;
+};
+
+type EmbedHostEventSnapshot = {
+	name: string;
+	identityMode: 'juno_anonymous' | 'host_provided';
+	exactOrigins: string[];
+};
+
+type EmbedPlacementEventSnapshot = {
+	name: string;
+	hostId: string | null;
+	status: 'active' | 'disabled';
+	originRules: Record<string, unknown> | null;
+	sourceId: string | null;
+	channel: string | null;
+	securityGeneration: number;
 };
 
 type OrganizationEventDataMap = {
@@ -234,6 +273,30 @@ type OrganizationEventDataMap = {
 			inputVersion: number;
 			voteVersion: number;
 		};
+	};
+	'conversation.embed-policy.created': { embedPolicy: EmbedPolicyEventSnapshot };
+	'conversation.embed-policy.updated': {
+		embedPolicy: { before: EmbedPolicyEventSnapshot; after: EmbedPolicyEventSnapshot };
+	};
+	'conversation.embed-host.created': { embedHost: EmbedHostEventSnapshot };
+	'conversation.embed-host.updated': {
+		embedHost: { before: EmbedHostEventSnapshot; after: EmbedHostEventSnapshot };
+	};
+	'conversation.embed-placement.created': { embedPlacement: EmbedPlacementEventSnapshot };
+	'conversation.embed-placement.updated': {
+		embedPlacement: { before: EmbedPlacementEventSnapshot; after: EmbedPlacementEventSnapshot };
+	};
+	'conversation.embed-placement.status-updated': {
+		embedPlacement: {
+			statusBefore: 'active' | 'disabled';
+			statusAfter: 'active' | 'disabled';
+		};
+	};
+	'conversation.embed-placement.locator-rotated': {
+		embedPlacement: { securityGeneration: number };
+	};
+	'conversation.embed-placement.security-generation-advanced': {
+		embedPlacement: { generationBefore: number; generationAfter: number };
 	};
 	'source.created': { source: SourceEventSnapshot };
 	'source.updated': { source: { before: SourceEventSnapshot; after: SourceEventSnapshot } };
