@@ -79,7 +79,7 @@
 		...(data.conversationPermissions.canPublish
 			? [
 					{
-						label: 'Distribution',
+						label: m.conversation_embed_navigation_distribution(),
 						href: `${rootHref}/settings/distribution`,
 						exact: false
 					}

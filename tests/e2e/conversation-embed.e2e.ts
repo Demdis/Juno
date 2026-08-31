@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import postgres from 'postgres';
 
-const JUNO = 'http://127.0.0.1:4173';
-const ALLOWED = 'http://allowed.localhost:4174';
-const DENIED = 'http://denied.localhost:4174';
+const JUNO = process.env.JUNO_E2E_ORIGIN ?? 'http://127.0.0.1:4173';
+const ALLOWED = process.env.JUNO_E2E_ALLOWED_ORIGIN ?? 'http://allowed.localhost:4174';
+const DENIED = process.env.JUNO_E2E_DENIED_ORIGIN ?? 'http://denied.localhost:4174';
 const EXACT_A = 'e2e_exact_placement_A_1234567890';
 const EXACT_B = 'e2e_exact_placement_B_1234567890';
 const POLICY = 'e2e_policy_placement_1234567890';
@@ -64,7 +64,7 @@ async function setPlacement(status: 'active' | 'disabled') {
 
 test.describe.configure({ mode: 'serial' });
 test.afterAll(async () => {
-	await setPolicy('http://allowed.localhost:4174');
+	await setPolicy(ALLOWED);
 	await setPlacement('active');
 	await database.end();
 });
@@ -73,15 +73,13 @@ test('serves route-specific framing headers and enforces denied origins in Chrom
 	page,
 	request
 }) => {
-	await setPolicy('http://allowed.localhost:4174');
+	await setPolicy(ALLOWED);
 	const ordinary = await request.get('/o/demo/c/media-and-democracy');
 	expect(ordinary.headers()['content-security-policy']).toContain("frame-ancestors 'self'");
 
 	const frameResponse = await request.get(EMBED_PATH(EXACT_A));
 	expect(frameResponse.status()).toBe(200);
-	expect(frameResponse.headers()['content-security-policy']).toBe(
-		'frame-ancestors http://allowed.localhost:4174'
-	);
+	expect(frameResponse.headers()['content-security-policy']).toBe(`frame-ancestors ${ALLOWED}`);
 	expect(frameResponse.headers()['x-frame-options']).toBeUndefined();
 	expect(frameResponse.headers()['cache-control']).toContain('no-store');
 
@@ -98,10 +96,25 @@ test('serves route-specific framing headers and enforces denied origins in Chrom
 	await expect.poll(() => cspErrors.join('\n')).toMatch(/frame|content security policy/i);
 });
 
+test('renders translated participant chrome with the matching document language', async ({
+	browser
+}) => {
+	await setPolicy(ALLOWED);
+	const context = await browser.newContext({ locale: 'cs', ignoreHTTPSErrors: true });
+	const page = await context.newPage();
+	try {
+		await page.goto(hostUrl(ALLOWED, [EXACT_A]));
+		await expect(embed(page).locator('html')).toHaveAttribute('lang', 'cs');
+		await expect(embed(page).getByRole('button', { name: 'Souhlasím', exact: true })).toBeVisible();
+	} finally {
+		await context.close();
+	}
+});
+
 test('loader isolates frames, validates live messages, and keeps identity out of iframe URLs', async ({
 	page
 }) => {
-	await setPolicy('http://allowed.localhost:4174');
+	await setPolicy(ALLOWED);
 	await page.goto(hostUrl(ALLOWED, [EXACT_A, EXACT_A]));
 	await expectVoting(page, 0);
 	await expectVoting(page, 1);
@@ -111,9 +124,7 @@ test('loader isolates frames, validates live messages, and keeps identity out of
 	const firstSrc = await frames.nth(0).getAttribute('src');
 	const secondSrc = await frames.nth(1).getAttribute('src');
 	expect(firstSrc).not.toBe(secondSrc);
-	expect(firstSrc).toContain(
-		'#parentOrigin=http%3A%2F%2Fallowed.localhost%3A4174&frameInstanceId='
-	);
+	expect(firstSrc).toContain(`#parentOrigin=${encodeURIComponent(ALLOWED)}&frameInstanceId=`);
 	expect(firstSrc).not.toMatch(/credential|resume|participant|subject/i);
 
 	await expect
@@ -151,7 +162,7 @@ test('loader isolates frames, validates live messages, and keeps identity out of
 		originalHeight
 	);
 
-	await embed(page, 0).getByRole('button', { name: 'Agree' }).click();
+	await embed(page, 0).getByRole('button', { name: 'Agree', exact: true }).click();
 	await expect(
 		embed(page, 0).getByText(
 			'Public institutions should explain more clearly how important decisions are made.'
@@ -200,10 +211,10 @@ test('a canonical vote is durable and the opaque host credential resumes without
 	page,
 	context
 }) => {
-	await setPolicy('http://allowed.localhost:4174');
+	await setPolicy(ALLOWED);
 	await page.goto(hostUrl(ALLOWED, [EXACT_A]));
 	await expectVoting(page);
-	await embed(page).getByRole('button', { name: 'Agree' }).click();
+	await embed(page).getByRole('button', { name: 'Agree', exact: true }).click();
 	await expect(
 		embed(page).getByText(
 			'Public institutions should explain more clearly how important decisions are made.'
@@ -257,7 +268,7 @@ test('a canonical vote is durable and the opaque host credential resumes without
 test('credentials are placement-bound and policy/status changes apply without cached HTML', async ({
 	page
 }) => {
-	await setPolicy('http://allowed.localhost:4174');
+	await setPolicy(ALLOWED);
 	await setPlacement('active');
 	await page.goto(hostUrl(ALLOWED, [EXACT_A]));
 	await expectVoting(page);
@@ -267,14 +278,14 @@ test('credentials are placement-bound and policy/status changes apply without ca
 		value: credential
 	});
 	await page.goto(hostUrl(ALLOWED, [EXACT_B]));
-	await expect(embed(page).getByRole('alert')).toContainText('unavailable');
+	await expect(embed(page).getByRole('alert')).toContainText(/cannot be loaded|unavailable/i);
 	await page.evaluate((key) => localStorage.removeItem(key), resumeKey(EXACT_B));
 	await page.reload();
 	await expectVoting(page);
 
 	await page.goto(hostUrl(ALLOWED, [POLICY]));
 	await expectVoting(page);
-	await setPolicy('http://denied.localhost:4174');
+	await setPolicy(DENIED);
 	await page.reload();
 	await expect(embed(page).getByRole('heading', { name: 'Media and democracy' })).toHaveCount(0);
 	await page.goto(hostUrl(DENIED, [POLICY]));
@@ -295,7 +306,7 @@ test('credentials are placement-bound and policy/status changes apply without ca
 test('host subjects reuse one canonical participant only under the configured exact-origin policy', async ({
 	page
 }) => {
-	await setPolicy('http://allowed.localhost:4174');
+	await setPolicy(ALLOWED);
 	const subject = 'publisher-user-42';
 	await page.goto(hostUrl(ALLOWED, [EXACT_A], subject));
 	await expectVoting(page);

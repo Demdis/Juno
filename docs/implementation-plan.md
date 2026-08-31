@@ -315,16 +315,19 @@ product and engineering boundaries are defined in
 ### 15.2 Iframe conversation voting
 
 - [ ] Approve identifying-card, credential-lifetime, and retained-host-metadata policies.
-- [ ] Refactor canonical participation into a transport-neutral boundary without duplicating
-      participant selection, state, submission, attribution, or vote persistence.
-- [ ] Add organization embedding policy, multiple exact/subdomain origins, optional unrestricted
+- [x] Reuse canonical participant selection, state, submission, attribution, and vote persistence
+      without duplicating the participant conversation repository.
+- [x] Add organization embedding policy, multiple exact/subdomain origins, optional unrestricted
       public embedding, reusable host integrations, and named conversation placements.
-- [ ] Add dedicated CSP and public anonymous iframe rendering for conversations that do not require
+- [x] Add dedicated CSP and public anonymous iframe rendering for conversations that do not require
       authentication.
-- [ ] Add a versioned origin-checked host loader with strict messaging, resizing, multiple-embed
+- [x] Add a versioned origin-checked host loader with strict messaging, resizing, multiple-embed
       support, and first-party persistence of origin-scoped opaque resume credentials.
-- [ ] Add optional opaque host-provided continuity for exact trusted origins without treating it as
+- [x] Add optional opaque host-provided continuity for exact trusted origins without treating it as
       authentication or authorization.
+- [x] Verify allowed and denied origins, live policy/placement disablement, canonical vote
+      persistence, resume continuity without cookies, message isolation, resizing, and exact-origin
+      host continuity in a separate-origin Chromium browser test.
 - [ ] Design authenticated/private iframe grants only after top-level authentication handoff is
       verified.
 

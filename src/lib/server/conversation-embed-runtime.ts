@@ -106,6 +106,7 @@ export async function initializeConversationEmbed(
 ) {
 	const runtime = await resolveRuntime(event, input);
 	let participant: { id: string; created: boolean };
+	let resume: { credential: string; expiresAt: Date } | undefined;
 	try {
 		if (input.resumeCredential) {
 			const resumed = await runtime.embedRepository.redeemResumeCredential({
@@ -116,6 +117,10 @@ export async function initializeConversationEmbed(
 				credential: input.resumeCredential
 			});
 			participant = { id: resumed.participantId, created: false };
+			resume = resumed.renewal ?? {
+				credential: input.resumeCredential,
+				expiresAt: resumed.expiresAt
+			};
 		} else if (input.externalSubject && runtime.placement.hostIdentityEligible) {
 			participant = await runtime.embedRepository.resolveHostSubject({
 				organizationId: runtime.organization.id,
@@ -152,15 +157,18 @@ export async function initializeConversationEmbed(
 		...parseAcceptLanguage(event.request.headers.get('accept-language'))
 	];
 	const conversation = { ...runtime.conversation, preferredLanguages };
-	const [state, resume] = await Promise.all([
+	const [state, activeResume] = await Promise.all([
 		runtime.conversationRepository.getState(conversation, participant.id, {
 			permanentUser: false
 		}),
-		issueCredential(runtime, input, participant.id)
+		resume ?? issueCredential(runtime, input, participant.id)
 	]);
 	return {
 		state,
-		resume: { credential: resume.credential, expiresAt: resume.expiresAt.toISOString() },
+		resume: {
+			credential: activeResume.credential,
+			expiresAt: activeResume.expiresAt.toISOString()
+		},
 		conversation: {
 			title: conversation.title,
 			defaultLanguage: conversation.defaultLanguage,

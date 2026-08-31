@@ -110,7 +110,7 @@
 					},
 					{
 						href: embedsHref,
-						label: 'Iframe embeds',
+						label: m.conversation_embed_navigation_iframe(),
 						icon: PanelsTopLeftIcon,
 						exact: false
 					}
