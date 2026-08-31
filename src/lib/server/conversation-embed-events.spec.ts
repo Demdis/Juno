@@ -45,6 +45,7 @@ const cases: OrganizationEventInput[] = [
 		data: {
 			embedHost: {
 				name: 'Main site',
+				status: 'active',
 				identityMode: 'host_provided',
 				exactOrigins: ['https://www.example.test']
 			}
@@ -61,11 +62,13 @@ const cases: OrganizationEventInput[] = [
 			embedHost: {
 				before: {
 					name: 'Main site',
+					status: 'active',
 					identityMode: 'juno_anonymous',
 					exactOrigins: ['https://www.example.test']
 				},
 				after: {
 					name: 'Main website',
+					status: 'active',
 					identityMode: 'host_provided',
 					exactOrigins: ['https://www.example.test']
 				}

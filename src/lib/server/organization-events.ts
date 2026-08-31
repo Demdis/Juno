@@ -120,6 +120,7 @@ type EmbedPolicyEventSnapshot = {
 
 type EmbedHostEventSnapshot = {
 	name: string;
+	status: 'active' | 'disabled';
 	identityMode: 'juno_anonymous' | 'host_provided';
 	exactOrigins: string[];
 };
