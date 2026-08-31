@@ -150,6 +150,9 @@ describe('conversation embed repository authorization', () => {
 			})
 		).rejects.toThrow('denied');
 		await expect(repository.listPlacements('org', 'conversation')).rejects.toThrow('denied');
+		await expect(repository.getDistributionConfiguration('org', 'conversation')).rejects.toThrow(
+			'denied'
+		);
 		expect(denied.require).toHaveBeenCalledWith('org', { organization: ['update'] });
 		expect(denied.requireConversationPermission).toHaveBeenCalledWith('org', 'conversation', {
 			conversation: ['publish']

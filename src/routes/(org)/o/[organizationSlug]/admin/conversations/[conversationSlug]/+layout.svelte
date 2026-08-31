@@ -72,6 +72,15 @@
 					{
 						label: m.organization_admin_conversation_navigation_settings(),
 						href: `${rootHref}/settings`,
+						exact: true
+					}
+				]
+			: []),
+		...(data.conversationPermissions.canPublish
+			? [
+					{
+						label: 'Distribution',
+						href: `${rootHref}/settings/distribution`,
 						exact: false
 					}
 				]

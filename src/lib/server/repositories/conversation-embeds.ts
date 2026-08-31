@@ -348,7 +348,8 @@ export const createConversationEmbedsRepository = (
 			.from(conversationEmbedHosts)
 			.where(eq(conversationEmbedHosts.organizationId, organizationId))
 			.orderBy(asc(conversationEmbedHosts.name));
-		return Promise.all(rows.map(({ id }) => loadHost(database, organizationId, id)));
+		const hosts = await Promise.all(rows.map(({ id }) => loadHost(database, organizationId, id)));
+		return hosts.filter((host): host is NonNullable<typeof host> => Boolean(host));
 	},
 
 	async createHost(input: {
@@ -499,6 +500,39 @@ export const createConversationEmbedsRepository = (
 			throw cause;
 		}
 		return (await loadHost(database, input.organizationId, input.hostId))!;
+	},
+
+	async getDistributionConfiguration(organizationId: string, conversationId: string) {
+		await authorization.requireConversationPermission(organizationId, conversationId, {
+			conversation: ['publish']
+		});
+		await requireConversation(database, organizationId, conversationId, false);
+		const [policy, hostRows, sources] = await Promise.all([
+			loadPolicy(database, organizationId),
+			database
+				.select({ id: conversationEmbedHosts.id })
+				.from(conversationEmbedHosts)
+				.where(eq(conversationEmbedHosts.organizationId, organizationId))
+				.orderBy(asc(conversationEmbedHosts.name)),
+			database
+				.select({
+					id: organizationSources.id,
+					name: organizationSources.name,
+					slug: organizationSources.slug,
+					status: organizationSources.status
+				})
+				.from(organizationSources)
+				.where(eq(organizationSources.organizationId, organizationId))
+				.orderBy(asc(organizationSources.name))
+		]);
+		const hosts = await Promise.all(
+			hostRows.map(({ id }) => loadHost(database, organizationId, id))
+		);
+		return {
+			policy: policy ?? null,
+			hosts: hosts.filter((host): host is NonNullable<typeof host> => Boolean(host)),
+			sources
+		};
 	},
 
 	async getPlacement(organizationId: string, conversationId: string, placementId: string) {
