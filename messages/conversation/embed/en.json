@@ -1,0 +1,7 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_embed_loading": "Loading conversation…",
+	"conversation_embed_unavailable": "This conversation cannot be loaded here.",
+	"conversation_embed_open_juno": "Open on Juno",
+	"conversation_embed_open_full": "Open this conversation on Juno"
+}

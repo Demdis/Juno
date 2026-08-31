@@ -167,6 +167,17 @@ describe.skipIf(!database)('conversation embed repositories', () => {
 			expect(placement.channel).toBe('homepage');
 			const runtime = createParticipantConversationEmbedsRepository(transaction);
 			await expect(
+				runtime.resolveFramePolicy({
+					organizationId,
+					conversationId: 'conversation-main',
+					locator: placement.locator
+				})
+			).resolves.toMatchObject({
+				origin: '',
+				frameAncestors: 'https://example.test https://poll.partner.example.test',
+				sourceSlug: expect.stringMatching(/^embed-/)
+			});
+			await expect(
 				runtime.resolvePlacement({
 					organizationId,
 					conversationId: 'conversation-main',
@@ -271,6 +282,18 @@ describe.skipIf(!database)('conversation embed repositories', () => {
 				origin: 'https://unrelated.test'
 			});
 			expect(resolved).toMatchObject({ frameAncestors: 'https:', hostIdentityEligible: false });
+			await admin.updatePolicy({
+				organizationId,
+				mode: 'disabled',
+				expectedUpdatedAt: policy.updatedAt
+			});
+			await expect(
+				createParticipantConversationEmbedsRepository(transaction).resolveFramePolicy({
+					organizationId,
+					conversationId: 'conversation-main',
+					locator: placement.locator
+				})
+			).rejects.toMatchObject({ code: 'not-found' });
 			await expect(
 				admin.createPlacement({
 					organizationId,

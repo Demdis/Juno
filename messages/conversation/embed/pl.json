@@ -1,0 +1,7 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_embed_loading": "Wczytywanie rozmowy…",
+	"conversation_embed_unavailable": "Nie można tutaj wczytać tej rozmowy.",
+	"conversation_embed_open_juno": "Otwórz w Juno",
+	"conversation_embed_open_full": "Otwórz tę rozmowę w Juno"
+}

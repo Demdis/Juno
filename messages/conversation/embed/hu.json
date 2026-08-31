@@ -1,0 +1,7 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_embed_loading": "Beszélgetés betöltése…",
+	"conversation_embed_unavailable": "Ez a beszélgetés itt nem tölthető be.",
+	"conversation_embed_open_juno": "Megnyitás a Junóban",
+	"conversation_embed_open_full": "A beszélgetés megnyitása a Junóban"
+}

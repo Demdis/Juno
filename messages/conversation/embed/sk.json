@@ -1,0 +1,7 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_embed_loading": "Načítava sa konverzácia…",
+	"conversation_embed_unavailable": "Túto konverzáciu tu nemožno načítať.",
+	"conversation_embed_open_juno": "Otvoriť v Juno",
+	"conversation_embed_open_full": "Otvoriť túto konverzáciu v Juno"
+}

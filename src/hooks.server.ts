@@ -67,6 +67,32 @@ const streamingResponseHandle: Handle = async ({ event, resolve }) => {
 	});
 };
 
+const frameSecurityHandle: Handle = async ({ event, resolve }) => {
+	const response = await resolve(event);
+	if (!response.headers.get('content-type')?.includes('text/html')) return response;
+	const headers = new Headers(response.headers);
+	const isEmbedRoute = (event.route.id ?? '').includes('/(embed)/');
+	if (isEmbedRoute) {
+		if (!headers.has('content-security-policy')) {
+			headers.set('content-security-policy', "frame-ancestors 'none'");
+		}
+		headers.delete('x-frame-options');
+		headers.set('cache-control', 'private, no-store');
+		headers.set('referrer-policy', 'no-referrer');
+		headers.set('x-robots-tag', 'noindex, nofollow, noarchive');
+	} else {
+		const csp = headers.get('content-security-policy');
+		if (!csp?.match(/(?:^|;)\s*frame-ancestors\s/i)) {
+			headers.set('content-security-policy', `${csp ? `${csp}; ` : ''}frame-ancestors 'self'`);
+		}
+	}
+	return new Response(response.body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers
+	});
+};
+
 const sentryCloudflareHandle: Handle = ({ event, resolve }) =>
 	initCloudflareSentryHandle({
 		...sentryInitOptions,
@@ -113,10 +139,11 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 		return new Response('Forbidden', { status: 403 });
 	}
 	const routeId = event.route.id ?? '';
-	const isNonParticipatingReportRoute =
+	const isNonParticipatingRoute =
 		routeId.includes('/(reporting)/') ||
+		routeId.includes('/(embed)/') ||
 		routeId.includes('/admin/conversations/[conversationSlug]/report');
-	if (!isNonParticipatingReportRoute) ensureAnonymousParticipantCookie(event.cookies);
+	if (!isNonParticipatingRoute) ensureAnonymousParticipantCookie(event.cookies);
 
 	return withRequestPostgres(async () => {
 		event.locals.auth = createAuth(databaseUrls.control, env, event.platform?.ctx);
@@ -161,6 +188,7 @@ export const handle = sequence(
 	nodePlatformHandle,
 	applicationServicesHandle,
 	streamingResponseHandle,
+	frameSecurityHandle,
 	...(sentryEnabled ? [sentryCloudflareHandle, sentryHandle()] : []),
 	paraglideHandle,
 	evlogHooks.handle,

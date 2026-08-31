@@ -112,6 +112,7 @@ export type ResolvedConversationEmbed = {
 	placementId: string;
 	hostId: string | null;
 	sourceId: string | null;
+	sourceSlug: string | null;
 	channel: string | null;
 	securityGeneration: number;
 	origin: string;
@@ -125,10 +126,10 @@ const resolve = async (
 		organizationId: string;
 		conversationId: string;
 		locator: string;
-		origin: string;
+		origin?: string;
 	}
 ): Promise<ResolvedConversationEmbed> => {
-	const origin = exactOrigin(input.origin);
+	const origin = input.origin ? exactOrigin(input.origin) : '';
 	const [placement] = await database
 		.select()
 		.from(conversationEmbedPlacements)
@@ -181,6 +182,7 @@ const resolve = async (
 			? database
 					.select({
 						id: organizationSources.id,
+						slug: organizationSources.slug,
 						status: organizationSources.status
 					})
 					.from(organizationSources)
@@ -228,17 +230,19 @@ const resolve = async (
 			normalizeOriginPolicy({ mode: 'allowlist', rules: hostOrigins })
 		);
 	}
-	const match = matchOriginPolicy(effective, origin);
-	if (!match.allowed) throw new ParticipantConversationEmbedError('origin-not-allowed');
+	if (effective.mode === 'disabled') throw new ParticipantConversationEmbedError('not-found');
+	const match = origin ? matchOriginPolicy(effective, origin) : null;
+	if (match && !match.allowed) throw new ParticipantConversationEmbedError('origin-not-allowed');
 
-	const organizationMatch = matchOriginPolicy(organizationPolicy, origin);
-	const placementMatch = matchOriginPolicy(placementPolicy, origin);
+	const organizationMatch = origin ? matchOriginPolicy(organizationPolicy, origin) : null;
+	const placementMatch = origin ? matchOriginPolicy(placementPolicy, origin) : null;
 	const hostIdentityEligible = Boolean(
+		origin &&
 		host &&
 		host.identityMode === 'host_provided' &&
 		organizationPolicy.mode === 'allowlist' &&
-		organizationMatch.matchedBy === 'exact' &&
-		placementMatch.matchedBy !== 'wildcard' &&
+		organizationMatch?.matchedBy === 'exact' &&
+		placementMatch?.matchedBy !== 'wildcard' &&
 		hostOrigins.includes(origin)
 	);
 	return {
@@ -247,6 +251,7 @@ const resolve = async (
 		placementId: placement.id,
 		hostId: placement.hostId,
 		sourceId: placement.sourceId,
+		sourceSlug: source?.slug ?? null,
 		channel: placement.channel,
 		securityGeneration: placement.securityGeneration,
 		origin,
@@ -318,6 +323,10 @@ export const createParticipantConversationEmbedsRepository = (
 	database: OrganizationDb,
 	digester?: ExternalSubjectDigester
 ) => ({
+	resolveFramePolicy(input: { organizationId: string; conversationId: string; locator: string }) {
+		return resolve(database, input);
+	},
+
 	resolvePlacement(input: {
 		organizationId: string;
 		conversationId: string;
@@ -379,20 +388,24 @@ export const createParticipantConversationEmbedsRepository = (
 				expiresAt: conversationEmbedResumeCredentials.expiresAt
 			});
 		if (!credential) throw new ParticipantConversationEmbedError('credential-invalid');
-		await ensureParticipant(database, input.organizationId, credential.participantId);
+		const canonical = await canonicalParticipant(
+			database,
+			input.organizationId,
+			credential.participantId
+		);
 		const renewBeforeMs = Math.max(0, input.renewBeforeMs ?? 3 * 24 * 60 * 60 * 1000);
 		const renewal =
 			credential.expiresAt.getTime() - now.getTime() <= renewBeforeMs
 				? await issue(
 						database,
 						resolved,
-						credential.participantId,
+						canonical.id,
 						input.renewalTtlMs ?? 30 * 24 * 60 * 60 * 1000,
 						now
 					)
 				: null;
 		return {
-			participantId: credential.participantId,
+			participantId: canonical.id,
 			expiresAt: credential.expiresAt,
 			renewal
 		};
