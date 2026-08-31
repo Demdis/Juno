@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import DownloadIcon from '@lucide/svelte/icons/download';
 	import FileChartColumnIcon from '@lucide/svelte/icons/file-chart-column';
 	import { MarkdownRenderer } from '$lib/components/markdown';
 	import { ReportClusterAnalysis, ReportStatementsTable } from '$lib/components/public-report';
@@ -30,9 +31,12 @@
 			data.conversation.defaultLanguage
 		)
 	);
-	const exploreHref = $derived(
-		`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/report/explore`
+	const analysisBaseHref = $derived(
+		`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/report`
 	);
+	const exploreHref = $derived(`${analysisBaseHref}/explore`);
+	const jsonExportHref = $derived(`${analysisBaseHref}/export.json`);
+	const csvExportHref = $derived(`${analysisBaseHref}/statements.csv`);
 	const clusteredBySource = $derived(
 		new Map(
 			data.sourceClusterSummary.map((row) => [
@@ -77,6 +81,16 @@
 			</p>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
+			{#if data.report}
+				<Button href={jsonExportHref} download variant="outline">
+					<DownloadIcon class="size-4" />
+					{m.conversation_export_analysis_json()}
+				</Button>
+				<Button href={csvExportHref} download variant="outline">
+					<DownloadIcon class="size-4" />
+					{m.conversation_export_analysis_csv()}
+				</Button>
+			{/if}
 			<Button href={exploreHref} variant="outline">
 				<FlaskConicalIcon class="size-4" />
 				{m.conversation_admin_analysis_explore_action()}

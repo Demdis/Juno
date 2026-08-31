@@ -21,8 +21,9 @@ The current design slice covers organization administrators managing:
 - statement inventory and moderation; and
 - durable moderation history.
 
-Participant voting, participant-facing moderation history, iframe rendering, reports, and advanced
-analysis receive separate design passes. Canonical analysis views and managed report variants are
+Participant voting, participant-facing moderation history, reports, and advanced analysis receive
+separate design passes. Iframe rendering is specified in
+[conversation-iframe-voting.md](./conversation-iframe-voting.md). Canonical analysis views and managed report variants are
 specified in [conversation-reports.md](./conversation-reports.md); explanatory reports remain
 separate future work. Future routes represented in navigation are not implementation-ready merely
 because they appear in Paper.
@@ -298,8 +299,10 @@ administration context, not from source management. Source analytics, channel pe
 direct/no-source totals are deferred.
 
 Iframe voting must work together with the same conversation, access, source, and external-participant
-mechanisms whenever iframe publishing is enabled. Iframe rendering uses a dedicated participant
-subpage and will have configurable parameters. Its detailed rendering and configuration are deferred.
+mechanisms whenever iframe publishing is enabled. It uses a dedicated participant subpage and
+configuration while preserving the canonical participant repository boundary. Detailed rendering,
+allowed-origin, identity-transport, messaging, and validation behavior is specified in
+[conversation-iframe-voting.md](./conversation-iframe-voting.md).
 
 ## Imported external participants
 
@@ -458,5 +461,7 @@ all reads, writes, uniqueness constraints, and foreign keys.
 - The participant-facing creation, revocation, and analytics flow for share links.
 - Imported-record retention and deletion after participation exists.
 - Which moderation comments eventually become participant-visible.
-- The exact iframe route, parameters, allowed-origin behavior, and rendering.
+- Final product decisions still open in
+  [conversation-iframe-voting.md](./conversation-iframe-voting.md), including first-release
+  continuity and identifying-card policy.
 - Final report publishing and automatic-result thresholds.

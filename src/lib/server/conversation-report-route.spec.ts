@@ -21,6 +21,18 @@ const exploratoryRunRemoteSource = readFileSync(
 	'src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/report/runs/[runId]/run.remote.ts',
 	'utf8'
 );
+const aggregateExportSource = readFileSync(
+	'src/lib/server/conversation-aggregate-export.ts',
+	'utf8'
+);
+const aggregateJsonRouteSource = readFileSync(
+	'src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/report/export.json/+server.ts',
+	'utf8'
+);
+const aggregateCsvRouteSource = readFileSync(
+	'src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/report/statements.csv/+server.ts',
+	'utf8'
+);
 const hooksSource = readFileSync('src/hooks.server.ts', 'utf8');
 
 describe('conversation report variant route boundary', () => {
@@ -55,5 +67,21 @@ describe('conversation report variant route boundary', () => {
 		expect(adminAnalysisRouteSource).toContain('permissions.canReadSources');
 		expect(routeSource).not.toContain('listConversationSourceSummary');
 		expect(routeSource).not.toContain('listConversationSourceClusterSummary');
+	});
+
+	it('keeps aggregate downloads viewer-authorized and unpersonalized', () => {
+		expect(aggregateExportSource).toContain('requireConversationPermission');
+		expect(aggregateExportSource).toContain("report: ['read']");
+		expect(aggregateExportSource).toContain('loadPublishedUnpersonalizedPublicReport');
+		expect(aggregateExportSource).not.toContain('resolveConversationParticipation');
+		expect(aggregateExportSource).not.toContain('loadPublishedPublicReport(');
+
+		for (const source of [aggregateJsonRouteSource, aggregateCsvRouteSource]) {
+			expect(source).toContain('loadAuthorizedConversationAggregateExport');
+			expect(source).toContain("'cache-control': 'private, no-store'");
+			expect(source).toContain("'content-disposition'");
+			expect(source).toContain("'x-content-type-options': 'nosniff'");
+			expect(source).not.toContain('resolveConversationParticipation');
+		}
 	});
 });

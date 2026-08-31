@@ -12,5 +12,7 @@
 	"conversation_export_legend_agreed": "Agreed",
 	"conversation_export_legend_disagreed": "Disagreed",
 	"conversation_export_legend_skipped": "Skipped",
-	"conversation_export_action": "Export statement"
+	"conversation_export_action": "Export statement",
+	"conversation_export_analysis_json": "Export JSON",
+	"conversation_export_analysis_csv": "Export CSV"
 }

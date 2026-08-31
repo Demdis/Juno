@@ -2,7 +2,7 @@
 
 **Status:** Active
 **Last updated:** 2026-08-19
-**Current focus:** Conversation administration, analysis execution, and dynamic cohort planning
+**Current focus:** Conversation administration, analysis execution, dynamic cohort planning, and open platform capabilities
 
 This is Juno's sole running implementation checklist. Before adding an unchecked item, verify that the
 work is not already implemented and that the requirement is not already represented elsewhere in this
@@ -293,6 +293,49 @@ in-progress schema, auth, or avatar changes already in the worktree.
 - [x] Add participants to the activity chart and let the administrator choose the visible metric.
 - [x] Add hardcoded typed rejection reasons and keep Other as free text.
 - [x] Preview special cards in the create/edit form from the current input.
+
+## 15. Open platform capabilities
+
+The shared roadmap is [platform-capabilities-roadmap.md](./platform-capabilities-roadmap.md). Detailed
+product and engineering boundaries are defined in
+[authentication-oidc.md](./authentication-oidc.md),
+[conversation-iframe-voting.md](./conversation-iframe-voting.md), and
+[data-exports.md](./data-exports.md).
+
+### 15.1 OpenID Connect
+
+- [ ] Approve the first provider, account-admission policy, trusted exact-email linking policy, and
+      recovery path.
+- [ ] Add one deployment-configured Better Auth generic OIDC provider behind a disabled-by-default
+      setting, with PKCE, validated UserInfo, encrypted tokens, and safe redirects.
+- [ ] Add sign-in UI and verify that OIDC creates no organization or platform authority.
+- [ ] Add explicit account link/unlink lifecycle only after the login path is proven.
+- [ ] Design organization-specific SSO and SCIM separately from the deployment-wide provider.
+
+### 15.2 Iframe conversation voting
+
+- [ ] Approve first-release continuity, identifying-card, permission, and host-metadata policies.
+- [ ] Refactor canonical participation into a transport-neutral boundary without duplicating
+      participant selection, state, submission, attribution, or vote persistence.
+- [ ] Add conversation embed configuration, normalized allowed origins, dedicated CSP, and public
+      anonymous iframe rendering for conversations that do not require authentication.
+- [ ] Add a versioned origin-checked host messaging and resize helper.
+- [ ] Add origin-scoped resume credentials before promising durable cross-visit iframe identity.
+- [ ] Design authenticated/private iframe grants only after top-level authentication handoff is
+      verified.
+
+### 15.3 Data exports
+
+- [ ] Approve export classifications, research/identity permission names, package retention, and
+      treatment of free-text and email answers.
+- [x] Add privacy-safe aggregate canonical-analysis JSON and statement CSV downloads for callers
+      with conversation-scoped `report:read` (viewer or higher).
+- [ ] Add an asynchronous, versioned, pseudonymous single-conversation research ZIP with manifest,
+      schemas, checksums, cutoffs, invalidations, provenance, and canonical analysis output.
+- [ ] Add private object retention/cleanup, current-permission download checks, and export audit
+      events.
+- [ ] Defer identity-bearing participant exports until recent authentication, explicit purpose,
+      retention, and data-subject policies are complete.
 
 ## Deferred product decisions
 

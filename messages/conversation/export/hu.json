@@ -12,5 +12,7 @@
 	"conversation_export_legend_agreed": "Egyetértett",
 	"conversation_export_legend_disagreed": "Nem értett egyet",
 	"conversation_export_legend_skipped": "Kihagyta",
-	"conversation_export_action": "Állítás exportálása"
+	"conversation_export_action": "Állítás exportálása",
+	"conversation_export_analysis_json": "JSON exportálása",
+	"conversation_export_analysis_csv": "CSV exportálása"
 }

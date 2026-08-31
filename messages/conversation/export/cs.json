@@ -12,5 +12,7 @@
 	"conversation_export_legend_agreed": "Souhlasilo",
 	"conversation_export_legend_disagreed": "Nesouhlasilo",
 	"conversation_export_legend_skipped": "Přeskočilo",
-	"conversation_export_action": "Exportovat tvrzení"
+	"conversation_export_action": "Exportovat tvrzení",
+	"conversation_export_analysis_json": "Exportovat JSON",
+	"conversation_export_analysis_csv": "Exportovat CSV"
 }
