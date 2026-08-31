@@ -140,6 +140,7 @@
 		"runed": "^0.37.1",
 		"tailwind-merge": "3.6.0",
 		"tailwind-variants": "3.3.0",
+		"tldts": "^7.0.17",
 		"zod": "^4.4.3"
 	}
 }
