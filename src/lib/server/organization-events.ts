@@ -76,6 +76,8 @@ const eventPolicy: Record<
 	'statement.submitted': { visibility: 'private', retentionClass: 'permanent' },
 	'statement.translation.saved': { visibility: 'private', retentionClass: 'permanent' },
 	'statement.translation.deleted': { visibility: 'private', retentionClass: 'permanent' },
+	'statement.moderation.assessed': { visibility: 'private', retentionClass: 'standard' },
+	'statement.moderation.assessment-failed': { visibility: 'private', retentionClass: 'standard' },
 	'statement.moderation.approved': { visibility: 'public', retentionClass: 'permanent' },
 	'statement.moderation.rejected': {
 		visibility: 'participant',
@@ -339,6 +341,17 @@ type OrganizationEventDataMap = {
 	};
 	'statement.translation.deleted': {
 		statementTranslation: { language: string; bodyBefore: string };
+	};
+	'statement.moderation.assessment-failed': {
+		moderationAssessment: { error: string | null };
+	};
+	'statement.moderation.assessed': {
+		moderationAssessment: {
+			verdict: string;
+			reasons: string[];
+			confidence: number | null;
+			model: string;
+		};
 	};
 	'statement.moderation.approved': {
 		statement: {

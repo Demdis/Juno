@@ -5,6 +5,8 @@ import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import { createParticipantContextRepository } from '$lib/server/repositories/participant-context';
 import { createParticipantAccountLinkRepository } from '$lib/server/repositories/participant-account-link';
 import { createParticipantConversationRepository } from '$lib/server/repositories/participant-conversation';
+import { createStatementModerationService } from '$lib/server/statement-moderation';
+import { resolveStatementModerationProvider } from '$lib/server/statement-moderation-typesafe';
 import {
 	createTextTranslationService,
 	developmentTextTranslationProvider
@@ -61,7 +63,10 @@ export async function resolveConversationParticipation(
 
 	const repository = createParticipantConversationRepository(
 		organizationDbFromEnv(event.platform.env),
-		createTextTranslationService(dev ? developmentTextTranslationProvider : undefined)
+		createTextTranslationService(dev ? developmentTextTranslationProvider : undefined),
+		createStatementModerationService(
+			resolveStatementModerationProvider(event.platform.env, { dev })
+		)
 	);
 	const permanentUser =
 		event.locals.user && !event.locals.user.isAnonymous ? event.locals.user : null;

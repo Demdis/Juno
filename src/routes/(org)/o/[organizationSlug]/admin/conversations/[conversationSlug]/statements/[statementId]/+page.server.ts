@@ -22,6 +22,12 @@ export const load: PageServerLoad = async (event) => {
 			createdAt: statement.createdAt.toISOString(),
 			updatedAt: statement.updatedAt.toISOString(),
 			moderatedAt: statement.moderatedAt?.toISOString() ?? null,
+			moderation: statement.moderation
+				? {
+						...statement.moderation,
+						assessedAt: statement.moderation.assessedAt.toISOString()
+					}
+				: null,
 			translations: statement.translations.map((translation) => ({
 				...translation,
 				createdAt: translation.createdAt.toISOString()

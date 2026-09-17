@@ -1,0 +1,61 @@
+ALTER TABLE "organization_event" DROP CONSTRAINT "organization_event_event_type_check";--> statement-breakpoint
+ALTER TABLE "statement_moderation_assessment" DROP CONSTRAINT "statement_moderation_assessment_verdict_check";--> statement-breakpoint
+ALTER TABLE "statement_moderation_assessment" ALTER COLUMN "verdict" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "statement_moderation_assessment" ADD COLUMN "status" text DEFAULT 'complete' NOT NULL;--> statement-breakpoint
+ALTER TABLE "statement_moderation_assessment" ADD COLUMN "error" text;--> statement-breakpoint
+ALTER TABLE "organization_event" ADD CONSTRAINT "organization_event_event_type_check" CHECK ("organization_event"."event_type" in (
+				'member.role.updated',
+				'conversation.access.granted',
+				'conversation.access.updated',
+				'conversation.access.revoked',
+				'conversation.created',
+				'conversation.settings.updated',
+				'conversation.flow-card.created',
+				'conversation.flow-card.updated',
+				'conversation.flow-card.replaced',
+				'conversation.flow-card.reordered',
+				'conversation.flow-card.archived',
+				'conversation.opened',
+				'conversation.closed',
+				'conversation.returned-to-draft',
+				'conversation.archived',
+				'conversation.report.created',
+				'conversation.report.configuration-updated',
+				'conversation.report.visibility-updated',
+				'conversation.report.note-updated',
+				'conversation.report.deleted',
+				'conversation.analysis.exploratory-run-requested',
+				'conversation.embed-policy.created',
+				'conversation.embed-policy.updated',
+				'conversation.embed-host.created',
+				'conversation.embed-host.updated',
+				'conversation.embed-placement.created',
+				'conversation.embed-placement.updated',
+				'conversation.embed-placement.status-updated',
+				'conversation.embed-placement.locator-rotated',
+				'conversation.embed-placement.security-generation-advanced',
+				'source.created',
+				'source.updated',
+				'source.enabled',
+				'source.disabled',
+				'source.note.updated',
+				'ambassador.invitation.created',
+				'ambassador.invitation.revoked',
+				'ambassador.invitation.accepted',
+				'ambassador.assignment.activated',
+				'ambassador.assignment.revoked',
+				'ambassador.source.associated',
+				'statement.submitted',
+				'statement.translation.saved',
+				'statement.translation.deleted',
+				'statement.moderation.assessed',
+	'statement.moderation.assessment-failed',
+	'statement.moderation.approved',
+				'statement.moderation.rejected',
+				'statement.moderation.reverted',
+				'statement.reworded',
+				'statement.archived'
+			));--> statement-breakpoint
+ALTER TABLE "statement_moderation_assessment" ADD CONSTRAINT "statement_moderation_assessment_status_check" CHECK ("statement_moderation_assessment"."status" in ('complete', 'failed'));--> statement-breakpoint
+ALTER TABLE "statement_moderation_assessment" ADD CONSTRAINT "statement_moderation_assessment_state_check" CHECK (("statement_moderation_assessment"."status" = 'complete' and "statement_moderation_assessment"."verdict" is not null and "statement_moderation_assessment"."error" is null) or ("statement_moderation_assessment"."status" = 'failed' and "statement_moderation_assessment"."verdict" is null and "statement_moderation_assessment"."error" is not null));--> statement-breakpoint
+ALTER TABLE "statement_moderation_assessment" ADD CONSTRAINT "statement_moderation_assessment_verdict_check" CHECK ("statement_moderation_assessment"."verdict" is null or "statement_moderation_assessment"."verdict" in ('ok', 'needs-review', 'flagged'));

@@ -15,6 +15,8 @@
 		predefinedStatementRejections,
 		type StatementRejectionType
 	} from '$lib/statement-rejection';
+	import StatementModerationBadge from '$lib/components/statement-moderation-badge.svelte';
+	import { suggestedRejectionTypeForReasons } from '$lib/statement-moderation';
 	import { resolveAvatarSeed } from '$lib/avatar/seed';
 	import UserAvatar from '$lib/components/user-avatar.svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
@@ -60,6 +62,17 @@
 			? pendingStatements[queueIndex % pendingStatements.length]
 			: undefined
 	);
+	const suggestedRejectionType = $derived(
+		currentStatement?.moderation
+			? currentStatement.moderation.status === 'complete'
+				? (suggestedRejectionTypeForReasons(currentStatement.moderation.reasons) ?? 'question')
+				: 'question'
+			: 'question'
+	);
+	function openReject() {
+		rejectionType = suggestedRejectionType;
+		rejecting = true;
+	}
 
 	const handleModeration: SubmitFunction = () => {
 		return async ({ result, update }) => {
@@ -485,6 +498,9 @@
 							>
 								{currentStatement.body}
 							</p>
+							<div class="mt-4">
+								<StatementModerationBadge moderation={currentStatement.moderation} />
+							</div>
 							<div class="mt-6 flex items-center gap-3 border-t pt-5">
 								{#if currentStatement.author}
 									<UserAvatar
@@ -532,6 +548,9 @@
 									<p class="text-sm font-semibold">{m.organization_admin_reject_question()}</p>
 									<p class="mt-0.5 text-xs text-muted-foreground">
 										Choose a predefined reason, or Other to write your own.
+										{#if currentStatement.moderation?.status === 'complete' && currentStatement.moderation.verdict !== 'ok'}
+											{m.organization_admin_moderation_ai_suggested_reason()}
+										{/if}
 									</p>
 								</div>
 								<div class="flex flex-wrap gap-2" role="group" aria-label="Rejection reason">
@@ -581,7 +600,7 @@
 							<div
 								class="flex flex-col-reverse gap-3 border-t bg-muted/10 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
 							>
-								<Button type="button" variant="ghost" onclick={() => (rejecting = true)}>
+								<Button type="button" variant="ghost" onclick={openReject}>
 									<XIcon data-icon="inline-start" />
 									{m.organization_admin_reject()}
 								</Button>
@@ -635,6 +654,9 @@
 				{#each pendingStatementList as statement, index (`${statement.id}-${index}`)}
 					<article class="rounded-lg border px-4 py-3">
 						<p class="text-sm font-medium">{statement.body}</p>
+						<div class="mt-1.5">
+							<StatementModerationBadge moderation={statement.moderation} />
+						</div>
 						<p class="mt-1 text-xs text-muted-foreground">
 							{m.organization_admin_submitted_date({ date: formatDate(statement.createdAt) })}
 						</p>

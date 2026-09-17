@@ -9,6 +9,14 @@ import {
 import { statementBodySchema } from '../../statement-content';
 import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
 import { canonicalizeLanguage, getLanguageDisplayName } from '$lib/language-preference';
+import {
+	assessAndStoreStatementModeration,
+	createStatementModerationService,
+	scheduleStatementModeration,
+	type StatementModerationService,
+	type StoredStatementModerationAssessment
+} from '$lib/server/statement-moderation';
+import { statementModerationSeverity } from '$lib/statement-moderation';
 import type { ControlDb } from '$lib/server/db/control/client';
 import { member, organization, user } from '$lib/server/db/control/schema';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
@@ -31,6 +39,7 @@ import {
 	organizationSources,
 	participants,
 	statements,
+	statementModerationAssessments,
 	statementTranslations,
 	voteInvalidations,
 	votes
@@ -72,10 +81,71 @@ export const canTransitionConversationStatus = (
 	statusAfter: ConversationLifecycleTarget
 ) => conversationLifecycleTargets[statusBefore].includes(statusAfter);
 
+const loadStatementModerationAssessments = async (
+	database: OrganizationDb,
+	organizationId: string,
+	conversationId: string,
+	statementIds: string[]
+): Promise<Map<string, StoredStatementModerationAssessment>> => {
+	if (statementIds.length === 0) return new Map();
+	const rows = await database
+		.select({
+			statementId: statementModerationAssessments.statementId,
+			status: statementModerationAssessments.status,
+			verdict: statementModerationAssessments.verdict,
+			reasons: statementModerationAssessments.reasons,
+			confidence: statementModerationAssessments.confidence,
+			model: statementModerationAssessments.model,
+			error: statementModerationAssessments.error,
+			assessedAt: statementModerationAssessments.assessedAt
+		})
+		.from(statementModerationAssessments)
+		.where(
+			and(
+				eq(statementModerationAssessments.organizationId, organizationId),
+				eq(statementModerationAssessments.conversationId, conversationId),
+				inArray(statementModerationAssessments.statementId, statementIds)
+			)
+		);
+	return new Map(
+		rows.map((row) => [
+			row.statementId,
+			{
+				status: row.status,
+				verdict: row.verdict,
+				reasons: row.reasons,
+				confidence: row.confidence,
+				model: row.model,
+				error: row.error,
+				assessedAt: row.assessedAt
+			}
+		])
+	);
+};
+
+/** Queue order: flagged first, then needs-review, then ok/unassessed, oldest first within each band. */
+const compareModerationQueue = <
+	T extends { id: string; createdAt: Date; moderation: StoredStatementModerationAssessment | null }
+>(
+	left: T,
+	right: T
+): number => {
+	const severityOf = (moderation: StoredStatementModerationAssessment | null) =>
+		moderation?.status === 'complete' && moderation.verdict
+			? statementModerationSeverity[moderation.verdict]
+			: 3;
+	return (
+		severityOf(left.moderation) - severityOf(right.moderation) ||
+		left.createdAt.getTime() - right.createdAt.getTime() ||
+		(left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
+	);
+};
+
 export const createOrganizationsRepository = (
 	controlDatabase: ControlDb,
 	organizationDatabase: OrganizationDb,
-	authorization: OrganizationAuthorization
+	authorization: OrganizationAuthorization,
+	moderationService: StatementModerationService = createStatementModerationService()
 ) => ({
 	async requirePermission(organizationId: string, permissions: OrganizationPermissionRequest) {
 		await authorization.require(organizationId, permissions);
@@ -1939,15 +2009,27 @@ export const createOrganizationsRepository = (
 			)
 			.orderBy(asc(statements.createdAt), asc(statements.id));
 
+		const moderationByStatementId = await loadStatementModerationAssessments(
+			organizationDatabase,
+			organizationId,
+			conversationId,
+			statementRows.map((statement) => statement.id)
+		);
+		const withModeration = <T extends { id: string }>(row: T) => ({
+			...row,
+			moderation: moderationByStatementId.get(row.id) ?? null
+		});
 		const participantIds = statementRows
 			.map((statement) => statement.participantId)
 			.filter((id): id is string => Boolean(id));
 		if (participantIds.length === 0) {
-			return statementRows.map((row) => {
-				const { participantId, ...statement } = row;
-				void participantId;
-				return { ...statement, author: null };
-			});
+			return statementRows
+				.map((row) => {
+					const { participantId, ...statement } = row;
+					void participantId;
+					return { ...withModeration(statement), author: null };
+				})
+				.sort(compareModerationQueue);
 		}
 
 		const participantRows = await organizationDatabase
@@ -1987,10 +2069,12 @@ export const createOrganizationsRepository = (
 			])
 		);
 
-		return statementRows.map(({ participantId, ...statement }) => ({
-			...statement,
-			author: participantId ? (authorByParticipantId.get(participantId) ?? null) : null
-		}));
+		return statementRows
+			.map(({ participantId, ...statement }) => ({
+				...withModeration(statement),
+				author: participantId ? (authorByParticipantId.get(participantId) ?? null) : null
+			}))
+			.sort(compareModerationQueue);
 	},
 
 	async moderateStatement(input: {
@@ -2365,7 +2449,7 @@ export const createOrganizationsRepository = (
 						.where(eq(user.id, statement.moderatedByUserId))
 						.limit(1)
 				: [];
-		const [translations, [voteSummary]] = await Promise.all([
+		const [translations, [voteSummary], [moderation]] = await Promise.all([
 			organizationDatabase
 				.select({
 					id: statementTranslations.id,
@@ -2399,7 +2483,26 @@ export const createOrganizationsRepository = (
 						eq(votes.statementId, statementId),
 						isNull(voteInvalidations.voteId)
 					)
+				),
+			organizationDatabase
+				.select({
+					status: statementModerationAssessments.status,
+					verdict: statementModerationAssessments.verdict,
+					reasons: statementModerationAssessments.reasons,
+					confidence: statementModerationAssessments.confidence,
+					model: statementModerationAssessments.model,
+					error: statementModerationAssessments.error,
+					assessedAt: statementModerationAssessments.assessedAt
+				})
+				.from(statementModerationAssessments)
+				.where(
+					and(
+						eq(statementModerationAssessments.organizationId, organizationId),
+						eq(statementModerationAssessments.conversationId, conversationId),
+						eq(statementModerationAssessments.statementId, statementId)
+					)
 				)
+				.limit(1)
 		]);
 
 		return {
@@ -2420,6 +2523,17 @@ export const createOrganizationsRepository = (
 						}
 					: null,
 			moderator: moderator ?? null,
+			moderation: moderation
+				? {
+						status: moderation.status,
+						verdict: moderation.verdict,
+						reasons: moderation.reasons,
+						confidence: moderation.confidence,
+						model: moderation.model,
+						error: moderation.error,
+						assessedAt: moderation.assessedAt
+					}
+				: null,
 			translations,
 			votes: {
 				total: voteSummary?.total ?? 0,
@@ -2530,6 +2644,16 @@ export const createOrganizationsRepository = (
 			];
 		});
 		await organizationDatabase.batch([statementInsert, eventInsert, ...translationWrites]);
+		// Advisory AI moderation runs in the background and never blocks creation.
+		scheduleStatementModeration(() =>
+			assessAndStoreStatementModeration(organizationDatabase, moderationService, {
+				organizationId: input.organizationId,
+				conversationId: input.conversationId,
+				statementId: id,
+				text: body,
+				language: input.originalLanguage
+			})
+		);
 		return { status: 'created' as const, id };
 	},
 
@@ -2560,11 +2684,18 @@ export const createOrganizationsRepository = (
 			)
 			.orderBy(asc(statements.position), desc(statements.createdAt));
 
+		const moderationByStatementId = await loadStatementModerationAssessments(
+			organizationDatabase,
+			organizationId,
+			conversationId,
+			rows.map((statement) => statement.id)
+		);
 		return rows.map((statement) => ({
 			...statement,
 			authorName: canReadParticipantData ? statement.authorName : null,
 			rejectionComment: canReadParticipantData ? statement.rejectionComment : null,
-			rejectionType: canReadParticipantData ? statement.rejectionType : null
+			rejectionType: canReadParticipantData ? statement.rejectionType : null,
+			moderation: moderationByStatementId.get(statement.id) ?? null
 		}));
 	}
 });

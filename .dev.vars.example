@@ -26,3 +26,10 @@ ANALYSIS_WORKER_SECRET="local-analysis-worker"
 # AI summaries use OpenRouter locally and Google AI Studio in production.
 OPENROUTER_API_KEY=""
 GOOGLE_GENERATIVE_AI_API_KEY=""
+# Statement moderation uses the Typesafe AI evaluation API when set.
+# Without a key, development falls back to a mock provider and production
+# leaves moderation fully manual. Never commit a real key.
+TYPESAFE_API_KEY=""
+# Optional overrides; defaults are https://api.typesafe.ai and jev-latest.
+TYPESAFE_API_URL=""
+TYPESAFE_MODEL=""

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { Badge, type BadgeVariant } from '$lib/components/ui/badge';
+	import StatementModerationBadge from '$lib/components/statement-moderation-badge.svelte';
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -130,6 +131,9 @@
 									{statusLabel(statement.status)}
 								</Badge>
 							</a>
+							<div class="mt-1.5">
+								<StatementModerationBadge moderation={statement.moderation} />
+							</div>
 						</Table.Cell>
 						<Table.Cell class="text-muted-foreground">
 							<a href={resolve(statementHref(statement.id))} class="block hover:text-foreground">

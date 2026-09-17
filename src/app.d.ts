@@ -31,6 +31,9 @@ declare global {
 			JUNO_ANALYSIS_API_URL?: string;
 			GOOGLE_GENERATIVE_AI_API_KEY?: string;
 			OPENROUTER_API_KEY?: string;
+			TYPESAFE_API_KEY?: string;
+			TYPESAFE_API_URL?: string;
+			TYPESAFE_MODEL?: string;
 			CONTROL_HYPERDRIVE?: Hyperdrive;
 			ORGANIZATION_HYPERDRIVE?: Hyperdrive;
 		}

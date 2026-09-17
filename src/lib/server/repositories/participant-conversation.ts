@@ -29,6 +29,12 @@ import { createAnalysisResultRepository } from '$lib/server/repositories/analysi
 import { createParticipantSourceResolver } from '$lib/server/repositories/organization-sources';
 import { traced } from '$lib/server/tracing';
 import {
+	assessAndStoreStatementModeration,
+	createStatementModerationService,
+	scheduleStatementModeration,
+	type StatementModerationService
+} from '$lib/server/statement-moderation';
+import {
 	createTextTranslationService,
 	type TextTranslationService
 } from '$lib/server/text-translation';
@@ -187,7 +193,8 @@ const fingerprintAnswer = async (answer: ConversationAnswer) => {
 
 export const createParticipantConversationRepository = (
 	database: OrganizationDb,
-	translationService: TextTranslationService = createTextTranslationService()
+	translationService: TextTranslationService = createTextTranslationService(),
+	moderationService: StatementModerationService = createStatementModerationService()
 ) => ({
 	async findConversation(
 		organizationId: string,
@@ -549,6 +556,17 @@ export const createParticipantConversationRepository = (
 				conversationId: conversation.id
 			},
 			getRequestEvent().platform?.env
+		);
+		// Advisory AI moderation runs in the background and never blocks the submission.
+		scheduleStatementModeration(() =>
+			assessAndStoreStatementModeration(database, moderationService, {
+				organizationId: conversation.organizationId,
+				conversationId: conversation.id,
+				statementId: id,
+				text: body,
+				language: localized.originalLanguage,
+				conversationTitle: conversation.title
+			})
 		);
 		await this.detectRapidVoting(conversation, participantId);
 		return {

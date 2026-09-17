@@ -75,13 +75,25 @@ export const load: PageServerLoad = async (event) => {
 		sourceSummary,
 		pendingStatements: pendingStatements.map((statement) => ({
 			...statement,
-			createdAt: statement.createdAt.toISOString()
+			createdAt: statement.createdAt.toISOString(),
+			moderation: statement.moderation
+				? {
+						...statement.moderation,
+						assessedAt: statement.moderation.assessedAt.toISOString()
+					}
+				: null
 		})),
 		pendingStatementList: statements
 			.filter((statement) => statement.status === 'draft')
 			.map((statement) => ({
 				...statement,
-				createdAt: statement.createdAt.toISOString()
+				createdAt: statement.createdAt.toISOString(),
+				moderation: statement.moderation
+					? {
+							...statement.moderation,
+							assessedAt: statement.moderation.assessedAt.toISOString()
+						}
+					: null
 			}))
 	};
 };

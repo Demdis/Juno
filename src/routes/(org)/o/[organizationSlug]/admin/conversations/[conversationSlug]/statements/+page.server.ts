@@ -9,7 +9,13 @@ export const load: PageServerLoad = async (event) => {
 	return {
 		statements: statements.map((statement) => ({
 			...statement,
-			createdAt: statement.createdAt.toISOString()
+			createdAt: statement.createdAt.toISOString(),
+			moderation: statement.moderation
+				? {
+						...statement.moderation,
+						assessedAt: statement.moderation.assessedAt.toISOString()
+					}
+				: null
 		}))
 	};
 };

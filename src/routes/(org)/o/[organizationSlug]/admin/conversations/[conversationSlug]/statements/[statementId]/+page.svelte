@@ -7,6 +7,11 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { resolveAvatarSeed } from '$lib/avatar/seed';
 	import UserAvatar from '$lib/components/user-avatar.svelte';
+	import StatementModerationBadge from '$lib/components/statement-moderation-badge.svelte';
+	import {
+		moderationVerdictLabel,
+		statementModerationReasonLabel
+	} from '$lib/statement-moderation';
 	import { getLanguageDisplayName } from '$lib/language-preference';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -296,6 +301,72 @@
 							</div>
 						{/if}
 					</dl>
+				</Card.Content>
+			</Card.Root>
+
+			<Card.Root>
+				<Card.Header>
+					<Card.Title>{m.organization_admin_moderation_ai_card_title()}</Card.Title>
+					<Card.Description>
+						{m.organization_admin_moderation_ai_card_description()}
+					</Card.Description>
+				</Card.Header>
+				<Card.Content>
+					<StatementModerationBadge moderation={data.statement.moderation} />
+					{#if data.statement.moderation?.status === 'failed'}
+						<p class="mt-4 text-sm leading-6 text-muted-foreground">
+							{#if data.statement.moderation.error}
+								{m.organization_admin_moderation_ai_failed_detail_error({
+									error: data.statement.moderation.error
+								})}
+							{:else}
+								{m.organization_admin_moderation_ai_failed_detail()}
+							{/if}
+						</p>
+					{/if}
+					{#if data.statement.moderation?.status === 'complete' && data.statement.moderation.verdict && data.statement.moderation.verdict !== 'ok'}
+						<dl class="mt-4 grid gap-3 text-sm">
+							<div>
+								<dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+									{m.organization_admin_moderation_ai_verdict_heading()}
+								</dt>
+								<dd class="mt-1 font-medium">
+									{moderationVerdictLabel(data.statement.moderation.verdict)}
+								</dd>
+							</div>
+							{#if data.statement.moderation.reasons.length > 0}
+								<div>
+									<dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+										{m.organization_admin_moderation_ai_categories_heading()}
+									</dt>
+									<dd class="mt-1">
+										{data.statement.moderation.reasons
+											.map(statementModerationReasonLabel)
+											.join(', ')}
+									</dd>
+								</div>
+							{/if}
+							<div>
+								<dt class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+									{m.organization_admin_moderation_ai_model_heading()}
+								</dt>
+								<dd class="mt-1 text-xs text-muted-foreground">
+									{#if data.statement.moderation.confidence !== null}
+									{m.organization_admin_moderation_ai_provenance_confidence({
+										model: data.statement.moderation.model,
+										date: formatDateTime(data.statement.moderation.assessedAt),
+										confidence: Math.round(data.statement.moderation.confidence * 100)
+									})}
+								{:else}
+									{m.organization_admin_moderation_ai_provenance({
+										model: data.statement.moderation.model,
+										date: formatDateTime(data.statement.moderation.assessedAt)
+									})}
+								{/if}
+								</dd>
+							</div>
+						</dl>
+					{/if}
 				</Card.Content>
 			</Card.Root>
 
