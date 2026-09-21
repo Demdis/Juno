@@ -306,13 +306,22 @@
 
 			<Card.Root>
 				<Card.Header>
-					<Card.Title>{m.organization_admin_moderation_ai_card_title()}</Card.Title>
+					<Card.Title>
+						{data.statement.status === 'draft'
+							? m.organization_admin_moderation_ai_card_title()
+							: m.organization_admin_moderation_ai_history_card_title()}
+					</Card.Title>
 					<Card.Description>
-						{m.organization_admin_moderation_ai_card_description()}
+						{data.statement.status === 'draft'
+							? m.organization_admin_moderation_ai_card_description()
+							: m.organization_admin_moderation_ai_history_card_description()}
 					</Card.Description>
 				</Card.Header>
 				<Card.Content>
-					<StatementModerationBadge moderation={data.statement.moderation} />
+					<StatementModerationBadge
+						moderation={data.statement.moderation}
+						reviewed={data.statement.status !== 'draft'}
+					/>
 					{#if data.statement.moderation?.status === 'failed'}
 						<p class="mt-4 text-sm leading-6 text-muted-foreground">
 							{#if data.statement.moderation.error}
@@ -352,17 +361,17 @@
 								</dt>
 								<dd class="mt-1 text-xs text-muted-foreground">
 									{#if data.statement.moderation.confidence !== null}
-									{m.organization_admin_moderation_ai_provenance_confidence({
-										model: data.statement.moderation.model,
-										date: formatDateTime(data.statement.moderation.assessedAt),
-										confidence: Math.round(data.statement.moderation.confidence * 100)
-									})}
-								{:else}
-									{m.organization_admin_moderation_ai_provenance({
-										model: data.statement.moderation.model,
-										date: formatDateTime(data.statement.moderation.assessedAt)
-									})}
-								{/if}
+										{m.organization_admin_moderation_ai_provenance_confidence({
+											model: data.statement.moderation.model,
+											date: formatDateTime(data.statement.moderation.assessedAt),
+											confidence: Math.round(data.statement.moderation.confidence * 100)
+										})}
+									{:else}
+										{m.organization_admin_moderation_ai_provenance({
+											model: data.statement.moderation.model,
+											date: formatDateTime(data.statement.moderation.assessedAt)
+										})}
+									{/if}
 								</dd>
 							</div>
 						</dl>

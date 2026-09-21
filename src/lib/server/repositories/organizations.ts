@@ -2580,6 +2580,16 @@ export const createOrganizationsRepository = (
 			}
 			parsedTranslations.push({ language, body: parsedTranslation.data });
 		}
+		const [moderationContext] = await organizationDatabase
+			.select({ title: conversations.title })
+			.from(conversations)
+			.where(
+				and(
+					eq(conversations.organizationId, input.organizationId),
+					eq(conversations.id, input.conversationId)
+				)
+			)
+			.limit(1);
 		const id = crypto.randomUUID();
 		const occurredAt = new Date();
 		const statementInsert = organizationDatabase.insert(statements).values({
@@ -2651,7 +2661,8 @@ export const createOrganizationsRepository = (
 				conversationId: input.conversationId,
 				statementId: id,
 				text: body,
-				language: input.originalLanguage
+				language: input.originalLanguage,
+				conversationTitle: moderationContext?.title
 			})
 		);
 		return { status: 'created' as const, id };

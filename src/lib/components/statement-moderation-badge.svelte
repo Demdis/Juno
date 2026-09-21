@@ -1,4 +1,3 @@
-
 <script lang="ts">
 	import {
 		moderationVerdictBadgeLabel,
@@ -10,6 +9,7 @@
 
 	interface Props {
 		moderation: StatementModerationAssessmentView | null;
+		reviewed: boolean;
 	}
 
 	const variantFor = (moderation: StatementModerationAssessmentView): BadgeVariant => {
@@ -21,7 +21,7 @@
 				: 'outline';
 	};
 
-	let { moderation }: Props = $props();
+	let { moderation, reviewed }: Props = $props();
 </script>
 
 {#if moderation}
@@ -35,7 +35,7 @@
 				variant={variantFor(moderation)}
 				title={m.organization_admin_moderation_ai_title({ model: moderation.model })}
 			>
-				{moderationVerdictBadgeLabel(moderation.verdict)}
+				{moderationVerdictBadgeLabel(moderation.verdict, reviewed ? 'historical' : 'advisory')}
 			</Badge>
 			{#if moderation.reasons.length > 0}
 				<span class="text-xs text-muted-foreground">
@@ -45,5 +45,9 @@
 		</span>
 	{/if}
 {:else}
-	<span class="text-xs text-muted-foreground">{m.organization_admin_moderation_ai_pending()}</span>
+	<span class="text-xs text-muted-foreground">
+		{reviewed
+			? m.organization_admin_moderation_ai_history_missing()
+			: m.organization_admin_moderation_ai_pending()}
+	</span>
 {/if}

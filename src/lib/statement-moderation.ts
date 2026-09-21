@@ -31,12 +31,23 @@ export const moderationVerdictLabel = (verdict: StatementModerationVerdict): str
 			: m.organization_admin_moderation_ai_verdict_flagged();
 
 /** Badge label with the AI marker included (no fragment concatenation in UI). */
-export const moderationVerdictBadgeLabel = (verdict: StatementModerationVerdict): string =>
-	verdict === 'ok'
+export const moderationVerdictBadgeLabel = (
+	verdict: StatementModerationVerdict,
+	mode: 'advisory' | 'historical' = 'advisory'
+): string => {
+	if (mode === 'historical') {
+		return verdict === 'ok'
+			? m.organization_admin_moderation_ai_history_badge_ok()
+			: verdict === 'needs-review'
+				? m.organization_admin_moderation_ai_history_badge_needs_review()
+				: m.organization_admin_moderation_ai_history_badge_flagged();
+	}
+	return verdict === 'ok'
 		? m.organization_admin_moderation_ai_badge_ok()
 		: verdict === 'needs-review'
 			? m.organization_admin_moderation_ai_badge_needs_review()
 			: m.organization_admin_moderation_ai_badge_flagged();
+};
 
 /**
  * Expandable reason catalog. Each reason optionally suggests one of the existing

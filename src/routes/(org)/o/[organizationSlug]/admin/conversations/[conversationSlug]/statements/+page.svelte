@@ -132,7 +132,10 @@
 								</Badge>
 							</a>
 							<div class="mt-1.5">
-								<StatementModerationBadge moderation={statement.moderation} />
+								<StatementModerationBadge
+									moderation={statement.moderation}
+									reviewed={statement.status !== 'draft'}
+								/>
 							</div>
 						</Table.Cell>
 						<Table.Cell class="text-muted-foreground">

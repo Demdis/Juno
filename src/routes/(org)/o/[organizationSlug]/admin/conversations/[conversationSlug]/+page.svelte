@@ -499,7 +499,10 @@
 								{currentStatement.body}
 							</p>
 							<div class="mt-4">
-								<StatementModerationBadge moderation={currentStatement.moderation} />
+								<StatementModerationBadge
+									moderation={currentStatement.moderation}
+									reviewed={false}
+								/>
 							</div>
 							<div class="mt-6 flex items-center gap-3 border-t pt-5">
 								{#if currentStatement.author}
@@ -655,7 +658,7 @@
 					<article class="rounded-lg border px-4 py-3">
 						<p class="text-sm font-medium">{statement.body}</p>
 						<div class="mt-1.5">
-							<StatementModerationBadge moderation={statement.moderation} />
+							<StatementModerationBadge moderation={statement.moderation} reviewed={false} />
 						</div>
 						<p class="mt-1 text-xs text-muted-foreground">
 							{m.organization_admin_submitted_date({ date: formatDate(statement.createdAt) })}

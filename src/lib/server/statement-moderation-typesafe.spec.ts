@@ -88,7 +88,7 @@ describe('createTypesafeModerationProvider', () => {
 		await provider.assessStatement({
 			text: 'Some statement',
 			language: 'sk',
-			conversationTitle: 'Media'
+			conversationTitle: 'Media strategy'
 		});
 		const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
 		expect(url).toBe('https://api.typesafe.ai/v1/systemone');
@@ -99,9 +99,20 @@ describe('createTypesafeModerationProvider', () => {
 			questions: Record<string, unknown>;
 		};
 		expect(body.model).toBe('jev-latest');
-		expect(body.state.statement).toBe('Some statement');
+		expect(body.state).toMatchObject({
+			statement: 'Some statement',
+			language: 'sk',
+			discussion_title: 'Media strategy'
+		});
 		expect(body.questions['moderation_verdict']).toBeDefined();
 		expect(body.questions['category_vulgarity']).toBeDefined();
+		expect(body.questions['category_off-topic']).toMatchObject({
+			instructions: expect.stringContaining('clearly unrelated'),
+			criteria: {
+				true: expect.stringContaining('Clearly concerns a different subject'),
+				false: expect.stringContaining('When uncertain, answer false')
+			}
+		});
 	});
 
 	it('passes through an ok verdict (the service layer clears its reasons)', async () => {
