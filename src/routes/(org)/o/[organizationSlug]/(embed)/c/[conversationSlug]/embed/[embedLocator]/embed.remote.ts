@@ -1,5 +1,8 @@
 import { command, getRequestEvent } from '$app/server';
-import { cardSubmissionSchema } from '$lib/conversation-voting/schemas';
+import {
+	cardSubmissionSchema,
+	conversationRouteSlugSchema
+} from '$lib/conversation-voting/schemas';
 import {
 	embedLocatorSchema,
 	externalSubjectSchema,
@@ -21,14 +24,9 @@ const exactOriginSchema = z.url().refine((value) => {
 	}
 }, 'An exact HTTP(S) origin is required');
 
-const slugSchema = z
-	.string()
-	.min(1)
-	.max(100)
-	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const runtimeLocatorSchema = z.strictObject({
-	organizationSlug: slugSchema,
-	conversationSlug: slugSchema,
+	organizationSlug: conversationRouteSlugSchema,
+	conversationSlug: conversationRouteSlugSchema,
 	embedLocator: embedLocatorSchema,
 	parentOrigin: exactOriginSchema
 });

@@ -15,12 +15,14 @@ import type {
 	SubmitConversationCardInput
 } from './contracts';
 
-const slug = z
+export const conversationRouteSlugSchema = z
 	.string()
 	.trim()
 	.min(1)
 	.max(100)
-	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+	// Imported legacy conversations can have a trailing hyphen in their persisted slug.
+	// Keep accepting those route locators while new slugs remain canonically generated.
+	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*-?$/);
 const opaqueId = z.string().min(1).max(256);
 const optionalText = z.string().max(2_000).optional();
 const votingButtonLabelsSchema = z
@@ -33,23 +35,23 @@ const votingButtonLabelsSchema = z
 
 export const conversationLocatorSchema: z.ZodType<ConversationLocator> = z
 	.object({
-		organizationSlug: slug,
-		conversationSlug: slug
+		organizationSlug: conversationRouteSlugSchema,
+		conversationSlug: conversationRouteSlugSchema
 	})
 	.strict();
 
 export const conversationLanguagePreferenceInputSchema = z
 	.object({
-		organizationSlug: slug,
-		conversationSlug: slug,
+		organizationSlug: conversationRouteSlugSchema,
+		conversationSlug: conversationRouteSlugSchema,
 		language: z.string().min(2).max(35)
 	})
 	.strict();
 
 export const participantStatementInputSchema = z
 	.object({
-		organizationSlug: slug,
-		conversationSlug: slug,
+		organizationSlug: conversationRouteSlugSchema,
+		conversationSlug: conversationRouteSlugSchema,
 		body: statementBodySchema
 	})
 	.strict();
@@ -278,8 +280,8 @@ export const cardSubmissionSchema: z.ZodType<CardSubmission> = z
 
 export const submitConversationCardInputSchema: z.ZodType<SubmitConversationCardInput> = z
 	.object({
-		organizationSlug: slug,
-		conversationSlug: slug,
+		organizationSlug: conversationRouteSlugSchema,
+		conversationSlug: conversationRouteSlugSchema,
 		submissionId: z.uuid(),
 		cardInstanceId: opaqueId,
 		answer: conversationAnswerSchema

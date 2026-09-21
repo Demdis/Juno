@@ -60,6 +60,20 @@ describe('conversation rating schemas', () => {
 });
 
 describe('conversation participant command schemas', () => {
+	it('accepts persisted legacy conversation slugs with a trailing hyphen', () => {
+		const legacyLocator = {
+			...locator,
+			conversationSlug: 'ake-vychodiska-su-klucove-pre-tvorbu-strategie-na-q4-26-q3-27-a-'
+		};
+		expect(conversationLocatorSchema.parse(legacyLocator)).toEqual(legacyLocator);
+		expect(() =>
+			conversationLocatorSchema.parse({ ...locator, conversationSlug: '-invalid' })
+		).toThrow();
+		expect(() =>
+			conversationLocatorSchema.parse({ ...locator, conversationSlug: 'invalid--slug' })
+		).toThrow();
+	});
+
 	it('accepts only slugs and card answers, never merge or participant identifiers', () => {
 		expect(conversationLocatorSchema.parse(locator)).toEqual(locator);
 		expect(() =>

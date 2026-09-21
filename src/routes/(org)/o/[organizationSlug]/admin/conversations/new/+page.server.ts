@@ -7,18 +7,10 @@ import {
 	resolveConversationCoverImage,
 	type ConversationCoverImageError
 } from '$lib/server/conversation-cover-image';
+import { conversationSlugFromTitle } from '$lib/server/conversation-slug';
 import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-
-const toSlug = (value: string) =>
-	value
-		.toLowerCase()
-		.normalize('NFKD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-|-$/g, '')
-		.slice(0, 64);
 
 const coverImageFailMessage = (error: ConversationCoverImageError) => {
 	switch (error) {
@@ -65,7 +57,7 @@ export const actions: Actions = {
 		}
 		const [defaultLanguage, ...additionalLanguages] = languages;
 
-		const baseSlug = toSlug(title) || 'conversation';
+		const baseSlug = conversationSlugFromTitle(title) || 'conversation';
 		const slug = (await repository.findConversationBySlug(organization.id, baseSlug))
 			? `${baseSlug}-${crypto.randomUUID().slice(0, 6)}`
 			: baseSlug;
