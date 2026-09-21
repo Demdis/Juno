@@ -46,11 +46,44 @@ export const shouldDropSentryEvent = (error: unknown, status?: number) => {
 
 const redactSentryValue = (value: unknown): unknown => {
 	if (typeof value === 'string') return redactConversationReportLocatorPath(value);
-	if (Array.isArray(value)) return value.map(redactSentryValue);
 	if (!value || typeof value !== 'object') return value;
-	return Object.fromEntries(
-		Object.entries(value).map(([key, child]) => [key, redactSentryValue(child)])
-	);
+
+	const redacted: Record<string, unknown> | unknown[] = Array.isArray(value) ? [] : {};
+	const seen = new WeakSet<object>([value]);
+	const pending: Array<{
+		source: Record<string, unknown> | unknown[];
+		target: Record<string, unknown> | unknown[];
+	}> = [{ source: value as Record<string, unknown> | unknown[], target: redacted }];
+
+	for (let item = pending.pop(); item; item = pending.pop()) {
+		for (const [key, child] of Object.entries(item.source)) {
+			let redactedChild = child;
+
+			if (typeof child === 'string') {
+				redactedChild = redactConversationReportLocatorPath(child);
+			} else if (child && typeof child === 'object') {
+				if (seen.has(child)) {
+					redactedChild = '[Circular]';
+				} else {
+					seen.add(child);
+					redactedChild = Array.isArray(child) ? [] : {};
+					pending.push({
+						source: child as Record<string, unknown> | unknown[],
+						target: redactedChild as Record<string, unknown> | unknown[]
+					});
+				}
+			}
+
+			Object.defineProperty(item.target, key, {
+				value: redactedChild,
+				enumerable: true,
+				configurable: true,
+				writable: true
+			});
+		}
+	}
+
+	return redacted;
 };
 
 /** Sentry events are serializable envelopes; redact the capability locator from every string field. */
