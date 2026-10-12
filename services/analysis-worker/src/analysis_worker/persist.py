@@ -45,7 +45,7 @@ def _card_answer_filters(value: Any) -> tuple[CardAnswerFilter, ...]:
                 "Report cardAnswerFilters values must be non-empty strings."
             )
         if not isinstance(include_other, bool):
-            raise ValueError("Report cardAnswerFilters includeOther must be a boolean.")
+            raise TypeError("Report cardAnswerFilters includeOther must be a boolean.")
         if not values and not include_other:
             raise ValueError("Report cardAnswerFilters entries must select an answer.")
         filters.append(
