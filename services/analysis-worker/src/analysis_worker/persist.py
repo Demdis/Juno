@@ -15,7 +15,7 @@ from psycopg.rows import dict_row
 from analysis_worker.algorithm import NotEnoughVotesError, run_clustering
 from analysis_worker.contracts import ClusteringInput, StatementWeight, Vote, VoteValue
 from analysis_worker.flatten import flatten_clustering_result
-from analysis_worker.snapshot import load_snapshot
+from analysis_worker.snapshot import CardAnswerFilter, load_snapshot
 
 ALGORITHM_VERSION = "2026-08-a"
 ALGORITHM_VERSION_ID = "algorithm_clustering_2026-08-a"
@@ -24,9 +24,45 @@ WINDOW_MS = 5_000
 REPORT_WINDOW_MS = 60_000
 
 
+def _card_answer_filters(value: Any) -> tuple[CardAnswerFilter, ...]:
+    if not isinstance(value, list):
+        raise TypeError("Report cardAnswerFilters must be an array.")
+    filters: list[CardAnswerFilter] = []
+    for item in value:
+        if not isinstance(item, dict):
+            raise TypeError("Report cardAnswerFilters entries must be objects.")
+        if set(item) - {"flowCardId", "values", "includeOther"}:
+            raise ValueError("Report cardAnswerFilters entries have unknown fields.")
+        flow_card_id = item.get("flowCardId")
+        values = item.get("values", [])
+        include_other = item.get("includeOther", False)
+        if not isinstance(flow_card_id, str) or not flow_card_id:
+            raise ValueError("Report cardAnswerFilters require a flowCardId.")
+        if not isinstance(values, list) or not all(
+            isinstance(entry, str) and entry for entry in values
+        ):
+            raise ValueError(
+                "Report cardAnswerFilters values must be non-empty strings."
+            )
+        if not isinstance(include_other, bool):
+            raise ValueError("Report cardAnswerFilters includeOther must be a boolean.")
+        if not values and not include_other:
+            raise ValueError("Report cardAnswerFilters entries must select an answer.")
+        filters.append(
+            CardAnswerFilter(
+                flow_card_id=flow_card_id,
+                values=frozenset(values),
+                include_other=include_other,
+            )
+        )
+    if len(filters) != len({entry.flow_card_id for entry in filters}):
+        raise ValueError("Report cardAnswerFilters must have unique flow card IDs.")
+    return tuple(filters)
+
+
 def _report_configuration(
     configuration: Any,
-) -> tuple[tuple[str, ...], list[StatementWeight]]:
+) -> tuple[tuple[str, ...], list[StatementWeight], tuple[CardAnswerFilter, ...]]:
     if isinstance(configuration, str):
         configuration = json.loads(configuration)
     if not isinstance(configuration, dict):
@@ -48,12 +84,13 @@ def _report_configuration(
     # expensive snapshot when a stored revision is malformed.
     if len(weights) != len({weight.statement_id for weight in weights}):
         raise ValueError("Report statementWeights must have unique statement IDs.")
-    return tuple(source_ids_value), weights
+    card_filters = _card_answer_filters(configuration.get("cardAnswerFilters", []))
+    return tuple(source_ids_value), weights, card_filters
 
 
 def _configuration_is_empty(configuration: Any) -> bool:
-    source_ids, weights = _report_configuration(configuration)
-    return not source_ids and not weights
+    source_ids, weights, card_filters = _report_configuration(configuration)
+    return not source_ids and not weights and not card_filters
 
 
 def _row_configuration_revision(row: dict[str, Any]) -> int | None:
@@ -436,7 +473,7 @@ def process_report_window(
             return {"status": "ignored", "reason": "configuration-revision-missing"}
 
         try:
-            source_ids, statement_weights = _report_configuration(
+            source_ids, statement_weights, card_filters = _report_configuration(
                 revision["configuration"]
             )
         except (TypeError, ValueError) as error:
@@ -455,7 +492,7 @@ def process_report_window(
                 "reason": "invalid-configuration",
                 "errorMessage": str(error),
             }
-        if not source_ids and not statement_weights:
+        if not source_ids and not statement_weights and not card_filters:
             _close_or_reopen_report(
                 conn, request, target_input, configuration_revision, now
             )
@@ -587,6 +624,7 @@ def process_report_window(
             organization_id=organization_id,
             conversation_id=conversation_id,
             source_ids=source_ids,
+            card_answer_filters=card_filters,
             vote_version_cutoff=target_vote,
             analysis_input_version_cutoff=target_input,
         )
@@ -720,6 +758,7 @@ def _prepare_exploratory_clustering_input(
     target_vote: int,
     source_ids: tuple[str, ...],
     statement_weights: list[StatementWeight],
+    card_filters: tuple[CardAnswerFilter, ...] = (),
     artifact_root: str,
     now: int,
 ) -> ClusteringInput:
@@ -728,6 +767,7 @@ def _prepare_exploratory_clustering_input(
         organization_id=organization_id,
         conversation_id=conversation_id,
         source_ids=source_ids,
+        card_answer_filters=card_filters,
         vote_version_cutoff=target_vote,
         analysis_input_version_cutoff=target_input,
     )
@@ -898,7 +938,9 @@ def process_exploratory_run(
         )
 
         try:
-            source_ids, statement_weights = _report_configuration(run["configuration"])
+            source_ids, statement_weights, card_filters = _report_configuration(
+                run["configuration"]
+            )
         except (TypeError, ValueError, json.JSONDecodeError) as error:
             _fail_exploratory_job(
                 conn,
@@ -928,6 +970,7 @@ def process_exploratory_run(
                     target_vote=target_vote,
                     source_ids=source_ids,
                     statement_weights=statement_weights,
+                    card_filters=card_filters,
                     artifact_root=artifact_root,
                     now=now,
                 )

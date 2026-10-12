@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages';
+	import type { Locale } from '$lib/paraglide/runtime';
 	import {
 		CLUSTER_MAP_ELEMENT_ID,
 		formatClusterLabel,
@@ -13,13 +14,19 @@
 		points,
 		me = null,
 		title = m.conversation_cluster_map_title(),
-		description = m.conversation_cluster_map_description()
+		description = m.conversation_cluster_map_description(),
+		showCaption = true,
+		locale
 	}: {
 		clusters: readonly ClusterMapCluster[];
 		points: readonly ClusterMapPoint[];
 		me?: ClusterMapPoint | null;
 		title?: string;
 		description?: string;
+		/** Exports may leave out the title and description above the map. */
+		showCaption?: boolean;
+		/** Locale for group labels and chrome; defaults to the current UI locale (exports). */
+		locale?: Locale;
 	} = $props();
 
 	let overlay = $state(true);
@@ -28,7 +35,9 @@
 	const localizedClusters = $derived(
 		clusters.map((cluster) => ({
 			...cluster,
-			label: formatClusterLabel(cluster, (id) => m.conversation_cluster_group_label({ id }))
+			label: formatClusterLabel(cluster, (id) =>
+				m.conversation_cluster_group_label({ id }, { locale })
+			)
 		}))
 	);
 	const layout = $derived(layoutClusterMap({ clusters: localizedClusters, points, me }));
@@ -48,14 +57,16 @@
 	data-slot="cluster-map"
 	class="mx-auto flex w-full min-w-0 max-w-[640px] scroll-mt-8 flex-col gap-3"
 >
-	<figcaption class="mx-auto flex w-full max-w-[600px] flex-col gap-1">
-		<h3 class="text-base leading-6 font-normal text-foreground">
-			{title}
-		</h3>
-		<p class="text-sm leading-5 text-muted-foreground">
-			{description}
-		</p>
-	</figcaption>
+	{#if showCaption}
+		<figcaption class="mx-auto flex w-full max-w-[600px] flex-col gap-1">
+			<h3 class="text-base leading-6 font-normal text-foreground">
+				{title}
+			</h3>
+			<p class="text-sm leading-5 text-muted-foreground">
+				{description}
+			</p>
+		</figcaption>
+	{/if}
 
 	{#if layout}
 		<div class="mx-auto flex w-full max-w-[600px] flex-col gap-1">
@@ -100,7 +111,7 @@
 					y1="0"
 					x2={layout.width / 2}
 					y2="0"
-					stroke="var(--color-border)"
+					stroke="var(--border)"
 					stroke-width="1"
 					stroke-opacity="0.35"
 				/>
@@ -109,7 +120,7 @@
 					y1={-layout.height / 2}
 					x2="0"
 					y2={layout.height / 2}
-					stroke="var(--color-border)"
+					stroke="var(--border)"
 					stroke-width="1"
 					stroke-opacity="0.35"
 				/>
@@ -155,8 +166,8 @@
 						dominant-baseline="middle"
 						class="text-[13px] font-semibold"
 						paint-order="stroke"
-						stroke="var(--color-card)"
 						stroke-width="4"
+						style:stroke="var(--card)"
 						opacity={active ? 1 : 0.35}
 						style:fill={label.color}
 						style:pointer-events="none">{label.label}</text
@@ -194,7 +205,7 @@
 							text-anchor="middle"
 							dominant-baseline="middle"
 							class="text-[9px] font-bold tracking-wide uppercase"
-							style:fill={layout.you.color}>{m.conversation_cluster_map_you()}</text
+							style:fill={layout.you.color}>{m.conversation_cluster_map_you({}, { locale })}</text
 						>
 					</g>
 				{/if}
@@ -216,7 +227,7 @@
 			class="mx-auto w-full max-w-[600px] rounded-[18px] border border-border bg-muted px-4 py-8 text-center text-sm text-muted-foreground"
 			role="status"
 		>
-			{m.conversation_cluster_map_empty()}
+			{m.conversation_cluster_map_empty({}, { locale })}
 		</p>
 	{/if}
 </figure>

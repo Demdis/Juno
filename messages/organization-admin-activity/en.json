@@ -1,0 +1,17 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_admin_activity_title": "Conversation activity",
+	"organization_admin_activity_description": "Cumulative activity over time. Choose a metric, then use the legend to show or hide its series.",
+	"organization_admin_activity_chart_label": "Cumulative activity over time for the selected metric",
+	"organization_admin_activity_empty": "Activity snapshots will appear as statements and votes are recorded.",
+	"organization_admin_activity_metrics_label": "Activity metric",
+	"organization_admin_activity_metric_votes": "Votes",
+	"organization_admin_activity_metric_participants": "Participants",
+	"organization_admin_activity_metric_statements": "Statements",
+	"organization_admin_activity_series_label": "Series shown",
+	"organization_admin_activity_series_all": "All",
+	"organization_admin_activity_series_clustered": "Clustered",
+	"organization_admin_activity_series_unclustered": "Unclustered",
+	"organization_admin_activity_breakdown_help": "Clustered counts belong to participants assigned to a group in the latest published analysis; unclustered counts are everyone else.",
+	"organization_admin_activity_breakdown_unavailable": "Publish an analysis to split this into clustered and unclustered series."
+}

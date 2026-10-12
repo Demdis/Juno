@@ -52,6 +52,7 @@
 		<ExploratoryAnalysisForm
 			sources={data.configurationOptions.sources}
 			statements={data.configurationOptions.statements}
+			flowCards={data.configurationOptions.flowCards}
 			initialConfiguration={form?.configuration}
 			message={form?.message}
 		/>
@@ -82,6 +83,11 @@
 										statements: run.statementWeightCount,
 										voteVersion: run.targetVoteVersion
 									})}
+									{#if run.cardAnswerFilterCount > 0}
+										· {m.conversation_admin_report_config_condition_count({
+											count: run.cardAnswerFilterCount
+										})}
+									{/if}
 								</p>
 							</div>
 							<time class="text-sm text-muted-foreground" datetime={run.requestedAt}

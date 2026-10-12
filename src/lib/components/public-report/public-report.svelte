@@ -10,6 +10,7 @@
 		headerMarkdown = null,
 		report,
 		language = 'en',
+		languages = [],
 		personalizedMap = true,
 		aiSummaryUrl
 	}: {
@@ -17,6 +18,8 @@
 		headerMarkdown?: string | null;
 		report: PublicReportResult;
 		language?: string;
+		/** Languages the report offers, for rendering exports in another language. */
+		languages?: readonly { code: string; label: string }[];
 		personalizedMap?: boolean;
 		aiSummaryUrl?: string;
 	} = $props();
@@ -28,7 +31,7 @@
 >
 	<ReportSummary {title} {headerMarkdown} {report} {language} {aiSummaryUrl} />
 	<ReportClusterAnalysis {report} {language} {personalizedMap} />
-	<ReportStatementsTable statements={report.statements} {language} />
+	<ReportStatementsTable statements={report.statements} {language} {languages} />
 	<footer
 		class="border-t border-border bg-muted/35 px-6 py-6 text-center text-xs text-muted-foreground"
 	>

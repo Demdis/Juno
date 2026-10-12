@@ -2,8 +2,6 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"conversation_export_title": "Eksportuj wypowiedź",
 	"conversation_export_description": "Wybierz, co ma się znaleźć na obrazie, a następnie pobierz PNG.",
-	"conversation_export_show_statement": "Pokaż wypowiedź",
-	"conversation_export_show_legend": "Pokaż legendę",
 	"conversation_export_png": "Eksportuj PNG",
 	"conversation_export_exporting": "Eksportowanie…",
 	"conversation_export_png_error": "Nie udało się utworzyć obrazu. Spróbuj ponownie.",
@@ -14,5 +12,10 @@
 	"conversation_export_legend_skipped": "Pominięto",
 	"conversation_export_action": "Eksportuj wypowiedź",
 	"conversation_export_analysis_json": "Eksportuj JSON",
-	"conversation_export_analysis_csv": "Eksportuj CSV"
+	"conversation_export_analysis_csv": "Eksportuj CSV",
+	"conversation_export_bundle_action": "Pobierz wszystko",
+	"conversation_export_bundle_preparing": "Przygotowywanie…",
+	"conversation_export_bundle_progress": "Renderowanie {done} z {total}…",
+	"conversation_export_bundle_hint": "Plik ZIP ze wszystkimi wykresami i danymi, na których się opierają",
+	"conversation_export_bundle_error": "Nie udało się pobrać wykresów. Spróbuj ponownie."
 }

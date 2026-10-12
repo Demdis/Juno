@@ -1,4 +1,4 @@
-"""Frozen vote snapshot selection for canonical and source-cohort analysis.
+"""Frozen vote snapshot selection for canonical, source-cohort, and card-answer analysis.
 
 The core functions in this module are database independent.  The loader deliberately
 reads immutable provenance without joining current source or statement status: source
@@ -8,6 +8,7 @@ effective votes belonging to the selected canonical participants.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -45,6 +46,25 @@ class SourceEvidence:
     participant_id: str
     source_id: str
     kind: str = "unspecified"
+
+
+@dataclass(frozen=True, slots=True)
+class CardAnswerFilter:
+    """Participants whose answer to one flow card is any of ``values`` (or "Other")."""
+
+    flow_card_id: str
+    values: frozenset[str] = frozenset()
+    include_other: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class CardAnswer:
+    """One stored ``metadata_answer`` row for a filtered flow card."""
+
+    participant_id: str
+    flow_card_id: str
+    kind: str
+    answer: Mapping[str, Any]
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,20 +178,61 @@ def is_vote_effective(
     return invalidated_at > analysis_input_version_cutoff
 
 
+def _answer_token(value: Any) -> str | None:
+    """Return the filter token for a stored scalar answer value."""
+
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, str):
+        return value or None
+    if isinstance(value, (int, float)):
+        number = float(value)
+        return str(int(number)) if number.is_integer() else str(value)
+    return None
+
+
+def card_answer_matches(answer: CardAnswer, condition: CardAnswerFilter) -> bool:
+    """Return whether one stored answer satisfies one card condition.
+
+    Choice values are compared exactly; ratings compare their integer value as text.
+    "Other" answers match only through ``include_other`` and never by their free text.
+    """
+
+    if answer.flow_card_id != condition.flow_card_id:
+        return False
+    data = answer.answer
+    other_text = data.get("otherText")
+    if condition.include_other and isinstance(other_text, str) and other_text.strip():
+        return True
+    if not condition.values:
+        return False
+    if answer.kind == "multiple-select":
+        selected = data.get("values")
+        return isinstance(selected, list) and any(
+            isinstance(value, str) and value in condition.values for value in selected
+        )
+    token = _answer_token(data.get("value"))
+    return token is not None and token in condition.values
+
+
 def build_snapshot(
     *,
     participants: Iterable[Participant],
     source_evidence: Iterable[SourceEvidence],
     votes: Iterable[StoredVote],
     source_ids: Iterable[str] = (),
+    card_answers: Iterable[CardAnswer] = (),
+    card_answer_filters: Iterable[CardAnswerFilter] = (),
     vote_version_cutoff: int,
     analysis_input_version_cutoff: int,
 ) -> Snapshot:
-    """Select a canonical or source-cohort snapshot from pre-scoped records.
+    """Select a canonical, source-cohort, or card-answer snapshot from pre-scoped records.
 
     All inputs must already be scoped to one organization and conversation.  Empty
     ``source_ids`` selects every canonical participant represented by those records.
-    Otherwise, source evidence on any merged alias selects that alias's root.  Vote
+    Otherwise, source evidence on any merged alias selects that alias's root.  Each card
+    answer filter then narrows the selection to roots with a matching answer on any alias
+    (values within one card are alternatives; different cards must all match).  Vote
     provenance is not considered after membership has been selected.
     """
 
@@ -182,6 +243,8 @@ def build_snapshot(
 
     participant_rows = tuple(participants)
     evidence_rows = tuple(source_evidence)
+    answer_rows = tuple(card_answers)
+    conditions = tuple(card_answer_filters)
     vote_rows = tuple(votes)
     roots = resolve_merge_roots(participant_rows)
 
@@ -191,6 +254,11 @@ def build_snapshot(
         if evidence.participant_id not in roots:
             raise MissingParticipantError(
                 f"Source evidence references missing participant {evidence.participant_id!r}."
+            )
+    for answer in answer_rows:
+        if answer.participant_id not in roots:
+            raise MissingParticipantError(
+                f"Card answer references missing participant {answer.participant_id!r}."
             )
     for vote in vote_rows:
         if vote.participant_id not in roots:
@@ -207,6 +275,12 @@ def build_snapshot(
         }
     else:
         selected = set(roots.values())
+    for condition in conditions:
+        selected &= {
+            roots[answer.participant_id]
+            for answer in answer_rows
+            if card_answer_matches(answer, condition)
+        }
 
     effective: list[SnapshotVote] = []
     vote_keys: dict[tuple[str, str], str] = {}
@@ -314,6 +388,61 @@ where s.organization_id = %s and s.conversation_id = %s
   and s.participant_id is not null and s.source_id = any(%s)
 """
 
+
+def _card_answer_participants_sql(*, with_sources: bool) -> str:
+    """Participant aliases for card-answer cohorts, optionally also source-attributed."""
+
+    source_seeds = (
+        """
+    union
+    select a.participant_id
+    from conversation_participant_attribution a
+    where a.organization_id = %s and a.conversation_id = %s and a.source_id = any(%s)
+    union
+    select cs.participant_id
+    from conversation_card_submission cs
+    where cs.organization_id = %s and cs.conversation_id = %s and cs.source_id = any(%s)
+    union
+    select s.participant_id
+    from statement s
+    where s.organization_id = %s and s.conversation_id = %s
+      and s.participant_id is not null and s.source_id = any(%s)"""
+        if with_sources
+        else ""
+    )
+    return f"""
+with recursive conversation_aliases (participant_id) as (
+    select v.participant_id
+    from vote v
+    where v.organization_id = %s and v.conversation_id = %s{source_seeds}
+    union
+    select ma.participant_id
+    from metadata_answer ma
+    where ma.organization_id = %s and ma.conversation_id = %s
+      and ma.flow_card_id = any(%s)
+), participant_chain (participant_id, merged_into_id) as (
+    select p.id, p.merged_into_id
+    from participant p
+    join conversation_aliases ca on ca.participant_id = p.id
+    where p.organization_id = %s
+    union
+    select target.id, target.merged_into_id
+    from participant target
+    join participant_chain chain on chain.merged_into_id = target.id
+    where target.organization_id = %s
+)
+select participant_id, merged_into_id
+from participant_chain
+"""
+
+
+_CARD_ANSWERS_SQL = """
+select ma.participant_id, ma.flow_card_id, ma.kind, ma.answer_json
+from metadata_answer ma
+where ma.organization_id = %s and ma.conversation_id = %s
+  and ma.flow_card_id = any(%s)
+"""
+
 _VOTES_SQL = """
 select v.id as vote_id, v.participant_id, v.statement_id, v.value,
        v.cast_at, v.vote_version,
@@ -335,6 +464,7 @@ def load_snapshot(
     organization_id: str,
     conversation_id: str,
     source_ids: Iterable[str] = (),
+    card_answer_filters: Iterable[CardAnswerFilter] = (),
     vote_version_cutoff: int,
     analysis_input_version_cutoff: int,
 ) -> Snapshot:
@@ -349,7 +479,39 @@ def load_snapshot(
 
     selected_source_ids = tuple(source_ids)
     source_id_parameter = list(selected_source_ids)
-    if selected_source_ids:
+    conditions = tuple(card_answer_filters)
+    flow_card_parameter = sorted({condition.flow_card_id for condition in conditions})
+    source_parameters: tuple[Any, ...] = (
+        organization_id,
+        conversation_id,
+        source_id_parameter,
+        organization_id,
+        conversation_id,
+        source_id_parameter,
+        organization_id,
+        conversation_id,
+        source_id_parameter,
+    )
+    if conditions:
+        participant_rows = conn.execute(
+            _card_answer_participants_sql(with_sources=bool(selected_source_ids)),
+            (
+                organization_id,
+                conversation_id,
+                *(source_parameters if selected_source_ids else ()),
+                organization_id,
+                conversation_id,
+                flow_card_parameter,
+                organization_id,
+                organization_id,
+            ),
+        ).fetchall()
+        evidence_rows = (
+            conn.execute(_SOURCE_EVIDENCE_SQL, source_parameters).fetchall()
+            if selected_source_ids
+            else []
+        )
+    elif selected_source_ids:
         participant_rows = conn.execute(
             _COHORT_PARTICIPANTS_SQL,
             (
@@ -388,6 +550,13 @@ def load_snapshot(
             (organization_id, conversation_id, organization_id, organization_id),
         ).fetchall()
         evidence_rows = []
+    answer_rows = (
+        conn.execute(
+            _CARD_ANSWERS_SQL, (organization_id, conversation_id, flow_card_parameter)
+        ).fetchall()
+        if conditions
+        else []
+    )
     vote_rows = conn.execute(
         _VOTES_SQL, (organization_id, conversation_id, vote_version_cutoff)
     ).fetchall()
@@ -429,9 +598,25 @@ def load_snapshot(
             for row in vote_rows
         ),
         source_ids=selected_source_ids,
+        card_answers=(
+            CardAnswer(
+                participant_id=str(row["participant_id"]),
+                flow_card_id=str(row["flow_card_id"]),
+                kind=str(row["kind"]),
+                answer=_coerce_answer(row["answer_json"]),
+            )
+            for row in answer_rows
+        ),
+        card_answer_filters=conditions,
         vote_version_cutoff=vote_version_cutoff,
         analysis_input_version_cutoff=analysis_input_version_cutoff,
     )
+
+
+def _coerce_answer(value: Any) -> Mapping[str, Any]:
+    if isinstance(value, str):
+        value = json.loads(value)
+    return value if isinstance(value, Mapping) else {}
 
 
 def _coerce_datetime(value: Any) -> datetime:
@@ -449,6 +634,8 @@ select_snapshot = build_snapshot
 
 
 __all__ = [
+    "CardAnswer",
+    "CardAnswerFilter",
     "DuplicateEffectiveVoteError",
     "MergeCycleError",
     "MissingMergeTargetError",
@@ -460,6 +647,7 @@ __all__ = [
     "SourceEvidence",
     "StoredVote",
     "build_snapshot",
+    "card_answer_matches",
     "is_vote_effective",
     "load_snapshot",
     "resolve_merge_roots",

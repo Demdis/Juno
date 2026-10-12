@@ -32,6 +32,7 @@ export type StatementExportSegmentKey = keyof StatementExportVotes;
 export interface StatementExportSegment {
 	key: StatementExportSegmentKey;
 	percent: number;
+	count: number;
 }
 
 export function statementExportSegments(votes: StatementExportVotes): StatementExportSegment[] {
@@ -41,7 +42,8 @@ export function statementExportSegments(votes: StatementExportVotes): StatementE
 	return (['agree', 'disagree', 'skip'] as const)
 		.map((key) => ({
 			key,
-			percent: Math.round((votes[key] / total) * 100)
+			percent: Math.round((votes[key] / total) * 100),
+			count: votes[key]
 		}))
 		.filter((segment) => segment.percent > 0);
 }

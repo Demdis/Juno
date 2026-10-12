@@ -1,19 +1,36 @@
 import * as m from '$lib/paraglide/messages';
+import type { ExportLanguageOption, ExportValues } from './export-options';
 import type {
 	StatementExportConsensus,
 	StatementExportGroup,
 	StatementExportLegend
 } from './statement-result';
 
-export interface StatementResultExportSource {
-	id: string;
+/** Chart content rendered in one export language. */
+export interface StatementResultExportContent {
 	statement: string;
 	groups: readonly StatementExportGroup[];
 	consensus?: StatementExportConsensus | null;
+	legend?: StatementExportLegend;
+}
+
+export interface StatementResultExportSource extends StatementResultExportContent {
+	id: string;
+	number?: number | null;
 	logoUrl?: string | null;
 	logoAlt?: string;
-	legend?: StatementExportLegend;
 	filename?: string;
+	/** Languages the export can be rendered in; omitted or one entry hides the choice. */
+	languages?: readonly ExportLanguageOption[];
+	/** Initial export language, normally the current viewing language. */
+	language?: string;
+	/** Initial values mode, normally the statement's current on-screen display. */
+	values?: ExportValues;
+	/**
+	 * Re-renders the content for another export language. Without it the export always uses the
+	 * content above.
+	 */
+	localize?: (language: string) => StatementResultExportContent;
 }
 
 export class StatementResultExportSession {

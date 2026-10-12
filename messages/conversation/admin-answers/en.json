@@ -1,0 +1,194 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_answers_summary_label": "Answer summary",
+	"conversation_admin_answers_participants": "Participants",
+	"conversation_admin_answers_participants_detail": "Voted or answered at least one card",
+	"conversation_admin_answers_card_responses": "Card responses",
+	"conversation_admin_answers_card_responses_detail": "Submissions across all special cards",
+	"conversation_admin_answers_average_reach": "Average reach",
+	"conversation_admin_answers_average_reach_detail": "Participants who reached each active card",
+	"conversation_admin_answers_active_cards": "Active cards",
+	"conversation_admin_answers_active_cards_detail": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} asks for an answer",
+				"countPlural=*": "{countText} ask for an answer"
+			}
+		}
+	],
+	"conversation_admin_answers_number": "Number",
+	"conversation_admin_answers_reach": "Reach",
+	"conversation_admin_answers_highlight": "Highlight",
+	"conversation_admin_answers_blank_count": "{count} blank",
+	"conversation_admin_answers_reach_note": "Reach is the share of conversation participants who submitted the card.",
+	"conversation_admin_answers_breakdown_title": "Answer breakdown",
+	"conversation_admin_answers_response_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} response",
+				"countPlural=*": "{countText} responses"
+			}
+		}
+	],
+	"conversation_admin_answers_highlight_mean": "Mean {mean} of {min}–{max}",
+	"conversation_admin_answers_highlight_written": "{count} written",
+	"conversation_admin_answers_highlight_provided": "{count} provided",
+	"conversation_admin_answers_status_draft": "Draft",
+	"conversation_admin_answers_status_archived": "Archived",
+	"conversation_admin_answers_responses": "Responses",
+	"conversation_admin_answers_latest_response": "Latest {date}",
+	"conversation_admin_answers_reach_detail": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Of {countText} conversation participant",
+				"countPlural=*": "Of {countText} conversation participants"
+			}
+		}
+	],
+	"conversation_admin_answers_answered": "Answered",
+	"conversation_admin_answers_answered_detail": "{percent} of responses",
+	"conversation_admin_answers_left_blank": "Left blank",
+	"conversation_admin_answers_left_blank_detail": "Submitted without an answer",
+	"conversation_admin_answers_removed_option": "(removed option)",
+	"conversation_admin_answers_more_options": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "+{countText} more option",
+				"countPlural=*": "+{countText} more options"
+			}
+		}
+	],
+	"conversation_admin_answers_blank_participants": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} participant left this card blank.",
+				"countPlural=*": "{countText} participants left this card blank."
+			}
+		}
+	],
+	"conversation_admin_answers_no_answers": "No answers yet.",
+	"conversation_admin_answers_options_share": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Share of {countText} participant who answered.",
+				"countPlural=*": "Share of {countText} participants who answered."
+			}
+		}
+	],
+	"conversation_admin_answers_options_share_multiple": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Share of {countText} participant who answered; participants could choose more than one option.",
+				"countPlural=*": "Share of {countText} participants who answered; participants could choose more than one option."
+			}
+		}
+	],
+	"conversation_admin_answers_mean": "Mean",
+	"conversation_admin_answers_median": "Median",
+	"conversation_admin_answers_scale_range": "of {min}–{max}",
+	"conversation_admin_answers_written_answers": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} written answer",
+				"countPlural=*": "{countText} written answers"
+			}
+		}
+	],
+	"conversation_admin_answers_addresses_provided": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} address provided",
+				"countPlural=*": "{countText} addresses provided"
+			}
+		}
+	],
+	"conversation_admin_answers_left_blank_count": "{count} left blank",
+	"conversation_admin_answers_email_hint": "Open the card to see the addresses.",
+	"conversation_admin_answers_acknowledgements": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} acknowledgement",
+				"countPlural=*": "{countText} acknowledgements"
+			}
+		}
+	],
+	"conversation_admin_answers_views": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} view",
+				"countPlural=*": "{countText} views"
+			}
+		}
+	],
+	"conversation_admin_answers_latest_other_answers": "Latest “Other” answers",
+	"conversation_admin_answers_latest_answers": "Latest answers",
+	"conversation_admin_answers_rating_bar_label": "Rating {value}: {count} ({percent})",
+	"conversation_admin_answers_rating_tooltip": "rated {value} · {percent}",
+	"conversation_admin_answers_other": "Other"
+}

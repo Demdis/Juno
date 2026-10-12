@@ -94,7 +94,11 @@
 		<Table.Root class="table-fixed min-w-[48rem]">
 			<Table.Header class="bg-muted/50">
 				<Table.Row>
-					<Table.Head class="w-[52%]">{m.organization_admin_table_statement()}</Table.Head>
+					<Table.Head class="w-[8%]">
+						<span aria-hidden="true">#</span>
+						<span class="sr-only">{m.organization_admin_table_number()}</span>
+					</Table.Head>
+					<Table.Head class="w-[44%]">{m.organization_admin_table_statement()}</Table.Head>
 					<Table.Head class="w-[16%]">{m.organization_admin_table_source()}</Table.Head>
 					<Table.Head class="w-[16%]">{m.organization_admin_table_status()}</Table.Head>
 					<Table.Head class="w-[16%]">{m.organization_admin_table_submitted()}</Table.Head>
@@ -103,6 +107,11 @@
 			<Table.Body>
 				{#each filteredStatements as statement, index (`${statement.id}-${index}`)}
 					<Table.Row class="transition-colors hover:bg-muted/35">
+						<Table.Cell class="text-muted-foreground tabular-nums">
+							<a href={resolve(statementHref(statement.id))} class="block hover:text-foreground">
+								#{statement.number}
+							</a>
+						</Table.Cell>
 						<Table.Cell class="max-w-0 whitespace-normal font-medium">
 							<a
 								href={resolve(statementHref(statement.id))}
@@ -146,7 +155,7 @@
 					</Table.Row>
 				{:else}
 					<Table.Row>
-						<Table.Cell colspan={4} class="h-28 text-center text-muted-foreground">
+						<Table.Cell colspan={5} class="h-28 text-center text-muted-foreground">
 							{m.organization_admin_no_statements()}
 						</Table.Cell>
 					</Table.Row>

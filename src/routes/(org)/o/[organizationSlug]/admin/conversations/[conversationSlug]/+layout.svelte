@@ -124,6 +124,17 @@
 			| `/o/${string}/admin/conversations/${string}/${string}`;
 		exact: boolean;
 	}>);
+	// The tab strip scrolls horizontally on narrow screens; keep the current tab visible after
+	// navigating to a section whose tab starts off-screen (e.g. Settings or Access).
+	const revealActiveTab = (tab: HTMLElement) => {
+		const strip = tab.parentElement;
+		if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+		const tabStart = tab.offsetLeft - strip.offsetLeft;
+		const tabEnd = tabStart + tab.offsetWidth;
+		if (tabStart < strip.scrollLeft || tabEnd > strip.scrollLeft + strip.clientWidth) {
+			strip.scrollLeft = tabStart - (strip.clientWidth - tab.offsetWidth) / 2;
+		}
+	};
 	const statusLabel = (status: string) =>
 		status === 'draft'
 			? m.organization_admin_status_draft()
@@ -187,8 +198,9 @@
 		</div>
 	</header>
 
+	<!-- On phones the tab strip bleeds to the screen edges so it reads as horizontally scrollable. -->
 	<nav
-		class="mt-8 flex gap-6 overflow-x-auto border-b"
+		class="-mx-4 mt-8 flex gap-5 overflow-x-auto overscroll-x-contain border-b px-4 [scrollbar-width:none] sm:mx-0 sm:gap-6 sm:px-0 [&::-webkit-scrollbar]:hidden"
 		aria-label={m.organization_admin_conversation_navigation_label()}
 	>
 		{#each navigation as item (item.href)}
@@ -198,7 +210,8 @@
 			<a
 				href={resolve(item.href)}
 				aria-current={active ? 'page' : undefined}
-				class="border-b-2 pb-3 text-sm font-medium whitespace-nowrap {active
+				{@attach active ? revealActiveTab : undefined}
+				class="shrink-0 rounded-t-sm border-b-2 pt-1 pb-3 text-sm font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset {active
 					? 'border-foreground text-foreground'
 					: 'border-transparent text-muted-foreground hover:text-foreground'}"
 			>

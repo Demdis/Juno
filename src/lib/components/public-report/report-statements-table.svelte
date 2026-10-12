@@ -1,27 +1,34 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import ArrowDownUpIcon from '@lucide/svelte/icons/arrow-down-up';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { DownloadSimpleIcon } from 'phosphor-svelte';
 	import {
 		StatementResultExport,
 		StatementResultExportSession,
+		type ExportLanguageOption,
 		type StatementResultExportSource
 	} from '$lib/components/export';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as m from '$lib/paraglide/messages';
-	import type { PublicReportStatementResult } from '$lib/public-report/contracts';
+	import type {
+		PublicReportStatementResult,
+		PublicReportVoteDisplay
+	} from '$lib/public-report/contracts';
 	import {
 		sortPublicReportStatements,
 		type PublicReportStatementSort
 	} from '$lib/public-report/statements';
-	import { formatClusterLabel } from '$lib/components/voting/cluster-map';
 	import ReportVoteBar from './report-vote-bar.svelte';
+	import VoteDisplayToggle from './vote-display-toggle.svelte';
+	import { statementResultExportSource, statementTextForLanguage } from './statement-export-source';
 
 	let {
 		statements,
 		language = 'en',
+		languages = [],
 		logoUrl = null,
 		logoAlt = '',
 		showGroupsInitially = false,
@@ -30,6 +37,8 @@
 	}: {
 		statements: readonly PublicReportStatementResult[];
 		language?: string;
+		/** Languages the report offers; exports can be rendered in any of them. */
+		languages?: readonly ExportLanguageOption[];
 		logoUrl?: string | null;
 		logoAlt?: string;
 		showGroupsInitially?: boolean;
@@ -39,6 +48,11 @@
 
 	let showGroups = $state(untrack(() => showGroupsInitially));
 	let sort = $state<PublicReportStatementSort>('number-ascending');
+	/** Statements the viewer flipped away from the default display; local, never persisted. */
+	const flippedStatements = new SvelteSet<string>();
+	const defaultVoteDisplay = $derived<PublicReportVoteDisplay>(
+		showVoteCounts ? 'counts' : 'percentages'
+	);
 	const exporter = new StatementResultExportSession();
 	const groups = $derived(statements[0]?.groups ?? []);
 	const sortOptions = $derived.by(() => {
@@ -78,40 +92,27 @@
 	const sorted = $derived(sortPublicReportStatements(statements, sort));
 
 	function textForLanguage(statement: PublicReportStatementResult) {
-		return (
-			statement.translations.find((translation) => translation.language === language)?.text ??
-			statement.text
-		);
+		return statementTextForLanguage(statement, language);
+	}
+
+	function voteDisplayFor(statementId: string): PublicReportVoteDisplay {
+		if (!flippedStatements.has(statementId)) return defaultVoteDisplay;
+		return defaultVoteDisplay === 'counts' ? 'percentages' : 'counts';
+	}
+
+	function toggleVoteDisplay(statementId: string) {
+		if (flippedStatements.has(statementId)) flippedStatements.delete(statementId);
+		else flippedStatements.add(statementId);
 	}
 
 	function exportSource(statement: PublicReportStatementResult): StatementResultExportSource {
-		return {
-			id: statement.statementId,
-			statement: textForLanguage(statement),
-			filename: `statement-${statement.statementNumber}`,
+		return statementResultExportSource(statement, {
+			language,
+			languages,
+			values: voteDisplayFor(statement.statementId),
 			logoUrl,
-			logoAlt,
-			legend: {
-				agree: m.conversation_export_legend_agreed(),
-				disagree: m.conversation_export_legend_disagreed(),
-				skip: m.conversation_export_legend_skipped()
-			},
-			consensus: {
-				label: m.conversation_export_overall(),
-				votes: statement.overall
-			},
-			groups: statement.groups.map((group) => ({
-				id: group.clusterId,
-				label: formatClusterLabel({ id: group.clusterId, label: group.label }, (id) =>
-					m.conversation_cluster_group_label({ id })
-				),
-				votes: {
-					agree: group.agree,
-					disagree: group.disagree,
-					skip: group.skip
-				}
-			}))
-		};
+			logoAlt
+		});
 	}
 </script>
 
@@ -168,7 +169,7 @@
 
 	<div class="mt-8 overflow-hidden rounded-[18px] border border-border bg-card">
 		<div
-			class="hidden grid-cols-[52px_minmax(0,1fr)_230px_36px] border-b border-border bg-muted/45 px-5 py-3 text-xs font-semibold text-muted-foreground md:grid"
+			class="hidden grid-cols-[52px_minmax(0,1fr)_230px_56px] border-b border-border bg-muted/45 px-5 py-3 text-xs font-semibold text-muted-foreground md:grid"
 		>
 			<span>#</span>
 			<span>{m.conversation_report_statement_column()}</span>
@@ -177,16 +178,24 @@
 		</div>
 		<ol class="divide-y divide-border">
 			{#each sorted as statement (statement.statementId)}
-				<li class="px-4 py-5 sm:px-5">
-					<div class="grid gap-4 md:grid-cols-[52px_minmax(0,1fr)_230px_36px] md:items-start">
-						<span class="text-xs font-semibold text-muted-foreground tabular-nums">
+				{@const voteDisplay = voteDisplayFor(statement.statementId)}
+				<li class="px-4 py-5 sm:px-5" data-vote-display={voteDisplay}>
+					<div
+						class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-3 md:grid-cols-[52px_minmax(0,1fr)_230px_56px] md:gap-4"
+					>
+						<span
+							class="self-center text-xs font-semibold text-muted-foreground tabular-nums md:self-start"
+						>
 							{statement.statementNumber}
 						</span>
-						<p class="text-sm leading-6 text-foreground" lang={language}>
-							{textForLanguage(statement)}
-						</p>
-						<ReportVoteBar votes={statement.overall} showCounts={showVoteCounts} />
-						<div class="flex justify-end md:pt-0.5">
+						<div
+							class="flex justify-end gap-0.5 md:col-start-4 md:row-start-1 md:pt-0.5"
+							data-statement-actions
+						>
+							<VoteDisplayToggle
+								display={voteDisplay}
+								ontoggle={() => toggleVoteDisplay(statement.statementId)}
+							/>
 							<Button
 								variant="ghost"
 								size="icon-xs"
@@ -197,6 +206,12 @@
 								<DownloadSimpleIcon class="size-3.5" />
 							</Button>
 						</div>
+						<p class="col-span-2 text-sm leading-6 text-foreground md:col-span-1" lang={language}>
+							{textForLanguage(statement)}
+						</p>
+						<div class="col-span-2 md:col-span-1">
+							<ReportVoteBar votes={statement.overall} display={voteDisplay} />
+						</div>
 					</div>
 					{#if showGroups}
 						<div
@@ -205,7 +220,7 @@
 							{#each statement.groups as group (group.clusterId)}
 								<div class="rounded-xl bg-muted/45 p-3">
 									<p class="mb-2 text-xs font-semibold text-foreground">{group.label}</p>
-									<ReportVoteBar votes={group} compact showCounts={showVoteCounts} />
+									<ReportVoteBar votes={group} compact display={voteDisplay} />
 								</div>
 							{/each}
 						</div>

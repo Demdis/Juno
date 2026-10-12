@@ -1,0 +1,17 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_admin_activity_title": "Aktywność konwersacji",
+	"organization_admin_activity_description": "Skumulowana aktywność w czasie. Wybierz wskaźnik, a następnie w legendzie pokaż lub ukryj jego serie.",
+	"organization_admin_activity_chart_label": "Skumulowana aktywność wybranego wskaźnika w czasie",
+	"organization_admin_activity_empty": "Migawki aktywności pojawią się po zarejestrowaniu stwierdzeń i głosów.",
+	"organization_admin_activity_metrics_label": "Wskaźnik aktywności",
+	"organization_admin_activity_metric_votes": "Głosy",
+	"organization_admin_activity_metric_participants": "Uczestnicy",
+	"organization_admin_activity_metric_statements": "Stwierdzenia",
+	"organization_admin_activity_series_label": "Wyświetlane serie",
+	"organization_admin_activity_series_all": "Wszystkie",
+	"organization_admin_activity_series_clustered": "W grupach",
+	"organization_admin_activity_series_unclustered": "Poza grupami",
+	"organization_admin_activity_breakdown_help": "Seria „W grupach” obejmuje uczestników przypisanych do grupy w najnowszej opublikowanej analizie; „Poza grupami” obejmuje wszystkich pozostałych.",
+	"organization_admin_activity_breakdown_unavailable": "Opublikuj analizę, aby podzielić dane na uczestników w grupach i poza grupami."
+}

@@ -41,6 +41,7 @@ export type ExploratoryAnalysisErrorCode =
 	| 'configuration-invalid'
 	| 'source-not-found'
 	| 'statement-not-found'
+	| 'card-answer-filter-invalid'
 	| 'not-found';
 
 export class ExploratoryAnalysisError extends Error {
@@ -241,6 +242,7 @@ export const createConversationExploratoryAnalysesRepository = (
 								configurationSha256: validated.configurationSha256,
 								selectedSourceCount: validated.configuration.sourceIds?.length ?? 0,
 								statementWeightCount: validated.configuration.statementWeights?.length ?? 0,
+								cardAnswerFilterCount: validated.configuration.cardAnswerFilters?.length ?? 0,
 								inputVersion: conversation.analysisInputVersion,
 								voteVersion: conversation.voteVersion
 							}

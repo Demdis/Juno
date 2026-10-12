@@ -7,7 +7,24 @@
 	"conversation_report_sort_group_agree": "{group}: najwyższy udział zgody",
 	"conversation_report_sort_group_disagree": "{group}: najwyższy udział sprzeciwu",
 	"conversation_report_sort_group_skip": "{group}: najwyższy udział pominięć",
-	"conversation_report_agree_count": "Zgoda {count} ({percentage}%)",
-	"conversation_report_disagree_count": "Sprzeciw {count} ({percentage}%)",
-	"conversation_report_skip_count": "Pominięto {count} ({percentage}%)"
+	"conversation_report_votes_show_counts": "Pokaż liczbę głosów",
+	"conversation_report_votes_show_percentages": "Pokaż procenty",
+	"conversation_report_votes_agree_count_percent": "{count} zgadza się ({percentage}%)",
+	"conversation_report_votes_disagree_count_percent": "{count} nie zgadza się ({percentage}%)",
+	"conversation_report_votes_skip_count_percent": "{count} pominęło ({percentage}%)",
+	"conversation_report_votes_total": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} głos",
+				"countPlural=few": "{countText} głosy",
+				"countPlural=*": "{countText} głosów"
+			}
+		}
+	]
 }

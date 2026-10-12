@@ -3,7 +3,7 @@
 	import FileChartColumnIcon from '@lucide/svelte/icons/file-chart-column';
 	import HillsBackground from '$lib/components/hills-background.svelte';
 	import OverlayScrollbar from '$lib/components/overlay-scrollbar.svelte';
-	import { PublicReport } from '$lib/components/public-report';
+	import { DownloadReportBundle, PublicReport } from '$lib/components/public-report';
 	import { VotingLanguageSelector } from '$lib/components/voting';
 	import { resolveConversationSurfaceContent } from '$lib/conversation-surface-content';
 	import * as m from '$lib/paraglide/messages';
@@ -43,7 +43,24 @@
 	<main
 		class="relative z-10 mx-auto w-full max-w-[1180px] px-4 py-8 pb-[clamp(220px,24vw,380px)] sm:px-8 sm:py-12"
 	>
-		<div class="mb-5 flex justify-end">
+		<div class="mb-5 flex flex-wrap items-center justify-end gap-2">
+			{#if data.report}
+				<DownloadReportBundle
+					report={data.report}
+					language={selectedLanguage}
+					languages={data.conversation.languages}
+					filenameStem={`${data.conversation.slug}-report`}
+					bundle={() => ({
+						source: { kind: 'saved-report' },
+						organization: { slug: data.organization.slug },
+						conversation: { slug: data.conversation.slug, title: data.conversation.title },
+						configuration: data.bundleConfiguration
+					})}
+					size="sm"
+					shape="pill"
+					class="bg-card/95 shadow-none backdrop-blur"
+				/>
+			{/if}
 			<VotingLanguageSelector
 				languages={data.conversation.languages}
 				currentLanguage={selectedLanguage}
@@ -56,6 +73,7 @@
 				headerMarkdown={reportContent.headerMarkdown}
 				report={data.report}
 				language={selectedLanguage}
+				languages={data.conversation.languages}
 				personalizedMap={false}
 			/>
 		{:else}

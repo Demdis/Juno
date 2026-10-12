@@ -57,7 +57,14 @@ import {
 	createOrganizationEventInsert,
 	createOrganizationEventRecord
 } from '$lib/server/organization-events';
-import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, lte, max, sql } from 'drizzle-orm';
+import { union } from 'drizzle-orm/pg-core';
+import { summarizeFlowCardAnswers } from '$lib/conversation-flow/answer-summary';
+import {
+	CARD_ANSWER_FILTER_KINDS,
+	cardAnswerFilterOptions
+} from '$lib/conversation-flow/card-answer-filter';
+import { flowCardTitle } from '$lib/conversation-flow/format-answer';
 
 export type ConversationLifecycleStatus = 'draft' | 'open' | 'closed' | 'archived';
 export type ConversationLifecycleTarget = Exclude<ConversationLifecycleStatus, 'archived'>;
@@ -739,7 +746,24 @@ export const createOrganizationsRepository = (
 		await authorization.requireConversationPermission(organizationId, conversationId, {
 			analysis: ['read']
 		});
-		const [statementRows, voteRows, participantRows] = await Promise.all([
+		// Clustering membership comes from the active published analysis result. A participant
+		// without a row in that result is "unclustered"; the flag is applied to the whole history.
+		const activePublication = and(
+			eq(conversationAnalysisPublications.organizationId, votes.organizationId),
+			eq(conversationAnalysisPublications.conversationId, votes.conversationId)
+		);
+		const activeClusterMembership = and(
+			eq(clusterResultParticipants.organizationId, votes.organizationId),
+			eq(clusterResultParticipants.conversationId, votes.conversationId),
+			eq(clusterResultParticipants.resultId, conversationAnalysisPublications.activeResultId),
+			eq(clusterResultParticipants.participantId, votes.participantId)
+		);
+		const validConversationVotes = and(
+			eq(votes.organizationId, organizationId),
+			eq(votes.conversationId, conversationId),
+			isNull(voteInvalidations.voteId)
+		);
+		const [statementRows, voteRows, participantRows, publicationRows] = await Promise.all([
 			organizationDatabase
 				.select({ createdAt: statements.createdAt })
 				.from(statements)
@@ -751,40 +775,48 @@ export const createOrganizationsRepository = (
 				)
 				.orderBy(asc(statements.createdAt), asc(statements.id)),
 			organizationDatabase
-				.select({ castAt: votes.castAt })
-				.from(votes)
-				.leftJoin(voteInvalidations, eq(voteInvalidations.voteId, votes.id))
-				.where(
-					and(
-						eq(votes.organizationId, organizationId),
-						eq(votes.conversationId, conversationId),
-						isNull(voteInvalidations.voteId)
-					)
-				)
-				.orderBy(asc(votes.castAt), asc(votes.id)),
-			organizationDatabase
 				.select({
-					firstSubmittedAt: sql<number>`min(${votes.castAt})`
+					castAt: votes.castAt,
+					clustered: sql<boolean>`${clusterResultParticipants.participantId} is not null`
 				})
 				.from(votes)
 				.leftJoin(voteInvalidations, eq(voteInvalidations.voteId, votes.id))
+				.leftJoin(conversationAnalysisPublications, activePublication)
+				.leftJoin(clusterResultParticipants, activeClusterMembership)
+				.where(validConversationVotes)
+				.orderBy(asc(votes.castAt), asc(votes.id)),
+			organizationDatabase
+				.select({
+					firstSubmittedAt: sql<number>`min(${votes.castAt})`,
+					clustered: sql<boolean>`bool_or(${clusterResultParticipants.participantId} is not null)`
+				})
+				.from(votes)
+				.leftJoin(voteInvalidations, eq(voteInvalidations.voteId, votes.id))
+				.leftJoin(conversationAnalysisPublications, activePublication)
+				.leftJoin(clusterResultParticipants, activeClusterMembership)
+				.where(validConversationVotes)
+				.groupBy(votes.participantId)
+				.orderBy(sql`min(${votes.castAt})`),
+			organizationDatabase
+				.select({ activeResultId: conversationAnalysisPublications.activeResultId })
+				.from(conversationAnalysisPublications)
 				.where(
 					and(
-						eq(votes.organizationId, organizationId),
-						eq(votes.conversationId, conversationId),
-						isNull(voteInvalidations.voteId)
+						eq(conversationAnalysisPublications.organizationId, organizationId),
+						eq(conversationAnalysisPublications.conversationId, conversationId)
 					)
 				)
-				.groupBy(votes.participantId)
-				.orderBy(sql`min(${votes.castAt})`)
+				.limit(1)
 		]);
 
 		return {
+			clusteringPublished: publicationRows.length > 0,
 			statementCreatedAt: statementRows.map((statement) => statement.createdAt),
-			voteCastAt: voteRows.map((vote) => vote.castAt),
-			participantFirstSubmittedAt: participantRows.map(
-				(participant) => new Date(Number(participant.firstSubmittedAt))
-			)
+			votes: voteRows.map((vote) => ({ castAt: vote.castAt, clustered: Boolean(vote.clustered) })),
+			participants: participantRows.map((participant) => ({
+				firstSubmittedAt: new Date(Number(participant.firstSubmittedAt)),
+				clustered: Boolean(participant.clustered)
+			}))
 		};
 	},
 
@@ -943,6 +975,7 @@ export const createOrganizationsRepository = (
 		return organizationDatabase
 			.select({
 				id: conversationFlowCards.id,
+				number: conversationFlowCards.number,
 				kind: conversationFlowCards.kind,
 				status: conversationFlowCards.status,
 				position: conversationFlowCards.position,
@@ -966,55 +999,260 @@ export const createOrganizationsRepository = (
 			);
 	},
 
-	async listConversationFlowCardAnswerSummaries(organizationId: string, conversationId: string) {
+	/**
+	 * Cards a custom report or exploratory analysis can filter participants by, with the values the
+	 * server accepts for each. Archived cards stay available because their answers remain valid
+	 * historical evidence; drafts are omitted because nobody can have answered them.
+	 */
+	async listReportFilterFlowCards(organizationId: string, conversationId: string) {
+		await authorization.requireConversationPermission(organizationId, conversationId, {
+			report: ['edit']
+		});
+		const cards = await organizationDatabase
+			.select({
+				id: conversationFlowCards.id,
+				number: conversationFlowCards.number,
+				kind: conversationFlowCards.kind,
+				status: conversationFlowCards.status,
+				config: conversationFlowCards.config
+			})
+			.from(conversationFlowCards)
+			.where(
+				and(
+					eq(conversationFlowCards.organizationId, organizationId),
+					eq(conversationFlowCards.conversationId, conversationId),
+					inArray(conversationFlowCards.kind, [...CARD_ANSWER_FILTER_KINDS]),
+					inArray(conversationFlowCards.status, ['active', 'archived'])
+				)
+			)
+			.orderBy(
+				sql`case when ${conversationFlowCards.status} = 'active' then 0 else 1 end`,
+				sql`case when ${conversationFlowCards.position} is null then 1 else 0 end`,
+				asc(conversationFlowCards.position),
+				asc(conversationFlowCards.createdAt),
+				asc(conversationFlowCards.id)
+			);
+		return cards.flatMap((card) => {
+			const options = cardAnswerFilterOptions(card);
+			return options
+				? [
+						{
+							id: card.id,
+							number: card.number,
+							status: card.status,
+							title: flowCardTitle(card.config, ''),
+							...options
+						}
+					]
+				: [];
+		});
+	},
+
+	/**
+	 * Aggregated special-card answers for the administration Answers pages. Counts, option
+	 * distributions, rating statistics, and a few recent free-text samples are computed in Postgres
+	 * so the overview never ships individual answers or participant identities to the browser.
+	 */
+	async listConversationFlowCardAnswerSummaries(
+		organizationId: string,
+		conversationId: string,
+		options: { flowCardId?: string } = {}
+	) {
 		await authorization.requireConversationPermission(organizationId, conversationId, {
 			participantData: ['read']
 		});
-		const [cards, countRows] = await Promise.all([
+		const { flowCardId } = options;
+		const cardScope = and(
+			eq(conversationFlowCards.organizationId, organizationId),
+			eq(conversationFlowCards.conversationId, conversationId),
+			flowCardId ? eq(conversationFlowCards.id, flowCardId) : undefined
+		);
+		const submissionScope = and(
+			eq(conversationCardSubmissions.organizationId, organizationId),
+			eq(conversationCardSubmissions.conversationId, conversationId),
+			eq(conversationCardSubmissions.subjectType, 'flow-card'),
+			flowCardId ? eq(conversationCardSubmissions.subjectId, flowCardId) : undefined
+		);
+		const answerScope = and(
+			eq(metadataAnswers.organizationId, organizationId),
+			eq(metadataAnswers.conversationId, conversationId),
+			flowCardId ? eq(metadataAnswers.flowCardId, flowCardId) : undefined
+		);
+		const answered = sql`(
+			nullif(btrim(${metadataAnswers.answer} ->> 'value'), '') is not null
+			or (jsonb_typeof(${metadataAnswers.answer} -> 'values') = 'array'
+				and jsonb_array_length(${metadataAnswers.answer} -> 'values') > 0)
+			or nullif(btrim(${metadataAnswers.answer} ->> 'otherText'), '') is not null
+		)`;
+		const ratingValue = sql`case when ${metadataAnswers.kind} = 'rating'
+			and jsonb_typeof(${metadataAnswers.answer} -> 'value') = 'number'
+			then (${metadataAnswers.answer} ->> 'value')::numeric end`;
+		const sampleText = sql<string>`coalesce(
+			nullif(btrim(${metadataAnswers.answer} ->> 'otherText'), ''),
+			case when ${metadataAnswers.kind} in ('short-text', 'long-text')
+				then nullif(btrim(${metadataAnswers.answer} ->> 'value'), '') end
+		)`;
+		const reachedParticipants = union(
 			organizationDatabase
-				.select({
-					id: conversationFlowCards.id,
-					kind: conversationFlowCards.kind,
-					status: conversationFlowCards.status,
-					position: conversationFlowCards.position,
-					config: conversationFlowCards.config
-				})
-				.from(conversationFlowCards)
+				.select({ participantId: votes.participantId })
+				.from(votes)
+				.leftJoin(voteInvalidations, eq(voteInvalidations.voteId, votes.id))
 				.where(
 					and(
-						eq(conversationFlowCards.organizationId, organizationId),
-						eq(conversationFlowCards.conversationId, conversationId)
+						eq(votes.organizationId, organizationId),
+						eq(votes.conversationId, conversationId),
+						isNull(voteInvalidations.voteId)
 					)
-				)
-				.orderBy(
-					sql`case when ${conversationFlowCards.status} = 'active' then 0 else 1 end`,
-					sql`case when ${conversationFlowCards.position} is null then 1 else 0 end`,
-					asc(conversationFlowCards.position),
-					asc(conversationFlowCards.createdAt),
-					asc(conversationFlowCards.id)
 				),
 			organizationDatabase
-				.select({
-					flowCardId: conversationCardSubmissions.subjectId,
-					total: count()
-				})
+				.select({ participantId: conversationCardSubmissions.participantId })
 				.from(conversationCardSubmissions)
 				.where(
 					and(
 						eq(conversationCardSubmissions.organizationId, organizationId),
-						eq(conversationCardSubmissions.conversationId, conversationId),
-						eq(conversationCardSubmissions.subjectType, 'flow-card')
+						eq(conversationCardSubmissions.conversationId, conversationId)
 					)
 				)
-				.groupBy(conversationCardSubmissions.subjectId)
-		]);
-		const answerCountByCardId = new Map(
-			countRows.map((row) => [row.flowCardId, Number(row.total)])
-		);
-		return cards.map((card) => ({
-			...card,
-			answerCount: answerCountByCardId.get(card.id) ?? 0
-		}));
+		).as('reached_participant');
+		const rankedSamples = organizationDatabase
+			.select({
+				id: metadataAnswers.id,
+				flowCardId: metadataAnswers.flowCardId,
+				text: sampleText.as('sample_text'),
+				answeredAt: metadataAnswers.answeredAt,
+				rank: sql<number>`row_number() over (
+					partition by ${metadataAnswers.flowCardId}
+					order by ${metadataAnswers.answeredAt} desc, ${metadataAnswers.id} asc
+				)`.as('sample_rank')
+			})
+			.from(metadataAnswers)
+			.where(and(answerScope, sql`${sampleText} is not null`))
+			.as('ranked_sample');
+
+		const [cards, [reached], submissionRows, answerRows, bucketRows, sampleRows] =
+			await Promise.all([
+				organizationDatabase
+					.select({
+						id: conversationFlowCards.id,
+						number: conversationFlowCards.number,
+						kind: conversationFlowCards.kind,
+						status: conversationFlowCards.status,
+						position: conversationFlowCards.position,
+						config: conversationFlowCards.config
+					})
+					.from(conversationFlowCards)
+					.where(cardScope)
+					.orderBy(
+						sql`case when ${conversationFlowCards.status} = 'active' then 0 else 1 end`,
+						sql`case when ${conversationFlowCards.position} is null then 1 else 0 end`,
+						asc(conversationFlowCards.position),
+						asc(conversationFlowCards.createdAt),
+						asc(conversationFlowCards.id)
+					),
+				organizationDatabase.select({ total: count() }).from(reachedParticipants),
+				organizationDatabase
+					.select({
+						flowCardId: conversationCardSubmissions.subjectId,
+						total: count(),
+						lastSubmittedAt: max(conversationCardSubmissions.submittedAt)
+					})
+					.from(conversationCardSubmissions)
+					.where(submissionScope)
+					.groupBy(conversationCardSubmissions.subjectId),
+				organizationDatabase
+					.select({
+						flowCardId: metadataAnswers.flowCardId,
+						answered: sql<number>`count(*) filter (where ${answered})`.mapWith(Number),
+						ratingMean: sql<number | null>`avg(${ratingValue})::float8`,
+						ratingMedian: sql<
+							number | null
+						>`percentile_cont(0.5) within group (order by ${ratingValue})`
+					})
+					.from(metadataAnswers)
+					.where(answerScope)
+					.groupBy(metadataAnswers.flowCardId),
+				organizationDatabase
+					.select({
+						flowCardId: metadataAnswers.flowCardId,
+						value: sql<string | null>`answer_bucket.value`,
+						other: sql<boolean>`answer_bucket.other`,
+						total: sql<number>`count(*)`.mapWith(Number)
+					})
+					.from(metadataAnswers)
+					.innerJoin(
+						sql`lateral (
+							select selected.value, false as other
+							from jsonb_array_elements_text(
+								case when ${metadataAnswers.kind} = 'multiple-select'
+									and jsonb_typeof(${metadataAnswers.answer} -> 'values') = 'array'
+								then ${metadataAnswers.answer} -> 'values' else '[]'::jsonb end
+							) as selected(value)
+							union all
+							select ${metadataAnswers.answer} ->> 'value', false
+							where ${metadataAnswers.kind} in ('agreement', 'single-select', 'rating')
+								and jsonb_typeof(${metadataAnswers.answer} -> 'value') in ('string', 'number')
+							union all
+							select null, true
+							where nullif(btrim(${metadataAnswers.answer} ->> 'otherText'), '') is not null
+						) as answer_bucket`,
+						sql`true`
+					)
+					.where(answerScope)
+					.groupBy(metadataAnswers.flowCardId, sql`answer_bucket.value`, sql`answer_bucket.other`),
+				organizationDatabase
+					.select({
+						id: rankedSamples.id,
+						flowCardId: rankedSamples.flowCardId,
+						text: rankedSamples.text,
+						answeredAt: rankedSamples.answeredAt
+					})
+					.from(rankedSamples)
+					.where(lte(rankedSamples.rank, 3))
+					.orderBy(asc(rankedSamples.flowCardId), asc(rankedSamples.rank))
+			]);
+
+		const submissionsByCardId = new Map(submissionRows.map((row) => [row.flowCardId, row]));
+		const answersByCardId = new Map(answerRows.map((row) => [row.flowCardId, row]));
+		const groupByCard = <T extends { flowCardId: string }>(rows: T[]) => {
+			const grouped = new Map<string, T[]>();
+			for (const row of rows)
+				grouped.set(row.flowCardId, [...(grouped.get(row.flowCardId) ?? []), row]);
+			return grouped;
+		};
+		const bucketsByCardId = groupByCard(bucketRows);
+		const samplesByCardId = groupByCard(sampleRows);
+		const nullableNumber = (value: unknown) =>
+			value === null || value === undefined ? null : Number(value);
+
+		return {
+			participantCount: Number(reached?.total ?? 0),
+			cards: cards.map((card) => {
+				const submissions = submissionsByCardId.get(card.id);
+				const answers = answersByCardId.get(card.id);
+				const responseCount = Number(submissions?.total ?? 0);
+				return {
+					...card,
+					answerCount: responseCount,
+					summary: summarizeFlowCardAnswers(card, {
+						responseCount,
+						answeredCount: answers?.answered ?? 0,
+						lastResponseAt: submissions?.lastSubmittedAt ?? null,
+						ratingMean: nullableNumber(answers?.ratingMean),
+						ratingMedian: nullableNumber(answers?.ratingMedian),
+						buckets: (bucketsByCardId.get(card.id) ?? []).map((row) => ({
+							value: row.value,
+							other: row.other,
+							count: row.total
+						})),
+						samples: (samplesByCardId.get(card.id) ?? []).map((row) => ({
+							id: row.id,
+							text: row.text,
+							answeredAt: row.answeredAt
+						}))
+					})
+				};
+			})
+		};
 	},
 
 	async listConversationFlowCardAnswers(
@@ -1028,6 +1266,7 @@ export const createOrganizationsRepository = (
 		const [card] = await organizationDatabase
 			.select({
 				id: conversationFlowCards.id,
+				number: conversationFlowCards.number,
 				kind: conversationFlowCards.kind,
 				status: conversationFlowCards.status,
 				position: conversationFlowCards.position,
@@ -1167,6 +1406,7 @@ export const createOrganizationsRepository = (
 			organizationDatabase
 				.select({
 					id: conversationFlowCards.id,
+					number: conversationFlowCards.number,
 					kind: conversationFlowCards.kind,
 					status: conversationFlowCards.status,
 					position: conversationFlowCards.position,
@@ -1995,6 +2235,7 @@ export const createOrganizationsRepository = (
 		const statementRows = await organizationDatabase
 			.select({
 				id: statements.id,
+				number: statements.number,
 				participantId: statements.participantId,
 				body: statements.body,
 				createdAt: statements.createdAt
@@ -2375,6 +2616,7 @@ export const createOrganizationsRepository = (
 		const [statement] = await organizationDatabase
 			.select({
 				id: statements.id,
+				number: statements.number,
 				participantId: statements.participantId,
 				body: statements.body,
 				originalLanguage: statements.originalLanguage,
@@ -2678,6 +2920,7 @@ export const createOrganizationsRepository = (
 		const rows = await organizationDatabase
 			.select({
 				id: statements.id,
+				number: statements.number,
 				body: statements.body,
 				authorName: statements.authorName,
 				status: statements.status,

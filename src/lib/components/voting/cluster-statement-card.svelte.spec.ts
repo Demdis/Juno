@@ -44,4 +44,37 @@ describe('ClusterStatementCard', () => {
 		await page.getByText(props.text).click();
 		await expect.element(page.getByText('50% of Group A skipped this statement')).toBeVisible();
 	});
+
+	it('flips the detail face between percentages and vote counts', async () => {
+		await render(ClusterStatementCard, {
+			...props,
+			variant: 'group',
+			groupId: 'group-a',
+			groupLabel: 'Group A',
+			groups: [{ clusterId: 'group-a', label: 'Group A', percentage: 0.75 }],
+			agreementPercentage: 0.75,
+			agreementCoefficient: 0.5,
+			disagreementCoefficient: 0,
+			voteCounts: [{ clusterId: 'group-a', agree: 3, disagree: 1, skip: 2, participants: 8 }]
+		});
+
+		// The switch belongs to the detail face and stays inert until that face is shown.
+		const toggle = page.getByRole('button', { name: 'Show vote counts' });
+		expect(toggle.element().closest('[inert]')).not.toBeNull();
+
+		await page.getByText(props.text).click();
+		await expect.element(page.getByText('75% of Group A agreed with this statement')).toBeVisible();
+		await expect.element(toggle).toHaveAttribute('aria-pressed', 'false');
+		expect(toggle.element().closest('[inert]')).toBeNull();
+
+		await toggle.click();
+		await expect.element(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(page.getByText('Agreed in Group A: 3 of 4 (75%)')).toBeVisible();
+		await expect.element(page.getByText('3/4')).toBeInTheDocument();
+		// Switching the display does not close the card.
+		await expect.element(page.getByRole('button', { name: 'Hide group agreement' })).toBeVisible();
+
+		await toggle.click();
+		await expect.element(page.getByText('75% of Group A agreed with this statement')).toBeVisible();
+	});
 });

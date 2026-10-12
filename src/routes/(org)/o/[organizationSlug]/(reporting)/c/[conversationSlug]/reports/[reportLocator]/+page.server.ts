@@ -5,6 +5,7 @@ import {
 	loadPublishedUnpersonalizedPublicReport,
 	loadUnpersonalizedPublicReportForResult
 } from '$lib/server/conversation-live';
+import { loadSavedReportBundleConfiguration } from '$lib/server/report-bundle-configuration';
 import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
@@ -16,7 +17,8 @@ export const load: PageServerLoad = async (event) => {
 		'referrer-policy': 'no-referrer'
 	});
 	const { organization } = await event.parent();
-	const { authorization, reports } = createRequestOrganizationsContext(event);
+	const context = createRequestOrganizationsContext(event);
+	const { authorization, reports } = context;
 	const resolved = await reports.resolveForViewing(
 		organization.id,
 		event.params.conversationSlug,
@@ -35,22 +37,34 @@ export const load: PageServerLoad = async (event) => {
 	}
 
 	const configuredLanguages = [resolved.defaultLanguage, ...resolved.additionalLanguages];
-	const report = resolved.usesCanonicalAnalysis
-		? await loadPublishedUnpersonalizedPublicReport(
-				event.platform!.env,
-				organization.id,
-				resolved.conversationId
-			)
-		: resolved.activeResultId
-			? await loadUnpersonalizedPublicReportForResult(
+	const [report, bundleConfiguration] = await Promise.all([
+		resolved.usesCanonicalAnalysis
+			? loadPublishedUnpersonalizedPublicReport(
 					event.platform!.env,
 					organization.id,
-					resolved.conversationId,
-					resolved.activeResultId
+					resolved.conversationId
 				)
-			: null;
+			: resolved.activeResultId
+				? loadUnpersonalizedPublicReportForResult(
+						event.platform!.env,
+						organization.id,
+						resolved.conversationId,
+						resolved.activeResultId
+					)
+				: Promise.resolve(null),
+		// Only report editors receive the configuration for "Download all"; every other viewer,
+		// including anonymous public viewers, gets null and a public-only bundle.
+		loadSavedReportBundleConfiguration(
+			context,
+			organization.id,
+			resolved.conversationId,
+			resolved.reportId
+		)
+	]);
 	return {
+		bundleConfiguration,
 		conversation: {
+			slug: event.params.conversationSlug,
 			title: resolved.title,
 			defaultLanguage: resolved.defaultLanguage,
 			reportContent: resolved.reportContent,

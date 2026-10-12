@@ -221,4 +221,27 @@ describe.skipIf(!database)('conversation source summary', () => {
 			{ analysis: ['read'] }
 		);
 	});
+
+	it('marks all activity as unclustered when no analysis is published', async () => {
+		if (!database) return;
+		const authorization = {
+			user: { id: 'summary-admin', isAnonymous: false },
+			require: vi.fn().mockResolvedValue(undefined),
+			requireConversationPermission: vi.fn().mockResolvedValue(undefined)
+		} as unknown as OrganizationAuthorization;
+		const repository = createOrganizationsRepository({} as ControlDb, database, authorization);
+
+		const activity = await repository.listConversationActivity(organizationId, conversationId);
+		expect(activity.clusteringPublished).toBe(false);
+		expect(activity.statementCreatedAt).toHaveLength(2);
+		expect(activity.votes).toHaveLength(3);
+		expect(activity.votes.every((vote) => !vote.clustered)).toBe(true);
+		expect(activity.participants).toHaveLength(3);
+		expect(activity.participants.every((participant) => !participant.clustered)).toBe(true);
+		expect(authorization.requireConversationPermission).toHaveBeenCalledWith(
+			organizationId,
+			conversationId,
+			{ analysis: ['read'] }
+		);
+	});
 });

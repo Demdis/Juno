@@ -1,7 +1,11 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { ReportClusterAnalysis, ReportStatementsTable } from '$lib/components/public-report';
+	import {
+		DownloadReportBundle,
+		ReportClusterAnalysis,
+		ReportStatementsTable
+	} from '$lib/components/public-report';
 	import { VotingLanguageSelector } from '$lib/components/voting';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
@@ -96,6 +100,29 @@
 					? `+${formatNumber(value)}`
 					: formatNumber(value);
 
+	const resultReady = $derived(
+		!pending &&
+			currentRunState.status !== 'failed' &&
+			currentRunState.status !== 'insufficient-data' &&
+			Boolean(exploratoryReport)
+	);
+	const bundleContext = () => ({
+		source: {
+			kind: 'exploratory-run' as const,
+			run: {
+				id: data.run.id,
+				status: currentRunState.status,
+				requestedAt: data.run.requestedAt,
+				completedAt: currentRunState.completedAt,
+				targetInputVersion: data.run.targetInputVersion,
+				targetVoteVersion: data.run.targetVoteVersion
+			}
+		},
+		organization: { slug: data.organization.slug },
+		conversation: { slug: data.conversation.slug, title: data.conversation.title },
+		configuration: data.bundleConfiguration
+	});
+
 	async function chooseLanguage(language: string) {
 		if (isLocale(language)) await setLocale(language);
 		selectedLanguage = language;
@@ -125,13 +152,30 @@
 					sources: data.run.selectedSourceCount,
 					statements: data.run.statementWeightCount
 				})}
+				{#if data.run.cardAnswerFilterCount > 0}
+					· {m.conversation_admin_report_config_condition_count({
+						count: data.run.cardAnswerFilterCount
+					})}
+				{/if}
 			</p>
 		</div>
-		<VotingLanguageSelector
-			{languages}
-			currentLanguage={selectedLanguage}
-			onchange={chooseLanguage}
-		/>
+		<div class="flex flex-wrap items-center gap-2">
+			{#if resultReady && exploratoryReport}
+				<DownloadReportBundle
+					report={exploratoryReport}
+					language={selectedLanguage}
+					{languages}
+					filenameStem={`${data.conversation.slug}-custom-analysis-${data.run.id.slice(0, 8)}`}
+					bundle={bundleContext}
+					size="sm"
+				/>
+			{/if}
+			<VotingLanguageSelector
+				{languages}
+				currentLanguage={selectedLanguage}
+				onchange={chooseLanguage}
+			/>
+		</div>
 	</header>
 
 	{#if pending}
@@ -160,6 +204,7 @@
 			<ExploratoryAnalysisForm
 				sources={data.configurationOptions.sources}
 				statements={data.configurationOptions.statements}
+				flowCards={data.configurationOptions.flowCards}
 				initialConfiguration={form?.configuration ?? data.run.configuration}
 				message={form?.message}
 				compact
@@ -189,6 +234,7 @@
 			<ExploratoryAnalysisForm
 				sources={data.configurationOptions.sources}
 				statements={data.configurationOptions.statements}
+				flowCards={data.configurationOptions.flowCards}
 				initialConfiguration={form?.configuration ?? data.run.configuration}
 				message={form?.message}
 				compact
@@ -212,10 +258,12 @@
 					report={selectedReport}
 					language={selectedLanguage}
 					personalizedMap={false}
+					showVoteCounts
 				/>
 				<ReportStatementsTable
 					statements={selectedReport.statements}
 					language={selectedLanguage}
+					{languages}
 					showGroupsInitially
 					showVoteCounts
 					detailedSorting

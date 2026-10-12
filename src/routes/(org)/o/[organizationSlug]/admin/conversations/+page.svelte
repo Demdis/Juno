@@ -71,6 +71,8 @@
 			return language.toUpperCase();
 		}
 	};
+	const conversationHref = (slug: string) =>
+		`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(slug)}` as `/o/${string}/admin/conversations/${string}`;
 	const formatNumber = (value: number) => new Intl.NumberFormat(getLocale()).format(value);
 	const formatUpdatedAt = (value: string) =>
 		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(new Date(value));
@@ -125,7 +127,7 @@
 				<button
 					type="button"
 					aria-pressed={selectedStatus === status.value}
-					class="rounded-full border px-3 py-1 text-xs font-medium transition-colors hover:bg-muted aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+					class="inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors hover:bg-muted aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
 					onclick={() => (selectedStatus = status.value)}
 				>
 					{status.label}
@@ -135,8 +137,62 @@
 		</div>
 	</div>
 
-	<div class="mt-5 overflow-hidden rounded-xl border bg-background shadow-sm">
-		<Table.Root class="min-w-[52rem]">
+	{#snippet emptyMessage()}
+		{data.conversations.length === 0
+			? data.permissions.canReadWorkspace
+				? m.organization_admin_no_conversations()
+				: m.organization_admin_no_shared_conversations()
+			: m.organization_admin_no_matching_conversations()}
+	{/snippet}
+
+	<!-- Phone layout: stacked rows keep the title, status, and counts readable without a sideways scroll. -->
+	<ul
+		class="mt-5 divide-y overflow-hidden rounded-xl border bg-background shadow-sm md:hidden"
+		aria-label={m.organization_admin_summary_conversations()}
+	>
+		{#each filteredConversations as conversation (conversation.id)}
+			<li>
+				<a
+					href={resolve(conversationHref(conversation.slug))}
+					class="block px-4 py-3.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+				>
+					<span class="line-clamp-2 font-medium break-words">{conversation.title}</span>
+					<span
+						class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"
+					>
+						<Badge variant={statusVariant(conversation.status)} class="capitalize">
+							{statusLabel(conversation.status)}
+						</Badge>
+						<span>{languageName(conversation.defaultLanguage)}</span>
+					</span>
+					<span class="mt-1.5 block text-sm text-muted-foreground">
+						<span class="font-medium text-foreground tabular-nums"
+							>{formatNumber(conversation.statementCount)}</span
+						>
+						{m.organization_admin_conversation_row_statements({
+							count: conversation.statementCount
+						})}
+						{m.organization_admin_pending_count({
+							count: formatNumber(conversation.pendingStatementCount)
+						})}
+						·
+						<span class="font-medium text-foreground tabular-nums"
+							>{formatNumber(conversation.voteCount)}</span
+						>
+						{m.organization_admin_conversation_row_votes({ count: conversation.voteCount })} ·
+						<time datetime={conversation.updatedAt}>{formatUpdatedAt(conversation.updatedAt)}</time>
+					</span>
+				</a>
+			</li>
+		{:else}
+			<li class="px-4 py-10 text-center text-sm text-muted-foreground">
+				{@render emptyMessage()}
+			</li>
+		{/each}
+	</ul>
+
+	<div class="mt-5 hidden overflow-hidden rounded-xl border bg-background shadow-sm md:block">
+		<Table.Root class="min-w-[44rem]">
 			<Table.Header class="bg-muted/50">
 				<Table.Row>
 					<Table.Head class="w-[44%]">{m.organization_admin_table_conversation()}</Table.Head>
@@ -147,13 +203,12 @@
 			</Table.Header>
 			<Table.Body>
 				{#each filteredConversations as conversation (conversation.id)}
-					{@const conversationHref =
-						`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(conversation.slug)}` as `/o/${string}/admin/conversations/${string}`}
-					<Table.Row>
-						<Table.Cell>
+					<!-- The title link stretches over the row so the whole row opens the admin overview. -->
+					<Table.Row class="relative cursor-pointer">
+						<Table.Cell class="whitespace-normal">
 							<a
-								href={resolve(conversationHref)}
-								class="font-medium hover:underline focus-visible:underline"
+								href={resolve(conversationHref(conversation.slug))}
+								class="font-medium after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
 							>
 								{conversation.title}
 							</a>
@@ -188,11 +243,7 @@
 				{:else}
 					<Table.Row>
 						<Table.Cell colspan={4} class="h-28 text-center text-muted-foreground">
-							{data.conversations.length === 0
-								? data.permissions.canReadWorkspace
-									? m.organization_admin_no_conversations()
-									: m.organization_admin_no_shared_conversations()
-								: m.organization_admin_no_matching_conversations()}
+							{@render emptyMessage()}
 						</Table.Cell>
 					</Table.Row>
 				{/each}

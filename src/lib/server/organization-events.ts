@@ -251,6 +251,7 @@ type OrganizationEventDataMap = {
 			isCanonicalAlias: boolean;
 			selectedSourceCount: number;
 			statementWeightCount: number;
+			cardAnswerFilterCount?: number;
 			configurationSchemaVersion: number;
 			configurationSha256: string;
 		};
@@ -273,6 +274,7 @@ type OrganizationEventDataMap = {
 			configurationSha256: string;
 			selectedSourceCount: number;
 			statementWeightCount: number;
+			cardAnswerFilterCount?: number;
 			inputVersion: number;
 			voteVersion: number;
 		};

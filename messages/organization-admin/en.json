@@ -159,10 +159,6 @@
 	"organization_admin_conversation_summary": "Conversation summary",
 	"organization_admin_pending_review": "Pending review",
 	"organization_admin_votes": "Votes",
-	"organization_admin_activity_title": "Conversation activity",
-	"organization_admin_activity_description": "Cumulative activity over time. Votes use the left scale; statements use the yellow scale on the right.",
-	"organization_admin_activity_chart_label": "Cumulative statements and valid votes over time",
-	"organization_admin_activity_empty": "Activity snapshots will appear as statements and votes are recorded.",
 	"organization_admin_review_title": "Statements awaiting review",
 	"organization_admin_review_description": "Review participant contributions before they enter the voting pool.",
 	"organization_admin_submitted_date": "Submitted {date}",
@@ -319,5 +315,26 @@
 	"organization_admin_moderation_reason_question": "Is a question",
 	"organization_admin_moderation_reason_spam": "Spam",
 	"organization_admin_moderation_reason_unclear": "Unclear or too long",
-	"organization_admin_moderation_reason_vulgarity": "Vulgar language"
+	"organization_admin_moderation_reason_vulgarity": "Vulgar language",
+	"organization_admin_table_number": "Number",
+	"organization_admin_conversation_row_statements": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "statement",
+				"countPlural=*": "statements"
+			}
+		}
+	],
+	"organization_admin_conversation_row_votes": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "vote",
+				"countPlural=*": "votes"
+			}
+		}
+	]
 }

@@ -14,4 +14,22 @@ describe('parseExploratoryAnalysisForm', () => {
 			statementWeights: [{ statementId: 'statement-a', weight: 3 }]
 		});
 	});
+
+	it('groups card answer checkboxes by card', () => {
+		const formData = new FormData();
+		formData.append('cardAnswer:card-gender', 'male');
+		formData.append('cardAnswer:card-education', 'high-school');
+		formData.append('cardAnswer:card-education', 'university');
+		formData.append('cardAnswerOther:card-commute', 'on');
+
+		expect(parseExploratoryAnalysisForm(formData)).toEqual({
+			sourceIds: [],
+			statementWeights: [],
+			cardAnswerFilters: [
+				{ flowCardId: 'card-gender', values: ['male'] },
+				{ flowCardId: 'card-education', values: ['high-school', 'university'] },
+				{ flowCardId: 'card-commute', includeOther: true }
+			]
+		});
+	});
 });

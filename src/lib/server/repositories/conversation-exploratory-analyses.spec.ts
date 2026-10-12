@@ -1,6 +1,7 @@
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import {
 	conversationExploratoryAnalysisRuns,
+	conversationFlowCards,
 	conversations,
 	organizationEvents,
 	organizationSources,
@@ -127,6 +128,71 @@ describe.skipIf(!database)('conversation exploratory analyses repository', () =>
 			});
 			expect(JSON.stringify(event.data)).not.toContain(sourceId);
 			expect(JSON.stringify(event.data)).not.toContain(statementId);
+		});
+	});
+
+	it('accepts card answer filters only for the trusted conversation cards', async () => {
+		await inRollbackTransaction(async ({ database, organizationId, conversationId }) => {
+			const cardId = `card_${crypto.randomUUID()}`;
+			await database.insert(conversationFlowCards).values({
+				id: cardId,
+				organizationId,
+				conversationId,
+				kind: 'single-select',
+				status: 'active',
+				config: {
+					prompt: 'Education',
+					options: [
+						{ value: 'high-school', label: 'High school' },
+						{ value: 'university', label: 'University' },
+						{ value: 'primary', label: 'Primary' }
+					]
+				}
+			});
+			const repository = createConversationExploratoryAnalysesRepository(database, authorization());
+
+			await expect(
+				repository.requestRun({
+					organizationId,
+					conversationId,
+					configuration: { cardAnswerFilters: [{ flowCardId: cardId, values: ['doctorate'] }] }
+				})
+			).rejects.toMatchObject({
+				code: 'card-answer-filter-invalid'
+			} satisfies Partial<ExploratoryAnalysisError>);
+			await expect(
+				repository.requestRun({
+					organizationId,
+					conversationId,
+					configuration: {
+						cardAnswerFilters: [{ flowCardId: `card_${crypto.randomUUID()}`, values: ['x'] }]
+					}
+				})
+			).rejects.toMatchObject({
+				code: 'card-answer-filter-invalid'
+			} satisfies Partial<ExploratoryAnalysisError>);
+
+			const run = await repository.requestRun({
+				organizationId,
+				conversationId,
+				configuration: {
+					cardAnswerFilters: [{ flowCardId: cardId, values: ['university', 'high-school'] }]
+				}
+			});
+			expect(run.configuration).toEqual({
+				cardAnswerFilters: [{ flowCardId: cardId, values: ['high-school', 'university'] }]
+			});
+			const [event] = await database
+				.select({ data: organizationEvents.data })
+				.from(organizationEvents)
+				.where(
+					and(
+						eq(organizationEvents.organizationId, organizationId),
+						eq(organizationEvents.subjectId, run.id)
+					)
+				);
+			expect(event.data).toMatchObject({ analysisRun: { cardAnswerFilterCount: 1 } });
+			expect(JSON.stringify(event.data)).not.toContain('university');
 		});
 	});
 

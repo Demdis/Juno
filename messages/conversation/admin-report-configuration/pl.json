@@ -1,0 +1,82 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_report_config_conditions_title": "Warunki odpowiedzi",
+	"conversation_admin_report_config_conditions_hint": "Uwzględnij tylko uczestników, których odpowiedzi na karty specjalne spełniają warunki. W obrębie karty wystarczy dowolna zaznaczona odpowiedź; muszą być spełnione warunki wszystkich kart.",
+	"conversation_admin_report_config_condition_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} warunek odpowiedzi",
+				"countPlural=few": "{countText} warunki odpowiedzi",
+				"countPlural=*": "{countText} warunków odpowiedzi"
+			}
+		}
+	],
+	"conversation_admin_report_config_error_card_answer_filter_invalid": "Jeden z warunków odpowiedzi nie pasuje już do kart konwersacji. Sprawdź warunki i spróbuj ponownie.",
+	"conversation_admin_report_config_and": "oraz",
+	"conversation_admin_report_config_card_number": "Karta #{number}",
+	"conversation_admin_report_config_card_unavailable": "Karta nie jest już dostępna",
+	"conversation_admin_report_config_card_archived": "Zarchiwizowana",
+	"conversation_admin_report_config_remove_condition": "Usuń warunek odpowiedzi",
+	"conversation_admin_report_config_include_selected_any": "Uwzględnij uczestników, którzy wybrali dowolną z opcji:",
+	"conversation_admin_report_config_include_answered_any": "Uwzględnij uczestników, którzy udzielili dowolnej z odpowiedzi:",
+	"conversation_admin_report_config_other_any_text": "{label} (dowolny tekst)",
+	"conversation_admin_report_config_other": "Inne",
+	"conversation_admin_report_config_empty_condition_hint": "Wybierz co najmniej jedną odpowiedź; pusty warunek jest pomijany.",
+	"conversation_admin_report_config_no_conditions": "Brak warunków odpowiedzi. Uwzględniany jest każdy, kto pasuje do filtra źródeł.",
+	"conversation_admin_report_config_no_filterable_cards": "Ta konwersacja nie ma kart wyboru, oceny ani zgody, według których można filtrować.",
+	"conversation_admin_report_config_add_condition": "Dodaj warunek odpowiedzi",
+	"conversation_admin_report_config_weights_hint": "Ważone stwierdzenia mają większe znaczenie, gdy analiza tworzy grupy opinii.",
+	"conversation_admin_report_config_add_statements": "Dodaj stwierdzenia",
+	"conversation_admin_report_config_picker_title": "Dodaj ważone stwierdzenia",
+	"conversation_admin_report_config_picker_description": "Wybierz stwierdzenia, które chcesz wyróżnić w analizie. Po dodaniu możesz dopracować każdą wagę.",
+	"conversation_admin_report_config_search_label": "Szukaj stwierdzeń",
+	"conversation_admin_report_config_search_placeholder": "Szukaj według tekstu lub numeru, np. #12",
+	"conversation_admin_report_config_picker_status": [
+		{
+			"declarations": [
+				"input total",
+				"input shown",
+				"input selected",
+				"local totalPlural = total: plural",
+				"local totalText = total: number"
+			],
+			"selectors": ["totalPlural"],
+			"match": {
+				"totalPlural=one": "{shown} z {totalText} stwierdzenia · wybrano {selected}",
+				"totalPlural=*": "{shown} z {totalText} stwierdzeń · wybrano {selected}"
+			}
+		}
+	],
+	"conversation_admin_report_config_clear_shown": "Odznacz widoczne",
+	"conversation_admin_report_config_select_shown": "Zaznacz widoczne",
+	"conversation_admin_report_config_statements_group": "Stwierdzenia",
+	"conversation_admin_report_config_added": "Dodano",
+	"conversation_admin_report_config_no_matches": "Żadne stwierdzenie nie pasuje do wyszukiwania.",
+	"conversation_admin_report_config_weight_group": "Waga dodawanych stwierdzeń",
+	"conversation_admin_report_config_weight": "Waga",
+	"conversation_admin_report_config_add_selected": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Dodaj {countText} stwierdzenie",
+				"countPlural=few": "Dodaj {countText} stwierdzenia",
+				"countPlural=*": "Dodaj {countText} stwierdzeń"
+			}
+		}
+	],
+	"conversation_admin_report_config_statement_unavailable": "Stwierdzenie nie jest już opublikowane",
+	"conversation_admin_report_config_weight_input_label": "Waga stwierdzenia #{number}",
+	"conversation_admin_report_config_weight_remove_label": "Usuń wagę stwierdzenia #{number}",
+	"conversation_admin_report_config_default_weights": "Wszystkie stwierdzenia mają domyślną wagę 1×."
+}

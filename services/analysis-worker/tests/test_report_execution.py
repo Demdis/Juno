@@ -180,6 +180,7 @@ def test_report_process_passes_frozen_sources_and_weights_to_pipeline(
             "organization_id": "org-1",
             "conversation_id": "conversation-1",
             "source_ids": ("source-a", "source-b"),
+            "card_answer_filters": (),
             "vote_version_cutoff": 18,
             "analysis_input_version_cutoff": 21,
         }

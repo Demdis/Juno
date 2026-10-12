@@ -7,6 +7,8 @@
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import CardAnswerFiltersField from '$lib/components/report-configuration/card-answer-filters-field.svelte';
+	import StatementWeightsField from '$lib/components/report-configuration/statement-weights-field.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import { conversationReportPath } from '$lib/conversation-report';
 	import { Badge } from '$lib/components/ui/badge';
@@ -21,7 +23,6 @@
 	let copyStatus = $state<string | null>(null);
 	let copyFailed = $state<string | null>(null);
 	let sourceSearch = $state('');
-	let statementSearch = $state('');
 	const canEdit = $derived(data.conversationPermissions.canEditReport);
 	const reportPath = (locator: string) =>
 		conversationReportPath(data.organization.slug, data.conversation.slug, locator);
@@ -39,9 +40,6 @@
 			: (persisted ?? '');
 	const sourceSelected = (report: (typeof data.reports)[number], sourceId: string) =>
 		report.configuration?.sourceIds?.includes(sourceId) ?? false;
-	const statementWeight = (report: (typeof data.reports)[number], statementId: string) =>
-		report.configuration?.statementWeights?.find((weight) => weight.statementId === statementId)
-			?.weight ?? 1;
 	const matchesSearch = (value: string, search: string) =>
 		value.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
 	const reportStatus = (report: (typeof data.reports)[number]) => {
@@ -204,6 +202,11 @@
 											sources: report.selectedSourceCount,
 											statements: report.statementWeightCount
 										})}
+										{#if report.cardAnswerFilterCount > 0}
+											· {m.conversation_admin_report_config_condition_count({
+												count: report.cardAnswerFilterCount
+											})}
+										{/if}
 									</Card.Description>
 									{#if report.lastSuccessfulAt}
 										<p class="mt-1 text-xs text-muted-foreground">
@@ -294,43 +297,36 @@
 												</div>
 											</div>
 										</fieldset>
-										<fieldset class="grid gap-2">
-											<legend class="text-sm font-medium">
-												{m.conversation_admin_reports_weights_label()}
-											</legend>
-											<p class="text-xs text-muted-foreground">
-												{m.conversation_admin_reports_weights_hint()}
-											</p>
-											<input
-												type="search"
-												placeholder={m.conversation_admin_reports_search_statements()}
-												bind:value={statementSearch}
-												class="h-9 max-w-sm rounded-md border border-input bg-background px-3 text-sm"
-											/>
-											<div class="max-h-80 divide-y overflow-y-auto rounded-md border">
-												{#each data.configurationOptions?.statements ?? [] as statement, index (statement.id)}
-													<label
-														class:hidden={!matchesSearch(statement.body, statementSearch)}
-														class="grid grid-cols-[1fr_6rem] items-center gap-3 px-3 py-2 text-sm"
-													>
-														<span class="line-clamp-2">{index + 1}. {statement.body}</span>
-														<input
-															type="number"
-															name={`weight:${statement.id}`}
-															min="0.01"
-															max="10"
-															step="0.01"
-															value={statementWeight(report, statement.id)}
-															disabled={submitting}
-															aria-label={m.conversation_admin_reports_weight_aria({
-																number: index + 1
-															})}
-															class="h-9 rounded-md border border-input bg-background px-3"
-														/>
-													</label>
-												{/each}
-											</div>
-										</fieldset>
+										{#key report.updatedAt}
+											<fieldset class="grid gap-2">
+												<legend class="text-sm font-medium"
+													>{m.conversation_admin_report_config_conditions_title()}</legend
+												>
+												<p class="text-xs text-muted-foreground">
+													{m.conversation_admin_report_config_conditions_hint()}
+												</p>
+												<CardAnswerFiltersField
+													flowCards={data.configurationOptions?.flowCards ?? []}
+													initialFilters={report.configuration?.cardAnswerFilters}
+													disabled={submitting}
+													idPrefix={`report-${report.id}-card-answer`}
+												/>
+											</fieldset>
+											<fieldset class="grid gap-2">
+												<legend class="text-sm font-medium">
+													{m.conversation_admin_reports_weights_label()}
+												</legend>
+												<p class="text-xs text-muted-foreground">
+													{m.conversation_admin_reports_weights_hint()}
+												</p>
+												<StatementWeightsField
+													statements={data.configurationOptions?.statements ?? []}
+													initialWeights={report.configuration?.statementWeights}
+													disabled={submitting}
+													idPrefix={`report-${report.id}-weight`}
+												/>
+											</fieldset>
+										{/key}
 										<div>
 											<Button type="submit" size="sm" disabled={submitting}>
 												{m.conversation_admin_reports_save_configuration()}

@@ -77,8 +77,41 @@ describe('conversation report configuration', () => {
 				{ statementId: 'statement-1', weight: 3 }
 			]
 		},
-		{ statementWeights: [{ statementId: 'statement-1', weight: 2, unknown: true }] }
+		{ statementWeights: [{ statementId: 'statement-1', weight: 2, unknown: true }] },
+		{ cardAnswerFilters: [{ flowCardId: '', values: ['a'] }] },
+		{ cardAnswerFilters: [{ flowCardId: 'card-1', values: [''] }] },
+		{ cardAnswerFilters: [{ flowCardId: 'card-1', values: ['a'], participantIds: ['p'] }] },
+		{
+			cardAnswerFilters: [
+				{ flowCardId: 'card-1', values: ['a'] },
+				{ flowCardId: 'card-1', values: ['b'] }
+			]
+		}
 	])('rejects invalid configuration %#', (candidate) => {
 		expect(() => normalizeConversationReportConfiguration(candidate)).toThrow();
+	});
+
+	it('normalizes card answer filters and omits conditions without a selected answer', () => {
+		expect(
+			normalizeConversationReportConfiguration({
+				cardAnswerFilters: [
+					{ flowCardId: 'card-education', values: ['university', 'high-school', 'university'] },
+					{ flowCardId: 'card-empty', values: [] },
+					{ flowCardId: 'card-gender', values: ['male'], includeOther: false },
+					{ flowCardId: 'card-commute', includeOther: true }
+				]
+			})
+		).toEqual({
+			cardAnswerFilters: [
+				{ flowCardId: 'card-commute', includeOther: true },
+				{ flowCardId: 'card-education', values: ['high-school', 'university'] },
+				{ flowCardId: 'card-gender', values: ['male'] }
+			]
+		});
+		expect(
+			normalizeConversationReportConfiguration({
+				cardAnswerFilters: [{ flowCardId: 'card-empty', values: [], includeOther: false }]
+			})
+		).toEqual({});
 	});
 });

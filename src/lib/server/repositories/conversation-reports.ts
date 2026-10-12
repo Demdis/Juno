@@ -46,7 +46,8 @@ export type ConversationReportErrorCode =
 	| 'stale'
 	| 'configuration-invalid'
 	| 'source-not-found'
-	| 'statement-not-found';
+	| 'statement-not-found'
+	| 'card-answer-filter-invalid';
 
 export class ConversationReportError extends Error {
 	constructor(
@@ -235,6 +236,17 @@ export const createConversationReportsRepository = (
 		).then((reports) => reports.filter((report): report is ConversationReport => Boolean(report)));
 	},
 
+	async getReport(
+		organizationId: string,
+		conversationId: string,
+		reportId: string
+	): Promise<ConversationReport | null> {
+		await authorization.requireConversationPermission(organizationId, conversationId, {
+			report: ['read']
+		});
+		return (await loadReport(database, organizationId, conversationId, reportId)) ?? null;
+	},
+
 	async createReport(input: {
 		organizationId: string;
 		conversationId: string;
@@ -412,6 +424,7 @@ export const createConversationReportsRepository = (
 							isCanonicalAlias: Object.keys(configuration).length === 0,
 							selectedSourceCount: configuration.sourceIds?.length ?? 0,
 							statementWeightCount: configuration.statementWeights?.length ?? 0,
+							cardAnswerFilterCount: configuration.cardAnswerFilters?.length ?? 0,
 							configurationSchemaVersion: CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION,
 							configurationSha256
 						}

@@ -5,13 +5,17 @@ from typing import Any
 
 import pytest
 from analysis_worker.snapshot import (
+    CardAnswer,
+    CardAnswerFilter,
     DuplicateEffectiveVoteError,
     MergeCycleError,
     MissingMergeTargetError,
     Participant,
     SourceEvidence,
     StoredVote,
+    MissingParticipantError,
     build_snapshot,
+    card_answer_matches,
     load_snapshot,
     resolve_merge_roots,
 )
@@ -287,3 +291,213 @@ def test_db_loader_scopes_queries_and_uses_all_historical_evidence_paths() -> No
     assert "vote_version <= %s" in vote_query
     assert "i.organization_id = v.organization_id" in vote_query
     assert "i.conversation_id = v.conversation_id" in vote_query
+
+
+def answer(
+    participant_id: str, card: str, kind: str, payload: dict[str, Any]
+) -> CardAnswer:
+    return CardAnswer(participant_id, card, kind, payload)
+
+
+@pytest.mark.parametrize(
+    ("kind", "payload", "condition", "expected"),
+    [
+        ("single-select", {"value": "male"}, CardAnswerFilter("c", frozenset({"male"})), True),
+        ("single-select", {"value": "female"}, CardAnswerFilter("c", frozenset({"male"})), False),
+        ("single-select", {"value": None}, CardAnswerFilter("c", frozenset({"male"})), False),
+        (
+            "single-select",
+            {"value": None, "otherText": "Scooter"},
+            CardAnswerFilter("c", frozenset(), include_other=True),
+            True,
+        ),
+        (
+            "single-select",
+            {"value": None, "otherText": "Scooter"},
+            CardAnswerFilter("c", frozenset({"Scooter"})),
+            False,
+        ),
+        (
+            "single-select",
+            {"value": None, "otherText": "   "},
+            CardAnswerFilter("c", frozenset(), include_other=True),
+            False,
+        ),
+        (
+            "multiple-select",
+            {"values": ["housing", "economy"]},
+            CardAnswerFilter("c", frozenset({"economy", "nature"})),
+            True,
+        ),
+        (
+            "multiple-select",
+            {"values": ["housing"]},
+            CardAnswerFilter("c", frozenset({"nature"})),
+            False,
+        ),
+        ("rating", {"value": 3}, CardAnswerFilter("c", frozenset({"3", "4"})), True),
+        ("rating", {"value": 3.0}, CardAnswerFilter("c", frozenset({"3"})), True),
+        ("rating", {"value": None}, CardAnswerFilter("c", frozenset({"0"})), False),
+        ("agreement", {"value": "agree"}, CardAnswerFilter("c", frozenset({"agree"})), True),
+        ("consent", {"value": True}, CardAnswerFilter("c", frozenset({"True"})), False),
+    ],
+)
+def test_card_answer_matching(
+    kind: str, payload: dict[str, Any], condition: CardAnswerFilter, expected: bool
+) -> None:
+    assert card_answer_matches(answer("p", "c", kind, payload), condition) is expected
+
+
+def test_card_answer_filters_or_within_card_and_across_cards() -> None:
+    participants = [Participant(name) for name in ("a", "b", "c", "d")]
+    answers = [
+        answer("a", "gender", "single-select", {"value": "male"}),
+        answer("a", "education", "single-select", {"value": "university"}),
+        answer("b", "gender", "single-select", {"value": "male"}),
+        answer("b", "education", "single-select", {"value": "high-school"}),
+        answer("c", "gender", "single-select", {"value": "male"}),
+        answer("c", "education", "single-select", {"value": "primary"}),
+        answer("d", "gender", "single-select", {"value": "female"}),
+        answer("d", "education", "single-select", {"value": "university"}),
+    ]
+    snapshot = build_snapshot(
+        participants=participants,
+        source_evidence=[],
+        votes=[vote(f"v-{name}", name, "s1", version=1) for name in "abcd"],
+        card_answers=answers,
+        card_answer_filters=[
+            CardAnswerFilter("gender", frozenset({"male"})),
+            CardAnswerFilter("education", frozenset({"high-school", "university"})),
+        ],
+        vote_version_cutoff=1,
+        analysis_input_version_cutoff=1,
+    )
+
+    assert snapshot.participant_ids == ("a", "b")
+    assert [item.participant_id for item in snapshot.votes] == ["a", "b"]
+
+
+def test_card_answer_filters_intersect_sources_and_follow_merges() -> None:
+    snapshot = build_snapshot(
+        participants=[
+            Participant("alias", "root"),
+            Participant("root"),
+            Participant("other"),
+        ],
+        source_evidence=[
+            SourceEvidence("root", "selected", "participant-attribution"),
+            SourceEvidence("other", "selected", "participant-attribution"),
+        ],
+        votes=[vote("v1", "root", "s1", version=1), vote("v2", "other", "s1", version=2)],
+        source_ids=["selected"],
+        card_answers=[
+            # The answer was given before the alias merged into the canonical participant.
+            answer("alias", "gender", "single-select", {"value": "male"}),
+            answer("other", "gender", "single-select", {"value": "female"}),
+        ],
+        card_answer_filters=[CardAnswerFilter("gender", frozenset({"male"}))],
+        vote_version_cutoff=2,
+        analysis_input_version_cutoff=2,
+    )
+
+    assert snapshot.participant_ids == ("root",)
+    assert [item.vote_id for item in snapshot.votes] == ["v1"]
+
+
+def test_card_answers_must_reference_loaded_participants() -> None:
+    with pytest.raises(MissingParticipantError):
+        build_snapshot(
+            participants=[Participant("p")],
+            source_evidence=[],
+            votes=[],
+            card_answers=[answer("ghost", "c", "single-select", {"value": "x"})],
+            card_answer_filters=[CardAnswerFilter("c", frozenset({"x"}))],
+            vote_version_cutoff=1,
+            analysis_input_version_cutoff=1,
+        )
+
+
+def test_db_loader_seeds_card_answer_participants_and_scopes_answer_query() -> None:
+    conn = FakeConnection(
+        [
+            [
+                {"participant_id": "voter", "merged_into_id": None},
+                {"participant_id": "answer-alias", "merged_into_id": "voter"},
+                {"participant_id": "other", "merged_into_id": None},
+            ],
+            [
+                {
+                    "participant_id": "answer-alias",
+                    "flow_card_id": "card-1",
+                    "kind": "multiple-select",
+                    "answer_json": '{"values": ["a", "b"]}',
+                },
+                {
+                    "participant_id": "other",
+                    "flow_card_id": "card-1",
+                    "kind": "multiple-select",
+                    "answer_json": {"values": ["c"]},
+                },
+            ],
+            [
+                {
+                    "vote_id": "vote-1",
+                    "participant_id": "voter",
+                    "statement_id": "statement-1",
+                    "value": "agree",
+                    "cast_at": NOW,
+                    "vote_version": 1,
+                    "invalidation_analysis_input_version": None,
+                },
+                {
+                    "vote_id": "vote-2",
+                    "participant_id": "other",
+                    "statement_id": "statement-1",
+                    "value": "agree",
+                    "cast_at": NOW,
+                    "vote_version": 2,
+                    "invalidation_analysis_input_version": None,
+                },
+            ],
+        ]
+    )
+
+    snapshot = load_snapshot(
+        conn,
+        organization_id="org",
+        conversation_id="conversation",
+        card_answer_filters=[CardAnswerFilter("card-1", frozenset({"b"}))],
+        vote_version_cutoff=2,
+        analysis_input_version_cutoff=2,
+    )
+
+    assert snapshot.participant_ids == ("voter",)
+    assert [item.vote_id for item in snapshot.votes] == ["vote-1"]
+    assert len(conn.calls) == 3
+    participant_query, participant_params = conn.calls[0]
+    answer_query, answer_params = conn.calls[1]
+    assert "metadata_answer" in participant_query.lower()
+    assert "conversation_participant_attribution" not in participant_query.lower()
+    assert participant_query.count("%s") == len(participant_params)
+    assert "ma.organization_id = %s and ma.conversation_id = %s" in answer_query
+    assert answer_params == ("org", "conversation", ["card-1"])
+
+
+def test_db_loader_combines_sources_and_card_answers() -> None:
+    conn = FakeConnection([[{"participant_id": "p", "merged_into_id": None}], [], [], []])
+
+    load_snapshot(
+        conn,
+        organization_id="org",
+        conversation_id="conversation",
+        source_ids=["source-1"],
+        card_answer_filters=[CardAnswerFilter("card-1", frozenset({"x"}))],
+        vote_version_cutoff=1,
+        analysis_input_version_cutoff=1,
+    )
+
+    participant_query, participant_params = conn.calls[0]
+    assert "conversation_participant_attribution" in participant_query.lower()
+    assert "metadata_answer" in participant_query.lower()
+    assert participant_query.count("%s") == len(participant_params)
+    assert len(conn.calls) == 4

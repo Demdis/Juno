@@ -9,17 +9,21 @@
 		clusters,
 		expanded = false,
 		showPercentage = false,
-		metric = 'agreement'
+		metric = 'agreement',
+		valueLabels
 	}: {
 		groups: readonly ClusterStatementGroupStat[];
 		clusters: readonly Pick<ClusterMapCluster, 'id' | 'label'>[];
 		expanded?: boolean;
 		showPercentage?: boolean;
 		metric?: 'agreement' | 'skip';
+		/** Replaces the percentage under each pillar, keyed by cluster id (e.g. vote counts). */
+		valueLabels?: ReadonlyMap<string, string>;
 	} = $props();
 
 	const pillarWidth = $derived(expanded ? 14 : 6);
-	const pillarPadding = $derived(expanded ? 10 : 3);
+	// Count labels such as "12/40" need more room than percentages.
+	const pillarPadding = $derived(expanded ? (valueLabels ? 20 : 10) : 3);
 	const graphHeight = $derived(expanded ? 80 : 36);
 	const width = $derived(
 		pillarPadding * 2 + groups.length * pillarWidth + Math.max(0, groups.length - 1) * pillarPadding
@@ -74,7 +78,7 @@
 				class="text-[8px] font-semibold"
 				fill={clusterColorById(mapClusters, group.clusterId)}
 			>
-				{formatAgreementPercent(percentage)}%
+				{valueLabels?.get(group.clusterId) ?? `${formatAgreementPercent(percentage)}%`}
 			</text>
 		{/if}
 	{/each}

@@ -159,10 +159,6 @@
 	"organization_admin_conversation_summary": "Podsumowanie konwersacji",
 	"organization_admin_pending_review": "Oczekuje na przegląd",
 	"organization_admin_votes": "Głosy",
-	"organization_admin_activity_title": "Aktywność konwersacji",
-	"organization_admin_activity_description": "Skumulowana aktywność w czasie. Głosy korzystają z lewej skali, a stwierdzenia z żółtej skali po prawej.",
-	"organization_admin_activity_chart_label": "Skumulowana liczba stwierdzeń i ważnych głosów w czasie",
-	"organization_admin_activity_empty": "Migawki aktywności pojawią się po zarejestrowaniu stwierdzeń i głosów.",
 	"organization_admin_review_title": "Stwierdzenia oczekujące na przegląd",
 	"organization_admin_review_description": "Przejrzyj wypowiedzi uczestników przed dodaniem ich do głosowania.",
 	"organization_admin_submitted_date": "Przesłano {date}",
@@ -319,5 +315,28 @@
 	"organization_admin_moderation_reason_question": "Jest pytaniem",
 	"organization_admin_moderation_reason_spam": "Spam",
 	"organization_admin_moderation_reason_unclear": "Niejasne lub zbyt długie",
-	"organization_admin_moderation_reason_vulgarity": "Wulgarny język"
+	"organization_admin_moderation_reason_vulgarity": "Wulgarny język",
+	"organization_admin_table_number": "Numer",
+	"organization_admin_conversation_row_statements": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "stwierdzenie",
+				"countPlural=few": "stwierdzenia",
+				"countPlural=*": "stwierdzeń"
+			}
+		}
+	],
+	"organization_admin_conversation_row_votes": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "głos",
+				"countPlural=few": "głosy",
+				"countPlural=*": "głosów"
+			}
+		}
+	]
 }

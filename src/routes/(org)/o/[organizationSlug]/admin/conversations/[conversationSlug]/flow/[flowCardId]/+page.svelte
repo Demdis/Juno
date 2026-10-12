@@ -42,6 +42,7 @@
 			{m.conversation_admin_flow_edit_card_heading({
 				cardType: labels[data.flowCard.kind] ?? m.conversation_admin_flow_special_card()
 			})}
+			<span class="text-muted-foreground tabular-nums">#{data.flowCard.number}</span>
 		</h2>
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
 			{data.flowCard.hasAnswers

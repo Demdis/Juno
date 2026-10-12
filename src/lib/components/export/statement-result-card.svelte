@@ -1,5 +1,7 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages';
+	import type { Locale } from '$lib/paraglide/runtime';
+	import type { ExportValues } from './export-options';
 	import StatementResultBar from './statement-result-bar.svelte';
 	import type {
 		StatementExportConsensus,
@@ -9,6 +11,7 @@
 
 	let {
 		statement,
+		number = null,
 		groups,
 		consensus = null,
 		logoUrl = null,
@@ -16,9 +19,14 @@
 		showStatement = true,
 		showLegend = true,
 		showConsensus = true,
+		transparent = false,
+		values = 'percentages',
+		locale,
 		legend
 	}: {
 		statement: string;
+		/** Statement number shown before the text in the heading. */
+		number?: number | null;
 		groups: readonly StatementExportGroup[];
 		consensus?: StatementExportConsensus | null;
 		logoUrl?: string | null;
@@ -26,6 +34,11 @@
 		showStatement?: boolean;
 		showLegend?: boolean;
 		showConsensus?: boolean;
+		/** Leaves the card surface unpainted so the exported PNG keeps an alpha background. */
+		transparent?: boolean;
+		values?: ExportValues;
+		/** Locale for platform chrome; defaults to the current UI locale. */
+		locale?: Locale;
 		legend?: StatementExportLegend;
 	} = $props();
 
@@ -33,9 +46,9 @@
 	const showFooter = $derived(showLegend || Boolean(logoUrl));
 	const displayedLegend = $derived(
 		legend ?? {
-			agree: m.conversation_export_legend_agreed(),
-			disagree: m.conversation_export_legend_disagreed(),
-			skip: m.conversation_export_legend_skipped()
+			agree: m.conversation_export_legend_agreed({}, { locale }),
+			disagree: m.conversation_export_legend_disagreed({}, { locale }),
+			skip: m.conversation_export_legend_skipped({}, { locale })
 		}
 	);
 	const legendItems = $derived([
@@ -47,12 +60,16 @@
 
 <article
 	data-slot="statement-result-card"
-	class="rounded-[22px] border border-foreground/15 bg-card px-6 py-6 text-card-foreground sm:px-7 sm:py-7"
+	class={[
+		'rounded-[22px] border border-foreground/15 px-6 py-6 text-card-foreground sm:px-7 sm:py-7',
+		!transparent && 'bg-card'
+	]}
 >
 	<div class="grid gap-6">
 		{#if showStatement && statement.trim()}
 			<h2 class="text-[1.65rem] leading-[1.15] font-bold tracking-tight text-balance">
-				{statement}
+				{#if number !== null}<span class="text-muted-foreground tabular-nums">{`#${number} `}</span
+					>{/if}{statement}
 			</h2>
 		{/if}
 
@@ -63,10 +80,18 @@
 						label={shownConsensus.label}
 						votes={shownConsensus.votes}
 						legend={displayedLegend}
+						{values}
+						{locale}
 					/>
 				{/if}
 				{#each groups as group (group.id)}
-					<StatementResultBar label={group.label} votes={group.votes} legend={displayedLegend} />
+					<StatementResultBar
+						label={group.label}
+						votes={group.votes}
+						legend={displayedLegend}
+						{values}
+						{locale}
+					/>
 				{/each}
 			</div>
 		{/if}

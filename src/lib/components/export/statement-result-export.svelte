@@ -10,17 +10,13 @@
 		title,
 		description,
 		getFilename,
-		exportLabel,
-		showStatementLabel,
-		showLegendLabel
+		exportLabel
 	}: {
 		session: StatementResultExportSession;
 		title?: string;
 		description?: string;
 		getFilename?: () => string;
 		exportLabel?: string;
-		showStatementLabel?: string;
-		showLegendLabel?: string;
 	} = $props();
 
 	let exporting = $state(false);
@@ -28,15 +24,11 @@
 	const dialogTitle = $derived(title ?? m.conversation_export_title());
 	const dialogDescription = $derived(description ?? m.conversation_export_description());
 	const pngLabel = $derived(exportLabel ?? m.conversation_export_png());
-	const statementToggleLabel = $derived(
-		showStatementLabel ?? m.conversation_export_show_statement()
-	);
-	const legendToggleLabel = $derived(showLegendLabel ?? m.conversation_export_show_legend());
 </script>
 
 <Dialog.Root bind:open={session.open}>
 	<Dialog.Content
-		class="sm:max-w-3xl"
+		class="sm:max-w-4xl"
 		showCloseButton={!blocked}
 		onEscapeKeydown={(event) => {
 			if (blocked) event.preventDefault();
@@ -68,8 +60,6 @@
 					source={session.source}
 					{getFilename}
 					exportLabel={pngLabel}
-					showStatementLabel={statementToggleLabel}
-					showLegendLabel={legendToggleLabel}
 					bind:exporting
 				/>
 			{/key}

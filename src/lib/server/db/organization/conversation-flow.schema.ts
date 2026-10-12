@@ -35,6 +35,13 @@ export const conversationFlowCards = pgTable(
 				'rating'
 			]
 		}).notNull(),
+		/**
+		 * Stable per-conversation display number, independent of statement numbers. Assigned by
+		 * the database insert trigger, never reused, and immutable afterwards.
+		 */
+		number: integer('number')
+			.notNull()
+			.$defaultFn(() => sql`null`),
 		status: text('status', { enum: ['draft', 'active', 'archived'] })
 			.default('draft')
 			.notNull(),
@@ -51,6 +58,11 @@ export const conversationFlowCards = pgTable(
 			table.organizationId,
 			table.conversationId,
 			table.id
+		),
+		unique('conversation_flow_card_conversation_number_uidx').on(
+			table.organizationId,
+			table.conversationId,
+			table.number
 		),
 		index('conversation_flow_card_selection_idx').on(
 			table.organizationId,
@@ -77,7 +89,8 @@ export const conversationFlowCards = pgTable(
 			'conversation_flow_card_position_check',
 			sql`${table.position} is null or ${table.position} >= 0`
 		),
-		check('conversation_flow_card_config_check', sql`jsonb_typeof(${table.config}) is not null`)
+		check('conversation_flow_card_config_check', sql`jsonb_typeof(${table.config}) is not null`),
+		check('conversation_flow_card_number_check', sql`${table.number} >= 1`)
 	]
 );
 

@@ -7,7 +7,24 @@
 	"conversation_report_sort_group_agree": "{group}: najvyšší podiel súhlasu",
 	"conversation_report_sort_group_disagree": "{group}: najvyšší podiel nesúhlasu",
 	"conversation_report_sort_group_skip": "{group}: najvyšší podiel preskočení",
-	"conversation_report_agree_count": "Súhlas {count} ({percentage} %)",
-	"conversation_report_disagree_count": "Nesúhlas {count} ({percentage} %)",
-	"conversation_report_skip_count": "Preskočilo {count} ({percentage} %)"
+	"conversation_report_votes_show_counts": "Zobraziť počty hlasov",
+	"conversation_report_votes_show_percentages": "Zobraziť percentá",
+	"conversation_report_votes_agree_count_percent": "{count} súhlasí ({percentage} %)",
+	"conversation_report_votes_disagree_count_percent": "{count} nesúhlasí ({percentage} %)",
+	"conversation_report_votes_skip_count_percent": "{count} preskočilo ({percentage} %)",
+	"conversation_report_votes_total": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} hlas",
+				"countPlural=few": "{countText} hlasy",
+				"countPlural=*": "{countText} hlasov"
+			}
+		}
+	]
 }

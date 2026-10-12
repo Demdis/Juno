@@ -3,7 +3,11 @@
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import FileChartColumnIcon from '@lucide/svelte/icons/file-chart-column';
 	import { MarkdownRenderer } from '$lib/components/markdown';
-	import { ReportClusterAnalysis, ReportStatementsTable } from '$lib/components/public-report';
+	import {
+		DownloadReportBundle,
+		ReportClusterAnalysis,
+		ReportStatementsTable
+	} from '$lib/components/public-report';
 	import { VotingLanguageSelector } from '$lib/components/voting';
 	import { formatClusterLabel } from '$lib/components/voting/cluster-map';
 	import { Badge } from '$lib/components/ui/badge';
@@ -90,6 +94,18 @@
 					<DownloadIcon class="size-4" />
 					{m.conversation_export_analysis_csv()}
 				</Button>
+				<DownloadReportBundle
+					report={data.report}
+					language={selectedLanguage}
+					languages={data.languages}
+					filenameStem={`${data.conversation.slug}-analysis`}
+					bundle={() => ({
+						source: { kind: 'analysis' },
+						organization: { slug: data.organization.slug },
+						conversation: { slug: data.conversation.slug, title: data.conversation.title },
+						configuration: null
+					})}
+				/>
 			{/if}
 			<Button href={exploreHref} variant="outline">
 				<FlaskConicalIcon class="size-4" />
@@ -300,10 +316,12 @@
 						report={data.report}
 						language={selectedLanguage}
 						personalizedMap={false}
+						showVoteCounts
 					/>
 					<ReportStatementsTable
 						statements={data.report.statements}
 						language={selectedLanguage}
+						languages={data.languages}
 						showGroupsInitially
 						showVoteCounts
 						detailedSorting

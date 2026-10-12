@@ -334,7 +334,7 @@ const ingest = async (env: Record<string, string>) => {
 			insert into statement (
 				id, organization_id, conversation_id, participant_id, source_id, body, original_language,
 				status, rejection_comment, rejection_type, moderated_by_user_id, moderated_at,
-				position, created_at, updated_at
+				position, number, created_at, updated_at
 			)
 			select
 				'themis_s_' || s.id::text,
@@ -360,6 +360,8 @@ const ingest = async (env: Record<string, string>) => {
 					then (extract(epoch from s.updated_at) * 1000)::bigint
 					else null end,
 				s.position,
+				-- Stable display numbers follow Themis creation order within each conversation.
+				row_number() over (partition by s.conversation_id order by s.created_at, s.id),
 				(extract(epoch from s.created_at) * 1000)::bigint,
 				(extract(epoch from s.updated_at) * 1000)::bigint
 			from dblink('${dblinkConn}', $q$

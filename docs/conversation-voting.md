@@ -301,6 +301,18 @@ initial_vote_target       nullable non-negative integer, default 8 when staged v
 butterfly_enabled         boolean, default true; when false the voting page omits the mascot
 ```
 
+### Display numbers
+
+Statements and flow cards each carry an immutable `number` (`#1`, `#2`, ...) that identifies them to
+administrators and in reports. The two sequences are independent per conversation, so statement `#3`
+and flow card `#3` can coexist. A `BEFORE INSERT` trigger assigns the next number from
+`conversation_number_sequence` (one row per conversation and subject type, locked by an upsert so
+concurrent inserts cannot collide). Numbers are never reused: rejected, archived, or deleted rows leave
+gaps, and an update that changes `number` is rejected. Inserts that supply an explicit number (for
+example, imports) advance the sequence past it. Existing rows were backfilled by `(created_at, id)`.
+Participant voting cards do not show the number; admin statement, moderation, flow-card, answer, and
+report views and the public report statement table do.
+
 `statement.position` is nullable and uses the semantics above. Statement source, author, submitted,
 and published metadata remain planned for participant-submitted statements.
 

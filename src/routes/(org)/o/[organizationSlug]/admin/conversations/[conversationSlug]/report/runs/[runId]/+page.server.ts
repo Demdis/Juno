@@ -5,6 +5,7 @@ import {
 	loadUnpersonalizedPublicReportForResult
 } from '$lib/server/conversation-live';
 import { ExploratoryAnalysisError } from '$lib/server/repositories/conversation-exploratory-analyses';
+import { reportBundleConfiguration } from '$lib/server/report-bundle-configuration';
 import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -34,7 +35,7 @@ export const load: PageServerLoad = async (event) => {
 	);
 	if (!run) error(404, m.conversation_admin_explore_not_found());
 
-	const [report, canonicalReport, sourceRows, statementRows] = await Promise.all([
+	const [report, canonicalReport, sourceRows, statementRows, flowCards] = await Promise.all([
 		run.resultId
 			? loadUnpersonalizedPublicReportForResult(
 					event.platform!.env,
@@ -47,23 +48,40 @@ export const load: PageServerLoad = async (event) => {
 		conversationPermissions.canEditReport ? sources.list(organization.id) : Promise.resolve([]),
 		conversationPermissions.canEditReport
 			? repository.listStatements(organization.id, conversation.id)
+			: Promise.resolve([]),
+		conversationPermissions.canEditReport
+			? repository.listReportFilterFlowCards(organization.id, conversation.id)
 			: Promise.resolve([])
 	]);
 
+	const configurationOptions = conversationPermissions.canEditReport
+		? {
+				sources: sourceRows.map(({ id, name, status }) => ({ id, name, status })),
+				statements: statementRows
+					.filter(({ status }) => status === 'published')
+					.map(({ id, number, body }) => ({ id, number, body })),
+				flowCards
+			}
+		: null;
 	return {
 		canEdit: conversationPermissions.canEditReport,
-		configurationOptions: conversationPermissions.canEditReport
-			? {
-					sources: sourceRows.map(({ id, name, status }) => ({ id, name, status })),
-					statements: statementRows
-						.filter(({ status }) => status === 'published')
-						.map(({ id, body }) => ({ id, body }))
-				}
+		configurationOptions,
+		// "Download all" includes the frozen configuration only for report editors.
+		bundleConfiguration: configurationOptions
+			? reportBundleConfiguration(
+					{
+						configuration: run.configuration,
+						schemaVersion: run.configurationSchemaVersion,
+						revision: null
+					},
+					configurationOptions
+				)
 			: null,
 		run: {
 			id: run.id,
 			selectedSourceCount: run.configuration.sourceIds?.length ?? 0,
 			statementWeightCount: run.configuration.statementWeights?.length ?? 0,
+			cardAnswerFilterCount: run.configuration.cardAnswerFilters?.length ?? 0,
 			configuration: conversationPermissions.canEditReport ? run.configuration : null,
 			configurationSchemaVersion: run.configurationSchemaVersion,
 			targetInputVersion: run.targetInputVersion,
@@ -108,7 +126,9 @@ export const actions: Actions = {
 								? m.conversation_admin_reports_error_source_not_found()
 								: cause.code === 'statement-not-found'
 									? m.conversation_admin_reports_error_statement_not_found()
-									: m.conversation_admin_reports_error_configuration_invalid()
+									: cause.code === 'card-answer-filter-invalid'
+										? m.conversation_admin_report_config_error_card_answer_filter_invalid()
+										: m.conversation_admin_reports_error_configuration_invalid()
 			});
 		}
 	}

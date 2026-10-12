@@ -4,11 +4,20 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import ConversationActivityChart, {
-		type ActivityMetric
+		activityMetricHasBreakdown,
+		activityMetricLabel,
+		activityMetrics,
+		activitySeries,
+		activitySeriesLabel,
+		activitySeriesStyles,
+		activityValue,
+		type ActivityMetric,
+		type ActivitySeries
 	} from '$lib/components/conversation-activity-chart.svelte';
 	import ConversationLinkBuilder from '$lib/components/conversation-link-builder.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
+	import * as ToggleGroup from '$lib/components/ui/toggle-group';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import {
@@ -32,25 +41,29 @@
 	let queueIndex = $state(0);
 	let rejecting = $state(false);
 	let rejectionType = $state<StatementRejectionType>('question');
-	const activityMetrics = [
-		{ value: 'statements' as const, label: 'Statements' },
-		{ value: 'votes' as const, label: 'Votes' },
-		{ value: 'participants' as const, label: 'Participants' }
-	];
-	let visibleActivityMetrics = $state<ActivityMetric[]>(['statements', 'votes', 'participants']);
-	const toggleActivityMetric = (metric: ActivityMetric) => {
-		if (visibleActivityMetrics.includes(metric)) {
-			if (visibleActivityMetrics.length === 1) return;
-			visibleActivityMetrics = visibleActivityMetrics.filter((value) => value !== metric);
+	let activityMetric = $state<ActivityMetric>('votes');
+	let visibleActivitySeries = $state<ActivitySeries[]>([...activitySeries]);
+	const toggleActivitySeries = (series: ActivitySeries) => {
+		if (visibleActivitySeries.includes(series)) {
+			if (visibleActivitySeries.length === 1) return;
+			visibleActivitySeries = visibleActivitySeries.filter((value) => value !== series);
 			return;
 		}
-		visibleActivityMetrics = [...visibleActivityMetrics, metric];
+		visibleActivitySeries = activitySeries.filter(
+			(value) => value === series || visibleActivitySeries.includes(value)
+		);
 	};
 	const activityTimeline = $derived(data.activityTimeline);
 	const conversationParticipantPath = $derived(
 		`/o/${encodeURIComponent(data.organization.slug)}/c/${encodeURIComponent(data.conversation.slug)}`
 	);
 	const latestActivity = $derived(activityTimeline.at(-1));
+	const activityBreakdownAvailable = $derived(
+		data.clusteringPublished && activityMetricHasBreakdown(activityMetric)
+	);
+	const chartSeries = $derived<ActivitySeries[]>(
+		activityBreakdownAvailable ? visibleActivitySeries : ['all']
+	);
 	const activityTimeDomain = $derived.by(() => {
 		const start = activityTimeline[0]?.at ?? 0;
 		return [start, Math.max(start + 1, activityTimeline.at(-1)?.at ?? start)];
@@ -390,46 +403,103 @@
 
 <Card.Root class="mt-6">
 	<Card.Header>
-		<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-			<div>
-				<Card.Title>{m.organization_admin_activity_title()}</Card.Title>
-				<Card.Description class="mt-1">
-					{m.organization_admin_activity_description()}
-				</Card.Description>
-			</div>
-			<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Activity metric">
-				{#each activityMetrics as metric (metric.value)}
-					<Button
-						type="button"
-						size="xs"
-						variant={visibleActivityMetrics.includes(metric.value) ? 'default' : 'outline'}
-						aria-pressed={visibleActivityMetrics.includes(metric.value)}
-						onclick={() => toggleActivityMetric(metric.value)}
+		<Card.Title>{m.organization_admin_activity_title()}</Card.Title>
+		<Card.Description class="mt-1">
+			{m.organization_admin_activity_description()}
+		</Card.Description>
+		<div
+			class="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+		>
+			<ToggleGroup.Root
+				type="single"
+				size="sm"
+				spacing={1}
+				class="grid w-full grid-cols-3 rounded-lg border bg-muted/40 p-0.5 sm:flex sm:w-fit sm:self-start"
+				aria-label={m.organization_admin_activity_metrics_label()}
+				bind:value={
+					() => activityMetric,
+					(value) => {
+						if (activityMetrics.includes(value as ActivityMetric)) {
+							activityMetric = value as ActivityMetric;
+						}
+					}
+				}
+			>
+				{#each activityMetrics as metric (metric)}
+					<ToggleGroup.Item
+						value={metric}
+						class="h-auto min-w-0 flex-col gap-0 rounded-md px-2 py-1 text-xs text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs sm:h-7 sm:flex-row sm:gap-1.5 sm:px-2.5 sm:py-0"
 					>
-						{metric.label}
-						{formatNumber(
-							metric.value === 'statements'
-								? (latestActivity?.statements ?? 0)
-								: metric.value === 'votes'
-									? (latestActivity?.votes ?? 0)
-									: (latestActivity?.participants ?? 0)
-						)}
-					</Button>
+						{activityMetricLabel(metric)}
+						<span class="text-muted-foreground tabular-nums">
+							{formatNumber(latestActivity ? activityValue(latestActivity, metric, 'all') : 0)}
+						</span>
+					</ToggleGroup.Item>
 				{/each}
-			</div>
+			</ToggleGroup.Root>
+			{#if activityBreakdownAvailable}
+				<div
+					class="flex flex-wrap items-center gap-2"
+					role="group"
+					aria-label={m.organization_admin_activity_series_label()}
+				>
+					{#each activitySeries as series (series)}
+						{@const visible = visibleActivitySeries.includes(series)}
+						{@const style = activitySeriesStyles[series]}
+						<Button
+							type="button"
+							size="xs"
+							variant="outline"
+							class={visible ? '' : 'text-muted-foreground'}
+							aria-pressed={visible}
+							onclick={() => toggleActivitySeries(series)}
+						>
+							<svg
+								class="h-2 w-4 shrink-0 {visible ? '' : 'opacity-30'}"
+								viewBox="0 0 16 8"
+								aria-hidden="true"
+							>
+								<line
+									x1="1"
+									x2="15"
+									y1="4"
+									y2="4"
+									class={style.stroke}
+									stroke-width={style.width}
+									stroke-dasharray={style.dash ? '4 2' : undefined}
+									stroke-linecap="round"
+								/>
+							</svg>
+							{activitySeriesLabel(series)}
+							<span class="tabular-nums {visible ? 'text-muted-foreground' : ''}">
+								{formatNumber(
+									latestActivity ? activityValue(latestActivity, activityMetric, series) : 0
+								)}
+							</span>
+						</Button>
+					{/each}
+				</div>
+			{/if}
 		</div>
+		{#if activityMetricHasBreakdown(activityMetric)}
+			<p class="mt-2 text-xs text-muted-foreground">
+				{data.clusteringPublished
+					? m.organization_admin_activity_breakdown_help()
+					: m.organization_admin_activity_breakdown_unavailable()}
+			</p>
+		{/if}
 	</Card.Header>
 	<Card.Content>
 		{#if activityTimeline.length > 1}
-			<div class="h-64 w-full" aria-label={m.organization_admin_activity_chart_label()}>
+			<div class="h-72 w-full" aria-label={m.organization_admin_activity_chart_label()}>
 				<LayerCake
 					data={activityTimeline}
 					x="at"
 					xDomain={activityTimeDomain}
-					padding={{ top: 10, right: 34, bottom: 30, left: 34 }}
+					padding={{ top: 26, right: 16, bottom: 30, left: 40 }}
 				>
 					<Svg label={m.organization_admin_activity_chart_label()}>
-						<ConversationActivityChart metrics={visibleActivityMetrics} />
+						<ConversationActivityChart metric={activityMetric} series={chartSeries} />
 					</Svg>
 				</LayerCake>
 			</div>
@@ -482,11 +552,16 @@
 					<article class="relative overflow-hidden rounded-2xl border bg-background shadow-sm">
 						<div class="p-6 sm:p-8">
 							<div class="flex items-center justify-between gap-4">
-								<span
-									class="flex size-9 items-center justify-center rounded-full bg-[#f2cb05] text-black"
-								>
-									<MessageSquareQuoteIcon class="size-4" />
-								</span>
+								<div class="flex items-center gap-3">
+									<span
+										class="flex size-9 items-center justify-center rounded-full bg-[#f2cb05] text-black"
+									>
+										<MessageSquareQuoteIcon class="size-4" />
+									</span>
+									<span class="text-sm font-semibold text-muted-foreground tabular-nums">
+										#{currentStatement.number}
+									</span>
+								</div>
 								<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
 									{m.organization_admin_submitted_date({
 										date: formatDate(currentStatement.createdAt)
@@ -656,7 +731,10 @@
 			<div class="grid gap-2">
 				{#each pendingStatementList as statement, index (`${statement.id}-${index}`)}
 					<article class="rounded-lg border px-4 py-3">
-						<p class="text-sm font-medium">{statement.body}</p>
+						<p class="text-sm font-medium">
+							<span class="mr-1.5 text-muted-foreground tabular-nums">#{statement.number}</span>
+							{statement.body}
+						</p>
 						<div class="mt-1.5">
 							<StatementModerationBadge moderation={statement.moderation} reviewed={false} />
 						</div>

@@ -540,7 +540,7 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 					statementId: statements.id,
 					body: statements.body,
 					originalLanguage: statements.originalLanguage,
-					createdAt: statements.createdAt,
+					number: statements.number,
 					meanAgreementPercentage: clusterResultStatements.meanAgreementPercentage,
 					consensusPoints: clusterResultStatements.consensusPoints,
 					consensusRank: clusterResultStatements.consensusRank,
@@ -667,15 +667,6 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 		};
 		const clusterLabelById = new Map(clusters.map((cluster) => [cluster.id, cluster.label]));
 		const aggregatesByStatement = Map.groupBy(aggregates, (row) => row.statementId);
-		const statementNumberById = new Map(
-			[...metrics]
-				.sort(
-					(left, right) =>
-						left.createdAt.getTime() - right.createdAt.getTime() ||
-						left.statementId.localeCompare(right.statementId)
-				)
-				.map((statement, index) => [statement.statementId, index + 1])
-		);
 
 		return {
 			resultId: published.resultId,
@@ -710,7 +701,7 @@ export const createAnalysisResultRepository = (database: OrganizationDb) => ({
 					text: metric.body,
 					originalLanguage: metric.originalLanguage,
 					translations: translationsByStatement.get(metric.statementId) ?? [],
-					statementNumber: statementNumberById.get(metric.statementId)!,
+					statementNumber: metric.number,
 					consensusRank: metric.consensusRank,
 					overall: groups.reduce(
 						(total, group) => ({

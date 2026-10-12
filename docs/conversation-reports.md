@@ -116,6 +116,31 @@ Configuration schema version 1 is declarative and normalized:
 }
 ```
 
+Configurations may also narrow participants by their answers to special flow cards:
+
+```json
+{
+	"cardAnswerFilters": [
+		{ "flowCardId": "card_gender", "values": ["male"] },
+		{
+			"flowCardId": "card_education",
+			"values": ["high-school", "university"],
+			"includeOther": true
+		}
+	]
+}
+```
+
+Within one card any listed value matches (`includeOther` matches any non-blank "Other" text, never
+the text itself); every card condition must match, and the result is intersected with the source
+filter. Single- and multiple-select, rating (integer values as strings), and agreement cards are
+supported; active and archived cards may be used. The server validates every card against the
+trusted conversation and every value against the card's configured options, rating scale, or
+agreement values. Conditions without a selected answer are dropped, values are sorted and
+de-duplicated, and conditions are ordered by card ID. The Python worker applies the conditions
+while building the frozen snapshot: a canonical participant matches when any merged alias stored a
+matching `metadata_answer`. Audit events record only the number of conditions.
+
 Source IDs and statement IDs are validated against the trusted organization/conversation. Weights are
 finite, greater than zero, and at most 10; weight 1 and empty arrays are omitted. `{}` is the sole
 canonical-alias representation. Every change creates an immutable `conversation_report_revision`
@@ -315,7 +340,10 @@ Keep the existing URL but rename its navigation label from **Report** to **Analy
   and the participant count in every canonical group when the caller also has `source:read`;
 - omits source rows with no valid votes and orders the remaining rows by valid vote count descending;
 - renders the unpersonalized participant map, group-defining opinions, consensus, and complete
-  statement-level agree/disagree/skip percentages and counts;
+  statement-level agree/disagree/skip percentages and counts. Each statement row and each
+  group/consensus card detail face has its own percentages/vote-counts switch; Analysis starts in
+  counts, the public report in percentages, and the choice is local to that item (a statement's
+  export starts in its current on-screen mode; see [Export options](#export-options));
 - sorts statements by number, consensus in either direction, overall vote shares, or any canonical
   group's agree/disagree/skip share;
 - shows the standard preparation state when no publication exists; and
@@ -507,8 +535,11 @@ The first implementation provides:
 - a rich unpersonalized result with full group and statement breakdowns;
 - aggregate comparison against the current canonical result; and
 - compact controls on every completed or failed run that start from its frozen configuration, let an
-  editor adjust source checkboxes or add statement weights through search and 2×/3×/5× shortcuts,
-  and immediately create and redirect to a new UUID-addressed run.
+  editor adjust source checkboxes, answer conditions, and statement weights (added through a
+  searchable statement dialog with 2×/3×/5× weights), and immediately create and redirect to a new
+  UUID-addressed run; and
+- the shared **Download all** action on ready runs (see below), including the frozen run
+  configuration for `report:edit` callers.
 
 Starting runs requires `report:edit`; retained runs are visible with `report:read`. Routes are private,
 no-store administrative pages and do not resolve or create conversation participants. Audit events
@@ -519,3 +550,62 @@ does not persist a separate mutable draft, compare result-local groups directly,
 exploratory result. Saving a successful configuration into a new or existing report revision remains
 a later convenience; it must copy the frozen configuration server-side and queue a fresh
 report-purpose run rather than republishing the exploratory result.
+
+## Download all
+
+Every surface that shows a report's charts offers **Download all** next to its other export or
+language controls: the canonical participant report, saved report variants (public and private),
+the admin Analysis page, and ready exploratory runs. One component,
+`src/lib/components/public-report/download-report-bundle.svelte`, first opens the shared
+[export options](#export-options) dialog, then renders every chart offscreen with those options and
+the same components and capture path as single-statement exports, and saves a ZIP built by
+`src/lib/public-report/report-bundle.ts`. Its contents, each subject to the chosen parts:
+
+- `charts/00-opinion-map.png`, `charts/01-group-N.png` (each group's defining statements),
+  `charts/02-shared-ground.png` (consensus statements), and one `charts/statement-NNN.png` per
+  statement with overall and per-group bars;
+- `statements.csv` and `analysis.json` (the existing aggregate exports);
+- `README.txt` describing only what the page already shows (title, dates, participant, statement,
+  vote, and group counts; exploratory runs add their run cutoffs); and
+- `configuration.json` plus a README configuration section **only** when the page's server load
+  returned configuration. Saved report pages resolve it through
+  `loadSavedReportBundleConfiguration`, which requires conversation `report:edit`; exploratory runs
+  return it only to `report:edit` callers. Public, read-only, and anonymous viewers never receive
+  configuration in page data or the bundle.
+
+README and configuration text stay English like the aggregate exports; button copy is localized.
+
+## Export options
+
+Every chart export opens one dialog built from a shared model
+(`src/lib/components/export/export-options.ts`) and shared controls
+(`export-options-fields.svelte`): the per-statement PNG export in the statements table and
+**Download all**. The dialog shows a live preview (for the bundle, the first statement image) and
+offers:
+
+- **Language** — any language the report's language selector offers; defaults to the current
+  viewing language. Platform chrome (legend, “Overall”, generated “Group A” labels, vote totals,
+  chart titles, card headlines) is rendered with Paraglide's per-call `{ locale }` option, and
+  statement texts use the statement translations already present in the report payload, falling
+  back to the original text. No extra request is made, so the export is authorized exactly like
+  the page. Organization-authored custom group labels and the conversation title have no content
+  translations yet and stay as written; README and configuration text stay English.
+- **Background** — light, dark (the design tokens re-scoped with `.dark`), or transparent (alpha
+  PNG; text keeps the light-theme colors, so the dialog notes it reads best on light backgrounds).
+- **Titles** — statement number and text, the opinion-map caption, group-card headings, and the
+  shared-ground heading.
+- **Legend**, and **results shown**: the Overall bar and any subset of groups. In the bundle these
+  apply to every statement image.
+- **Values** — percentages, or vote counts with percentages and a per-bar vote total. Single
+  exports start in the statement's current on-screen mode; bundles start in percentages. Group and
+  shared-ground cards always show their summary face.
+- **Bundle only:** parts (charts, data — `statements.csv` and `analysis.json` — and README) and
+  image quality (standard 2× or high 3×; single exports use at least 3×). `configuration.json`
+  stays server-gated and is included whenever the page's load returned it.
+
+Background, titles, legend, Overall, parts, and quality are remembered per browser in
+`localStorage` (failures are ignored); language, values, and group selection always follow the
+current context. Captures never include interactive controls: flip faces that are inert and the
+map's overlay toggle are removed from the capture copy, and export cards render no buttons.
+Each capture draws once before the kept draw because Chromium can rasterize the first draw of a
+fresh snapshot before its embedded latin-ext font faces decode, dropping text.

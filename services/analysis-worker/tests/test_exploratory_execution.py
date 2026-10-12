@@ -6,7 +6,7 @@ from typing import Any, Self
 import pytest
 from analysis_worker import persist
 from analysis_worker.algorithm import NotEnoughVotesError
-from analysis_worker.snapshot import Snapshot, SnapshotVote
+from analysis_worker.snapshot import CardAnswerFilter, Snapshot, SnapshotVote
 
 
 class Result:
@@ -38,6 +38,14 @@ class ExploratoryConnection:
             "conversation_id": "conversation-1",
             "configuration": {
                 "sourceIds": ["source-a", "source-b"],
+                "cardAnswerFilters": [
+                    {"flowCardId": "card-gender", "values": ["male"]},
+                    {
+                        "flowCardId": "card-education",
+                        "values": ["high-school", "university"],
+                        "includeOther": True,
+                    },
+                ],
                 "statementWeights": [{"statementId": "statement-1", "weight": 3.5}],
             },
             "configuration_sha256": "a" * 64,
@@ -127,6 +135,14 @@ def test_exploratory_process_claims_run_and_uses_frozen_configuration(
             "organization_id": "org-1",
             "conversation_id": "conversation-1",
             "source_ids": ("source-a", "source-b"),
+            "card_answer_filters": (
+                CardAnswerFilter("card-gender", frozenset({"male"})),
+                CardAnswerFilter(
+                    "card-education",
+                    frozenset({"high-school", "university"}),
+                    include_other=True,
+                ),
+            ),
             "vote_version_cutoff": 18,
             "analysis_input_version_cutoff": 21,
         }

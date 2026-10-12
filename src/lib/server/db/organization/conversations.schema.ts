@@ -9,6 +9,7 @@ import {
 	integer,
 	jsonb,
 	pgTable,
+	primaryKey,
 	text
 } from 'drizzle-orm/pg-core';
 import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
@@ -35,9 +36,7 @@ export const conversations = pgTable(
 			.default('public_unlisted')
 			.notNull(),
 		authenticationRequired: boolean('authentication_required').default(false).notNull(),
-		participantStatementsEnabled: boolean('participant_statements_enabled')
-			.default(true)
-			.notNull(),
+		participantStatementsEnabled: boolean('participant_statements_enabled').default(true).notNull(),
 		pendingStatementsVisible: boolean('pending_statements_visible').default(true).notNull(),
 		butterflyEnabled: boolean('butterfly_enabled').default(true).notNull(),
 		status: text('status', { enum: ['draft', 'open', 'closed', 'archived'] })
@@ -102,6 +101,13 @@ export const statements = pgTable(
 		originalLanguage: text('original_language').default('en').notNull(),
 		authorName: text('author_name'),
 		authorAvatarUrl: text('author_avatar_url'),
+		/**
+		 * Stable per-conversation display number (1, 2, 3, ...). Assigned by the database insert
+		 * trigger from `conversation_number_sequence`, never reused, and immutable afterwards.
+		 */
+		number: integer('number')
+			.notNull()
+			.$defaultFn(() => sql`null`),
 		status: text('status', { enum: ['draft', 'published', 'rejected', 'archived'] })
 			.default('draft')
 			.notNull(),
@@ -121,6 +127,11 @@ export const statements = pgTable(
 			table.organizationId,
 			table.conversationId,
 			table.id
+		),
+		unique('statement_conversation_number_uidx').on(
+			table.organizationId,
+			table.conversationId,
+			table.number
 		),
 		index('statement_conversation_status_position_idx').on(
 			table.organizationId,
@@ -173,6 +184,38 @@ export const statements = pgTable(
 			'statement_participant_provenance_check',
 			sql`${table.participantId} is not null or (${table.sourceId} is null and ${table.channel} is null)`
 		),
-		check('statement_position_check', sql`${table.position} >= 0`)
+		check('statement_position_check', sql`${table.position} >= 0`),
+		check('statement_number_check', sql`${table.number} >= 1`)
+	]
+);
+
+/**
+ * Last display number handed out per conversation and numbered subject. Statements and flow
+ * cards have independent sequences. Rows are maintained only by the `assign_conversation_number`
+ * insert trigger; the row lock taken by its upsert serializes concurrent inserts.
+ */
+export const conversationNumberSequences = pgTable(
+	'conversation_number_sequence',
+	{
+		organizationId: text('organization_id').notNull(),
+		conversationId: text('conversation_id').notNull(),
+		subjectType: text('subject_type', { enum: ['statement', 'flow-card'] }).notNull(),
+		lastNumber: integer('last_number').notNull()
+	},
+	(table) => [
+		primaryKey({
+			name: 'conversation_number_sequence_pk',
+			columns: [table.organizationId, table.conversationId, table.subjectType]
+		}),
+		foreignKey({
+			name: 'conversation_number_sequence_conversation_fk',
+			columns: [table.organizationId, table.conversationId],
+			foreignColumns: [conversations.organizationId, conversations.id]
+		}).onDelete('cascade'),
+		check(
+			'conversation_number_sequence_subject_type_check',
+			sql`${table.subjectType} in ('statement', 'flow-card')`
+		),
+		check('conversation_number_sequence_last_number_check', sql`${table.lastNumber} >= 0`)
 	]
 );

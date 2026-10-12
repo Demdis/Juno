@@ -58,6 +58,16 @@ export interface ClusterStatementGroupStat {
 	skipPercentage?: number;
 }
 
+/** Absolute votes behind one group's statement percentages, for count displays. */
+export interface ClusterStatementGroupVoteCounts {
+	clusterId: string;
+	agree: number;
+	disagree: number;
+	skip: number;
+	/** Group members, the denominator of the skip share. */
+	participants: number;
+}
+
 export interface ConsensusStatementResult {
 	statementId: string;
 	text: string;

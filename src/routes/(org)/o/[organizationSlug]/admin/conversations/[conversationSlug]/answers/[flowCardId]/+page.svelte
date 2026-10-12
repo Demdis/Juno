@@ -2,7 +2,15 @@
 	import { resolve } from '$app/paths';
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Table from '$lib/components/ui/table';
-	import { flowCardTitle, formatFlowCardAnswer } from '$lib/conversation-flow/format-answer';
+	import FlowCardAnswerChart from '$lib/components/flow-card-answers/flow-card-answer-chart.svelte';
+	import { formatPercent } from '$lib/components/flow-card-answers/format';
+	import StatTile from '$lib/components/flow-card-answers/stat-tile.svelte';
+	import * as Card from '$lib/components/ui/card';
+	import {
+		flowCardKindLabel,
+		flowCardTitle,
+		formatFlowCardAnswer
+	} from '$lib/conversation-flow/format-answer';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
@@ -14,19 +22,13 @@
 			`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/answers` as `/o/${string}/admin/conversations/${string}/answers`
 		)
 	);
-	const labels: Record<string, string> = {
-		agreement: m.conversation_admin_flow_agreement_label(),
-		'single-select': m.conversation_admin_flow_single_select_label(),
-		'multiple-select': m.conversation_admin_flow_multiple_select_label(),
-		'short-text': m.conversation_admin_flow_short_text_label(),
-		'long-text': m.conversation_admin_flow_long_text_label(),
-		email: m.conversation_admin_flow_email_label(),
-		rating: m.conversation_admin_flow_rating_label(),
-		consent: m.conversation_admin_flow_consent_label(),
-		text: m.conversation_admin_flow_information_label(),
-		'cluster-result': m.conversation_admin_flow_cluster_result_label()
-	};
-	const kindLabel = labels[data.card.kind] ?? data.card.kind;
+	const kindLabel = $derived(flowCardKindLabel(data.card.kind));
+	const reach = $derived(
+		data.participantCount > 0
+			? Math.min(data.summary.responseCount / data.participantCount, 1)
+			: null
+	);
+	const formatNumber = (value: number) => value.toLocaleString(getLocale());
 	const title = $derived(flowCardTitle(data.card.config, kindLabel));
 	const formatDate = (value: string) =>
 		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
@@ -44,15 +46,78 @@
 	</a>
 
 	<header class="mt-5">
-		<p class="text-sm font-medium text-muted-foreground">{kindLabel}</p>
+		<p class="text-sm font-medium text-muted-foreground">
+			<span class="tabular-nums">#{data.card.number}</span>
+			<span aria-hidden="true">·</span>
+			{kindLabel}
+		</p>
 		<h2 class="mt-1 text-2xl font-semibold tracking-tight">{title}</h2>
 		<p class="mt-2 text-sm text-muted-foreground">
 			{m.conversation_admin_flow_answers_detail_description({ count: data.answers.length })}
 			{#if data.card.status !== 'active'}
-				<Badge variant="outline" class="ml-2 align-middle capitalize">{data.card.status}</Badge>
+				<Badge variant="outline" class="ml-2 align-middle capitalize"
+					>{data.card.status === 'archived'
+						? m.conversation_admin_answers_status_archived()
+						: data.card.status === 'draft'
+							? m.conversation_admin_answers_status_draft()
+							: data.card.status}</Badge
+				>
 			{/if}
 		</p>
 	</header>
+
+	<section
+		class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
+		aria-label={m.conversation_admin_answers_summary_label()}
+	>
+		<StatTile
+			label={m.conversation_admin_answers_responses()}
+			value={formatNumber(data.summary.responseCount)}
+			detail={data.summary.lastResponseAt
+				? m.conversation_admin_answers_latest_response({
+						date: formatDate(data.summary.lastResponseAt.toISOString())
+					})
+				: undefined}
+		/>
+		<StatTile
+			label={m.conversation_admin_answers_reach()}
+			value={reach === null ? '–' : formatPercent(reach)}
+			detail={m.conversation_admin_answers_reach_detail({ count: data.participantCount })}
+		/>
+		{#if data.summary.presentation !== 'acknowledgement'}
+			<StatTile
+				label={m.conversation_admin_answers_answered()}
+				value={formatNumber(data.summary.answeredCount)}
+				detail={data.summary.responseCount > 0
+					? m.conversation_admin_answers_answered_detail({
+							percent: formatPercent(data.summary.answeredCount / data.summary.responseCount)
+						})
+					: undefined}
+			/>
+			<StatTile
+				label={m.conversation_admin_answers_left_blank()}
+				value={formatNumber(data.summary.blankCount)}
+				detail={m.conversation_admin_answers_left_blank_detail()}
+			/>
+		{/if}
+	</section>
+
+	{#if ['options', 'agreement', 'rating'].includes(data.summary.presentation)}
+		<Card.Root class="mt-4">
+			<Card.Header>
+				<Card.Title>{m.conversation_admin_answers_breakdown_title()}</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				<div class="max-w-3xl">
+					<FlowCardAnswerChart
+						summary={data.summary}
+						config={data.card.config}
+						showSamples={false}
+					/>
+				</div>
+			</Card.Content>
+		</Card.Root>
+	{/if}
 
 	<div class="mt-6 overflow-hidden rounded-xl border bg-background shadow-sm">
 		<div class="overflow-x-auto">

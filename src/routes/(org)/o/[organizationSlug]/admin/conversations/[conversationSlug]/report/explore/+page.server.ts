@@ -13,6 +13,7 @@ const serializeRun = (run: ExploratoryAnalysisRun) => ({
 	status: run.status,
 	selectedSourceCount: run.configuration.sourceIds?.length ?? 0,
 	statementWeightCount: run.configuration.statementWeights?.length ?? 0,
+	cardAnswerFilterCount: run.configuration.cardAnswerFilters?.length ?? 0,
 	targetInputVersion: run.targetInputVersion,
 	targetVoteVersion: run.targetVoteVersion,
 	errorCode: run.errorCode,
@@ -41,10 +42,13 @@ export const load: PageServerLoad = async (event) => {
 		await resolveContext(event);
 	const parent = await event.parent();
 	const canEdit = parent.conversationPermissions.canEditReport;
-	const [runs, sourceRows, statementRows] = await Promise.all([
+	const [runs, sourceRows, statementRows, flowCards] = await Promise.all([
 		exploratoryAnalyses.listRuns(organization.id, conversation.id),
 		canEdit ? sources.list(organization.id) : Promise.resolve([]),
-		canEdit ? repository.listStatements(organization.id, conversation.id) : Promise.resolve([])
+		canEdit ? repository.listStatements(organization.id, conversation.id) : Promise.resolve([]),
+		canEdit
+			? repository.listReportFilterFlowCards(organization.id, conversation.id)
+			: Promise.resolve([])
 	]);
 	return {
 		canEdit,
@@ -54,7 +58,8 @@ export const load: PageServerLoad = async (event) => {
 					sources: sourceRows.map(({ id, name, status }) => ({ id, name, status })),
 					statements: statementRows
 						.filter(({ status }) => status === 'published')
-						.map(({ id, body }) => ({ id, body }))
+						.map(({ id, number, body }) => ({ id, number, body })),
+					flowCards
 				}
 			: null
 	};
@@ -89,7 +94,9 @@ export const actions: Actions = {
 								? m.conversation_admin_reports_error_source_not_found()
 								: cause.code === 'statement-not-found'
 									? m.conversation_admin_reports_error_statement_not_found()
-									: m.conversation_admin_reports_error_configuration_invalid()
+									: cause.code === 'card-answer-filter-invalid'
+										? m.conversation_admin_report_config_error_card_answer_filter_invalid()
+										: m.conversation_admin_reports_error_configuration_invalid()
 			});
 		}
 	}

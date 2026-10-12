@@ -1,0 +1,80 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_report_config_conditions_title": "Answer conditions",
+	"conversation_admin_report_config_conditions_hint": "Only include participants whose answers to special cards match. Any checked answer within a card matches; every card condition must match.",
+	"conversation_admin_report_config_condition_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} answer condition",
+				"countPlural=*": "{countText} answer conditions"
+			}
+		}
+	],
+	"conversation_admin_report_config_error_card_answer_filter_invalid": "One of the answer conditions no longer matches the conversation’s cards. Review the conditions and try again.",
+	"conversation_admin_report_config_and": "and",
+	"conversation_admin_report_config_card_number": "Card #{number}",
+	"conversation_admin_report_config_card_unavailable": "Card no longer available",
+	"conversation_admin_report_config_card_archived": "Archived",
+	"conversation_admin_report_config_remove_condition": "Remove answer condition",
+	"conversation_admin_report_config_include_selected_any": "Include participants who selected any of:",
+	"conversation_admin_report_config_include_answered_any": "Include participants who answered any of:",
+	"conversation_admin_report_config_other_any_text": "{label} (any text)",
+	"conversation_admin_report_config_other": "Other",
+	"conversation_admin_report_config_empty_condition_hint": "Select at least one answer; an empty condition is ignored.",
+	"conversation_admin_report_config_no_conditions": "No answer conditions. Everyone matching the source filter is included.",
+	"conversation_admin_report_config_no_filterable_cards": "This conversation has no choice, rating, or agreement cards to filter by.",
+	"conversation_admin_report_config_add_condition": "Add answer condition",
+	"conversation_admin_report_config_weights_hint": "Weighted statements count more when the analysis forms opinion groups.",
+	"conversation_admin_report_config_add_statements": "Add statements",
+	"conversation_admin_report_config_picker_title": "Add weighted statements",
+	"conversation_admin_report_config_picker_description": "Choose statements to emphasize in the analysis. You can fine-tune each weight after adding them.",
+	"conversation_admin_report_config_search_label": "Search statements",
+	"conversation_admin_report_config_search_placeholder": "Search by text or number, e.g. #12",
+	"conversation_admin_report_config_picker_status": [
+		{
+			"declarations": [
+				"input total",
+				"input shown",
+				"input selected",
+				"local totalPlural = total: plural",
+				"local totalText = total: number"
+			],
+			"selectors": ["totalPlural"],
+			"match": {
+				"totalPlural=one": "{shown} of {totalText} statement · {selected} selected",
+				"totalPlural=*": "{shown} of {totalText} statements · {selected} selected"
+			}
+		}
+	],
+	"conversation_admin_report_config_clear_shown": "Clear shown",
+	"conversation_admin_report_config_select_shown": "Select shown",
+	"conversation_admin_report_config_statements_group": "Statements",
+	"conversation_admin_report_config_added": "Added",
+	"conversation_admin_report_config_no_matches": "No statements match this search.",
+	"conversation_admin_report_config_weight_group": "Weight for added statements",
+	"conversation_admin_report_config_weight": "Weight",
+	"conversation_admin_report_config_add_selected": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Add {countText} statement",
+				"countPlural=*": "Add {countText} statements"
+			}
+		}
+	],
+	"conversation_admin_report_config_statement_unavailable": "Statement no longer published",
+	"conversation_admin_report_config_weight_input_label": "Weight for statement #{number}",
+	"conversation_admin_report_config_weight_remove_label": "Remove weight for statement #{number}",
+	"conversation_admin_report_config_default_weights": "All statements use the default weight of 1×."
+}

@@ -1,3 +1,4 @@
+import { MAX_CARD_ANSWER_FILTERS } from '$lib/conversation-flow/card-answer-filter';
 import { z } from 'zod';
 
 export const CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION = 1;
@@ -7,9 +8,21 @@ export type ConversationReportStatementWeight = {
 	weight: number;
 };
 
+/**
+ * Participant condition on one flow card. A participant matches when their answer to the card is
+ * any of `values` (or an "Other" answer when `includeOther` is set). Conditions on different
+ * cards must all match, and the combined condition is intersected with the source filter.
+ */
+export type ConversationReportCardAnswerFilter = {
+	flowCardId: string;
+	values?: string[];
+	includeOther?: true;
+};
+
 export type ConversationReportConfigurationV1 = {
 	sourceIds?: string[];
 	statementWeights?: ConversationReportStatementWeight[];
+	cardAnswerFilters?: ConversationReportCardAnswerFilter[];
 };
 
 const statementWeightSchema = z
@@ -19,13 +32,33 @@ const statementWeightSchema = z
 	})
 	.strict();
 
+const cardAnswerFilterSchema = z
+	.object({
+		flowCardId: z.string().min(1),
+		values: z.array(z.string().min(1).max(200)).max(200).optional(),
+		includeOther: z.boolean().optional()
+	})
+	.strict();
+
 export const conversationReportConfigurationV1Schema = z
 	.object({
 		sourceIds: z.array(z.string().min(1)).optional(),
-		statementWeights: z.array(statementWeightSchema).optional()
+		statementWeights: z.array(statementWeightSchema).optional(),
+		cardAnswerFilters: z.array(cardAnswerFilterSchema).max(MAX_CARD_ANSWER_FILTERS).optional()
 	})
 	.strict()
 	.superRefine((configuration, context) => {
+		const flowCardIds = new Set<string>();
+		for (const [index, filter] of (configuration.cardAnswerFilters ?? []).entries()) {
+			if (flowCardIds.has(filter.flowCardId)) {
+				context.addIssue({
+					code: 'custom',
+					message: 'Card answer filters must have unique flow card IDs.',
+					path: ['cardAnswerFilters', index, 'flowCardId']
+				});
+			}
+			flowCardIds.add(filter.flowCardId);
+		}
 		const statementIds = new Set<string>();
 		for (const [index, statementWeight] of (configuration.statementWeights ?? []).entries()) {
 			if (statementIds.has(statementWeight.statementId)) {
@@ -51,10 +84,26 @@ export const normalizeConversationReportConfiguration = (
 			left.statementId < right.statementId ? -1 : left.statementId > right.statementId ? 1 : 0
 		)
 		.map(({ statementId, weight }) => ({ statementId, weight }));
+	// A card condition without any selected answer does not constrain anyone, so it is omitted
+	// just like an empty source list.
+	const cardAnswerFilters = (parsed.cardAnswerFilters ?? [])
+		.map(({ flowCardId, values, includeOther }) => {
+			const selectedValues = [...new Set(values)].sort();
+			return {
+				flowCardId,
+				...(selectedValues.length > 0 ? { values: selectedValues } : {}),
+				...(includeOther ? { includeOther: true as const } : {})
+			};
+		})
+		.filter((filter) => filter.values || filter.includeOther)
+		.toSorted((left, right) =>
+			left.flowCardId < right.flowCardId ? -1 : left.flowCardId > right.flowCardId ? 1 : 0
+		);
 
 	return {
 		...(sourceIds.length > 0 ? { sourceIds } : {}),
-		...(statementWeights.length > 0 ? { statementWeights } : {})
+		...(statementWeights.length > 0 ? { statementWeights } : {}),
+		...(cardAnswerFilters.length > 0 ? { cardAnswerFilters } : {})
 	};
 };
 

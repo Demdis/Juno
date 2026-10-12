@@ -17,6 +17,7 @@
 		activeFixedCards
 			.map((card) => ({
 				id: card.id,
+				number: card.number,
 				position: card.position ?? 0,
 				kind: card.kind,
 				title: cardTitle(card.config, card.kind),
@@ -115,10 +116,12 @@
 		{#if data.flowCards.length}
 			<div class="mt-4 grid gap-4 lg:grid-cols-2">
 				{#each data.flowCards as card (card.id)}
-					<article class="rounded-xl border bg-background p-5 shadow-sm">
+					<article class="flex flex-col rounded-xl border bg-background p-5 shadow-sm">
 						<div class="flex items-start justify-between gap-4">
 							<div class="min-w-0">
 								<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+									<span class="tabular-nums">#{card.number}</span>
+									<span aria-hidden="true">·</span>
 									{kindLabel(card.kind)}
 								</p>
 								<h4 class="mt-2 text-base font-semibold">{cardTitle(card.config, card.kind)}</h4>
@@ -145,19 +148,21 @@
 						{/if}
 
 						{#if data.conversationPermissions.canManageFlow}
-							<div class="mt-5 flex flex-wrap gap-2 border-t pt-4">
-								<Button href={editHref(card.id)} variant="outline" size="sm">
-									<PencilIcon data-icon="inline-start" />
-									{m.conversation_admin_flow_edit_card()}
-								</Button>
-								<form method="POST" action="?/archive" onsubmit={confirmRemoval}>
-									<input type="hidden" name="flowCardId" value={card.id} />
-									<input type="hidden" name="expectedUpdatedAt" value={card.updatedAt} />
-									<Button type="submit" variant="destructive" size="sm">
-										<Trash2Icon data-icon="inline-start" />
-										{m.conversation_admin_flow_remove()}
+							<div class="mt-auto pt-5">
+								<div class="flex flex-wrap gap-2 border-t pt-4">
+									<Button href={editHref(card.id)} variant="outline" size="sm">
+										<PencilIcon data-icon="inline-start" />
+										{m.conversation_admin_flow_edit_card()}
 									</Button>
-								</form>
+									<form method="POST" action="?/archive" onsubmit={confirmRemoval}>
+										<input type="hidden" name="flowCardId" value={card.id} />
+										<input type="hidden" name="expectedUpdatedAt" value={card.updatedAt} />
+										<Button type="submit" variant="destructive" size="sm">
+											<Trash2Icon data-icon="inline-start" />
+											{m.conversation_admin_flow_remove()}
+										</Button>
+									</form>
+								</div>
 							</div>
 						{/if}
 					</article>
@@ -197,6 +202,8 @@
 				{#each sequenceItems as item (item.id)}
 					<div class="flex min-w-0 flex-col rounded-xl border bg-background p-4 shadow-sm">
 						<p class="text-xs font-medium text-muted-foreground uppercase">
+							<span class="tabular-nums">#{item.number}</span>
+							<span aria-hidden="true">·</span>
 							{m.conversation_admin_flow_step_and_kind({
 								step: item.position + 1,
 								kind: kindLabel(item.kind)

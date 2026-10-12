@@ -5,7 +5,7 @@
 	import FileChartColumnIcon from '@lucide/svelte/icons/file-chart-column';
 	import HillsBackground from '$lib/components/hills-background.svelte';
 	import OverlayScrollbar from '$lib/components/overlay-scrollbar.svelte';
-	import { PublicReport } from '$lib/components/public-report';
+	import { DownloadReportBundle, PublicReport } from '$lib/components/public-report';
 	import { resolveConversationSurfaceContent } from '$lib/conversation-surface-content';
 	import { VotingLanguageSelector } from '$lib/components/voting';
 	import { getLocale, isLocale, setLocale } from '$lib/paraglide/runtime';
@@ -64,7 +64,7 @@
 	<main
 		class="relative z-10 mx-auto w-full max-w-[1180px] px-4 py-8 pb-[clamp(220px,24vw,380px)] sm:px-8 sm:py-12"
 	>
-		<div class="mb-5 flex items-center justify-between gap-4">
+		<div class="mb-5 flex flex-wrap items-center justify-between gap-2">
 			<a
 				href={conversationHref}
 				class="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-card/90 px-3 text-sm font-semibold backdrop-blur transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -72,11 +72,30 @@
 				<ArrowLeftIcon class="size-4" />
 				{m.conversation_report_back()}
 			</a>
-			<VotingLanguageSelector
-				languages={data.conversation.languages}
-				currentLanguage={selectedLanguage}
-				onchange={chooseLanguage}
-			/>
+			<div class="flex flex-wrap items-center justify-end gap-2">
+				{#if data.report}
+					<DownloadReportBundle
+						report={data.report}
+						language={selectedLanguage}
+						languages={data.conversation.languages}
+						filenameStem={`${data.conversation.slug}-report`}
+						bundle={() => ({
+							source: { kind: 'public-report' },
+							organization: { slug: data.organization.slug },
+							conversation: { slug: data.conversation.slug, title: data.conversation.title },
+							configuration: null
+						})}
+						size="sm"
+						shape="pill"
+						class="bg-card/95 shadow-none backdrop-blur"
+					/>
+				{/if}
+				<VotingLanguageSelector
+					languages={data.conversation.languages}
+					currentLanguage={selectedLanguage}
+					onchange={chooseLanguage}
+				/>
+			</div>
 		</div>
 		{#if data.report}
 			<PublicReport
@@ -84,6 +103,7 @@
 				headerMarkdown={reportContent.headerMarkdown}
 				report={data.report}
 				language={selectedLanguage}
+				languages={data.conversation.languages}
 				{aiSummaryUrl}
 			/>
 		{:else}

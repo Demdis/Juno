@@ -1,6 +1,7 @@
 import * as m from '$lib/paraglide/messages';
 import { resolveStatementRejection } from '$lib/statement-rejection';
 import { conversationLiveTopics } from '$lib/server/conversation-live';
+import { createActivityTimeline } from '$lib/conversation-activity-timeline';
 import {
 	isConversationLifecycleStatus,
 	type ConversationLifecycleTarget
@@ -11,41 +12,6 @@ import {
 } from '$lib/server/repositories/request-organizations';
 import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
-
-type ActivityEvent = { at: Date; kind: 'statement' | 'vote' | 'participant' };
-
-const createActivityTimeline = (
-	conversationCreatedAt: Date,
-	activity: {
-		statementCreatedAt: Date[];
-		voteCastAt: Date[];
-		participantFirstSubmittedAt: Date[];
-	}
-) => {
-	const events: ActivityEvent[] = [
-		...activity.statementCreatedAt.map((at) => ({ at, kind: 'statement' as const })),
-		...activity.voteCastAt.map((at) => ({ at, kind: 'vote' as const })),
-		...activity.participantFirstSubmittedAt.map((at) => ({ at, kind: 'participant' as const }))
-	].sort((left, right) => left.at.getTime() - right.at.getTime());
-	if (events.length === 0) return [];
-
-	let statements = 0;
-	let votes = 0;
-	let participants = 0;
-	const timeline = [{ at: conversationCreatedAt.getTime(), statements, votes, participants }];
-	for (let index = 0; index < events.length;) {
-		const timestamp = events[index].at.getTime();
-		while (index < events.length && events[index].at.getTime() === timestamp) {
-			if (events[index].kind === 'statement') statements += 1;
-			else if (events[index].kind === 'vote') votes += 1;
-			else participants += 1;
-			index += 1;
-		}
-		timeline.push({ at: timestamp, statements, votes, participants });
-	}
-
-	return timeline;
-};
 
 export const load: PageServerLoad = async (event) => {
 	const { organization, conversation, conversationPermissions, permissions } = await event.parent();
@@ -72,6 +38,7 @@ export const load: PageServerLoad = async (event) => {
 	return {
 		activeSources: activeSources.map(({ id, name, slug }) => ({ id, name, slug })),
 		activityTimeline: createActivityTimeline(new Date(conversation.createdAt), activity),
+		clusteringPublished: activity.clusteringPublished,
 		sourceSummary,
 		pendingStatements: pendingStatements.map((statement) => ({
 			...statement,

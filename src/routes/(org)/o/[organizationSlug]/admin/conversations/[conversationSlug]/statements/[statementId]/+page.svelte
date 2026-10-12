@@ -84,6 +84,7 @@
 			</p>
 			<h2 class="mt-1 text-2xl font-semibold tracking-tight">
 				{m.organization_admin_table_statement()}
+				<span class="text-muted-foreground tabular-nums">#{data.statement.number}</span>
 			</h2>
 		</div>
 		<div class="flex items-center gap-2">

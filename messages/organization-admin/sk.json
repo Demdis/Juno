@@ -159,10 +159,6 @@
 	"organization_admin_conversation_summary": "Súhrn konverzácie",
 	"organization_admin_pending_review": "Čaká na kontrolu",
 	"organization_admin_votes": "Hlasy",
-	"organization_admin_activity_title": "Aktivita konverzácie",
-	"organization_admin_activity_description": "Kumulatívna aktivita v čase. Hlasy používajú ľavú stupnicu, výroky žltú stupnicu vpravo.",
-	"organization_admin_activity_chart_label": "Kumulatívny počet výrokov a platných hlasov v čase",
-	"organization_admin_activity_empty": "Snímky aktivity sa zobrazia po zaznamenaní výrokov a hlasov.",
 	"organization_admin_review_title": "Výroky čakajúce na kontrolu",
 	"organization_admin_review_description": "Skontrolujte príspevky účastníkov pred zaradením do hlasovania.",
 	"organization_admin_submitted_date": "Odoslané {date}",
@@ -319,5 +315,28 @@
 	"organization_admin_moderation_reason_question": "Je otázka",
 	"organization_admin_moderation_reason_spam": "Spam",
 	"organization_admin_moderation_reason_unclear": "Nejasné alebo príliš dlhé",
-	"organization_admin_moderation_reason_vulgarity": "Vulgárny jazyk"
+	"organization_admin_moderation_reason_vulgarity": "Vulgárny jazyk",
+	"organization_admin_table_number": "Číslo",
+	"organization_admin_conversation_row_statements": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "výrok",
+				"countPlural=few": "výroky",
+				"countPlural=*": "výrokov"
+			}
+		}
+	],
+	"organization_admin_conversation_row_votes": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "hlas",
+				"countPlural=few": "hlasy",
+				"countPlural=*": "hlasov"
+			}
+		}
+	]
 }

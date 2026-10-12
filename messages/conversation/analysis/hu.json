@@ -7,7 +7,22 @@
 	"conversation_report_sort_group_agree": "{group}: legmagasabb egyetértési arány",
 	"conversation_report_sort_group_disagree": "{group}: legmagasabb elutasítási arány",
 	"conversation_report_sort_group_skip": "{group}: legmagasabb kihagyási arány",
-	"conversation_report_agree_count": "Egyetértés: {count} ({percentage}%)",
-	"conversation_report_disagree_count": "Elutasítás: {count} ({percentage}%)",
-	"conversation_report_skip_count": "Kihagyás: {count} ({percentage}%)"
+	"conversation_report_votes_show_counts": "Szavazatszámok megjelenítése",
+	"conversation_report_votes_show_percentages": "Százalékok megjelenítése",
+	"conversation_report_votes_agree_count_percent": "{count} egyetért ({percentage}%)",
+	"conversation_report_votes_disagree_count_percent": "{count} nem ért egyet ({percentage}%)",
+	"conversation_report_votes_skip_count_percent": "{count} kihagyta ({percentage}%)",
+	"conversation_report_votes_total": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "{countText} szavazat"
+			}
+		}
+	]
 }

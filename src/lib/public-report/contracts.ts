@@ -17,6 +17,8 @@ export interface PublicReportVoteBreakdown {
 	skip: number;
 }
 
+export type PublicReportVoteDisplay = 'percentages' | 'counts';
+
 export interface PublicReportStatementGroupResult extends PublicReportVoteBreakdown {
 	clusterId: string;
 	label: string;

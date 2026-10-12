@@ -1,80 +1,157 @@
-<script lang="ts">
-	import { getContext } from 'svelte';
-	import type { Readable } from 'svelte/store';
+<script lang="ts" module>
+	import * as m from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 
 	export type ActivityMetric = 'statements' | 'votes' | 'participants';
+	export type ActivitySeries = 'all' | 'clustered' | 'unclustered';
 
-	type ActivityPoint = {
+	export type ActivityPoint = {
 		at: number;
 		statements: number;
 		votes: number;
 		participants: number;
+		clusteredVotes: number;
+		unclusteredVotes: number;
+		clusteredParticipants: number;
+		unclusteredParticipants: number;
 	};
+
+	export const activityMetrics: ActivityMetric[] = ['votes', 'participants', 'statements'];
+	export const activitySeries: ActivitySeries[] = ['all', 'clustered', 'unclustered'];
+
+	/** Only votes and participants can be split by membership in the published clustering. */
+	export const activityMetricHasBreakdown = (metric: ActivityMetric) => metric !== 'statements';
+
+	/**
+	 * Breakdown series styles shared by the chart, tooltip, and legend. The total stays in neutral
+	 * ink; clustered and unclustered use a validated blue/orange pair (CVD ΔE ≥ 20 on both themes),
+	 * and unclustered is also dashed so identity never depends on color alone.
+	 */
+	export const activitySeriesStyles: Record<
+		ActivitySeries,
+		{ stroke: string; fill: string; width: number; dash?: string }
+	> = {
+		all: { stroke: 'stroke-foreground', fill: 'fill-foreground', width: 2.5 },
+		clustered: { stroke: 'stroke-[#2f78b0]', fill: 'fill-[#2f78b0]', width: 2 },
+		unclustered: {
+			stroke: 'stroke-[#d0601f]',
+			fill: 'fill-[#d0601f]',
+			width: 2,
+			dash: '6 4'
+		}
+	};
+
+	export const activityMetricLabel = (metric: ActivityMetric) => {
+		if (metric === 'votes') return m.organization_admin_activity_metric_votes();
+		if (metric === 'participants') return m.organization_admin_activity_metric_participants();
+		return m.organization_admin_activity_metric_statements();
+	};
+
+	export const activitySeriesLabel = (series: ActivitySeries) => {
+		if (series === 'clustered') return m.organization_admin_activity_series_clustered();
+		if (series === 'unclustered') return m.organization_admin_activity_series_unclustered();
+		return m.organization_admin_activity_series_all();
+	};
+
+	export const activityValue = (
+		point: ActivityPoint,
+		metric: ActivityMetric,
+		series: ActivitySeries
+	) => {
+		if (metric === 'votes') {
+			if (series === 'clustered') return point.clusteredVotes;
+			if (series === 'unclustered') return point.unclusteredVotes;
+		}
+		if (metric === 'participants') {
+			if (series === 'clustered') return point.clusteredParticipants;
+			if (series === 'unclustered') return point.unclusteredParticipants;
+		}
+		return point[metric];
+	};
+</script>
+
+<script lang="ts">
+	import { getContext } from 'svelte';
+	import type { Readable } from 'svelte/store';
+
 	type LayerCakeContext = {
 		data: Readable<ActivityPoint[]>;
 		xGet: Readable<(point: ActivityPoint) => number>;
+		xScale: Readable<(value: number) => number>;
 		width: Readable<number>;
 		height: Readable<number>;
 	};
 
-	const metricStyles: Record<ActivityMetric, { label: string; stroke: string; fill: string }> = {
-		statements: { label: 'Statements', stroke: 'stroke-[#f2cb05]', fill: 'fill-[#f2cb05]' },
-		votes: { label: 'Votes', stroke: 'stroke-foreground', fill: 'fill-foreground' },
-		participants: { label: 'Participants', stroke: 'stroke-brand-river', fill: 'fill-brand-river' }
-	};
+	/**
+	 * One metric at a time on a single y-scale. `series` lists the visible breakdown series in
+	 * legend order; callers pass only `all` when no clustering is published.
+	 */
+	let { metric, series }: { metric: ActivityMetric; series: ActivitySeries[] } = $props();
 
-	let { metrics }: { metrics: ActivityMetric[] } = $props();
-
-	const { data, xGet, width, height } = getContext<LayerCakeContext>('LayerCake');
-	const visibleMetrics = $derived(metrics.length > 0 ? metrics : (['votes'] as ActivityMetric[]));
+	const { data, xGet, xScale, width, height } = getContext<LayerCakeContext>('LayerCake');
+	const visibleSeries = $derived(series.length > 0 ? series : (['all'] as ActivitySeries[]));
+	const value = (point: ActivityPoint, item: ActivitySeries) => activityValue(point, metric, item);
 	const maximum = $derived(
-		Math.max(1, ...$data.flatMap((point) => visibleMetrics.map((metric) => point[metric])))
+		Math.max(1, ...$data.flatMap((point) => visibleSeries.map((item) => value(point, item))))
 	);
 	const ticks = $derived([...new Set([0, Math.round(maximum / 2), maximum])]);
-	const labelPoints = $derived(
-		$data.length < 3 ? $data : [$data[0], $data[Math.floor($data.length / 2)], $data.at(-1)!]
+
+	const timeLabels = $derived.by(() => {
+		const first = $data[0]?.at;
+		const last = $data.at(-1)?.at;
+		if (first === undefined || last === undefined) return [];
+		if (last <= first) return [{ at: first, anchor: 'start' as const }];
+		return [
+			{ at: first, anchor: 'start' as const },
+			{ at: first + (last - first) / 2, anchor: 'middle' as const },
+			{ at: last, anchor: 'end' as const }
+		];
+	});
+	const spansSeveralDays = $derived(
+		$data.length > 0 && $data.at(-1)!.at - $data[0].at > 2 * 24 * 60 * 60 * 1000
 	);
+
 	const seriesPaths = $derived(
 		Object.fromEntries(
-			visibleMetrics.map((metric) => [metric, stepPath((point) => point[metric], maximum)])
-		) as Record<ActivityMetric, string>
+			visibleSeries.map((item) => [item, stepPath((point) => value(point, item))])
+		) as Record<ActivitySeries, string>
 	);
 	const lastPoint = $derived($data.at(-1)!);
 	let selectedIndex = $state<number | null>(null);
 	const selectedPoint = $derived(selectedIndex === null ? null : ($data[selectedIndex] ?? null));
+	const tooltipWidth = 176;
 	const tooltipX = $derived(
-		selectedPoint ? Math.min(Math.max($xGet(selectedPoint) + 12, 0), $width - 168) : 0
+		selectedPoint ? Math.min(Math.max($xGet(selectedPoint) + 12, 0), $width - tooltipWidth) : 0
 	);
-	const tooltipHeight = $derived(28 + visibleMetrics.length * 16);
+	const tooltipHeight = $derived(30 + visibleSeries.length * 18);
 
 	const top = 8;
-	const y = (value: number, currentMaximum: number) =>
-		$height - (value / currentMaximum) * ($height - top);
+	const y = (amount: number) => $height - (amount / maximum) * ($height - top);
 
-	function stepPath(value: (point: ActivityPoint) => number, currentMaximum: number) {
+	function stepPath(read: (point: ActivityPoint) => number) {
 		if ($data.length === 0) return '';
 		return $data
 			.map((point, index) => {
 				const x = $xGet(point);
-				const yPosition = y(value(point), currentMaximum);
+				const yPosition = y(read(point));
 				if (index === 0) return `M${x},${yPosition}`;
 				return `H${x} V${yPosition}`;
 			})
 			.join(' ');
 	}
 
-	const formatDate = (timestamp: number) =>
-		new Intl.DateTimeFormat('en', {
-			month: 'short',
-			day: 'numeric',
-			hour: 'numeric',
-			minute: '2-digit'
-		}).format(new Date(timestamp));
+	const formatAxisDate = (timestamp: number) =>
+		new Intl.DateTimeFormat(
+			getLocale(),
+			spansSeveralDays
+				? { year: 'numeric', month: 'short', day: 'numeric' }
+				: { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
+		).format(new Date(timestamp));
 	const formatTooltipDate = (timestamp: number) =>
-		new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(
+		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
 			new Date(timestamp)
 		);
-	const formatNumber = (value: number) => new Intl.NumberFormat('en').format(value);
+	const formatNumber = (amount: number) => new Intl.NumberFormat(getLocale()).format(amount);
 
 	function selectNearestPoint(event: PointerEvent) {
 		if (!(event.currentTarget instanceof SVGRectElement)) return;
@@ -91,17 +168,10 @@
 </script>
 
 {#each ticks as tick (tick)}
-	<line
-		x1="0"
-		x2={$width}
-		y1={y(tick, maximum)}
-		y2={y(tick, maximum)}
-		class="stroke-border"
-		stroke-dasharray="3 4"
-	/>
+	<line x1="0" x2={$width} y1={y(tick)} y2={y(tick)} class="stroke-border" stroke-dasharray="3 4" />
 	<text
 		x="-10"
-		y={y(tick, maximum)}
+		y={y(tick)}
 		class="fill-muted-foreground text-[10px]"
 		dominant-baseline="middle"
 		text-anchor="end"
@@ -109,22 +179,27 @@
 		{formatNumber(tick)}
 	</text>
 {/each}
+<text x="-10" y="-12" class="fill-muted-foreground text-[10px] font-medium" text-anchor="start"
+	>{activityMetricLabel(metric)}</text
+>
 
-{#each visibleMetrics as metric (metric)}
+{#each visibleSeries as item (item)}
+	{@const style = activitySeriesStyles[item]}
 	<path
-		d={seriesPaths[metric]}
-		class={metricStyles[metric].stroke}
+		d={seriesPaths[item]}
+		class={style.stroke}
 		fill="none"
 		stroke-linecap="round"
 		stroke-linejoin="round"
-		stroke-width="3"
+		stroke-width={style.width}
+		stroke-dasharray={style.dash}
 	/>
 	<circle
 		cx={$xGet(lastPoint)}
-		cy={y(lastPoint[metric], maximum)}
+		cy={y(value(lastPoint, item))}
 		r="4"
-		class="fill-background {metricStyles[metric].stroke}"
-		stroke-width="2.5"
+		class="fill-background {style.stroke}"
+		stroke-width="2"
 	/>
 {/each}
 
@@ -149,35 +224,53 @@
 		class="stroke-muted-foreground"
 		stroke-dasharray="3 3"
 	/>
-	{#each visibleMetrics as metric (metric)}
+	{#each visibleSeries as item (item)}
 		<circle
 			cx={$xGet(selectedPoint)}
-			cy={y(selectedPoint[metric], maximum)}
+			cy={y(value(selectedPoint, item))}
 			r="4"
-			class={metricStyles[metric].fill}
+			class="stroke-background {activitySeriesStyles[item].fill}"
+			stroke-width="2"
 		/>
 	{/each}
 	<g transform="translate({tooltipX}, 12)" class="pointer-events-none">
-		<rect width="168" height={tooltipHeight} rx="8" class="fill-background stroke-border" />
+		<rect
+			width={tooltipWidth}
+			height={tooltipHeight}
+			rx="8"
+			class="fill-background stroke-border"
+		/>
 		<text x="10" y="18" class="fill-muted-foreground text-[10px]"
 			>{formatTooltipDate(selectedPoint.at)}</text
 		>
-		{#each visibleMetrics as metric, index (metric)}
-			<text x="10" y={36 + index * 16} class="fill-foreground text-[11px]">
-				{metricStyles[metric].label}
-				{formatNumber(selectedPoint[metric])}
+		{#each visibleSeries as item, index (item)}
+			{@const style = activitySeriesStyles[item]}
+			{@const rowY = 34 + index * 18}
+			<line
+				x1="10"
+				x2="22"
+				y1={rowY}
+				y2={rowY}
+				class={style.stroke}
+				stroke-width={style.width}
+				stroke-dasharray={style.dash ? '4 2' : undefined}
+				stroke-linecap="round"
+			/>
+			<text x="30" y={rowY + 4} class="fill-foreground text-[11px]">
+				<tspan class="font-semibold tabular-nums">{formatNumber(value(selectedPoint, item))}</tspan>
+				<tspan class="fill-muted-foreground" dx="4">{activitySeriesLabel(item)}</tspan>
 			</text>
 		{/each}
 	</g>
 {/if}
 
-{#each labelPoints as point, index (`${point.at}-${index}`)}
+{#each timeLabels as label (label.anchor)}
 	<text
-		x={$xGet(point)}
+		x={$xScale(label.at)}
 		y={$height + 24}
 		class="fill-muted-foreground text-[10px]"
-		text-anchor={point === $data[0] ? 'start' : point === $data.at(-1) ? 'end' : 'middle'}
+		text-anchor={label.anchor}
 	>
-		{formatDate(point.at)}
+		{formatAxisDate(label.at)}
 	</text>
 {/each}

@@ -159,10 +159,6 @@
 	"organization_admin_conversation_summary": "Beszélgetés összefoglalója",
 	"organization_admin_pending_review": "Ellenőrzésre vár",
 	"organization_admin_votes": "Szavazatok",
-	"organization_admin_activity_title": "Beszélgetési aktivitás",
-	"organization_admin_activity_description": "Összesített aktivitás az időben. A szavazatok a bal, az állítások a jobb oldali sárga skálát használják.",
-	"organization_admin_activity_chart_label": "Állítások és érvényes szavazatok összesített száma az időben",
-	"organization_admin_activity_empty": "Az aktivitási pillanatképek az állítások és szavazatok rögzítése után jelennek meg.",
 	"organization_admin_review_title": "Ellenőrzésre váró állítások",
 	"organization_admin_review_description": "Tekintse át a résztvevők hozzájárulásait, mielőtt bekerülnek a szavazásba.",
 	"organization_admin_submitted_date": "Beküldve: {date}",
@@ -319,5 +315,24 @@
 	"organization_admin_moderation_reason_question": "Kérdés, nem álláspont",
 	"organization_admin_moderation_reason_spam": "Spam",
 	"organization_admin_moderation_reason_unclear": "Érthetetlen vagy túl hosszú",
-	"organization_admin_moderation_reason_vulgarity": "Trágár nyelvezet"
+	"organization_admin_moderation_reason_vulgarity": "Trágár nyelvezet",
+	"organization_admin_table_number": "Szám",
+	"organization_admin_conversation_row_statements": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "állítás"
+			}
+		}
+	],
+	"organization_admin_conversation_row_votes": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "szavazat"
+			}
+		}
+	]
 }

@@ -9,13 +9,21 @@
 	import ClusterStatementCard from '$lib/components/voting/cluster-statement-card.svelte';
 	import { clusterColorById, formatClusterLabel } from '$lib/components/voting/cluster-map';
 	import { clusterStatementTextForLanguage } from '$lib/conversation-voting/cluster-statement-results';
+	import type { ClusterStatementGroupVoteCounts } from '$lib/conversation-voting/contracts';
 	import type { PublicReportResult } from '$lib/public-report/contracts';
 
 	let {
 		report,
 		language = 'en',
-		personalizedMap = true
-	}: { report: PublicReportResult; language?: string; personalizedMap?: boolean } = $props();
+		personalizedMap = true,
+		showVoteCounts = false
+	}: {
+		report: PublicReportResult;
+		language?: string;
+		personalizedMap?: boolean;
+		/** Initial display of each card's detail face; viewers flip cards individually. */
+		showVoteCounts?: boolean;
+	} = $props();
 
 	const expandedGroups = new SvelteSet<string>();
 	const colorClusters = $derived(
@@ -59,6 +67,26 @@
 				? 'mx-auto max-w-3xl md:grid-cols-2'
 				: 'md:grid-cols-3'
 	);
+
+	const initialVoteDisplay = $derived(showVoteCounts ? 'counts' : 'percentages');
+	const voteCountsByStatement = $derived.by(() => {
+		const participants = new Map(
+			report.clusters.map((cluster) => [cluster.id, cluster.participantCount])
+		);
+		return new Map<string, ClusterStatementGroupVoteCounts[]>(
+			report.statements.map((statement) => [
+				statement.statementId,
+				statement.groups.map((group) => ({
+					clusterId: group.clusterId,
+					agree: group.agree,
+					disagree: group.disagree,
+					skip: group.skip,
+					participants:
+						participants.get(group.clusterId) ?? group.agree + group.disagree + group.skip
+				}))
+			])
+		);
+	});
 
 	function reportAccent(id: string) {
 		return `color-mix(in srgb, ${clusterColorById(colorClusters, id)} 68%, var(--color-foreground))`;
@@ -131,6 +159,8 @@
 								disagreementCoefficient={statement.disagreementCoefficient}
 								skipCoefficient={statement.skipCoefficient}
 								accentColor={reportAccent(group.clusterId)}
+								voteCounts={voteCountsByStatement.get(statement.statementId)}
+								{initialVoteDisplay}
 							/>
 						</div>
 					{/each}
@@ -202,6 +232,8 @@
 						groups={statement.groups}
 						clusters={colorClusters}
 						meanAgreementPercentage={statement.meanAgreementPercentage}
+						voteCounts={voteCountsByStatement.get(statement.statementId)}
+						{initialVoteDisplay}
 						fill
 					/>
 				</div>

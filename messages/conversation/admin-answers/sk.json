@@ -1,0 +1,202 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_answers_summary_label": "Súhrn odpovedí",
+	"conversation_admin_answers_participants": "Účastníci",
+	"conversation_admin_answers_participants_detail": "Hlasovali alebo odpovedali aspoň na jednu kartu",
+	"conversation_admin_answers_card_responses": "Odpovede na karty",
+	"conversation_admin_answers_card_responses_detail": "Odoslania naprieč všetkými špeciálnymi kartami",
+	"conversation_admin_answers_average_reach": "Priemerný dosah",
+	"conversation_admin_answers_average_reach_detail": "Účastníci, ktorí sa dostali ku každej aktívnej karte",
+	"conversation_admin_answers_active_cards": "Aktívne karty",
+	"conversation_admin_answers_active_cards_detail": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} žiada odpoveď",
+				"countPlural=few": "{countText} žiadajú odpoveď",
+				"countPlural=*": "{countText} žiada odpoveď"
+			}
+		}
+	],
+	"conversation_admin_answers_number": "Číslo",
+	"conversation_admin_answers_reach": "Dosah",
+	"conversation_admin_answers_highlight": "Hlavný výsledok",
+	"conversation_admin_answers_blank_count": "{count} bez odpovede",
+	"conversation_admin_answers_reach_note": "Dosah je podiel účastníkov konverzácie, ktorí kartu odoslali.",
+	"conversation_admin_answers_breakdown_title": "Rozloženie odpovedí",
+	"conversation_admin_answers_response_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} odpoveď",
+				"countPlural=few": "{countText} odpovede",
+				"countPlural=*": "{countText} odpovedí"
+			}
+		}
+	],
+	"conversation_admin_answers_highlight_mean": "Priemer {mean} zo škály {min}–{max}",
+	"conversation_admin_answers_highlight_written": "Napísané: {count}",
+	"conversation_admin_answers_highlight_provided": "Vyplnené: {count}",
+	"conversation_admin_answers_status_draft": "Koncept",
+	"conversation_admin_answers_status_archived": "Archivovaná",
+	"conversation_admin_answers_responses": "Odpovede",
+	"conversation_admin_answers_latest_response": "Posledná {date}",
+	"conversation_admin_answers_reach_detail": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Z {countText} účastníka konverzácie",
+				"countPlural=*": "Z {countText} účastníkov konverzácie"
+			}
+		}
+	],
+	"conversation_admin_answers_answered": "Zodpovedané",
+	"conversation_admin_answers_answered_detail": "{percent} odpovedí",
+	"conversation_admin_answers_left_blank": "Bez odpovede",
+	"conversation_admin_answers_left_blank_detail": "Odoslané bez odpovede",
+	"conversation_admin_answers_removed_option": "(odstránená možnosť)",
+	"conversation_admin_answers_more_options": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "+{countText} ďalšia možnosť",
+				"countPlural=few": "+{countText} ďalšie možnosti",
+				"countPlural=*": "+{countText} ďalších možností"
+			}
+		}
+	],
+	"conversation_admin_answers_blank_participants": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} účastník nechal túto kartu bez odpovede.",
+				"countPlural=few": "{countText} účastníci nechali túto kartu bez odpovede.",
+				"countPlural=*": "{countText} účastníkov nechalo túto kartu bez odpovede."
+			}
+		}
+	],
+	"conversation_admin_answers_no_answers": "Zatiaľ žiadne odpovede.",
+	"conversation_admin_answers_options_share": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Podiel z {countText} účastníka, ktorý odpovedal.",
+				"countPlural=*": "Podiel z {countText} účastníkov, ktorí odpovedali."
+			}
+		}
+	],
+	"conversation_admin_answers_options_share_multiple": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Podiel z {countText} účastníka, ktorý odpovedal; účastníci mohli zvoliť viac možností.",
+				"countPlural=*": "Podiel z {countText} účastníkov, ktorí odpovedali; účastníci mohli zvoliť viac možností."
+			}
+		}
+	],
+	"conversation_admin_answers_mean": "Priemer",
+	"conversation_admin_answers_median": "Medián",
+	"conversation_admin_answers_scale_range": "zo škály {min}–{max}",
+	"conversation_admin_answers_written_answers": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} písomná odpoveď",
+				"countPlural=few": "{countText} písomné odpovede",
+				"countPlural=*": "{countText} písomných odpovedí"
+			}
+		}
+	],
+	"conversation_admin_answers_addresses_provided": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} vyplnená adresa",
+				"countPlural=few": "{countText} vyplnené adresy",
+				"countPlural=*": "{countText} vyplnených adries"
+			}
+		}
+	],
+	"conversation_admin_answers_left_blank_count": "{count} bez odpovede",
+	"conversation_admin_answers_email_hint": "Adresy uvidíte po otvorení karty.",
+	"conversation_admin_answers_acknowledgements": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} potvrdenie",
+				"countPlural=few": "{countText} potvrdenia",
+				"countPlural=*": "{countText} potvrdení"
+			}
+		}
+	],
+	"conversation_admin_answers_views": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} zobrazenie",
+				"countPlural=few": "{countText} zobrazenia",
+				"countPlural=*": "{countText} zobrazení"
+			}
+		}
+	],
+	"conversation_admin_answers_latest_other_answers": "Najnovšie odpovede „Iné“",
+	"conversation_admin_answers_latest_answers": "Najnovšie odpovede",
+	"conversation_admin_answers_rating_bar_label": "Hodnotenie {value}: {count} ({percent})",
+	"conversation_admin_answers_rating_tooltip": "hodnotilo {value} · {percent}",
+	"conversation_admin_answers_other": "Iné"
+}
