@@ -34,10 +34,25 @@ DEFAULT_WEB_IMAGE = "ghcr.io/demdis/juno-web"
 DEFAULT_WORKER_IMAGE = "ghcr.io/demdis/juno-analysis-worker"
 SOURCE_URL = "https://github.com/Demdis/Juno"
 DEFAULT_COOLIFY_API_URL = "https://coolify.notabot.me/api/v1"
-DEFAULT_COOLIFY_APPLICATION_UUID = "tk0o00scwokcc44o0sccokcg"
 DEFAULT_COOLIFY_TOKEN_FILE = Path.home() / ".config/juno/coolify-token"
-DEFAULT_STAGING_URL = "https://staging.juno.demdis.sk"
 COOLIFY_MANUAL_DEPLOY_WATCH_PATH = ".coolify-manual-deploy"
+
+
+@dataclass(frozen=True)
+class DeployEnvironment:
+    name: str
+    application_uuid: str
+    url: str
+
+
+ENVIRONMENTS = {
+    "staging": DeployEnvironment(
+        "staging", "tk0o00scwokcc44o0sccokcg", "https://staging.juno.demdis.sk"
+    ),
+    "production": DeployEnvironment(
+        "production", "xc88sks088gww0k0wg0wggkg", "https://juno.demdis.sk"
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -52,16 +67,16 @@ class ReleaseImage:
 
 
 class CoolifyDeployer:
-    def __init__(self) -> None:
+    def __init__(self, environment: str = "staging") -> None:
+        target = ENVIRONMENTS[environment]
+        prefix = f"JUNO_{environment.upper()}"
+        self.environment = environment
         self.api_url = os.getenv("COOLIFY_API_URL", DEFAULT_COOLIFY_API_URL).rstrip("/")
         self.application_uuid = os.getenv(
-            "COOLIFY_APPLICATION_UUID",
-            os.getenv("COOLIFY_SERVICE_UUID", DEFAULT_COOLIFY_APPLICATION_UUID),
+            f"{prefix}_COOLIFY_APPLICATION_UUID", target.application_uuid
         ).strip()
-        self.ssh_host = os.getenv("JUNO_STAGING_SSH_HOST", "larrisa").strip()
-        self.staging_url = os.getenv("JUNO_STAGING_URL", DEFAULT_STAGING_URL).rstrip(
-            "/"
-        )
+        self.ssh_host = os.getenv(f"{prefix}_SSH_HOST", "larrisa").strip()
+        self.url = os.getenv(f"{prefix}_URL", target.url).rstrip("/")
         self._token: str | None = None
 
     def token(self) -> str:
@@ -169,7 +184,7 @@ class CoolifyDeployer:
         )
         if result.returncode != 0:
             raise click.ClickException(
-                f"Could not inspect staging containers through {self.ssh_host}: "
+                f"Could not inspect {self.environment} containers through {self.ssh_host}: "
                 f"{(result.stderr or result.stdout).strip() or 'unknown SSH error'}"
             )
         return {
@@ -178,16 +193,22 @@ class CoolifyDeployer:
             if f"-{self.application_uuid}-" in line
         }
 
-    def wait_until_deployed(self, version: str, timeout: int) -> None:
-        expected = {
+    @staticmethod
+    def expected_images(version: str) -> set[str]:
+        return {
             f"{os.getenv('JUNO_WEB_IMAGE', DEFAULT_WEB_IMAGE)}:{version}",
             f"{os.getenv('JUNO_ANALYSIS_WORKER_IMAGE', DEFAULT_WORKER_IMAGE)}:{version}",
         }
+
+    def wait_until_deployed(self, version: str, timeout: int) -> None:
+        expected = self.expected_images(version)
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             running = self.deployed_images()
             if expected <= running:
-                click.echo("  ✓ staging containers use the requested images")
+                click.echo(
+                    f"  ✓ {self.environment} containers use the requested images"
+                )
                 return
             time.sleep(5)
         running = ", ".join(sorted(self.deployed_images())) or "none"
@@ -206,7 +227,7 @@ class CoolifyDeployer:
         last_statuses: dict[str, int | str] = {}
         while time.monotonic() < deadline:
             for path, _ in checks:
-                request = Request(f"{self.staging_url}{path}", method="GET")
+                request = Request(f"{self.url}{path}", method="GET")
                 try:
                     with urlopen(request, timeout=20) as response:
                         last_statuses[path] = response.status
@@ -223,7 +244,8 @@ class CoolifyDeployer:
             f"{path}={last_statuses.get(path, 'no response')}" for path, _ in checks
         )
         raise click.ClickException(
-            f"Staging smoke checks did not become ready within {timeout}s: {details}"
+            f"{self.environment.capitalize()} smoke checks did not become ready "
+            f"within {timeout}s: {details}"
         )
 
     def deploy(self, version: str, *, timeout: int, verify_images: bool = True) -> None:
@@ -234,7 +256,7 @@ class CoolifyDeployer:
         self.update_version(version)
         self.wait_until_deployed(version, timeout)
         self.smoke_test()
-        click.echo(f"\nDeployed Juno {version} to {self.staging_url}")
+        click.echo(f"\nDeployed Juno {version} to {self.url}")
 
 
 class Publisher:
@@ -691,22 +713,55 @@ def publish_version(
 @cli.command("deploy-version")
 @click.argument("version")
 @click.option(
+    "--env",
+    "environment",
+    type=click.Choice(sorted(ENVIRONMENTS)),
+    default="staging",
+    show_default=True,
+    help="Coolify environment to deploy. Prefer `promote` for production.",
+)
+@click.option(
     "--timeout",
     type=click.IntRange(min=30),
     default=600,
     show_default=True,
-    help="Seconds to wait for the new staging containers.",
+    help="Seconds to wait for the new containers.",
 )
 @click.option(
     "--skip-image-verification",
     is_flag=True,
     help="Skip checking that both immutable GHCR images exist.",
 )
-def deploy_version(version: str, timeout: int, skip_image_verification: bool) -> None:
-    """Point staging at an existing VERSION and redeploy it through Coolify."""
-    CoolifyDeployer().deploy(
+def deploy_version(
+    version: str, environment: str, timeout: int, skip_image_verification: bool
+) -> None:
+    """Point an environment at an existing VERSION and redeploy it through Coolify."""
+    CoolifyDeployer(environment).deploy(
         version, timeout=timeout, verify_images=not skip_image_verification
     )
+
+
+@cli.command("promote")
+@click.argument("version")
+@click.option(
+    "--timeout",
+    type=click.IntRange(min=30),
+    default=600,
+    show_default=True,
+    help="Seconds to wait for the new production containers.",
+)
+def promote(version: str, timeout: int) -> None:
+    """Deploy VERSION to production after confirming staging already runs it."""
+    version = Publisher.validate_version(version)
+    staging = CoolifyDeployer("staging")
+    if not staging.expected_images(version) <= staging.deployed_images():
+        raise click.ClickException(
+            f"Staging is not running {version}. Release it to staging first with "
+            f"`./deploy.py release-version {version}`."
+        )
+    click.echo(f"  ✓ staging runs {version}")
+    staging.smoke_test(timeout=30)
+    CoolifyDeployer("production").deploy(version, timeout=timeout)
 
 
 @cli.command("release-version")

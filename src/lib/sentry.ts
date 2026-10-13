@@ -1,4 +1,4 @@
-import { building, dev } from '$app/environment';
+import { browser, building, dev } from '$app/environment';
 import { redactConversationReportLocatorPath } from '$lib/conversation-report';
 import type { ErrorEvent, EventHint, NodeOptions } from '@sentry/sveltekit';
 
@@ -7,8 +7,15 @@ type TransactionEvent = Parameters<NonNullable<NodeOptions['beforeSendTransactio
 export const sentryDsn =
 	'https://770dbb97a9e1a762528854e966a3ec0a@o4505675411488768.ingest.us.sentry.io/4511939191898112';
 
-/** Deployed Workers currently target staging. Split this when production is added. */
-export const sentryEnvironment = dev ? 'development' : 'staging';
+/**
+ * Browser fallback; the server overrides it with the runtime `SENTRY_ENVIRONMENT`. Images are
+ * promoted unchanged from staging to production, so the browser derives it from the host.
+ */
+export const sentryEnvironment = dev
+	? 'development'
+	: browser && !location.hostname.startsWith('staging.')
+		? 'production'
+		: 'staging';
 
 export const sentryEnabled = !building && !dev && import.meta.env.MODE !== 'test';
 

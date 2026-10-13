@@ -1,6 +1,15 @@
-# Staging releases
+# Staging and production releases
 
-Ship Juno to Coolify by publishing immutable GHCR images, then pointing staging at the new tag. Coolify does not build the app.
+Ship Juno to Coolify by publishing immutable GHCR images, pointing staging at the new tag, and then
+promoting that exact tag to production. Coolify does not build the app.
+
+| Environment | URL                            | Coolify application                            | R2 bucket         |
+| ----------- | ------------------------------ | ---------------------------------------------- | ----------------- |
+| staging     | https://staging.juno.demdis.sk | `Juno` (`tk0o00scwokcc44o0sccokcg`)            | `juno-staging`    |
+| production  | https://juno.demdis.sk         | `Juno Production` (`xc88sks088gww0k0wg0wggkg`) | `juno-production` |
+
+Both applications use `compose.staging.yaml`, run on `larrisa`, and have isolated Postgres, Hatchet,
+volumes, secrets, and R2 credentials. Production sets `SENTRY_ENVIRONMENT=production`.
 
 ## Prerequisites
 
@@ -67,8 +76,8 @@ chmod 600 ~/.config/juno/coolify-token
 ```
 
 The deploy script also accepts `COOLIFY_API_TOKEN` or `COOLIFY_API_TOKEN_FILE`. Override
-`COOLIFY_API_URL`, `COOLIFY_APPLICATION_UUID`, or `JUNO_STAGING_SSH_HOST` only when the Coolify
-installation or staging resource changes. Never commit or print the token.
+`COOLIFY_API_URL`, `JUNO_<ENV>_COOLIFY_APPLICATION_UUID`, `JUNO_<ENV>_URL`, or `JUNO_<ENV>_SSH_HOST`
+(`<ENV>` is `STAGING` or `PRODUCTION`) only when the Coolify installation or resource changes. Never commit or print the token.
 
 ### Automated release and deployment
 
@@ -100,6 +109,19 @@ Confirm:
 - worker logs `Python analysis worker listening`
 - https://staging.juno.demdis.sk/ loads
 - `/__dev/users` returns 404
+
+### Promote to production
+
+Production only receives a tag that staging is already running:
+
+```sh
+./deploy.py promote 0.1.1
+```
+
+`promote` refuses unless both staging containers run that tag and the staging smoke checks pass, then
+updates `JUNO_IMAGE_TAG` on the production application, waits for its containers, and runs the same
+smoke checks against https://juno.demdis.sk. `./deploy.py deploy-version 0.1.1 --env production`
+skips the staging gate; use it only for production rollbacks to an earlier tag.
 
 ## Recovery
 
