@@ -55,7 +55,9 @@ Unexpected client and server errors are also sent to Sentry. evlog remains the r
 Sentry is for issue grouping, stack traces, and traces. The SDK is initialized for the Cloudflare
 SvelteKit adapter in `src/hooks.server.ts` and `src/hooks.client.ts`.
 
-Deployed events are tagged `environment: staging` until a production project is split out.
+Deployed server events use the runtime `SENTRY_ENVIRONMENT` (`staging` or `production`); browser events
+derive it from the host (`staging.*` is staging, anything else is production) because the same image
+is promoted between environments. Both report to one Sentry project; filter by environment.
 Authenticated events include the Better Auth user id only. Session Replay, Sentry logs, and HTTP
 bodies are off so participant conversation content is not recorded. Local Vite (`pnpm dev`) does not
 initialize Sentry; use evlog and `./dev-cli logs` for development failures.

@@ -37,9 +37,18 @@ Stop with:
 docker compose -f compose.staging.yaml --env-file docker/staging.env down
 ```
 
+## Production
+
+Production (https://juno.demdis.sk) runs this same compose file as a second Coolify application
+(`Juno Production`). Coolify prefixes containers and volumes with each application's UUID, so the two
+stacks share nothing except the host. Production sets `SENTRY_ENVIRONMENT=production`,
+`JUNO_S3_BUCKET=juno-production` with a bucket-scoped R2 key, and its own Postgres, Better Auth,
+analysis-worker, and Hatchet secrets. The Resend, Google AI, and Typesafe keys are shared with staging.
+Its database was seeded once from a staging copy on 2026-10-13.
+
 ## Publishing release images
 
-Staging pulls immutable GHCR tags. To cut a new version, follow [deploy.md](./deploy.md).
+Staging and production pull immutable GHCR tags. To cut a new version, follow [deploy.md](./deploy.md).
 
 ## Coolify / VPS
 

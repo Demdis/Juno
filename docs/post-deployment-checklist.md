@@ -9,7 +9,8 @@ living checklist: add representative checks as new user-facing or operational ca
 - [ ] The intended revision and environment were deployed.
 - [ ] All control and organization database migrations completed successfully.
 - [ ] The home page and application health checks respond without server errors.
-- [ ] No unexpected error spike appears in the deployment logs or the staging Sentry project.
+- [ ] No unexpected error spike appears in the deployment logs or Sentry (filtered to the
+      deployed environment).
 
 ## Security boundaries
 

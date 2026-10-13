@@ -123,6 +123,14 @@ updates `JUNO_IMAGE_TAG` on the production application, waits for its containers
 smoke checks against https://juno.demdis.sk. `./deploy.py deploy-version 0.1.1 --env production`
 skips the staging gate; use it only for production rollbacks to an earlier tag.
 
+### Known gaps
+
+- Staging and production share the `larrisa` host (about 1 GB RAM per stack). Heavy staging work can
+  slow production; move production to its own server before real traffic grows.
+- Production Postgres has no scheduled backups yet. Configure them before relying on production data.
+- `./dev-cli sql --staging` only targets staging (Coolify resource `juno`); there is no production
+  SQL shortcut on purpose.
+
 ## Recovery
 
 ```sh

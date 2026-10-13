@@ -32,7 +32,7 @@ UI-library integration. Product schemas and screens will be added deliberately i
 - Drizzle ORM over separate control-plane and organization PostgreSQL databases
 - Better Auth in the control database, initially configured for email/password authentication
 - Tailwind CSS 4 and source-owned shadcn-svelte components
-- Sentry error monitoring and tracing for the Cloudflare SvelteKit worker, currently targeting staging
+- Sentry error monitoring and tracing, tagged `staging` or `production` per deployment
 
 Remote functions are still experimental in SvelteKit. The opt-in is intentionally isolated in
 `vite.config.ts`; upgrades must review the SvelteKit remote-functions changelog.
@@ -88,7 +88,8 @@ cp docker/staging.env.example docker/staging.env
 docker compose -f compose.staging.yaml --env-file docker/staging.env up -d --build
 ```
 
-See [docs/staging-compose.md](./docs/staging-compose.md). To publish a new staging image tag and roll it out on Coolify, see [docs/deploy.md](./docs/deploy.md).
+See [docs/staging-compose.md](./docs/staging-compose.md). To publish a new image tag, roll it out to staging, and promote it to production, see
+[docs/deploy.md](./docs/deploy.md).
 
 ## Amp orbs
 
@@ -146,8 +147,8 @@ pnpm db:migrate:local
 
 Drizzle Kit defines schemas and applies SQL to Postgres. Local development uses Compose Postgres.
 Live staging is the Coolify Node stack: `juno_control` and `juno_organization` on that Compose
-Postgres instance. The web container applies pending migrations on boot. Production is not
-configured yet.
+Postgres instance. Production (https://juno.demdis.sk) is a second, isolated Coolify application from
+the same compose file with its own Postgres. The web container applies pending migrations on boot.
 
 Better Auth is created per request from the control-plane Postgres connection; runtime code must use
 `event.locals.auth`. The static instance in `auth.cli.ts` exists only for schema generation.
@@ -214,8 +215,9 @@ Generate types after changing bindings in `wrangler.jsonc`:
 pnpm cf-typegen
 ```
 
-Live staging is Coolify (Node adapter + Compose Postgres). Publish images with `./deploy.py` and
-follow [deploy.md](./docs/deploy.md). That stack does not use Cloudflare Workers or Hyperdrive.
+Live staging and production are Coolify (Node adapter + Compose Postgres). Publish images with
+`./deploy.py`, promote to production with `./deploy.py promote`, and follow
+[deploy.md](./docs/deploy.md). That stack does not use Cloudflare Workers or Hyperdrive.
 
 `pnpm deploy:staging` deploys the Cloudflare Worker compatibility target only. It is not the live
 staging site and must not be pointed at a hosted database. Configure Worker secrets before the
