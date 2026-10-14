@@ -3,7 +3,8 @@ export const conversationLanguageOptions = [
 	{ code: 'cs', label: 'Čeština' },
 	{ code: 'sk', label: 'Slovenčina' },
 	{ code: 'pl', label: 'Polski' },
-	{ code: 'hu', label: 'Magyar' }
+	{ code: 'hu', label: 'Magyar' },
+	{ code: 'uk', label: 'Українська' }
 ] as const;
 
 export type ConversationLanguageCode = (typeof conversationLanguageOptions)[number]['code'];

@@ -8,12 +8,13 @@ import {
 
 describe('conversation language catalog', () => {
 	it('accepts and deduplicates predefined languages', () => {
-		expect(resolveConversationLanguages(['en', 'cs', 'sk', 'pl', 'hu', 'cs'])).toEqual([
+		expect(resolveConversationLanguages(['en', 'cs', 'sk', 'pl', 'hu', 'uk', 'cs'])).toEqual([
 			'en',
 			'cs',
 			'sk',
 			'pl',
-			'hu'
+			'hu',
+			'uk'
 		]);
 	});
 
@@ -27,6 +28,7 @@ describe('conversation language catalog', () => {
 
 	it('accepts a single catalog language', () => {
 		expect(resolveConversationLanguage('sk')).toBe('sk');
+		expect(resolveConversationLanguage('uk')).toBe('uk');
 		expect(resolveConversationLanguage('made-up')).toBeNull();
 	});
 

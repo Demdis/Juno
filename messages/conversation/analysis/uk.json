@@ -1,0 +1,29 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_report_sort_least_consensual": "Найменша згода",
+	"conversation_report_sort_most_agree": "Найвища частка згоди",
+	"conversation_report_sort_most_disagree": "Найвища частка незгоди",
+	"conversation_report_sort_most_skip": "Найвища частка пропусків",
+	"conversation_report_sort_group_agree": "{group}: найвища частка згоди",
+	"conversation_report_sort_group_disagree": "{group}: найвища частка незгоди",
+	"conversation_report_sort_group_skip": "{group}: найвища частка пропусків",
+	"conversation_report_votes_show_counts": "Показати кількість голосів",
+	"conversation_report_votes_show_percentages": "Показати відсотки",
+	"conversation_report_votes_agree_count_percent": "Погоджуються: {count} ({percentage}%)",
+	"conversation_report_votes_disagree_count_percent": "Не погоджуються: {count} ({percentage}%)",
+	"conversation_report_votes_skip_count_percent": "Пропустили: {count} ({percentage}%)",
+	"conversation_report_votes_total": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} голос",
+				"countPlural=*": "Голосів: {countText}"
+			}
+		}
+	]
+}

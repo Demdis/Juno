@@ -1,0 +1,9 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"account_history_closed": "Закрито",
+	"account_history_description": "Обговорення, у яких ви брали участь.",
+	"account_history_empty": "Ви ще не брали участі в жодному обговоренні.",
+	"account_history_open": "Відкрито",
+	"account_history_title": "Мої обговорення",
+	"account_sidebar_menu_account": "Обліковий запис"
+}

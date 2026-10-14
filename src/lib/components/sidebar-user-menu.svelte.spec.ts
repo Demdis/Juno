@@ -20,7 +20,10 @@ vi.mock('$lib/paraglide/runtime', async (importOriginal) => {
 });
 
 describe('SidebarUserMenu', () => {
-	it('lets the signed-in user choose a platform language', async () => {
+	it.each([
+		['Čeština', 'cs'],
+		['Українська', 'uk']
+	])('lets the signed-in user choose %s', async (label, locale) => {
 		const { setLocale } = await import('$lib/paraglide/runtime');
 		await render(SidebarUserMenuHarness, {
 			currentUser,
@@ -30,8 +33,8 @@ describe('SidebarUserMenu', () => {
 		await userEvent.click(page.getByRole('button', { name: 'Ada Lovelace' }));
 		await userEvent.hover(page.getByRole('menuitem', { name: 'Language' }));
 		await expect.element(page.getByRole('menuitemradio', { name: 'English' })).toBeVisible();
-		await userEvent.click(page.getByRole('menuitemradio', { name: 'Čeština' }));
+		await userEvent.click(page.getByRole('menuitemradio', { name: label }));
 
-		expect(setLocale).toHaveBeenCalledWith('cs');
+		expect(setLocale).toHaveBeenCalledWith(locale);
 	});
 });
