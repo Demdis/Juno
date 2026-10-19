@@ -53,7 +53,7 @@ describe('embed administration composition', () => {
 				locator: 'opaque_locator-42'
 			})
 		).toBe(
-			'<script src="https://juno.example/embed/v1.js" data-juno-organization="demdis" data-juno-conversation="public-life" data-juno-embed="opaque_locator-42" async></script>'
+			'<script src="https://juno.example/embed/v2.js" data-juno-organization="demdis" data-juno-conversation="public-life" data-juno-embed="opaque_locator-42" async></script>'
 		);
 	});
 });

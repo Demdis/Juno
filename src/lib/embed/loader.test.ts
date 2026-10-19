@@ -9,6 +9,14 @@ const RESUME = 'resume_credential_123456789012345678901234567890';
 type Listener = (event: Record<string, unknown>) => void;
 
 class FakeContainer {
+	tagName = 'DIV';
+	nextElementSibling: FakeContainer | null = null;
+	after(container: FakeContainer) {
+		this.nextElementSibling = container;
+	}
+	remove() {
+		/* detached generated container */
+	}
 	attributes = new Map<string, string>();
 	children: FakeIframe[] = [];
 	events: Array<{ type: string; detail: unknown }> = [];
@@ -55,16 +63,27 @@ class FakeIframe {
 	}
 }
 
-function setup(options: { storageThrows?: boolean; declarative?: FakeContainer[] } = {}) {
+function setup(
+	options: {
+		storageThrows?: boolean;
+		declarative?: FakeContainer[];
+		loading?: boolean;
+		assetRevision?: 'v1' | 'v2';
+		legacyApi?: { mount: () => void };
+	} = {}
+) {
 	const listeners = new Map<string, Set<Listener>>();
 	const storage = new Map<string, string>();
 	let nextUuid = 1;
+	let domReady: (() => void) | undefined;
 	const document = {
-		currentScript: { src: 'https://juno.example/embed/v1.js' },
-		readyState: 'complete',
-		createElement: () => new FakeIframe(),
+		currentScript: { src: `https://juno.example/embed/${options.assetRevision ?? 'v2'}.js` },
+		readyState: options.loading ? 'loading' : 'complete',
+		createElement: (tag: string) => (tag === 'div' ? new FakeContainer() : new FakeIframe()),
 		querySelectorAll: () => options.declarative ?? [],
-		addEventListener: () => undefined
+		addEventListener: (_kind: string, listener: () => void) => {
+			domReady = listener;
+		}
 	};
 	const window: Record<string, unknown> = {
 		document,
@@ -98,20 +117,31 @@ function setup(options: { storageThrows?: boolean; declarative?: FakeContainer[]
 		removeEventListener: (kind: string, listener: Listener) => listeners.get(kind)?.delete(listener)
 	};
 	window.window = window;
-	vm.runInNewContext(EMBED_LOADER_SOURCE, {
-		window,
-		document,
-		URL,
-		URLSearchParams,
-		Object,
-		WeakMap,
-		Uint8Array,
-		Date,
-		isNaN,
-		isFinite,
-		Error,
-		TypeError
-	});
+	if (options.legacyApi) {
+		Object.defineProperty(window, 'JunoEmbed', {
+			value: options.legacyApi,
+			configurable: false,
+			writable: false
+		});
+	}
+	const execute = (assetRevision = options.assetRevision ?? 'v2') => {
+		document.currentScript.src = `https://juno.example/embed/${assetRevision}.js`;
+		return vm.runInNewContext(EMBED_LOADER_SOURCE, {
+			window,
+			document,
+			URL,
+			URLSearchParams,
+			Object,
+			WeakMap,
+			Uint8Array,
+			Date,
+			isNaN,
+			isFinite,
+			Error,
+			TypeError
+		});
+	};
+	execute();
 	const emit = (event: Record<string, unknown>) => {
 		for (const listener of listeners.get('message') ?? []) listener(event);
 	};
@@ -123,7 +153,10 @@ function setup(options: { storageThrows?: boolean; declarative?: FakeContainer[]
 			) => { iframe: FakeIframe; frameInstanceId: string; destroy: () => void };
 		},
 		emit,
+		execute,
+		domReady: () => domReady?.(),
 		storage,
+		window,
 		listenerCount: () => listeners.get('message')?.size ?? 0
 	};
 }
@@ -150,6 +183,88 @@ function ready(
 }
 
 describe('immutable embed loader', () => {
+	it('keeps a frozen legacy global untouched while modern scripts share visible mounts', () => {
+		let legacyCalls = 0;
+		const legacyApi = Object.freeze({
+			mount: () => {
+				legacyCalls += 1;
+			}
+		});
+		const script = new FakeContainer({
+			'data-juno-embed': LOCATOR,
+			'data-juno-organization': 'demo',
+			'data-juno-conversation': 'public-life'
+		});
+		script.tagName = 'SCRIPT';
+		const runtime = setup({ declarative: [script], legacyApi });
+		const visible = script.nextElementSibling!;
+		expect(visible.tagName).toBe('DIV');
+		expect(visible.children).toHaveLength(1);
+		expect(visible.children[0]?.src).toContain(EMBED_URL + '#');
+		expect(script.children).toHaveLength(0);
+		expect(script.events).toEqual([]);
+
+		runtime.execute('v1');
+		runtime.execute('v2');
+		expect(script.nextElementSibling).toBe(visible);
+		expect(visible.children).toHaveLength(1);
+		expect(runtime.listenerCount()).toBe(1);
+		expect(legacyCalls).toBe(0);
+		expect(runtime.window.JunoEmbed).toBe(legacyApi);
+		expect(Object.isFrozen(legacyApi)).toBe(true);
+		expect(Object.getOwnPropertyDescriptor(runtime.window, 'JunoEmbed')).toMatchObject({
+			value: legacyApi,
+			configurable: false,
+			writable: false
+		});
+	});
+
+	it('retains the modern-first public API and registry across the v1 alias and v2 asset', () => {
+		const container = new FakeContainer({ 'data-juno-embed': EMBED_URL });
+		const runtime = setup({ declarative: [container], assetRevision: 'v1' });
+		const handle = runtime.api.mount(container, { url: EMBED_URL });
+		runtime.execute('v2');
+		expect(runtime.window.JunoEmbed).toBe(runtime.api);
+		expect(Object.isFrozen(runtime.api)).toBe(true);
+		expect(runtime.api.mount(container, { url: EMBED_URL })).toBe(handle);
+		expect(container.children).toEqual([handle.iframe]);
+		expect(runtime.listenerCount()).toBe(1);
+		handle.destroy();
+		expect(container.children).toEqual([]);
+		expect(runtime.listenerCount()).toBe(0);
+		runtime.execute('v1');
+		expect(container.children).toHaveLength(1);
+		expect(container.children[0]).not.toBe(handle.iframe);
+		expect(runtime.listenerCount()).toBe(1);
+	});
+
+	it.each([false, true])(
+		'mounts the generated article script visibly, once, with loading=%s',
+		(loading) => {
+			const script = new FakeContainer({
+				'data-juno-embed': LOCATOR,
+				'data-juno-organization': 'demo',
+				'data-juno-conversation': 'public-life'
+			});
+			script.tagName = 'SCRIPT';
+			const runtime = setup({ declarative: [script], loading });
+			if (loading) {
+				expect(script.nextElementSibling).toBeNull();
+				runtime.domReady();
+			}
+			expect(script.events).toEqual([]);
+			expect(script.children).toHaveLength(0);
+			const visible = script.nextElementSibling!;
+			expect(visible.children).toHaveLength(1);
+			expect(visible.children[0]?.src).toContain(EMBED_URL + '#');
+			runtime.execute();
+			runtime.domReady();
+			expect(script.nextElementSibling).toBe(visible);
+			expect(visible.children).toHaveLength(1);
+			expect(runtime.listenerCount()).toBe(1);
+		}
+	);
+
 	it('mounts multiple isolated frames and keeps identity values out of URLs', () => {
 		const runtime = setup();
 		const first = runtime.api.mount(new FakeContainer(), {
@@ -193,6 +308,17 @@ describe('immutable embed loader', () => {
 				data: validResize
 			},
 			{ origin: 'https://juno.example', source: {}, data: validResize },
+			...[
+				{ ...validResize, embedLocator: 'other_placement_1234567890' },
+				{ ...validResize, frameInstanceId: 'wrong-instance' },
+				...[-1, 10001, NaN, Infinity, '640'].map((height) =>
+					envelope(handle, 'juno.embed.resize', { height })
+				)
+			].map((data) => ({
+				origin: 'https://juno.example',
+				source: handle.iframe.contentWindow,
+				data
+			})),
 			{
 				origin: 'https://juno.example',
 				source: handle.iframe.contentWindow,
@@ -252,24 +378,32 @@ describe('immutable embed loader', () => {
 		const container = new FakeContainer();
 		const handle = runtime.api.mount(container, { url: EMBED_URL });
 		expect(runtime.listenerCount()).toBe(1);
+		expect(runtime.api.mount(container, { url: EMBED_URL })).toBe(handle);
+		handle.destroy();
 		handle.destroy();
 		expect(runtime.listenerCount()).toBe(0);
 		expect(container.children).toEqual([]);
 		ready(runtime, handle);
 		expect(handle.iframe.posts).toEqual([]);
+		const replacement = runtime.api.mount(container, { url: EMBED_URL });
+		expect(replacement.frameInstanceId).not.toBe(handle.frameInstanceId);
+		expect(container.children).toEqual([replacement.iframe]);
 	});
 
-	it('discovers declarative containers and derives the Juno origin from the loader', () => {
-		const container = new FakeContainer({
-			'data-juno-embed': '',
-			'data-juno-organization': 'demo',
-			'data-juno-conversation': 'public-life',
-			'data-juno-locator': LOCATOR
-		});
-		setup({ declarative: [container] });
-		expect(container.children).toHaveLength(1);
-		expect(container.children[0]?.src).toContain(
-			`https://juno.example/o/demo/c/public-life/embed/${LOCATOR}#`
-		);
-	});
+	it.each(['v1', 'v2'] as const)(
+		'discovers declarative containers from the %s asset origin',
+		(assetRevision) => {
+			const container = new FakeContainer({
+				'data-juno-embed': '',
+				'data-juno-organization': 'demo',
+				'data-juno-conversation': 'public-life',
+				'data-juno-locator': LOCATOR
+			});
+			setup({ declarative: [container], assetRevision });
+			expect(container.children).toHaveLength(1);
+			expect(container.children[0]?.src).toContain(
+				`https://juno.example/o/demo/c/public-life/embed/${LOCATOR}#`
+			);
+		}
+	);
 });

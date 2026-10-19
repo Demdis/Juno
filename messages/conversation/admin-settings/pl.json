@@ -37,5 +37,9 @@
 	"conversation_admin_lifecycle_draft_action": "Przywróć wersję roboczą",
 	"conversation_admin_lifecycle_reopen_action": "Otwórz rozmowę ponownie",
 	"conversation_admin_lifecycle_state_changed": "Stan rozmowy uległ zmianie. Odśwież stronę i spróbuj ponownie.",
-	"conversation_admin_lifecycle_conflict": "Inny administrator zmienił tę rozmowę. Odśwież stronę i spróbuj ponownie."
+	"conversation_admin_lifecycle_conflict": "Inny administrator zmienił tę rozmowę. Odśwież stronę i spróbuj ponownie.",
+	"conversation_admin_settings_save_error": "Nie udało się potwierdzić zapisu ustawień. Twoje zmiany zostały zachowane. Ustawienia mogły już zostać zapisane; sprawdź je przed ponownym zapisem lub przesłaniem pliku.",
+	"conversation_admin_settings_refresh_uncertain": "Ustawienia mogły zostać zapisane, ale nie udało się wczytać ich aktualnej wersji. Twoje zmiany zostały zachowane. Przed ponownym zapisem lub przesłaniem pliku sprawdź zapisane ustawienia.",
+	"conversation_admin_settings_update_error": "Nie udało się zaktualizować strony. Twoje zmiany zostały zachowane. Spróbuj ponownie.",
+	"conversation_admin_settings_saving": "Zapisywanie…"
 }

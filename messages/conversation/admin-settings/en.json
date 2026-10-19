@@ -37,5 +37,9 @@
 	"conversation_admin_lifecycle_draft_action": "Return to draft",
 	"conversation_admin_lifecycle_reopen_action": "Reopen conversation",
 	"conversation_admin_lifecycle_state_changed": "The conversation state changed. Refresh and try again.",
-	"conversation_admin_lifecycle_conflict": "Another administrator changed this conversation. Refresh and try again."
+	"conversation_admin_lifecycle_conflict": "Another administrator changed this conversation. Refresh and try again.",
+	"conversation_admin_settings_save_error": "Could not confirm that settings were saved. Your edits are still here. Settings may already have been saved; check the saved settings before saving or uploading again.",
+	"conversation_admin_settings_refresh_uncertain": "Settings may have been saved, but the latest settings could not be loaded. Your edits are still here. Check the saved settings before saving or uploading again.",
+	"conversation_admin_settings_update_error": "Could not update this page. Your edits are still here. Please try again.",
+	"conversation_admin_settings_saving": "Saving…"
 }

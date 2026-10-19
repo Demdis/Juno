@@ -37,5 +37,9 @@
 	"conversation_admin_lifecycle_draft_action": "Vrátit do konceptu",
 	"conversation_admin_lifecycle_reopen_action": "Znovu otevřít konverzaci",
 	"conversation_admin_lifecycle_state_changed": "Stav konverzace se změnil. Obnovte stránku a zkuste to znovu.",
-	"conversation_admin_lifecycle_conflict": "Tuto konverzaci změnil jiný správce. Obnovte stránku a zkuste to znovu."
+	"conversation_admin_lifecycle_conflict": "Tuto konverzaci změnil jiný správce. Obnovte stránku a zkuste to znovu.",
+	"conversation_admin_settings_save_error": "Nepodařilo se potvrdit uložení nastavení. Vaše úpravy zůstaly zachovány. Nastavení už může být uloženo; před dalším uložením nebo nahráním souboru zkontrolujte uložené nastavení.",
+	"conversation_admin_settings_refresh_uncertain": "Nastavení se možná uložilo, ale nepodařilo se načíst jeho aktuální stav. Vaše úpravy zůstaly zachovány. Před dalším uložením nebo nahráním souboru zkontrolujte uložené nastavení.",
+	"conversation_admin_settings_update_error": "Stránku se nepodařilo aktualizovat. Vaše úpravy zůstaly zachovány. Zkuste to znovu.",
+	"conversation_admin_settings_saving": "Ukládání…"
 }

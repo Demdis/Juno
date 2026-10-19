@@ -9,7 +9,7 @@ import evlog from 'evlog/vite';
 import { sveltePhosphorOptimize } from 'phosphor-svelte/vite';
 import { defineConfig } from 'vitest/config';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
 	define: {
 		'import.meta.env.JUNO_WORKSPACE_ROOT': JSON.stringify(process.cwd())
 	},
@@ -58,6 +58,7 @@ export default defineConfig({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
 			emitTsDeclarations: true,
+			outputStructure: command === 'serve' ? 'locale-modules' : 'message-modules',
 			strategy: ['cookie', 'preferredLanguage', 'baseLocale']
 		})
 	],
@@ -89,4 +90,4 @@ export default defineConfig({
 			}
 		]
 	}
-});
+}));
