@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MarkdownRenderer } from '$lib/components/markdown';
 	import * as m from '$lib/paraglide/messages';
 	import type { Snippet } from 'svelte';
 
@@ -31,11 +32,12 @@
 					{required ? m.conversation_form_required() : m.conversation_form_optional()}
 				</span>
 			</div>
-			<h2
-				class="font-serif text-[26px] leading-[34px] font-semibold tracking-[-0.008em] break-words text-foreground"
-			>
-				{prompt}
-			</h2>
+			<div role="heading" aria-level="2">
+				<MarkdownRenderer
+					markdown={prompt}
+					class="font-serif text-[26px] leading-[34px] font-semibold tracking-[-0.008em] break-words text-foreground"
+				/>
+			</div>
 		</header>
 
 		{@render children()}

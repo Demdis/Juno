@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MarkdownRenderer } from '$lib/components/markdown';
 	import * as m from '$lib/paraglide/messages';
 	import { untrack } from 'svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
@@ -33,6 +34,11 @@
 	let checked = $state(untrack(() => initialValue));
 	const blocked = $derived(disabled || pending);
 	const errorId = $derived(`${name}-error`);
+	const helpId = $derived(`${name}-help`);
+	const describedBy = $derived(
+		[helpText ? helpId : undefined, error ? errorId : undefined].filter(Boolean).join(' ') ||
+			undefined
+	);
 </script>
 
 <div
@@ -42,7 +48,7 @@
 >
 	<QuestionCard kind={m.conversation_form_consent()} {prompt} required>
 		<div class="rounded-[14px] bg-muted px-[18px] py-3 text-sm leading-[22px] text-foreground">
-			{description}
+			<MarkdownRenderer markdown={description} />
 		</div>
 
 		<label
@@ -57,7 +63,7 @@
 				bind:checked
 				disabled={blocked}
 				aria-invalid={Boolean(error)}
-				aria-describedby={error ? errorId : undefined}
+				aria-describedby={describedBy}
 			/>
 			<span
 				class={checked
@@ -66,13 +72,14 @@
 			>
 				{#if checked}<CheckIcon class="size-4 stroke-[3] text-white" />{/if}
 			</span>
-			<span class="flex flex-col gap-1">
-				<span class="text-[15px] leading-[21px] font-bold text-foreground">{consentLabel}</span>
-				{#if helpText}
-					<span class="text-xs leading-[19px] text-muted-foreground">{helpText}</span>
-				{/if}
-			</span>
+			<span class="text-[15px] leading-[21px] font-bold text-foreground">{consentLabel}</span>
 		</label>
+
+		{#if helpText}
+			<div id={helpId} class="text-xs leading-[19px] text-muted-foreground">
+				<MarkdownRenderer markdown={helpText} />
+			</div>
+		{/if}
 
 		{#if error}
 			<p id={errorId} class="text-sm text-destructive" role="alert">{error}</p>

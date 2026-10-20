@@ -1,8 +1,8 @@
 <script lang="ts">
+	import MarkdownField from './markdown-field.svelte';
 	import ConversationCardRenderer from '$lib/components/voting/conversation-card-renderer.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import { Textarea } from '$lib/components/ui/textarea';
 	import { isFlowCardConfigFieldLocked } from '$lib/conversation-flow/card-update-policy';
 	import type { ConversationCard } from '$lib/conversation-voting/contracts';
 	import { conversationCardSchema } from '$lib/conversation-voting/schemas';
@@ -83,8 +83,6 @@
 	let description = $state(untrack(() => stringValue('description')));
 	let consentLabel = $state(untrack(() => stringValue('consentLabel')));
 	let helpText = $state(untrack(() => stringValue('helpText')));
-	let lowLabel = $state(untrack(() => stringValue('lowLabel')));
-	let highLabel = $state(untrack(() => stringValue('highLabel')));
 	let answerRequired = $state(untrack(() => boolValue('required')));
 	let otherEnabled = $state(untrack(() => configuredOther !== undefined));
 	let otherLabel = $state(untrack(() => configuredOther?.label ?? ''));
@@ -283,23 +281,33 @@
 				{m.conversation_admin_flow_title_label()}
 				<Input name="title" bind:value={title} required />
 			</label>
-			<label class="grid gap-1.5 text-sm font-medium">
-				{m.conversation_admin_flow_body_label()}
-				<Textarea name="body" rows={6} bind:value={body} required={kind !== 'cluster-result'} />
-			</label>
+			<MarkdownField
+				name="body"
+				label={m.conversation_admin_flow_body_label()}
+				bind:value={body}
+				required={kind !== 'cluster-result'}
+				maxLength={20_000}
+				minHeight="8rem"
+			/>
 		{:else if kind === 'agreement'}
-			<label class="grid gap-1.5 text-sm font-medium">
-				{m.conversation_admin_flow_question_label()}
-				<Textarea name="prompt" rows={3} bind:value={prompt} required />
-			</label>
+			<MarkdownField
+				name="prompt"
+				label={m.conversation_admin_flow_question_label()}
+				bind:value={prompt}
+				required
+				maxLength={2_000}
+			/>
 			<p class="rounded-lg border bg-muted/20 p-4 text-sm text-muted-foreground">
 				{m.conversation_admin_flow_agreement_storage_note()}
 			</p>
 		{:else if kind === 'single-select' || kind === 'multiple-select'}
-			<label class="grid gap-1.5 text-sm font-medium">
-				{m.conversation_admin_flow_question_label()}
-				<Textarea name="prompt" rows={3} bind:value={prompt} required />
-			</label>
+			<MarkdownField
+				name="prompt"
+				label={m.conversation_admin_flow_question_label()}
+				bind:value={prompt}
+				required
+				maxLength={2_000}
+			/>
 			<fieldset class="grid gap-3">
 				<div>
 					<legend class="text-sm font-medium">{m.conversation_admin_flow_options_label()}</legend>
@@ -435,10 +443,13 @@
 			{/if}
 			{@render requiredToggle(m.conversation_admin_flow_required_selection_description())}
 		{:else if kind === 'short-text' || kind === 'long-text' || kind === 'email'}
-			<label class="grid gap-1.5 text-sm font-medium">
-				{m.conversation_admin_flow_question_label()}
-				<Textarea name="prompt" rows={3} bind:value={prompt} required />
-			</label>
+			<MarkdownField
+				name="prompt"
+				label={m.conversation_admin_flow_question_label()}
+				bind:value={prompt}
+				required
+				maxLength={2_000}
+			/>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_field_label()}
 				<Input name="label" bind:value={label} required={kind !== 'email'} />
@@ -463,10 +474,13 @@
 			{/if}
 			{@render requiredToggle(m.conversation_admin_flow_required_answer_description())}
 		{:else if kind === 'rating'}
-			<label class="grid gap-1.5 text-sm font-medium">
-				{m.conversation_admin_flow_question_label()}
-				<Textarea name="prompt" rows={3} bind:value={prompt} required />
-			</label>
+			<MarkdownField
+				name="prompt"
+				label={m.conversation_admin_flow_question_label()}
+				bind:value={prompt}
+				required
+				maxLength={2_000}
+			/>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_rating_type_label()}
 				<select
@@ -489,27 +503,23 @@
 			</p>
 			{@render requiredToggle(m.conversation_admin_flow_required_selection_description())}
 		{:else if kind === 'consent'}
-			<label class="grid gap-1.5 text-sm font-medium">
-				{m.conversation_admin_flow_prompt_label()}
-				<Input
-					name="prompt"
-					bind:value={prompt}
-					readonly={lock('prompt')}
-					class={lock('prompt') ? lockedFieldClass : undefined}
-					required
-				/>
-			</label>
-			<label class="grid gap-1.5 text-sm font-medium">
-				{m.conversation_admin_flow_consent_description_label()}
-				<Textarea
-					name="description"
-					rows={6}
-					bind:value={description}
-					readonly={lock('description')}
-					class={lock('description') ? lockedFieldClass : undefined}
-					required
-				/>
-			</label>
+			<MarkdownField
+				name="prompt"
+				label={m.conversation_admin_flow_prompt_label()}
+				bind:value={prompt}
+				disabled={lock('prompt')}
+				required
+				maxLength={2_000}
+			/>
+			<MarkdownField
+				name="description"
+				label={m.conversation_admin_flow_consent_description_label()}
+				bind:value={description}
+				disabled={lock('description')}
+				required
+				maxLength={10_000}
+				minHeight="8rem"
+			/>
 			<label class="grid gap-1.5 text-sm font-medium">
 				{m.conversation_admin_flow_checkbox_wording()}
 				<Input
@@ -520,10 +530,12 @@
 					required
 				/>
 			</label>
-			<label class="grid gap-1.5 text-sm font-medium">
-				{m.conversation_admin_flow_additional_help_text()}
-				<Input name="helpText" bind:value={helpText} />
-			</label>
+			<MarkdownField
+				name="helpText"
+				label={m.conversation_admin_flow_additional_help_text()}
+				bind:value={helpText}
+				maxLength={2_000}
+			/>
 		{/if}
 	</div>
 
