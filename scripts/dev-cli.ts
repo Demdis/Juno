@@ -112,7 +112,8 @@ async function verifySession(cookies: AuthCookie[]) {
 	const value = (await response.json()) as {
 		user?: { id?: string; email?: string };
 		session?: { expiresAt?: string | Date; userAgent?: string | null };
-	};
+	} | null;
+	if (value === null) throw new Error('Not authenticated.');
 	if (!value.user?.id || !value.user.email || !value.session?.expiresAt) {
 		throw new Error('Session verification returned an invalid response.');
 	}
