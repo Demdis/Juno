@@ -20,6 +20,7 @@ export interface TypesafeModerationConfig {
 }
 
 export interface TypesafeModerationEnv {
+	DEV_ROUTES_ENABLED?: string;
 	TYPESAFE_API_KEY?: string;
 	TYPESAFE_API_URL?: string;
 	TYPESAFE_MODEL?: string;
@@ -194,14 +195,17 @@ const postAssessment = async (
 };
 
 /**
- * Resolution order for statement moderation: real Typesafe provider when an API
- * key is configured, mock provider in development, fully manual otherwise.
+ * Explicit development tools use the existing mock before reading Typesafe config.
+ * Otherwise: configured Typesafe provider, development mock, fully manual in production.
  * Pass the result to `createStatementModerationService`.
  */
 export const resolveStatementModerationProvider = (
 	env: TypesafeModerationEnv,
 	options: { dev: boolean }
 ): StatementModerationProvider | undefined => {
+	if (options.dev === true && env.DEV_ROUTES_ENABLED === 'true') {
+		return mockStatementModerationProvider;
+	}
 	const config = resolveTypesafeModerationConfig(env);
 	if (config) return createTypesafeModerationProvider(config);
 	return options.dev ? mockStatementModerationProvider : undefined;
