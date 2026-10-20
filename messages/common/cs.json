@@ -7,5 +7,9 @@
 	"common_image_too_large": "Obrázek musí být menší než {maxSize} MB.",
 	"common_image_upload": "Nahrát: {label}",
 	"common_image_upload_new": "Nahrát nový",
-	"common_language_menu": "Jazyk"
+	"common_language_menu": "Jazyk",
+	"common_sidebar_title": "Postranní panel",
+	"common_sidebar_mobile_description": "Zobrazuje postranní panel na mobilu.",
+	"common_sidebar_toggle": "Přepnout postranní panel",
+	"common_platform_description": "Juno – platforma pro hlasování účastníků"
 }

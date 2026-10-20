@@ -7,5 +7,9 @@
 	"common_image_too_large": "Obrázok musí byť menší ako {maxSize} MB.",
 	"common_image_upload": "Nahrať: {label}",
 	"common_image_upload_new": "Nahrať nový",
-	"common_language_menu": "Jazyk"
+	"common_language_menu": "Jazyk",
+	"common_sidebar_title": "Bočný panel",
+	"common_sidebar_mobile_description": "Zobrazuje bočný panel na mobile.",
+	"common_sidebar_toggle": "Prepnúť bočný panel",
+	"common_platform_description": "Juno – platforma na hlasovanie účastníkov"
 }
