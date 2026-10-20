@@ -31,11 +31,11 @@
 	"conversation_admin_report_config_no_conditions": "Žiadne podmienky odpovedí. Zahrnutý je každý, kto zodpovedá filtru zdrojov.",
 	"conversation_admin_report_config_no_filterable_cards": "Táto konverzácia nemá žiadne karty s výberom, hodnotením ani súhlasom, podľa ktorých by sa dalo filtrovať.",
 	"conversation_admin_report_config_add_condition": "Pridať podmienku odpovedí",
-	"conversation_admin_report_config_weights_hint": "Vážené výroky majú väčší vplyv, keď analýza vytvára názorové skupiny.",
-	"conversation_admin_report_config_add_statements": "Pridať výroky",
-	"conversation_admin_report_config_picker_title": "Pridať vážené výroky",
-	"conversation_admin_report_config_picker_description": "Vyberte výroky, ktoré chcete v analýze zdôrazniť. Po pridaní môžete každú váhu doladiť.",
-	"conversation_admin_report_config_search_label": "Hľadať výroky",
+	"conversation_admin_report_config_weights_hint": "Vážené názory majú väčší vplyv, keď analýza vytvára názorové skupiny.",
+	"conversation_admin_report_config_add_statements": "Pridať názory",
+	"conversation_admin_report_config_picker_title": "Pridať vážené názory",
+	"conversation_admin_report_config_picker_description": "Vyberte názory, ktoré chcete v analýze zdôrazniť. Po pridaní môžete každú váhu doladiť.",
+	"conversation_admin_report_config_search_label": "Hľadať názory",
 	"conversation_admin_report_config_search_placeholder": "Hľadajte podľa textu alebo čísla, napr. #12",
 	"conversation_admin_report_config_picker_status": [
 		{
@@ -48,17 +48,17 @@
 			],
 			"selectors": ["totalPlural"],
 			"match": {
-				"totalPlural=one": "{shown} z {totalText} výroku · vybrané: {selected}",
-				"totalPlural=*": "{shown} z {totalText} výrokov · vybrané: {selected}"
+				"totalPlural=one": "{shown} z {totalText} názoru · vybrané: {selected}",
+				"totalPlural=*": "{shown} z {totalText} názorov · vybrané: {selected}"
 			}
 		}
 	],
 	"conversation_admin_report_config_clear_shown": "Zrušiť výber zobrazených",
 	"conversation_admin_report_config_select_shown": "Vybrať zobrazené",
-	"conversation_admin_report_config_statements_group": "Výroky",
+	"conversation_admin_report_config_statements_group": "Názory",
 	"conversation_admin_report_config_added": "Pridané",
-	"conversation_admin_report_config_no_matches": "Vyhľadávaniu nezodpovedajú žiadne výroky.",
-	"conversation_admin_report_config_weight_group": "Váha pridaných výrokov",
+	"conversation_admin_report_config_no_matches": "Vyhľadávaniu nezodpovedajú žiadne názory.",
+	"conversation_admin_report_config_weight_group": "Váha pridaných názorov",
 	"conversation_admin_report_config_weight": "Váha",
 	"conversation_admin_report_config_add_selected": [
 		{
@@ -69,14 +69,14 @@
 			],
 			"selectors": ["countPlural"],
 			"match": {
-				"countPlural=one": "Pridať {countText} výrok",
-				"countPlural=few": "Pridať {countText} výroky",
-				"countPlural=*": "Pridať {countText} výrokov"
+				"countPlural=one": "Pridať {countText} názor",
+				"countPlural=few": "Pridať {countText} názory",
+				"countPlural=*": "Pridať {countText} názorov"
 			}
 		}
 	],
-	"conversation_admin_report_config_statement_unavailable": "Výrok už nie je zverejnený",
-	"conversation_admin_report_config_weight_input_label": "Váha výroku #{number}",
-	"conversation_admin_report_config_weight_remove_label": "Odstrániť váhu výroku #{number}",
-	"conversation_admin_report_config_default_weights": "Všetky výroky majú predvolenú váhu 1×."
+	"conversation_admin_report_config_statement_unavailable": "Názor už nie je zverejnený",
+	"conversation_admin_report_config_weight_input_label": "Váha názoru #{number}",
+	"conversation_admin_report_config_weight_remove_label": "Odstrániť váhu názoru #{number}",
+	"conversation_admin_report_config_default_weights": "Všetky názory majú predvolenú váhu 1×."
 }
