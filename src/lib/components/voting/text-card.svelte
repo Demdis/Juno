@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MarkdownRenderer } from '$lib/components/markdown';
 	import * as m from '$lib/paraglide/messages';
 	import VotingActionButton from './voting-action-button.svelte';
 
@@ -36,7 +37,7 @@
 			>
 				{title}
 			</h2>
-			<p class="whitespace-pre-line text-[15px] leading-6 text-muted-foreground">{body}</p>
+			<MarkdownRenderer markdown={body} class="text-[15px] leading-6 text-muted-foreground" />
 		</div>
 	</article>
 

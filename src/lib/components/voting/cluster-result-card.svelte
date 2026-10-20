@@ -3,6 +3,7 @@
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { animate } from 'animejs';
+	import { MarkdownRenderer } from '$lib/components/markdown';
 	import type { ParticipantClusterResult } from '$lib/conversation-voting/contracts';
 	import * as m from '$lib/paraglide/messages';
 	import { CLUSTER_MAP_ELEMENT_ID, formatClusterLabel } from './cluster-map';
@@ -10,11 +11,15 @@
 
 	let {
 		result,
+		title,
+		body,
 		pending = false,
 		disabled = false,
 		oncontinue
 	}: {
 		result: ParticipantClusterResult;
+		title?: string;
+		body?: string;
 		pending?: boolean;
 		disabled?: boolean;
 		oncontinue?: () => void | Promise<void>;
@@ -71,11 +76,12 @@
 				<h2
 					class="font-serif text-[26px] leading-[34px] font-semibold tracking-[-0.008em] text-foreground"
 				>
-					{m.conversation_result_fit_title()}
+					{title ?? m.conversation_result_fit_title()}
 				</h2>
-				<p class="whitespace-pre-line text-[15px] leading-6 text-muted-foreground">
-					{m.conversation_result_fit_body()}
-				</p>
+				<MarkdownRenderer
+					markdown={body ?? m.conversation_result_fit_body()}
+					class="text-[15px] leading-6 text-muted-foreground"
+				/>
 			</header>
 
 			{#if result.status === 'ready'}

@@ -47,6 +47,13 @@ Flow cards collect metadata or communicate with the participant. Supported/plann
 `cluster-result` is intentionally a concrete card kind, not a generic result or insight-card
 abstraction. More result card kinds can be added later when they are needed.
 
+Special-card questions, information/sign-in/result bodies, and consent descriptions and help text
+support Markdown. Administration uses the shared WYSIWYG Markdown editor, and previews and participant
+cards use the shared Markdown renderer. Titles, option labels, checkbox wording, field labels,
+placeholders, and participant answers remain plain text. Cluster-result cards display their configured
+title and body while retaining the localized defaults for callers without configured copy. The shared
+renderer treats raw HTML as text and permits only safe Markdown elements, attributes, and URL schemes.
+
 Flow-card responses do not increment `voteVersion` and are not votes. Input responses are stored as
 metadata answers. Single-select and multiple-select cards may configure an explicit Other choice with
 its own label, placeholder, and maximum text length. Other counts as one selection, and its normalized

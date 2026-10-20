@@ -370,6 +370,7 @@
 				</select>
 			</label>
 			<button
+				type="button"
 				class:active={boldActive}
 				{disabled}
 				aria-pressed={boldActive}
@@ -378,6 +379,7 @@
 				onclick={() => run(toggleMark(strong))}><strong>B</strong></button
 			>
 			<button
+				type="button"
 				class:active={italicActive}
 				{disabled}
 				aria-pressed={italicActive}
@@ -386,6 +388,7 @@
 				onclick={() => run(toggleMark(em))}><em>I</em></button
 			>
 			<button
+				type="button"
 				class:active={bulletListActive}
 				{disabled}
 				aria-pressed={bulletListActive}
@@ -394,6 +397,7 @@
 				onclick={() => toggleList(bullet_list)}>{m.markdown_editor_bullet_list()}</button
 			>
 			<button
+				type="button"
 				class:active={orderedListActive}
 				{disabled}
 				aria-pressed={orderedListActive}
@@ -402,6 +406,7 @@
 				onclick={() => toggleList(ordered_list)}>{m.markdown_editor_ordered_list()}</button
 			>
 			<button
+				type="button"
 				class:active={blockquoteActive}
 				{disabled}
 				aria-pressed={blockquoteActive}
@@ -411,6 +416,7 @@
 				>{m.markdown_editor_blockquote()}</button
 			>
 			<button
+				type="button"
 				class:active={tableActive}
 				disabled={disabled || tableActive}
 				aria-pressed={tableActive}
@@ -419,6 +425,7 @@
 				onclick={insertTable}>{m.markdown_editor_table()}</button
 			>
 			<button
+				type="button"
 				class:active={linkActive}
 				{disabled}
 				aria-pressed={linkActive}
@@ -429,6 +436,7 @@
 			{#if linkActive}
 				<span class="link-separator" aria-hidden="true">|</span>
 				<button
+					type="button"
 					{disabled}
 					title={m.markdown_editor_remove_link()}
 					aria-label={m.markdown_editor_remove_link()}
@@ -440,6 +448,7 @@
 			{/if}
 			<span class="separator" aria-hidden="true"></span>
 			<button
+				type="button"
 				disabled={disabled || !canUndo}
 				title={m.markdown_editor_undo()}
 				aria-label={m.markdown_editor_undo()}
@@ -449,6 +458,7 @@
 				<Undo2 size={16} />
 			</button>
 			<button
+				type="button"
 				disabled={disabled || !canRedo}
 				title={m.markdown_editor_redo()}
 				aria-label={m.markdown_editor_redo()}
@@ -462,30 +472,35 @@
 			<div class="toolbar-table" role="group" aria-label={m.markdown_editor_table_editing()}>
 				<span class="toolbar-table-label">{m.markdown_editor_table()}</span>
 				<button
+					type="button"
 					{disabled}
 					title={m.markdown_editor_add_row()}
 					onmousedown={preserveSelection}
 					onclick={() => run(addRowAfter)}>{m.markdown_editor_add_row()}</button
 				>
 				<button
+					type="button"
 					{disabled}
 					title={m.markdown_editor_add_column()}
 					onmousedown={preserveSelection}
 					onclick={() => run(addColumnAfter)}>{m.markdown_editor_add_column()}</button
 				>
 				<button
+					type="button"
 					{disabled}
 					title={m.markdown_editor_delete_row()}
 					onmousedown={preserveSelection}
 					onclick={() => run(deleteRow)}>{m.markdown_editor_delete_row()}</button
 				>
 				<button
+					type="button"
 					{disabled}
 					title={m.markdown_editor_delete_column()}
 					onmousedown={preserveSelection}
 					onclick={() => run(deleteColumn)}>{m.markdown_editor_delete_column()}</button
 				>
 				<button
+					type="button"
 					{disabled}
 					class="destructive"
 					title={m.markdown_editor_delete_table()}
@@ -638,6 +653,7 @@
 		padding: 0.875rem 1rem;
 		outline: none;
 		line-height: 1.65;
+		white-space: pre-wrap;
 	}
 
 	.editor-surface :global(.ProseMirror > :first-child) {

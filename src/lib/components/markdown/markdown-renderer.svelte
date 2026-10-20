@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { ComarkRenderer } from '@comark/svelte';
-	import { parse } from 'comark';
+	import { parseSafeMarkdown } from './markdown-safety';
 	import type { ComarkPlugin, ComarkTree, ComponentManifest, ParseOptions } from 'comark';
 
 	interface Props {
 		markdown?: string;
-		options?: Exclude<ParseOptions, 'plugins'>;
+		options?: Omit<ParseOptions, 'plugins'>;
 		plugins?: ComarkPlugin[];
 		components?: Record<string, unknown>;
 		componentsManifest?: ComponentManifest;
@@ -37,14 +37,13 @@
 
 	async function parseMarkdown(
 		markdown: string,
-		parseOptions: Exclude<ParseOptions, 'plugins'>,
+		parseOptions: Omit<ParseOptions, 'plugins'>,
 		parsePlugins: ComarkPlugin[]
 	): Promise<{ tree: ComarkTree } | { failed: true } | null> {
 		if (!markdown) return null;
 		try {
-			// `parse` mutates `plugins`; copy so callers are not dirtied.
 			return {
-				tree: await parse(markdown, { ...parseOptions, plugins: [...parsePlugins] })
+				tree: await parseSafeMarkdown(markdown, parseOptions, parsePlugins)
 			};
 		} catch (error) {
 			untrack(() => onParseError?.(error));
