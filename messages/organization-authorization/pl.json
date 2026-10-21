@@ -1,0 +1,6 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_authorization_permanent_account_required": "Wymagane jest stałe konto.",
+	"organization_authorization_operation_denied": "Nie masz uprawnień do wykonania tej operacji w organizacji.",
+	"organization_authorization_conversation_denied": "Nie masz uprawnień do dostępu do tej dyskusji."
+}

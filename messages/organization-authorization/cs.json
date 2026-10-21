@@ -1,0 +1,6 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_authorization_permanent_account_required": "Je vyžadován trvalý účet.",
+	"organization_authorization_operation_denied": "Nemáte oprávnění provést tuto operaci v organizaci.",
+	"organization_authorization_conversation_denied": "Nemáte oprávnění k přístupu k této diskusi."
+}

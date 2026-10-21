@@ -1,0 +1,6 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_authorization_permanent_account_required": "Потрібен постійний обліковий запис.",
+	"organization_authorization_operation_denied": "У вас немає дозволу на виконання цієї операції в організації.",
+	"organization_authorization_conversation_denied": "У вас немає дозволу на доступ до цього обговорення."
+}

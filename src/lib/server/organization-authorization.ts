@@ -1,3 +1,4 @@
+import * as m from '$lib/paraglide/messages';
 import type { Auth } from '$lib/server/auth';
 import {
 	organizationRoles,
@@ -42,10 +43,10 @@ export const requireOrganizationPermission = async (
 		redirect(303, `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
 	}
 	if (user.isAnonymous) {
-		error(403, 'A permanent account is required.');
+		error(403, m.organization_authorization_permanent_account_required());
 	}
 	if (!(await hasOrganizationPermission(auth, headers, organizationId, permissions))) {
-		error(403, 'You do not have permission to perform this organization operation.');
+		error(403, m.organization_authorization_operation_denied());
 	}
 
 	return user;
@@ -134,7 +135,7 @@ export const createOrganizationAuthorization = (
 ): OrganizationAuthorization => ({
 	get user() {
 		if (!user) redirect(303, `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
-		if (user.isAnonymous) error(403, 'A permanent account is required.');
+		if (user.isAnonymous) error(403, m.organization_authorization_permanent_account_required());
 		return user;
 	},
 	async has(organizationId, permissions) {
@@ -149,9 +150,9 @@ export const createOrganizationAuthorization = (
 	},
 	async require(organizationId, permissions) {
 		if (!user) redirect(303, `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
-		if (user.isAnonymous) error(403, 'A permanent account is required.');
+		if (user.isAnonymous) error(403, m.organization_authorization_permanent_account_required());
 		if (!(await this.has(organizationId, permissions))) {
-			error(403, 'You do not have permission to perform this organization operation.');
+			error(403, m.organization_authorization_operation_denied());
 		}
 	},
 	async hasConversationPermission(organizationId, conversationId, permissions) {
@@ -166,14 +167,14 @@ export const createOrganizationAuthorization = (
 	},
 	async requireConversationPermission(organizationId, conversationId, permissions) {
 		if (!user) redirect(303, `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
-		if (user.isAnonymous) error(403, 'A permanent account is required.');
+		if (user.isAnonymous) error(403, m.organization_authorization_permanent_account_required());
 		if (!(await this.hasConversationPermission(organizationId, conversationId, permissions))) {
-			error(403, 'You do not have permission to access this conversation.');
+			error(403, m.organization_authorization_conversation_denied());
 		}
 	},
 	async listGrantedConversationIds(organizationId) {
 		if (!user) redirect(303, `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
-		if (user.isAnonymous) error(403, 'A permanent account is required.');
+		if (user.isAnonymous) error(403, m.organization_authorization_permanent_account_required());
 		return (
 			(await conversationGrants?.listConversationGrants(organizationId, user.id))?.map(
 				(grant) => grant.conversationId
