@@ -3,6 +3,7 @@ import {
 	parseOriginRule,
 	type OriginPolicyInput
 } from '$lib/embed/origin-rules';
+import { hasPlacementDomains, normalizePlacementOrigins } from '$lib/embed/placement-origins';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import {
 	conversationEmbedHostOrigins,
@@ -18,6 +19,8 @@ import type { OrganizationAuthorization } from '$lib/server/organization-authori
 import { and, asc, eq } from 'drizzle-orm';
 
 export type ConversationEmbedErrorCode =
+	| 'legacy-placement'
+	| 'invalid-host'
 	| 'invalid-name'
 	| 'invalid-channel'
 	| 'invalid-origin-policy'
@@ -54,6 +57,12 @@ const normalizeName = (value: string) => {
 	return result;
 };
 
+const normalizeDescription = (value: string) => {
+	const result = value.trim();
+	if (result.length > 200) throw new ConversationEmbedError(400, 'invalid-name');
+	return result;
+};
+
 const normalizeChannel = (value: string | null | undefined) => {
 	const result = value?.trim() || null;
 	if (result && result.length > 200) throw new ConversationEmbedError(400, 'invalid-channel');
@@ -70,6 +79,22 @@ const normalizeRules = (input: OriginPolicyInput) => {
 	} catch {
 		throw new ConversationEmbedError(400, 'invalid-origin-policy');
 	}
+};
+
+const placementOrigins = (input: readonly string[] | null | undefined) => {
+	try {
+		return normalizePlacementOrigins(input);
+	} catch {
+		throw new ConversationEmbedError(400, 'invalid-origin-policy');
+	}
+};
+
+const requireEditablePlacement = (placement: {
+	sourceId: string | null;
+	originRules: string[] | null;
+}) => {
+	if (!placement.sourceId || !hasPlacementDomains(placement.originRules))
+		throw new ConversationEmbedError(400, 'legacy-placement');
 };
 
 const normalizeExactOrigins = (origins: readonly string[]) => {
@@ -218,6 +243,7 @@ const validateReferences = async (
 		hostId?: string | null;
 		sourceId?: string | null;
 		active: boolean;
+		requireSource?: boolean;
 	}
 ) => {
 	await requireConversation(database, input.organizationId, input.conversationId, input.active);
@@ -226,6 +252,8 @@ const validateReferences = async (
 		if (!host || (input.active && host.status !== 'active'))
 			throw new ConversationEmbedError(404, 'host-not-found');
 	}
+	if (input.requireSource && !input.sourceId)
+		throw new ConversationEmbedError(400, 'source-not-found');
 	if (input.sourceId) {
 		const [source] = await database
 			.select({ id: organizationSources.id, status: organizationSources.status })
@@ -237,7 +265,7 @@ const validateReferences = async (
 				)
 			)
 			.limit(1);
-		if (!source || (input.active && source.status !== 'active'))
+		if (!source || ((input.active || input.requireSource) && source.status !== 'active'))
 			throw new ConversationEmbedError(404, 'source-not-found');
 	}
 };
@@ -573,15 +601,14 @@ export const createConversationEmbedsRepository = (
 		await authorization.requireConversationPermission(input.organizationId, input.conversationId, {
 			conversation: ['publish']
 		});
-		const name = normalizeName(input.name);
+		if (input.hostId) throw new ConversationEmbedError(400, 'invalid-host');
+		const name = normalizeDescription(input.name);
 		const status = input.status ?? 'active';
 		const channel = normalizeChannel(input.channel);
-		const rules =
-			input.originRules === null || input.originRules === undefined
-				? null
-				: normalizeRules({ mode: 'allowlist', rules: input.originRules }).rules;
+		const rules = placementOrigins(input.originRules);
 		await validateReferences(database, {
 			...input,
+			requireSource: true,
 			active: status === 'active'
 		});
 		for (let attempt = 0; attempt < 3; attempt++) {
@@ -590,7 +617,8 @@ export const createConversationEmbedsRepository = (
 			const now = new Date();
 			const placement = {
 				name,
-				hostId: input.hostId ?? null,
+				authorizationMode: 'conversation' as const,
+				hostId: null,
 				status,
 				originRules: rules,
 				sourceId: input.sourceId ?? null,
@@ -657,14 +685,21 @@ export const createConversationEmbedsRepository = (
 		if (!before) throw new ConversationEmbedError(404, 'placement-not-found');
 		if (before.updatedAt.getTime() !== input.expectedUpdatedAt.getTime())
 			throw new ConversationEmbedError(409, 'stale');
-		const name = normalizeName(input.name);
+		requireEditablePlacement(before);
+		if (before.authorizationMode === 'conversation' && input.hostId)
+			throw new ConversationEmbedError(400, 'invalid-host');
+		const name = normalizeDescription(input.name);
 		const channel = normalizeChannel(input.channel);
-		const rules =
-			input.originRules === null || input.originRules === undefined
-				? null
-				: normalizeRules({ mode: 'allowlist', rules: input.originRules }).rules;
+		const rules = placementOrigins(input.originRules);
+		if (
+			before.authorizationMode === 'legacy' &&
+			((input.hostId ?? null) !== before.hostId ||
+				JSON.stringify(rules) !== JSON.stringify(placementOrigins(before.originRules)))
+		)
+			throw new ConversationEmbedError(400, 'legacy-placement');
 		await validateReferences(database, {
 			...input,
+			requireSource: true,
 			active: before.status === 'active'
 		});
 		const now = nextUpdatedAt(before.updatedAt);
@@ -744,6 +779,8 @@ export const createConversationEmbedsRepository = (
 		if (!before) throw new ConversationEmbedError(404, 'placement-not-found');
 		if (before.updatedAt.getTime() !== input.expectedUpdatedAt.getTime())
 			throw new ConversationEmbedError(409, 'stale');
+		// Revocation must remain possible even when legacy configuration cannot be edited.
+		if (input.status === 'active') requireEditablePlacement(before);
 		if (before.status === input.status) return before;
 		if (input.status === 'active')
 			await validateReferences(database, {
@@ -751,6 +788,7 @@ export const createConversationEmbedsRepository = (
 				conversationId: input.conversationId,
 				hostId: before.hostId,
 				sourceId: before.sourceId,
+				requireSource: true,
 				active: true
 			});
 		const now = nextUpdatedAt(before.updatedAt);
@@ -841,6 +879,7 @@ const rotateSecurity = async (
 	if (!before) throw new ConversationEmbedError(404, 'placement-not-found');
 	if (before.updatedAt.getTime() !== input.expectedUpdatedAt.getTime())
 		throw new ConversationEmbedError(409, 'stale');
+	// Rotation revokes locators/credentials without changing configuration or authorization.
 	const now = nextUpdatedAt(before.updatedAt);
 	const generation = before.securityGeneration + 1;
 	await database.transaction(async (transaction) => {

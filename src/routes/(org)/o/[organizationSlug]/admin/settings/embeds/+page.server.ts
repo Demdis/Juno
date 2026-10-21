@@ -1,145 +1,33 @@
-import { parseOriginLines } from '$lib/embed/administration';
-import { ConversationEmbedError } from '$lib/server/repositories/conversation-embeds';
+import * as m from '$lib/paraglide/messages';
 import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
-import { fail, isHttpError, redirect, type RequestEvent } from '@sveltejs/kit';
+import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
-const contextFor = async (event: RequestEvent) => {
+const requireOrganizationUpdate = async (event: RequestEvent<{ organizationSlug: string }>) => {
 	const context = createRequestOrganizationsContext(event);
 	const organization = await context.repository.findOrganizationBySlug(
-		event.params.organizationSlug!
+		event.params.organizationSlug
 	);
-	return organization ? { ...context, organization } : null;
+	if (!organization) error(404, m.organization_admin_organization_not_found());
+	await context.authorization.require(organization.id, { organization: ['update'] });
+	return organization;
 };
 
-const expectedDate = (value: FormDataEntryValue | null, nullable = false) => {
-	if (nullable && !value) return null;
-	const date = new Date(String(value ?? ''));
-	return Number.isNaN(date.getTime()) ? undefined : date;
-};
-
-const actionFailure = (cause: unknown) => {
-	if (cause instanceof ConversationEmbedError) return fail(cause.status, { error: cause.code });
-	if (isHttpError(cause) && cause.status >= 400 && cause.status < 500)
-		return fail(cause.status, { error: 'not-authorized' as const });
-	throw cause;
-};
-
+/** Historical policies and hosts remain stored for legacy iframes, not editable setup. */
 export const load: PageServerLoad = async (event) => {
-	const { organization } = await event.parent();
-	const embeds = createRequestOrganizationsContext(event).embeds;
-	const [policy, hosts] = await Promise.all([
-		embeds.getPolicy(organization.id),
-		embeds.listHosts(organization.id)
-	]);
-	return {
-		policy: policy
-			? {
-					...policy,
-					createdAt: policy.createdAt.toISOString(),
-					updatedAt: policy.updatedAt.toISOString()
-				}
-			: null,
-		hosts: hosts.map((host) => ({
-			...host,
-			createdAt: host.createdAt.toISOString(),
-			updatedAt: host.updatedAt.toISOString()
-		})),
-		notice: event.url.searchParams.get('notice')
-	};
+	const organization = await requireOrganizationUpdate(event);
+	redirect(303, `/o/${encodeURIComponent(organization.slug)}/admin/settings`);
+};
+
+const retired = async (event: RequestEvent<{ organizationSlug: string }>) => {
+	await requireOrganizationUpdate(event);
+	// A failure reruns load for native forms, whose redirect would replace the 410.
+	error(410, m.conversation_admin_distribution_retired_description());
 };
 
 export const actions: Actions = {
-	updatePolicy: async (event) => {
-		const context = await contextFor(event);
-		if (!context) return fail(404, { error: 'organization-not-found' as const });
-		const form = await event.request.formData();
-		const mode = String(form.get('mode'));
-		const expectedUpdatedAt = expectedDate(form.get('expectedUpdatedAt'), true);
-		if (!['disabled', 'allowlist', 'anywhere'].includes(mode) || expectedUpdatedAt === undefined)
-			return fail(400, { error: 'invalid-form' as const });
-		try {
-			await context.embeds.updatePolicy({
-				organizationId: context.organization.id,
-				mode: mode as 'disabled' | 'allowlist' | 'anywhere',
-				originRules: parseOriginLines(form.get('originRules')),
-				expectedUpdatedAt
-			});
-		} catch (cause) {
-			return actionFailure(cause);
-		}
-		redirect(303, `${event.url.pathname}?notice=policy-saved`);
-	},
-	createHost: async (event) => {
-		const context = await contextFor(event);
-		if (!context) return fail(404, { error: 'organization-not-found' as const });
-		const form = await event.request.formData();
-		const identityMode = String(form.get('identityMode'));
-		if (identityMode !== 'juno_anonymous' && identityMode !== 'host_provided')
-			return fail(400, { error: 'invalid-form' as const });
-		try {
-			await context.embeds.createHost({
-				organizationId: context.organization.id,
-				name: String(form.get('name') ?? ''),
-				identityMode,
-				exactOrigins: parseOriginLines(form.get('exactOrigins'))
-			});
-		} catch (cause) {
-			return actionFailure(cause);
-		}
-		redirect(303, `${event.url.pathname}?notice=host-created`);
-	},
-	updateHost: async (event) => {
-		const context = await contextFor(event);
-		if (!context) return fail(404, { error: 'organization-not-found' as const });
-		const form = await event.request.formData();
-		const expectedUpdatedAt = expectedDate(form.get('expectedUpdatedAt'));
-		const status = String(form.get('status'));
-		const identityMode = String(form.get('identityMode'));
-		if (
-			!expectedUpdatedAt ||
-			!['active', 'disabled'].includes(status) ||
-			!['juno_anonymous', 'host_provided'].includes(identityMode)
-		)
-			return fail(400, { error: 'invalid-form' as const });
-		try {
-			await context.embeds.updateHost({
-				organizationId: context.organization.id,
-				hostId: String(form.get('hostId') ?? ''),
-				expectedUpdatedAt,
-				name: String(form.get('name') ?? ''),
-				status: status as 'active' | 'disabled',
-				identityMode: identityMode as 'juno_anonymous' | 'host_provided',
-				exactOrigins: parseOriginLines(form.get('exactOrigins'))
-			});
-		} catch (cause) {
-			return actionFailure(cause);
-		}
-		redirect(303, `${event.url.pathname}?notice=host-saved`);
-	},
-	setHostStatus: async (event) => {
-		const context = await contextFor(event);
-		if (!context) return fail(404, { error: 'organization-not-found' as const });
-		const form = await event.request.formData();
-		const hostId = String(form.get('hostId') ?? '');
-		const expectedUpdatedAt = expectedDate(form.get('expectedUpdatedAt'));
-		const status = String(form.get('status'));
-		if (!hostId || !expectedUpdatedAt || !['active', 'disabled'].includes(status))
-			return fail(400, { error: 'invalid-form' as const });
-		try {
-			const host = await context.embeds.getHost(context.organization.id, hostId);
-			await context.embeds.updateHost({
-				organizationId: context.organization.id,
-				hostId,
-				expectedUpdatedAt,
-				name: host.name,
-				status: status as 'active' | 'disabled',
-				identityMode: host.identityMode,
-				exactOrigins: host.exactOrigins
-			});
-		} catch (cause) {
-			return actionFailure(cause);
-		}
-		redirect(303, `${event.url.pathname}?notice=host-${status}`);
-	}
+	updatePolicy: retired,
+	createHost: retired,
+	updateHost: retired,
+	setHostStatus: retired
 };

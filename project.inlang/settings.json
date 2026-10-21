@@ -31,7 +31,8 @@
 			"./messages/organization-admin-activity/{locale}.json",
 			"./messages/organization-admin-sources/{locale}.json",
 			"./messages/platform-admin/{locale}.json",
-			"./messages/development/{locale}.json"
+			"./messages/development/{locale}.json",
+			"./messages/conversation/admin-distribution/{locale}.json"
 		],
 		"sort": "asc"
 	}

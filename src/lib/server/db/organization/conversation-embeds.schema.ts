@@ -130,6 +130,9 @@ export const conversationEmbedPlacements = pgTable(
 			.notNull()
 			.references(() => organizationState.organizationId, { onDelete: 'restrict' }),
 		conversationId: text('conversation_id').notNull(),
+		authorizationMode: text('authorization_mode', { enum: ['legacy', 'conversation'] })
+			.default('legacy')
+			.notNull(),
 		hostId: text('host_id'),
 		name: text('name').notNull(),
 		locator: text('locator').notNull(),
@@ -152,11 +155,6 @@ export const conversationEmbedPlacements = pgTable(
 	(table) => [
 		unique('conversation_embed_placement_organization_id_uidx').on(table.organizationId, table.id),
 		unique('conversation_embed_placement_locator_uidx').on(table.locator),
-		unique('conversation_embed_placement_conversation_name_uidx').on(
-			table.organizationId,
-			table.conversationId,
-			table.name
-		),
 		index('conversation_embed_placement_conversation_status_idx').on(
 			table.organizationId,
 			table.conversationId,
@@ -190,7 +188,15 @@ export const conversationEmbedPlacements = pgTable(
 		),
 		check(
 			'conversation_embed_placement_name_check',
-			sql`length(${table.name}) between 1 and 200 and ${table.name} = btrim(${table.name})`
+			sql`length(${table.name}) <= 200 and ${table.name} = btrim(${table.name})`
+		),
+		check(
+			'conversation_embed_placement_authorization_mode_check',
+			sql`${table.authorizationMode} in ('legacy', 'conversation')`
+		),
+		check(
+			'conversation_embed_placement_conversation_authorization_check',
+			sql`${table.authorizationMode} <> 'conversation' or (${table.sourceId} is not null and ${table.hostId} is null and ${table.originRules} is not null and jsonb_array_length(${table.originRules}) > 0)`
 		),
 		check(
 			'conversation_embed_placement_locator_check',

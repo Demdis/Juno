@@ -9,7 +9,6 @@
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
 	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
-	import PanelsTopLeftIcon from '@lucide/svelte/icons/panels-top-left';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import TagsIcon from '@lucide/svelte/icons/tags';
 	import UsersIcon from '@lucide/svelte/icons/users';
@@ -58,9 +57,6 @@
 	const settingsHref = $derived(
 		`${organizationPath}/admin/settings` as `/o/${string}/admin/settings`
 	);
-	const embedsHref = $derived(
-		`${organizationPath}/admin/settings/embeds` as `/o/${string}/admin/settings/embeds`
-	);
 	const homeHref = $derived(permissions.canReadWorkspace ? overviewHref : conversationsHref);
 	const switchOrganizationAction = $derived(`${resolve(overviewHref)}?/switchOrganization`);
 	const navigation = $derived([
@@ -107,12 +103,6 @@
 						label: m.organization_admin_navigation_settings(),
 						icon: SettingsIcon,
 						exact: true
-					},
-					{
-						href: embedsHref,
-						label: m.conversation_embed_navigation_iframe(),
-						icon: PanelsTopLeftIcon,
-						exact: false
 					}
 				]
 			: [])

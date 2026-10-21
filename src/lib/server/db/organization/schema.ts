@@ -1,6 +1,7 @@
 export * from './tenancy.schema';
 export * from './events.schema';
 export * from './analysis.schema';
+export * from './analysis-card-output.schema';
 export * from './ambassadors.schema';
 export * from './attribution.schema';
 export * from './conversations.schema';

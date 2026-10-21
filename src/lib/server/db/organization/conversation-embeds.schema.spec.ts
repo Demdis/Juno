@@ -14,6 +14,22 @@ const foreignKeyNames = (values: { getName: () => string }[]) =>
 	values.map((foreignKey) => foreignKey.getName());
 
 describe('conversation embed schema', () => {
+	it('defaults historical placements to legacy authorization and permits repeated optional descriptions', () => {
+		const placement = getTableConfig(conversationEmbedPlacements);
+		const mode = placement.columns.find(({ name }) => name === 'authorization_mode');
+		expect(mode?.default).toBe('legacy');
+		expect(mode?.notNull).toBe(true);
+		expect(names(placement.checks)).toContain(
+			'conversation_embed_placement_authorization_mode_check'
+		);
+		expect(names(placement.checks)).toContain(
+			'conversation_embed_placement_conversation_authorization_check'
+		);
+		expect(names(placement.uniqueConstraints)).not.toContain(
+			'conversation_embed_placement_conversation_name_uidx'
+		);
+		expect(placement.columns.find(({ name }) => name === 'name')?.notNull).toBe(true);
+	});
 	it('keeps policy origin rules and placement narrowing rules as checked JSONB', () => {
 		const policy = getTableConfig(conversationEmbedPolicies);
 		const placement = getTableConfig(conversationEmbedPlacements);

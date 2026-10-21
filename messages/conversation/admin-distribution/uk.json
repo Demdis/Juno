@@ -1,0 +1,23 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_distribution_source_required": "Джерело (обов’язково)",
+	"conversation_admin_distribution_source_choose": "Виберіть наявне джерело",
+	"conversation_admin_distribution_source_search": "Пошук джерел…",
+	"conversation_admin_distribution_source_empty": "Активних джерел не знайдено",
+	"conversation_admin_distribution_iframes": "Фрейми iframe",
+	"conversation_admin_distribution_description": "Створіть iframe для цього обговорення з наявним джерелом і явно дозволеними доменами. Налаштування на рівні організації не потрібне.",
+	"conversation_admin_distribution_legacy_error": "Цей застарілий iframe доступний лише для читання. Його наявні обмеження збережено.",
+	"conversation_admin_distribution_iframe": "Фрейм iframe",
+	"conversation_admin_distribution_legacy_description": "Застарілий iframe: успадковані обмеження організації та довіреного хоста залишаються чинними. Замість перетворення цієї конфігурації створіть нижче новий iframe обговорення.",
+	"conversation_admin_distribution_allowed_domains": "Дозволені домени:",
+	"conversation_admin_distribution_legacy_readonly": "Конфігурація цього застарілого iframe доступна лише для читання. Ви все ще можете вимкнути його або замінити локатор, не змінюючи обмежень джерела та доменів.",
+	"conversation_admin_distribution_edit": "Редагувати iframe",
+	"conversation_admin_distribution_description_optional": "Опис (необов’язково)",
+	"conversation_admin_distribution_domains_required": "Дозволені домени (обов’язково)",
+	"conversation_admin_distribution_save": "Зберегти iframe",
+	"conversation_admin_distribution_create": "Створити iframe",
+	"conversation_admin_distribution_admin_only": "Лише для адміністраторів",
+	"conversation_admin_distribution_exact_origins_hint": "Лише точні джерела HTTPS, по одному в рядку. Кореневі домени та піддомени вказуйте окремо.",
+	"conversation_admin_distribution_retired_title": "Налаштування iframe перенесено",
+	"conversation_admin_distribution_retired_description": "Елементи iframe створюються в налаштуваннях кожного обговорення."
+}

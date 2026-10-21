@@ -6,6 +6,7 @@ import {
 	serializeFrameAncestors,
 	type OriginPolicy
 } from '$lib/embed/origin-rules';
+import { normalizePlacementOrigins } from '$lib/embed/placement-origins';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import {
 	conversationEmbedHostOrigins,
@@ -143,6 +144,19 @@ const resolve = async (
 		)
 		.limit(1);
 	if (!placement) throw new ParticipantConversationEmbedError('not-found');
+	const standalone = placement.authorizationMode === 'conversation';
+	if (placement.authorizationMode !== 'legacy' && !standalone)
+		throw new ParticipantConversationEmbedError('not-found');
+	let conversationOrigins: string[] = [];
+	if (standalone) {
+		if (!placement.sourceId || placement.hostId)
+			throw new ParticipantConversationEmbedError('not-found');
+		try {
+			conversationOrigins = normalizePlacementOrigins(placement.originRules);
+		} catch {
+			throw new ParticipantConversationEmbedError('not-found');
+		}
+	}
 
 	const [[conversation], [policy], host, [source]] = await Promise.all([
 		database
@@ -200,17 +214,23 @@ const resolve = async (
 		conversation.accessMode === 'private' ||
 		conversation.authenticationRequired ||
 		(conversation.status !== 'open' && conversation.status !== 'closed') ||
-		!policy ||
+		(!standalone && !policy) ||
 		(placement.hostId && (!host || host.status !== 'active')) ||
 		(placement.sourceId && (!source || source.status !== 'active'))
 	) {
 		throw new ParticipantConversationEmbedError('not-found');
 	}
 
-	const organizationPolicy = storedPolicy(policy.mode, policy.originRules);
-	const placementPolicy = placement.originRules
-		? normalizeOriginPolicy({ mode: 'allowlist', rules: placement.originRules })
-		: normalizeOriginPolicy({ mode: 'anywhere' });
+	// Only explicitly new conversation-mode placements bypass the historical organization gate.
+	// Legacy records retain the exact same policy/host intersection and identity eligibility.
+	const organizationPolicy = standalone
+		? normalizeOriginPolicy({ mode: 'anywhere' })
+		: storedPolicy(policy!.mode, policy!.originRules);
+	const placementPolicy = standalone
+		? normalizeOriginPolicy({ mode: 'allowlist', rules: conversationOrigins })
+		: placement.originRules
+			? normalizeOriginPolicy({ mode: 'allowlist', rules: placement.originRules })
+			: normalizeOriginPolicy({ mode: 'anywhere' });
 	let effective = intersectOriginPolicies(organizationPolicy, placementPolicy);
 	let hostOrigins: string[] = [];
 	if (host) {
@@ -237,6 +257,7 @@ const resolve = async (
 	const organizationMatch = origin ? matchOriginPolicy(organizationPolicy, origin) : null;
 	const placementMatch = origin ? matchOriginPolicy(placementPolicy, origin) : null;
 	const hostIdentityEligible = Boolean(
+		!standalone &&
 		origin &&
 		host &&
 		host.identityMode === 'host_provided' &&
