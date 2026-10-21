@@ -369,8 +369,8 @@ export const conversationExploratoryAnalysisRuns = pgTable(
 			table.conversationId,
 			table.id
 		),
-		uniqueIndex('conversation_exploratory_analysis_run_active_uidx')
-			.on(table.organizationId, table.conversationId)
+		uniqueIndex('conversation_exploratory_analysis_run_actor_active_uidx')
+			.on(table.organizationId, table.conversationId, table.requestedByUserId)
 			.where(sql`${table.status} in ('pending', 'dispatched', 'processing')`),
 		index('conversation_exploratory_analysis_run_history_idx').on(
 			table.organizationId,

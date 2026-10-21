@@ -1,0 +1,23 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_distribution_source_required": "Źródło (wymagane)",
+	"conversation_admin_distribution_source_choose": "Wybierz istniejące źródło",
+	"conversation_admin_distribution_source_search": "Szukaj źródeł…",
+	"conversation_admin_distribution_source_empty": "Nie znaleziono aktywnych źródeł",
+	"conversation_admin_distribution_iframes": "Ramki iframe",
+	"conversation_admin_distribution_description": "Utwórz ramkę iframe dla tej rozmowy z istniejącym źródłem i jawnie dozwolonymi domenami. Konfiguracja całej organizacji nie jest wymagana.",
+	"conversation_admin_distribution_legacy_error": "Ta starsza ramka iframe jest tylko do odczytu. Jej dotychczasowe ograniczenia zostały zachowane.",
+	"conversation_admin_distribution_iframe": "Ramka iframe",
+	"conversation_admin_distribution_legacy_description": "Starsza ramka iframe: odziedziczone ograniczenia organizacji i zaufanego hosta nadal obowiązują. Zamiast konwertować tę konfigurację, utwórz poniżej nową ramkę rozmowy.",
+	"conversation_admin_distribution_allowed_domains": "Dozwolone domeny:",
+	"conversation_admin_distribution_legacy_readonly": "Konfiguracja tej starszej ramki jest tylko do odczytu. Nadal możesz ją wyłączyć lub zmienić jej lokalizator bez zmiany ograniczeń źródła i domen.",
+	"conversation_admin_distribution_edit": "Edytuj ramkę iframe",
+	"conversation_admin_distribution_description_optional": "Opis (opcjonalny)",
+	"conversation_admin_distribution_domains_required": "Dozwolone domeny (wymagane)",
+	"conversation_admin_distribution_save": "Zapisz ramkę iframe",
+	"conversation_admin_distribution_create": "Utwórz ramkę iframe",
+	"conversation_admin_distribution_admin_only": "Tylko dla administratorów",
+	"conversation_admin_distribution_exact_origins_hint": "Tylko dokładne originy HTTPS, po jednym w wierszu. Domeny główne i subdomeny wpisz osobno.",
+	"conversation_admin_distribution_retired_title": "Konfiguracja iframe została przeniesiona",
+	"conversation_admin_distribution_retired_description": "Elementy iframe tworzy się w ustawieniach poszczególnych konwersacji."
+}

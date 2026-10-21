@@ -37,5 +37,9 @@
 	"conversation_admin_lifecycle_draft_action": "Visszaállítás piszkozatra",
 	"conversation_admin_lifecycle_reopen_action": "Beszélgetés újbóli megnyitása",
 	"conversation_admin_lifecycle_state_changed": "A beszélgetés állapota megváltozott. Frissítse az oldalt, majd próbálja újra.",
-	"conversation_admin_lifecycle_conflict": "Egy másik adminisztrátor módosította ezt a beszélgetést. Frissítse az oldalt, majd próbálja újra."
+	"conversation_admin_lifecycle_conflict": "Egy másik adminisztrátor módosította ezt a beszélgetést. Frissítse az oldalt, majd próbálja újra.",
+	"conversation_admin_settings_save_error": "Nem sikerült megerősíteni a beállítások mentését. A módosításai megmaradtak. Lehet, hogy a beállítások már mentve vannak; újabb mentés vagy feltöltés előtt ellenőrizze őket.",
+	"conversation_admin_settings_refresh_uncertain": "Lehet, hogy a beállítások mentése sikerült, de a legfrissebb beállításokat nem sikerült betölteni. A módosításai megmaradtak. Újabb mentés vagy feltöltés előtt ellenőrizze a mentett beállításokat.",
+	"conversation_admin_settings_update_error": "Az oldal frissítése sikertelen. A módosításai megmaradtak. Próbálja újra.",
+	"conversation_admin_settings_saving": "Mentés…"
 }

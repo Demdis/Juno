@@ -108,6 +108,11 @@ The orb command prints the portal URL. `.agents/start-dev` records the assigned 
 automatically. Outside this setup, it defaults to `http://localhost:5173`; set `JUNO_URL` to override
 the target explicitly.
 
+Paraglide uses `locale-modules` during Vite development (`command === 'serve'`) to reduce
+browser module requests, including concurrent iframe hydration. Production builds explicitly retain
+`message-modules` (the compiler default) for message-level tree-shaking. The official Vite plugin
+regenerates the ignored output automatically; message imports and locale strategy stay unchanged.
+
 ## Development users
 
 Open `/__dev/users` to inspect local users. Each user entry shows its platform role, permanent or

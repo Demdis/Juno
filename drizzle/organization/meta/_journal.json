@@ -155,6 +155,13 @@
       "when": 1791539215027,
       "tag": "0021_clear_jubilee",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792324623459,
+      "tag": "0022_tired_rocket_raccoon",
+      "breakpoints": true
     }
   ]
 }

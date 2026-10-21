@@ -1,5 +1,5 @@
 /**
- * Standalone host-side loader served from /embed/v1.js.
+ * Standalone host-side loader served from /embed/v2.js (also available at legacy /embed/v1.js).
  *
  * Keep this body dependency-free and deterministic: the route is immutable and may be cached for a
  * year. Protocol values intentionally mirror messages.ts without importing runtime dependencies.
@@ -149,8 +149,15 @@ export const EMBED_LOADER_SOURCE = String.raw`(function () {
 				dispatch(container, 'juno:error', { code: data.payload.code, recoverable: data.payload.recoverable });
 			}
 		}
+		// Generated snippets mark the script itself. Its children are not rendered HTML;
+		// place a real container beside the article's script anchor instead.
+		var frameContainer = container;
+		if (container.tagName === 'SCRIPT') {
+			frameContainer = document.createElement('div');
+			container.after(frameContainer);
+		}
 		window.addEventListener('message', onMessage);
-		container.appendChild(iframe);
+		frameContainer.appendChild(iframe);
 		var handle = Object.freeze({
 			iframe: iframe,
 			frameInstanceId: frameInstanceId,
@@ -159,6 +166,7 @@ export const EMBED_LOADER_SOURCE = String.raw`(function () {
 				destroyed = true;
 				window.removeEventListener('message', onMessage);
 				if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+				if (frameContainer !== container) frameContainer.remove();
 				if (mounted) mounted.delete(container);
 			}
 		});
@@ -172,20 +180,34 @@ export const EMBED_LOADER_SOURCE = String.raw`(function () {
 			var container = containers[i];
 			if (mounted && mounted.has(container)) continue;
 			var value = container.getAttribute('data-juno-embed');
+			var scriptLocator = container.tagName === 'SCRIPT' && LOCATOR.test(value || '') ? value : undefined;
 			var options = {
-				url: value || container.getAttribute('data-juno-url') || undefined,
+				url: scriptLocator ? undefined : value || container.getAttribute('data-juno-url') || undefined,
 				organizationSlug: container.getAttribute('data-juno-organization') || undefined,
 				conversationSlug: container.getAttribute('data-juno-conversation') || undefined,
-				embedLocator: container.getAttribute('data-juno-locator') || undefined,
+				embedLocator: scriptLocator || container.getAttribute('data-juno-locator') || undefined,
 				locale: container.getAttribute('data-juno-locale') || undefined,
 				externalSubject: container.getAttribute('data-juno-external-subject') || undefined,
 				title: container.getAttribute('data-juno-title') || undefined
 			};
-			try { mount(container, options); } catch (error) { dispatch(container, 'juno:error', { code: 'initialization-invalid', recoverable: false }); }
+			try {
+				// Resolve relative to this script, but reuse the first loader's mount registry.
+				// Multiple async article snippets may each execute the loader again.
+				var resolved = resolveEmbedUrl(options);
+				if (!resolved) throw new TypeError('A documented Juno embed URL is required.');
+				options.url = resolved.url.href;
+				api.mount(container, options);
+			} catch (error) { dispatch(container, 'juno:error', { code: 'initialization-invalid', recoverable: false }); }
 		}
 	}
 
-	var api = Object.freeze({ mount: mount });
+	// Cached legacy loaders may own a frozen JunoEmbed global. Share only modern mounts.
+	var apiKey = typeof Symbol === 'function' && typeof Symbol.for === 'function' ? Symbol.for('juno.embed.loader.v2') : '__junoEmbedLoaderV2';
+	var api = window[apiKey];
+	if (!api) {
+		api = Object.freeze({ mount: mount });
+		Object.defineProperty(window, apiKey, { value: api, configurable: false, writable: false });
+	}
 	if (!window.JunoEmbed) Object.defineProperty(window, 'JunoEmbed', { value: api, configurable: false, writable: false });
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountDeclarative, { once: true });
 	else mountDeclarative();

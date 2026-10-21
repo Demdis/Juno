@@ -27,7 +27,13 @@ export const conversationReports = pgTable(
 			.$type<ConversationReportVisibility>()
 			.default('public')
 			.notNull(),
+		// Legacy private notes are retained, never promoted to a report name.
 		internalNote: text('internal_note'),
+		name: text('name'),
+		outputCardIds: jsonb('output_card_ids')
+			.$type<string[]>()
+			.default(sql`'[]'::jsonb`)
+			.notNull(),
 		configuration: jsonb('configuration')
 			.$type<ConversationReportConfigurationV1>()
 			.default(sql`'{}'::jsonb`)
@@ -74,6 +80,14 @@ export const conversationReports = pgTable(
 		check(
 			'conversation_report_internal_note_check',
 			sql`${table.internalNote} is null or char_length(${table.internalNote}) <= 500`
+		),
+		check(
+			'conversation_report_name_check',
+			sql`${table.name} is null or char_length(${table.name}) <= 200`
+		),
+		check(
+			'conversation_report_output_card_ids_check',
+			sql`jsonb_typeof(${table.outputCardIds}) = 'array'`
 		),
 		check(
 			'conversation_report_configuration_check',

@@ -3,6 +3,7 @@ import {
 	parseOriginLines,
 	summarizeEmbedOrigins
 } from '$lib/embed/administration';
+import { hasPlacementDomains, normalizePlacementOrigins } from '$lib/embed/placement-origins';
 import { ConversationEmbedError } from '$lib/server/repositories/conversation-embeds';
 import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
 import { fail, isHttpError, redirect, type RequestEvent } from '@sveltejs/kit';
@@ -55,10 +56,18 @@ export const load: PageServerLoad = async (event) => {
 			const host = placement.hostId ? (hostsById.get(placement.hostId) ?? null) : null;
 			return {
 				...placement,
+				readOnly: !placement.sourceId || !hasPlacementDomains(placement.originRules),
 				createdAt: placement.createdAt.toISOString(),
 				updatedAt: placement.updatedAt.toISOString(),
 				disabledAt: placement.disabledAt?.toISOString() ?? null,
-				origins: summarizeEmbedOrigins({ policy, host, placementRules: placement.originRules }),
+				origins: summarizeEmbedOrigins({
+					policy:
+						placement.authorizationMode === 'conversation'
+							? { mode: 'anywhere', originRules: [] }
+							: policy,
+					host: placement.authorizationMode === 'conversation' ? null : host,
+					placementRules: placement.originRules
+				}),
 				markup: buildEmbedLoaderMarkup({
 					baseUrl: event.url.origin,
 					organizationSlug: organization.slug,
@@ -71,14 +80,65 @@ export const load: PageServerLoad = async (event) => {
 	};
 };
 
-const placementInput = (form: FormData) => ({
-	name: String(form.get('name') ?? ''),
-	hostId: nullable(form.get('hostId')),
-	originRules:
-		form.get('narrowOrigins') === 'yes' ? parseOriginLines(form.get('originRules')) : null,
-	sourceId: nullable(form.get('sourceId')),
-	channel: nullable(form.get('channel'))
-});
+const placementInput = async (
+	form: FormData,
+	context: NonNullable<Awaited<ReturnType<typeof resolveContext>>>,
+	existing?: {
+		authorizationMode: 'legacy' | 'conversation';
+		hostId: string | null;
+		originRules: string[] | null;
+	}
+) => {
+	const hostId = nullable(form.get('hostId'));
+	if (hostId && existing?.authorizationMode !== 'legacy')
+		throw new ConversationEmbedError(400, 'invalid-host');
+	const name = String(form.get('name') ?? '').trim();
+	if (name.length > 200) throw new ConversationEmbedError(400, 'invalid-name');
+	const configuration = await context.embeds.getDistributionConfiguration(
+		context.organization.id,
+		context.conversation.id
+	);
+	const sourceId = nullable(form.get('sourceId'));
+	if (
+		!sourceId ||
+		!configuration.sources.some((source) => source.id === sourceId && source.status === 'active')
+	)
+		throw new ConversationEmbedError(400, 'source-not-found');
+	let originRules: string[];
+	try {
+		originRules = normalizePlacementOrigins(parseOriginLines(form.get('originRules')));
+	} catch {
+		throw new ConversationEmbedError(400, 'invalid-origin-policy');
+	}
+	if (
+		existing?.authorizationMode === 'legacy' &&
+		(hostId !== existing.hostId ||
+			JSON.stringify(originRules) !==
+				JSON.stringify(normalizePlacementOrigins(existing.originRules)))
+	)
+		throw new ConversationEmbedError(400, 'legacy-placement');
+	return {
+		name,
+		hostId,
+		originRules,
+		sourceId,
+		channel: nullable(form.get('channel'))
+	};
+};
+
+const requireEditable = async (
+	form: FormData,
+	context: NonNullable<Awaited<ReturnType<typeof resolveContext>>>
+) => {
+	const placement = await context.embeds.getPlacement(
+		context.organization.id,
+		context.conversation.id,
+		String(form.get('placementId') ?? '')
+	);
+	if (!placement.sourceId || !hasPlacementDomains(placement.originRules))
+		throw new ConversationEmbedError(400, 'legacy-placement');
+	return placement;
+};
 
 export const actions: Actions = {
 	create: async (event) => {
@@ -89,7 +149,7 @@ export const actions: Actions = {
 			await context.embeds.createPlacement({
 				organizationId: context.organization.id,
 				conversationId: context.conversation.id,
-				...placementInput(form)
+				...(await placementInput(form, context))
 			});
 		} catch (cause) {
 			return actionFailure(cause);
@@ -103,12 +163,13 @@ export const actions: Actions = {
 		const expectedUpdatedAt = date(form.get('expectedUpdatedAt'));
 		if (!expectedUpdatedAt) return fail(400, { error: 'invalid-form' as const });
 		try {
+			const existing = await requireEditable(form, context);
 			await context.embeds.updatePlacement({
 				organizationId: context.organization.id,
 				conversationId: context.conversation.id,
 				placementId: String(form.get('placementId') ?? ''),
 				expectedUpdatedAt,
-				...placementInput(form)
+				...(await placementInput(form, context, existing))
 			});
 		} catch (cause) {
 			return actionFailure(cause);
@@ -124,6 +185,7 @@ export const actions: Actions = {
 		if (!expectedUpdatedAt || (status !== 'active' && status !== 'disabled'))
 			return fail(400, { error: 'invalid-form' as const });
 		try {
+			if (status === 'active') await requireEditable(form, context);
 			await context.embeds.setPlacementStatus({
 				organizationId: context.organization.id,
 				conversationId: context.conversation.id,

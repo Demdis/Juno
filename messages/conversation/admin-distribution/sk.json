@@ -1,0 +1,23 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_distribution_source_required": "Zdroj (povinný)",
+	"conversation_admin_distribution_source_choose": "Vyberte existujúci zdroj",
+	"conversation_admin_distribution_source_search": "Hľadať zdroje…",
+	"conversation_admin_distribution_source_empty": "Nenašli sa žiadne aktívne zdroje",
+	"conversation_admin_distribution_iframes": "Vložené rámce",
+	"conversation_admin_distribution_description": "Vytvorte pre túto diskusiu vložený rámec s existujúcim zdrojom a výslovne povolenými doménami. Nastavenie na úrovni organizácie nie je potrebné.",
+	"conversation_admin_distribution_legacy_error": "Tento starší vložený rámec je iba na čítanie. Jeho doterajšie obmedzenia zostali zachované.",
+	"conversation_admin_distribution_iframe": "Vložený rámec",
+	"conversation_admin_distribution_legacy_description": "Starší vložený rámec: zdedené obmedzenia organizácie a dôveryhodného hostiteľa zostávajú v platnosti. Namiesto prevodu tejto konfigurácie vytvorte nižšie nový rámec diskusie.",
+	"conversation_admin_distribution_allowed_domains": "Povolené domény:",
+	"conversation_admin_distribution_legacy_readonly": "Konfigurácia tohto staršieho rámca je iba na čítanie. Stále ho môžete deaktivovať alebo vygenerovať nový lokátor bez zmeny obmedzení zdroja a domén.",
+	"conversation_admin_distribution_edit": "Upraviť vložený rámec",
+	"conversation_admin_distribution_description_optional": "Popis (nepovinný)",
+	"conversation_admin_distribution_domains_required": "Povolené domény (povinné)",
+	"conversation_admin_distribution_save": "Uložiť vložený rámec",
+	"conversation_admin_distribution_create": "Vytvoriť vložený rámec",
+	"conversation_admin_distribution_admin_only": "Iba pre správcov",
+	"conversation_admin_distribution_exact_origins_hint": "Iba presné HTTPS originy, každý na samostatnom riadku. Koreňové domény a subdomény zadajte osobitne.",
+	"conversation_admin_distribution_retired_title": "Nastavenie iframe bolo presunuté",
+	"conversation_admin_distribution_retired_description": "Prvky iframe sa vytvárajú v nastaveniach jednotlivých konverzácií."
+}

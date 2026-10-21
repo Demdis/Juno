@@ -38,6 +38,10 @@ const eventPolicy: Record<
 		visibility: 'private',
 		retentionClass: 'permanent'
 	},
+	'conversation.report.presentation-updated': {
+		visibility: 'private',
+		retentionClass: 'permanent'
+	},
 	'conversation.report.note-updated': { visibility: 'private', retentionClass: 'permanent' },
 	'conversation.report.deleted': { visibility: 'private', retentionClass: 'permanent' },
 	'conversation.analysis.exploratory-run-requested': {
@@ -260,6 +264,18 @@ type OrganizationEventDataMap = {
 		report: {
 			visibilityBefore: 'public' | 'private';
 			visibilityAfter: 'public' | 'private';
+		};
+	};
+	'conversation.report.presentation-updated': {
+		report: {
+			visibilityBefore: 'public' | 'private';
+			visibilityAfter: 'public' | 'private';
+			hadName: boolean;
+			hasName: boolean;
+			nameChanged: boolean;
+			outputCardsChanged: boolean;
+			outputCardCountBefore: number;
+			outputCardCountAfter: number;
 		};
 	};
 	'conversation.report.note-updated': {

@@ -1,0 +1,23 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_distribution_source_required": "Forrás (kötelező)",
+	"conversation_admin_distribution_source_choose": "Válasszon meglévő forrást",
+	"conversation_admin_distribution_source_search": "Források keresése…",
+	"conversation_admin_distribution_source_empty": "Nem található aktív forrás",
+	"conversation_admin_distribution_iframes": "Iframe-ek",
+	"conversation_admin_distribution_description": "Hozzon létre iframe-et ehhez a beszélgetéshez egy meglévő forrással és kifejezetten engedélyezett domainekkel. Szervezetszintű beállítás nem szükséges.",
+	"conversation_admin_distribution_legacy_error": "Ez a régi iframe csak olvasható. A meglévő korlátozásai megmaradtak.",
+	"conversation_admin_distribution_iframe": "Iframe",
+	"conversation_admin_distribution_legacy_description": "Régi iframe: az örökölt szervezeti és megbízható gazdagépre vonatkozó korlátozások érvényben maradnak. A konfiguráció átalakítása helyett hozzon létre alább új beszélgetési iframe-et.",
+	"conversation_admin_distribution_allowed_domains": "Engedélyezett domainek:",
+	"conversation_admin_distribution_legacy_readonly": "Ez a régi iframe-konfiguráció csak olvasható. Továbbra is letilthatja vagy lecserélheti az azonosítóját a forrás- és domainkorlátozások módosítása nélkül.",
+	"conversation_admin_distribution_edit": "Iframe szerkesztése",
+	"conversation_admin_distribution_description_optional": "Leírás (nem kötelező)",
+	"conversation_admin_distribution_domains_required": "Engedélyezett domainek (kötelező)",
+	"conversation_admin_distribution_save": "Iframe mentése",
+	"conversation_admin_distribution_create": "Iframe létrehozása",
+	"conversation_admin_distribution_admin_only": "Csak rendszergazdáknak",
+	"conversation_admin_distribution_exact_origins_hint": "Csak pontos HTTPS-originek adhatók meg, soronként egy. A gyökérdomaineket és az aldomaineket külön adja meg.",
+	"conversation_admin_distribution_retired_title": "Az iframe beállítása máshová került",
+	"conversation_admin_distribution_retired_description": "Az iframe-ek az egyes beszélgetések beállításaiban hozhatók létre."
+}

@@ -1,0 +1,23 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_distribution_source_required": "Source (required)",
+	"conversation_admin_distribution_source_choose": "Choose an existing source",
+	"conversation_admin_distribution_source_search": "Search sources…",
+	"conversation_admin_distribution_source_empty": "No active sources found",
+	"conversation_admin_distribution_iframes": "Iframes",
+	"conversation_admin_distribution_description": "Create an iframe for this conversation with an existing source and explicit allowed domains. No organization-wide setup is required.",
+	"conversation_admin_distribution_legacy_error": "This legacy iframe is read-only. Its existing restrictions have been preserved.",
+	"conversation_admin_distribution_iframe": "Iframe",
+	"conversation_admin_distribution_legacy_description": "Legacy iframe: inherited organization and trusted-host restrictions remain in force. Create a new conversation iframe below instead of converting this configuration.",
+	"conversation_admin_distribution_allowed_domains": "Allowed domains:",
+	"conversation_admin_distribution_legacy_readonly": "This legacy iframe configuration is read-only. You can still disable it or rotate its locator without changing its source and domain restrictions.",
+	"conversation_admin_distribution_edit": "Edit iframe",
+	"conversation_admin_distribution_description_optional": "Description (optional)",
+	"conversation_admin_distribution_domains_required": "Allowed domains (required)",
+	"conversation_admin_distribution_save": "Save iframe",
+	"conversation_admin_distribution_create": "Create iframe",
+	"conversation_admin_distribution_admin_only": "For administrators only",
+	"conversation_admin_distribution_exact_origins_hint": "Exact HTTPS origins only, one per line. Enter apex domains and subdomains separately.",
+	"conversation_admin_distribution_retired_title": "Iframe setup moved",
+	"conversation_admin_distribution_retired_description": "Iframes are created in each conversation’s settings."
+}

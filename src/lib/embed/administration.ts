@@ -78,4 +78,4 @@ export const buildEmbedLoaderMarkup = (input: {
 	conversationSlug: string;
 	locator: string;
 }) =>
-	`<script src="${escapeAttribute(input.baseUrl.replace(/\/$/, ''))}/embed/v1.js" data-juno-organization="${escapeAttribute(input.organizationSlug)}" data-juno-conversation="${escapeAttribute(input.conversationSlug)}" data-juno-embed="${escapeAttribute(input.locator)}" async></script>`;
+	`<script src="${escapeAttribute(input.baseUrl.replace(/\/$/, ''))}/embed/v2.js" data-juno-organization="${escapeAttribute(input.organizationSlug)}" data-juno-conversation="${escapeAttribute(input.conversationSlug)}" data-juno-embed="${escapeAttribute(input.locator)}" async></script>`;
