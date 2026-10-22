@@ -18,7 +18,18 @@
 	"conversation_admin_flow_answers_card": "Картка",
 	"conversation_admin_flow_answers_count": "Відповіді",
 	"conversation_admin_flow_answers_description": "Перегляньте, як люди відповіли на спеціальні картки в цьому обговоренні. Для учасників, які ввійшли в обліковий запис, відображаються ім’я та електронна адреса.",
-	"conversation_admin_flow_answers_detail_description": "Записаних відповідей: {count}.",
+	"conversation_admin_flow_answers_detail_description": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Записано {count} відповідь.",
+				"countPlural=few": "Записано {count} відповіді.",
+				"countPlural=many": "Записано {count} відповідей.",
+				"countPlural=*": "Записано {count} відповіді."
+			}
+		}
+	],
 	"conversation_admin_flow_answers_empty": "У цьому обговоренні немає спеціальних карток.",
 	"conversation_admin_flow_answers_none": "На цю картку ще ніхто не відповів.",
 	"conversation_admin_flow_answers_not_found": "Спеціальну картку не знайдено.",
