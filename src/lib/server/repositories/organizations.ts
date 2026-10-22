@@ -2333,12 +2333,21 @@ export const createOrganizationsRepository = (
 		conversationId: string;
 		statementId: string;
 		decision: 'published' | 'rejected';
+		expectedStatus?: 'draft' | 'published';
 		rejectionType: string | null;
 		rejectionComment: string | null;
 	}) {
 		await authorization.requireConversationPermission(input.organizationId, input.conversationId, {
 			statement: ['moderate']
 		});
+		// A precondition, not authority: legacy/queue callers may only review drafts.
+		const expectedStatus = input.expectedStatus ?? 'draft';
+		if (
+			(expectedStatus !== 'draft' && expectedStatus !== 'published') ||
+			(input.decision !== 'published' && input.decision !== 'rejected') ||
+			(expectedStatus === 'published' && input.decision !== 'rejected')
+		)
+			return undefined;
 		const moderatedByUserId = authorization.user.id;
 		const [currentStatement] = await organizationDatabase
 			.select({
@@ -2355,13 +2364,16 @@ export const createOrganizationsRepository = (
 					eq(statements.organizationId, input.organizationId),
 					eq(statements.conversationId, input.conversationId),
 					eq(statements.id, input.statementId),
-					eq(statements.status, 'draft')
+					eq(statements.status, expectedStatus)
 				)
 			)
 			.limit(1);
-		if (!currentStatement || currentStatement.status !== 'draft') return undefined;
+		if (!currentStatement || currentStatement.status !== expectedStatus) return undefined;
 
-		if (input.decision === 'rejected' && (!input.rejectionComment || !input.rejectionType))
+		if (
+			input.decision === 'rejected' &&
+			(!input.rejectionComment?.trim() || !input.rejectionType?.trim())
+		)
 			return undefined;
 		const rejectionComment = input.decision === 'rejected' ? input.rejectionComment : null;
 		const rejectionType = input.decision === 'rejected' ? input.rejectionType : null;
@@ -2400,7 +2412,7 @@ export const createOrganizationsRepository = (
 						data: {
 							statement: {
 								body: currentStatement.body,
-								statusBefore: 'draft',
+								statusBefore: currentStatement.status,
 								statusAfter: 'rejected',
 								rejectionCommentBefore: currentStatement.rejectionComment,
 								rejectionCommentAfter: input.rejectionComment!,
@@ -2410,11 +2422,11 @@ export const createOrganizationsRepository = (
 						},
 						occurredAt: moderatedAt
 					});
-		const unchangedDraft = and(
+		const unchangedStatement = and(
 			eq(statements.organizationId, input.organizationId),
 			eq(statements.conversationId, input.conversationId),
 			eq(statements.id, input.statementId),
-			eq(statements.status, 'draft'),
+			eq(statements.status, currentStatement.status),
 			eq(statements.updatedAt, currentStatement.updatedAt)
 		);
 		const eventInsert = organizationDatabase.insert(organizationEvents).select(
@@ -2436,7 +2448,8 @@ export const createOrganizationsRepository = (
 					occurredAt: sql<Date>`${eventRecord.occurredAt.getTime()}`.as('occurred_at')
 				})
 				.from(statements)
-				.where(unchangedDraft)
+				.where(unchangedStatement)
+				.for('update')
 		);
 		const statementUpdate = organizationDatabase
 			.update(statements)
@@ -2447,10 +2460,11 @@ export const createOrganizationsRepository = (
 				moderatedByUserId,
 				moderatedAt
 			})
-			.where(unchangedDraft);
+			.where(unchangedStatement);
 
-		// D1 executes the conditional insert and update atomically. If another
-		// request changed the draft after it was read, neither operation applies.
+		// The batch commits/rolls back together. Lock the source row in the event
+		// SELECT so competing reviewers cannot both append before either updates it.
+		// PostgreSQL rechecks the status/revision predicate after waiting for the lock.
 		const [eventResult] = await organizationDatabase.batch([eventInsert, statementUpdate]);
 		if (eventResult.meta.changes !== 1) return undefined;
 		return { id: currentStatement.id, eventId: eventRecord.id };

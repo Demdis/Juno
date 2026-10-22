@@ -385,7 +385,7 @@ type OrganizationEventDataMap = {
 	'statement.moderation.rejected': {
 		statement: {
 			body: string;
-			statusBefore: 'draft';
+			statusBefore: 'draft' | 'published';
 			statusAfter: 'rejected';
 			rejectionCommentBefore: string | null;
 			rejectionCommentAfter: string;

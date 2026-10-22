@@ -1,5 +1,23 @@
 import * as m from '$lib/paraglide/messages';
-import type { StatementRejectionType } from './statement-rejection';
+import { isStatementRejectionType, type StatementRejectionType } from './statement-rejection';
+
+// The same preset messages as the overview moderation controls; comments stay authored content.
+const rejectionLabels = {
+	hate_speech: m.conversation_admin_moderation_reason_hate_speech,
+	vulgar: m.conversation_admin_moderation_reason_vulgar,
+	oppressive_ideology: m.conversation_admin_moderation_reason_oppressive_ideology,
+	dignity_attack: m.conversation_admin_moderation_reason_dignity_attack,
+	question: m.conversation_admin_moderation_reason_question,
+	duplicate: m.conversation_admin_moderation_reason_duplicate,
+	not_yes_no: m.conversation_admin_moderation_reason_not_yes_no,
+	off_topic: m.conversation_admin_moderation_reason_off_topic,
+	not_original: m.conversation_admin_moderation_reason_not_original,
+	unclear: m.conversation_admin_moderation_reason_unclear,
+	other: m.conversation_admin_moderation_other
+} satisfies Record<StatementRejectionType, () => string>;
+/** Translated stored rejection type; unknown legacy codes remain authored text for escaped rendering. */
+export const statementRejectionLabel = (type: string) =>
+	isStatementRejectionType(type) ? rejectionLabels[type]() : type;
 
 /**
  * Client-safe AI moderation vocabulary. The server provider module re-exports

@@ -10,6 +10,7 @@
 	import StatementModerationBadge from '$lib/components/statement-moderation-badge.svelte';
 	import {
 		moderationVerdictLabel,
+		statementRejectionLabel,
 		statementModerationReasonLabel
 	} from '$lib/statement-moderation';
 	import { getLanguageDisplayName } from '$lib/language-preference';
@@ -17,6 +18,7 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import MessageSquareQuoteIcon from '@lucide/svelte/icons/message-square-quote';
+	import StatementModerationControls from '../statement-moderation-controls.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -47,7 +49,7 @@
 		status === 'draft'
 			? m.organization_admin_pending_review()
 			: status === 'rejected'
-				? m.organization_statement_status_rejected()
+				? m.organization_statement_status_denied()
 				: status === 'published'
 					? m.organization_statement_status_published()
 					: m.organization_statement_status_archived();
@@ -68,7 +70,7 @@
 	>
 </svelte:head>
 
-<div class="mt-8">
+<div class="mt-8 min-w-0 [overflow-wrap:anywhere]">
 	<a
 		href={statementsHref}
 		class="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
@@ -87,7 +89,7 @@
 				<span class="text-muted-foreground tabular-nums">#{data.statement.number}</span>
 			</h2>
 		</div>
-		<div class="flex items-center gap-2">
+		<div class="flex flex-wrap items-center gap-2">
 			<Badge variant={statusVariant(data.statement.status)} class="capitalize">
 				{statusLabel(data.statement.status)}
 			</Badge>
@@ -220,7 +222,26 @@
 			</Card.Root>
 		</div>
 
-		<aside class="grid content-start gap-6">
+		<aside class="grid min-w-0 content-start gap-6">
+			{#if data.conversationPermissions.canModerate && (data.statement.status === 'draft' || data.statement.status === 'published')}
+				<Card.Root>
+					<Card.Header
+						><Card.Title>{m.conversation_admin_moderation_title()}</Card.Title></Card.Header
+					>
+					<Card.Content>
+						{#key data.statement.id}
+							<StatementModerationControls
+								organizationSlug={data.organization.slug}
+								conversationSlug={data.conversation.slug}
+								statementId={data.statement.id}
+								number={data.statement.number}
+								status={data.statement.status}
+								canModerate={data.conversationPermissions.canModerate}
+							/>
+						{/key}
+					</Card.Content>
+				</Card.Root>
+			{/if}
 			<Card.Root>
 				<Card.Header>
 					<Card.Title>{m.organization_admin_statement_submitted_by()}</Card.Title>
@@ -296,7 +317,9 @@
 									{m.organization_admin_statement_rejection_comment()}
 								</dt>
 								{#if data.statement.rejectionType}
-									<dd class="mt-1 text-xs font-medium uppercase">{data.statement.rejectionType}</dd>
+									<dd class="mt-1 text-xs font-medium">
+										{statementRejectionLabel(data.statement.rejectionType)}
+									</dd>
 								{/if}
 								<dd class="mt-1 leading-5">{data.statement.rejectionComment}</dd>
 							</div>

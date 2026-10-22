@@ -2,7 +2,6 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"organization_statement_status_pending": "Čakajúci na kontrolu",
 	"organization_statement_status_published": "Publikovaný",
-	"organization_statement_status_rejected": "Odmietnutý",
 	"organization_statement_status_archived": "Archivovaný",
 	"organization_statement_filter_pending": "Čakajúce na kontrolu",
 	"organization_statement_filter_published": "Publikované",

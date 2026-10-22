@@ -2,7 +2,6 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"organization_statement_status_pending": "Oczekuje",
 	"organization_statement_status_published": "Opublikowana",
-	"organization_statement_status_rejected": "Odrzucona",
 	"organization_statement_status_archived": "Zarchiwizowana",
 	"organization_statement_filter_pending": "Oczekuje",
 	"organization_statement_filter_published": "Opublikowana",

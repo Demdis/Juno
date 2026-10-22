@@ -5,6 +5,8 @@
 	import * as Table from '$lib/components/ui/table';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
+	import { statementRejectionLabel } from '$lib/statement-moderation';
+	import StatementModerationControls from './statement-moderation-controls.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -55,7 +57,7 @@
 		`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/statements/${encodeURIComponent(statementId)}` as `/o/${string}/admin/conversations/${string}/statements/${string}`;
 </script>
 
-<div class="mt-8">
+<div class="mt-8 min-w-0 max-w-full">
 	<header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 		<div>
 			<p class="text-sm font-medium text-muted-foreground">
@@ -92,17 +94,19 @@
 		{/each}
 	</div>
 
-	<div class="mt-4 overflow-hidden rounded-xl border bg-background shadow-sm">
-		<Table.Root class="table-fixed min-w-[48rem]">
+	<div
+		class="statement-inventory mt-4 min-w-0 max-w-full rounded-xl border bg-background shadow-sm"
+	>
+		<Table.Root class="table-fixed min-w-[56rem]">
 			<Table.Header class="bg-muted/50">
 				<Table.Row>
 					<Table.Head class="w-[8%]">
 						<span aria-hidden="true">#</span>
 						<span class="sr-only">{m.organization_admin_table_number()}</span>
 					</Table.Head>
-					<Table.Head class="w-[44%]">{m.organization_admin_table_statement()}</Table.Head>
-					<Table.Head class="w-[16%]">{m.organization_admin_table_source()}</Table.Head>
-					<Table.Head class="w-[16%]">{m.organization_admin_table_status()}</Table.Head>
+					<Table.Head class="w-[36%]">{m.organization_admin_table_statement()}</Table.Head>
+					<Table.Head class="w-[14%]">{m.organization_admin_table_source()}</Table.Head>
+					<Table.Head class="w-[26%]">{m.organization_admin_table_status()}</Table.Head>
 					<Table.Head class="w-[16%]">{m.organization_admin_table_submitted()}</Table.Head>
 				</Table.Row>
 			</Table.Header>
@@ -114,16 +118,16 @@
 								#{statement.number}
 							</a>
 						</Table.Cell>
-						<Table.Cell class="max-w-0 whitespace-normal font-medium">
+						<Table.Cell class="max-w-0 whitespace-normal font-medium [overflow-wrap:anywhere]">
 							<a
 								href={resolve(statementHref(statement.id))}
-								class="block break-words rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								class="block rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							>
 								{statement.body}
 								{#if statement.rejectionComment}
 									<span class="mt-1 block text-xs font-normal text-destructive no-underline">
 										{statement.rejectionType
-											? `${statement.rejectionType}: ${statement.rejectionComment}`
+											? `${statementRejectionLabel(statement.rejectionType)}: ${statement.rejectionComment}`
 											: m.organization_admin_rejection_comment({
 													comment: statement.rejectionComment
 												})}
@@ -131,14 +135,17 @@
 								{/if}
 							</a>
 						</Table.Cell>
-						<Table.Cell class="text-muted-foreground">
+						<Table.Cell class="whitespace-normal text-muted-foreground [overflow-wrap:anywhere]">
 							<a href={resolve(statementHref(statement.id))} class="block hover:text-foreground">
 								{statement.authorName || m.organization_admin_participant()}
 							</a>
 						</Table.Cell>
-						<Table.Cell>
+						<Table.Cell class="whitespace-normal [overflow-wrap:anywhere]">
 							<a href={resolve(statementHref(statement.id))} class="block">
-								<Badge variant={statusVariant(statement.status)} class="capitalize">
+								<Badge
+									variant={statusVariant(statement.status)}
+									class="max-w-full whitespace-normal capitalize"
+								>
 									{statusLabel(statement.status)}
 								</Badge>
 							</a>
@@ -148,8 +155,18 @@
 									reviewed={statement.status !== 'draft'}
 								/>
 							</div>
+							<div class="mt-3">
+								<StatementModerationControls
+									organizationSlug={data.organization.slug}
+									conversationSlug={data.conversation.slug}
+									statementId={statement.id}
+									number={statement.number}
+									status={statement.status}
+									canModerate={data.conversationPermissions.canModerate}
+								/>
+							</div>
 						</Table.Cell>
-						<Table.Cell class="text-muted-foreground">
+						<Table.Cell class="whitespace-normal text-muted-foreground">
 							<a href={resolve(statementHref(statement.id))} class="block hover:text-foreground">
 								<time datetime={statement.createdAt}>{formatDate(statement.createdAt)}</time>
 							</a>
@@ -166,3 +183,18 @@
 		</Table.Root>
 	</div>
 </div>
+
+<style>
+	/* Keep the shared badge intact elsewhere; inventory labels must fit their column. */
+	.statement-inventory :global([data-slot='badge']) {
+		max-width: 100%;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	.statement-inventory :global(td > div),
+	.statement-inventory :global(td span) {
+		min-width: 0;
+		max-width: 100%;
+	}
+</style>
