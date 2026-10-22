@@ -17,6 +17,10 @@ export const EMBED_LOADER_SOURCE = String.raw`(function () {
 	var SUBJECT = /^[A-Za-z0-9._:-]{1,256}$/;
 	var ERRORS = ['embed-disabled', 'origin-not-allowed', 'initialization-invalid', 'resume-invalid', 'access-unavailable', 'rate-limited', 'internal-error'];
 	var memoryCredentials = Object.create(null);
+	// Frames for one placement that start without a credential wait for the first issued one,
+	// so a page with repeated snippets resumes as one participant instead of several.
+	var credentialWaiters = Object.create(null);
+	var CREDENTIAL_WAIT_MS = 15000;
 	var mounted = typeof WeakMap === 'function' ? new WeakMap() : null;
 	var script = document.currentScript;
 	var loaderUrl = script && script.src ? safeHttpUrl(script.src) : null;
@@ -120,9 +124,27 @@ export const EMBED_LOADER_SOURCE = String.raw`(function () {
 		iframe.setAttribute('referrerpolicy', 'strict-origin');
 
 		var destroyed = false;
+		var issuing = false;
+		function releaseWaiters() {
+			if (!issuing) return;
+			issuing = false;
+			var waiting = credentialWaiters[storageKey] || [];
+			delete credentialWaiters[storageKey];
+			for (var i = 0; i < waiting.length; i += 1) waiting[i]();
+		}
 		function sendInitialize() {
+			if (destroyed) return;
 			var payload = {};
 			var resumeCredential = readCredential(storageKey);
+			if (resumeCredential === undefined) {
+				if (credentialWaiters[storageKey]) {
+					credentialWaiters[storageKey].push(sendInitialize);
+					return;
+				}
+				credentialWaiters[storageKey] = [];
+				issuing = true;
+				if (typeof window.setTimeout === 'function') window.setTimeout(releaseWaiters, CREDENTIAL_WAIT_MS);
+			}
 			if (locale !== undefined) payload.locale = locale;
 			if (resumeCredential !== undefined) payload.resumeCredential = resumeCredential;
 			if (externalSubject !== undefined) payload.externalSubject = externalSubject;
@@ -141,11 +163,13 @@ export const EMBED_LOADER_SOURCE = String.raw`(function () {
 			} else if (data.kind === 'juno.embed.resume-issued') {
 				if (!ownKeys(data.payload, ['credential', 'expiresAt']) || typeof data.payload.credential !== 'string' || !OPAQUE.test(data.payload.credential) || !validIsoDate(data.payload.expiresAt)) return;
 				writeCredential(storageKey, data.payload.credential);
+				releaseWaiters();
 			} else if (data.kind === 'juno.embed.completed') {
 				if (!ownKeys(data.payload, [])) return;
 				dispatch(container, 'juno:completed', {});
 			} else if (data.kind === 'juno.embed.error') {
 				if (!ownKeys(data.payload, ['code', 'recoverable']) || ERRORS.indexOf(data.payload.code) === -1 || typeof data.payload.recoverable !== 'boolean') return;
+				releaseWaiters();
 				dispatch(container, 'juno:error', { code: data.payload.code, recoverable: data.payload.recoverable });
 			}
 		}
@@ -164,6 +188,7 @@ export const EMBED_LOADER_SOURCE = String.raw`(function () {
 			destroy: function () {
 				if (destroyed) return;
 				destroyed = true;
+				releaseWaiters();
 				window.removeEventListener('message', onMessage);
 				if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
 				if (frameContainer !== container) frameContainer.remove();

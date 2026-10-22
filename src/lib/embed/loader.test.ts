@@ -373,6 +373,47 @@ describe('immutable embed loader', () => {
 		}
 	});
 
+	it('resumes repeated snippets of one placement as the first issued participant', () => {
+		const runtime = setup();
+		const first = runtime.api.mount(new FakeContainer(), { url: EMBED_URL });
+		const second = runtime.api.mount(new FakeContainer(), { url: EMBED_URL });
+		ready(runtime, first);
+		ready(runtime, second);
+		expect(first.iframe.posts[0]?.message).toMatchObject({ payload: {} });
+		expect(second.iframe.posts).toEqual([]);
+		runtime.emit({
+			origin: 'https://juno.example',
+			source: first.iframe.contentWindow,
+			data: envelope(first, 'juno.embed.resume-issued', {
+				credential: RESUME,
+				expiresAt: '2027-09-01T12:00:00Z'
+			})
+		});
+		expect(second.iframe.posts[0]?.message).toMatchObject({
+			kind: 'juno.embed.initialize',
+			payload: { resumeCredential: RESUME }
+		});
+	});
+
+	it('lets a waiting snippet initialize on its own when the first frame fails or closes', () => {
+		const runtime = setup();
+		const first = runtime.api.mount(new FakeContainer(), { url: EMBED_URL });
+		const second = runtime.api.mount(new FakeContainer(), { url: EMBED_URL });
+		const third = runtime.api.mount(new FakeContainer(), { url: EMBED_URL });
+		ready(runtime, first);
+		ready(runtime, second);
+		ready(runtime, third);
+		runtime.emit({
+			origin: 'https://juno.example',
+			source: first.iframe.contentWindow,
+			data: envelope(first, 'juno.embed.error', { code: 'rate-limited', recoverable: true })
+		});
+		expect(second.iframe.posts).toHaveLength(1);
+		expect(third.iframe.posts).toEqual([]);
+		second.destroy();
+		expect(third.iframe.posts[0]?.message).toMatchObject({ payload: {} });
+	});
+
 	it('removes frame and listener on destroy', () => {
 		const runtime = setup();
 		const container = new FakeContainer();

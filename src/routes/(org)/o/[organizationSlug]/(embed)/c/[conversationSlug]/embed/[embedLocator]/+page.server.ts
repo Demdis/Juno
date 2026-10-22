@@ -27,23 +27,26 @@ export const load: PageServerLoad = async ({ params, platform, setHeaders }) => 
 	if (!conversation || conversation.status === 'draft' || conversation.status === 'archived') {
 		error(404, 'Embed unavailable.');
 	}
-	try {
-		const placement = await createParticipantConversationEmbedsRepository(
-			database
-		).resolveFramePolicy({
+	const placement = await createParticipantConversationEmbedsRepository(database)
+		.resolveFramePolicy({
 			organizationId: organization.id,
 			conversationId: conversation.id,
 			locator: params.embedLocator
+		})
+		.catch((cause) => {
+			if (cause instanceof ParticipantConversationEmbedError) error(404, 'Embed unavailable.');
+			throw cause;
 		});
-		setHeaders({ 'content-security-policy': `frame-ancestors ${placement.frameAncestors}` });
-	} catch (cause) {
-		if (cause instanceof ParticipantConversationEmbedError) error(404, 'Embed unavailable.');
-		throw cause;
-	}
+	setHeaders({ 'content-security-policy': `frame-ancestors ${placement.frameAncestors}` });
+	// The canonical fallback keeps the iframe's attribution, never its locator or credentials.
+	const attribution = new URLSearchParams();
+	if (placement.sourceSlug) attribution.set('source', placement.sourceSlug);
+	if (placement.channel) attribution.set('channel', placement.channel);
+	const canonicalPath = `/o/${encodeURIComponent(organization.slug)}/c/${encodeURIComponent(conversation.slug)}`;
 	return {
 		organization: { slug: organization.slug },
 		conversation: { slug: conversation.slug, title: conversation.title },
 		embedLocator: params.embedLocator,
-		canonicalHref: `/o/${encodeURIComponent(organization.slug)}/c/${encodeURIComponent(conversation.slug)}`
+		canonicalHref: attribution.size ? `${canonicalPath}?${attribution}` : canonicalPath
 	};
 };
