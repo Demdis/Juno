@@ -38,10 +38,10 @@
 	let selectedAccess = $state<Record<string, 'viewer' | 'moderator'>>({});
 	let pendingMemberId = $state<string | null>(null);
 
-	const roleLabels = {
-		viewer: m.organization_admin_role_viewer(),
-		moderator: m.organization_admin_role_moderator()
-	} as const;
+	const roleLabels = $derived({
+		viewer: m.organization_workspace_observer(),
+		moderator: m.organization_workspace_moderator()
+	} as const);
 	const formatDate = (value: string) =>
 		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(new Date(value));
 	const grantsByMember = $derived(
@@ -98,34 +98,36 @@
 
 <div class="mt-8 max-w-4xl">
 	<header>
-		<p class="text-sm font-medium text-muted-foreground">{m.organization_admin_access_title()}</p>
+		<p class="text-sm font-medium text-muted-foreground">
+			{m.organization_workspace_observers_title()}
+		</p>
 		<h2 class="mt-1 text-2xl font-semibold tracking-tight">
-			{m.organization_admin_access_invite()}
+			{m.organization_workspace_assign_title()}
 		</h2>
 		<p class="mt-2 max-w-3xl text-sm text-muted-foreground">
-			{m.organization_admin_access_description()}
+			{m.organization_workspace_access_description()}
 		</p>
 	</header>
 
 	<section
 		class="mt-7 overflow-hidden rounded-xl border bg-background shadow-sm"
-		aria-labelledby="find-participant-title"
+		aria-labelledby="find-observer-title"
 	>
 		<div class="border-b p-5 sm:p-6">
-			<h3 id="find-participant-title" class="font-semibold">
-				{m.organization_admin_access_find()}
+			<h3 id="find-observer-title" class="font-semibold">
+				{m.organization_workspace_find_member()}
 			</h3>
 			<p class="mt-1 text-sm text-muted-foreground">
-				{m.organization_admin_access_find_description()}
+				{m.organization_workspace_find_description()}
 			</p>
 			<label class="relative mt-4 block">
-				<span class="sr-only">{m.organization_admin_access_search()}</span>
+				<span class="sr-only">{m.organization_workspace_search_members()}</span>
 				<SearchIcon
 					class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
 				/>
 				<Input
 					type="search"
-					placeholder={m.organization_admin_access_search_placeholder()}
+					placeholder={m.organization_workspace_search_placeholder()}
 					class="h-11 pl-9"
 					bind:value={search}
 				/>
@@ -134,7 +136,7 @@
 
 		{#if !normalizedSearch}
 			<div class="p-10 text-center text-sm text-muted-foreground">
-				{m.organization_admin_access_search_empty()}
+				{m.organization_workspace_search_help()}
 			</div>
 		{:else if candidates?.loading}
 			<div class="p-10 text-center text-sm text-muted-foreground">
@@ -167,8 +169,8 @@
 										selectedAccess[member.id] = event.currentTarget.value as 'viewer' | 'moderator';
 									}}
 								>
-									<option value="viewer">{m.organization_admin_role_viewer()}</option>
-									<option value="moderator">{m.organization_admin_role_moderator()}</option>
+									<option value="viewer">{roleLabels.viewer}</option>
+									<option value="moderator">{roleLabels.moderator}</option>
 								</select>
 							</label>
 							<Button
@@ -195,12 +197,10 @@
 		<div class="flex items-end justify-between gap-4">
 			<div>
 				<h3 id="current-access-title" class="text-lg font-semibold">
-					{m.organization_admin_access_current()}
+					{m.organization_workspace_current_access()}
 				</h3>
 				<p class="mt-1 text-sm text-muted-foreground">
-					{access.current?.length === 1
-						? m.organization_admin_access_count_one({ count: 1 })
-						: m.organization_admin_access_count_many({ count: access.current?.length ?? 0 })}
+					{m.organization_workspace_access_count({ count: access.current?.length ?? 0 })}
 				</p>
 			</div>
 		</div>
@@ -232,9 +232,9 @@
 						<div class="flex items-center justify-between gap-3 sm:justify-end">
 							<Badge variant="outline">
 								{#if grant.accessLevel === 'moderator'}
-									<ShieldCheckIcon class="mr-1 size-3" /> {m.organization_admin_role_moderator()}
+									<ShieldCheckIcon class="mr-1 size-3" /> {roleLabels.moderator}
 								{:else}
-									<EyeIcon class="mr-1 size-3" /> {m.organization_admin_role_viewer()}
+									<EyeIcon class="mr-1 size-3" /> {roleLabels.viewer}
 								{/if}
 							</Badge>
 							<Button
@@ -245,8 +245,7 @@
 								onclick={() =>
 									removeAccess(
 										grant.memberId,
-										grant.member?.name ??
-											m.organization_admin_participant().toLocaleLowerCase(getLocale())
+										grant.member?.name ?? m.organization_workspace_member()
 									)}
 							>
 								{m.organization_admin_access_revoke()}
@@ -258,9 +257,9 @@
 		{:else if access.ready}
 			<div class="mt-4 rounded-xl border border-dashed p-10 text-center">
 				<EyeIcon class="mx-auto size-6 text-muted-foreground" />
-				<p class="mt-3 font-medium">{m.organization_admin_access_none()}</p>
+				<p class="mt-3 font-medium">{m.organization_workspace_no_observers()}</p>
 				<p class="mt-1 text-sm text-muted-foreground">
-					{m.organization_admin_access_none_description()}
+					{m.organization_workspace_no_observers_help()}
 				</p>
 			</div>
 		{/if}
