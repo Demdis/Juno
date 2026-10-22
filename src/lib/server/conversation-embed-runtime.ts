@@ -12,10 +12,7 @@ import {
 } from '$lib/server/repositories/participant-conversation-embeds';
 import { createStatementModerationService } from '$lib/server/statement-moderation';
 import { resolveStatementModerationProvider } from '$lib/server/statement-moderation-typesafe';
-import {
-	createTextTranslationService,
-	developmentTextTranslationProvider
-} from '$lib/server/text-translation';
+import { createRuntimeTextTranslationService } from '$lib/server/text-translation-gemini';
 import { error } from '@sveltejs/kit';
 
 interface EmbedRequest {
@@ -49,7 +46,7 @@ async function resolveRuntime(event: EmbedRequest, locator: EmbedRuntimeLocator)
 	const database = organizationDbFromEnv(event.platform.env);
 	const conversationRepository = createParticipantConversationRepository(
 		database,
-		createTextTranslationService(dev ? developmentTextTranslationProvider : undefined),
+		createRuntimeTextTranslationService(event.platform.env, { dev }),
 		createStatementModerationService(
 			resolveStatementModerationProvider(event.platform.env, { dev })
 		)

@@ -53,7 +53,7 @@ Source maps are uploaded when that token is set, then deleted from the runtime i
 
 ## Deploy on Coolify
 
-Secrets such as `RESEND_API_KEY` and `AUTH_EMAIL_FROM` are runtime env on the container. They are not in the image. Changing them only requires a Coolify restart/redeploy, not a new version.
+Secrets such as `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, `GOOGLE_GENERATIVE_AI_API_KEY` (statement translation and AI summaries), `OPENROUTER_API_KEY`, and `TYPESAFE_API_KEY` (AI moderation) are runtime env on the container; `compose.staging.yaml` must list each one for it to reach `web`. They are not in the image. Changing them only requires a Coolify restart/redeploy, not a new version.
 
 ### One-time API setup
 

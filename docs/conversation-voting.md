@@ -489,17 +489,23 @@ default-language content. The internal administration description is never inclu
 page data or rendered in the voting experience.
 
 Each statement keeps its submitted body unchanged and records an `original_language`. A new
-participant statement initially uses the conversation's internal default language as the detection
-fallback. The provider-neutral text translation service can then detect a different source language
-and returns translations for every other selected conversation language. The statement, detected source language, completed translation rows, and submission
-event are persisted in one D1 batch; no translation row duplicates the original.
+participant statement is stored immediately with the conversation's default language and no
+translations, so submission never waits for an external provider. A background task
+(`translateMissingStatementLanguages`) then detects the actual source language, corrects
+`original_language` when it differs, and stores a machine translation for every other configured
+conversation language. Statements created by administrators keep the language the administrator
+chose and are translated the same way. Each stored translation appends a system
+`statement.translation.saved` event; no translation row duplicates the original, and existing
+translations (including manual ones) are never overwritten.
 
-Local development injects a deterministic provider that reports the fallback as the detected
-language and returns the submitted text unchanged for every target language. Production consumers
-use the same `prepareText` service contract and do not know which provider is active. With no provider
-configured, the original statement is still stored and displayed, with no translation rows. Provider
-calls happen before the D1 write, and conversation openness and participant-submission enablement are
-rechecked afterward.
+Machine translation uses Google Gemini through the AI SDK (`text-translation-gemini.ts`) when
+`GOOGLE_GENERATIVE_AI_API_KEY` is configured; `TRANSLATION_MODEL` optionally overrides the default
+model. Participant text is sent to Google for this. Translation is best effort: a provider failure or
+timeout is recorded on the request log and leaves the original statement in place, and
+administrators can still add or edit translations on the statement page. Local development without
+a key, or with development routes enabled, uses a deterministic provider that reports the fallback as
+the detected language and returns the submitted text unchanged for every target language. With no
+provider configured, the original statement is still stored and displayed, with no translation rows.
 
 The organization migration owner must add `conversation.additional_languages` with an empty JSON
 array default and `statement.original_language`, backfilling existing statements from their parent

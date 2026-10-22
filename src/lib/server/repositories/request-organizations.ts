@@ -2,6 +2,7 @@ import { dev } from '$app/environment';
 import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import { createStatementModerationService } from '$lib/server/statement-moderation';
 import { resolveStatementModerationProvider } from '$lib/server/statement-moderation-typesafe';
+import { createRuntimeTextTranslationService } from '$lib/server/text-translation-gemini';
 import { member } from '$lib/server/db/control/schema';
 import { conversationAccessGrants } from '$lib/server/db/organization/schema';
 import { createOrganizationAuthorization } from '$lib/server/organization-authorization';
@@ -75,7 +76,8 @@ export const createRequestOrganizationsContext = (event: OrganizationRequest) =>
 			authorization,
 			createStatementModerationService(
 				resolveStatementModerationProvider(event.platform.env, { dev })
-			)
+			),
+			createRuntimeTextTranslationService(event.platform.env, { dev })
 		),
 		sources: createOrganizationSourcesRepository(organizationDatabase, authorization),
 		embeds: createConversationEmbedsRepository(organizationDatabase, authorization),

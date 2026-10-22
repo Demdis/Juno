@@ -54,7 +54,10 @@ export const developmentTextTranslationProvider: TextTranslationProvider = {
 	}
 };
 
-export const createTextTranslationService = (provider?: TextTranslationProvider) => ({
+export const createTextTranslationService = (
+	provider?: TextTranslationProvider,
+	options: { onError?: (cause: unknown) => void } = {}
+) => ({
 	async detectLanguage(input: LanguageDetectionInput) {
 		const fallbackLanguage = requireLanguage(input.fallbackLanguage, 'fallback language');
 		if (!provider) return fallbackLanguage;
@@ -92,16 +95,29 @@ export const createTextTranslationService = (provider?: TextTranslationProvider)
 		return targets.map((language) => results.get(language.toLowerCase())!);
 	},
 
-	async prepareText(input: LanguageDetectionInput & { targetLanguages: string[] }) {
-		const originalLanguage = await this.detectLanguage(input);
-		return {
-			originalLanguage,
-			translations: await this.translateText({
-				text: input.text,
-				sourceLanguage: originalLanguage,
-				targetLanguages: input.targetLanguages
-			})
-		} satisfies PreparedTextTranslations;
+	/**
+	 * Machine translation is best effort: a provider outage, timeout, or invalid response keeps the
+	 * original text (and any language already detected) and reports the cause to `onError`.
+	 * Pass `detectLanguage: false` when the source language is already known.
+	 */
+	async prepareText(
+		input: LanguageDetectionInput & { targetLanguages: string[]; detectLanguage?: boolean }
+	) {
+		let originalLanguage = requireLanguage(input.fallbackLanguage, 'fallback language');
+		try {
+			if (input.detectLanguage !== false) originalLanguage = await this.detectLanguage(input);
+			return {
+				originalLanguage,
+				translations: await this.translateText({
+					text: input.text,
+					sourceLanguage: originalLanguage,
+					targetLanguages: input.targetLanguages
+				})
+			} satisfies PreparedTextTranslations;
+		} catch (cause) {
+			options.onError?.(cause);
+			return { originalLanguage, translations: [] } satisfies PreparedTextTranslations;
+		}
 	}
 });
 

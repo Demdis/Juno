@@ -34,6 +34,7 @@ import {
 	scheduleStatementModeration,
 	type StatementModerationService
 } from '$lib/server/statement-moderation';
+import { translateMissingStatementLanguages } from '$lib/server/statement-translations';
 import {
 	createTextTranslationService,
 	type TextTranslationService
@@ -404,27 +405,10 @@ export const createParticipantConversationRepository = (
 			.limit(1);
 		if (!enabledConversation) return undefined;
 
-		const localized = await translationService.prepareText({
-			text: body,
-			fallbackLanguage: conversation.defaultLanguage,
-			targetLanguages: [conversation.defaultLanguage, ...conversation.additionalLanguages]
-		});
-
-		// The provider call happens before persistence. Recheck mutable conversation state so a
-		// statement is not accepted after submissions were disabled while translation was running.
-		const [stillEnabled] = await database
-			.select({ id: conversations.id })
-			.from(conversations)
-			.where(
-				and(
-					eq(conversations.organizationId, conversation.organizationId),
-					eq(conversations.id, conversation.id),
-					eq(conversations.status, 'open'),
-					eq(conversations.participantStatementsEnabled, true)
-				)
-			)
-			.limit(1);
-		if (!stillEnabled) return undefined;
+		// Language detection and machine translation run in the background after the write, so a
+		// slow provider never delays submission. Participant statements start as moderation drafts.
+		const originalLanguage =
+			canonicalizeLanguage(conversation.defaultLanguage) ?? conversation.defaultLanguage;
 
 		const attribution = await loadParticipantAttribution(
 			database,
@@ -464,25 +448,13 @@ export const createParticipantConversationRepository = (
 			sourceId: attribution.sourceId,
 			channel: attribution.channel,
 			body,
-			originalLanguage: localized.originalLanguage,
+			originalLanguage,
 			authorName: author?.name ?? null,
 			authorAvatarUrl: author?.avatarUrl ?? null,
 			status: 'draft',
 			createdAt: occurredAt,
 			updatedAt: occurredAt
 		});
-		const translationInserts = localized.translations.map((translation) =>
-			database.insert(statementTranslations).values({
-				id: crypto.randomUUID(),
-				organizationId: conversation.organizationId,
-				conversationId: conversation.id,
-				statementId: id,
-				language: translation.language,
-				label: getLanguageDisplayName(translation.language, translation.language),
-				body: translation.text,
-				createdAt: occurredAt
-			})
-		);
 		const eventInsert = createOrganizationEventInsert(database, {
 			organizationId: conversation.organizationId,
 			conversationId: conversation.id,
@@ -494,8 +466,8 @@ export const createParticipantConversationRepository = (
 			data: {
 				statement: {
 					body,
-					originalLanguage: localized.originalLanguage,
-					translationLanguages: localized.translations.map((translation) => translation.language),
+					originalLanguage,
+					translationLanguages: [],
 					status: 'draft'
 				}
 			},
@@ -503,7 +475,6 @@ export const createParticipantConversationRepository = (
 		});
 		await database.batch([
 			statementInsert,
-			...translationInserts,
 			eventInsert,
 			database.insert(votes).values({
 				id: voteId,
@@ -564,16 +535,20 @@ export const createParticipantConversationRepository = (
 				conversationId: conversation.id,
 				statementId: id,
 				text: body,
-				language: localized.originalLanguage,
+				language: originalLanguage,
 				conversationTitle: conversation.title
 			})
 		);
+		scheduleStatementModeration(() =>
+			translateMissingStatementLanguages(database, translationService, {
+				organizationId: conversation.organizationId,
+				conversationId: conversation.id,
+				statementId: id,
+				detectLanguage: true
+			})
+		);
 		await this.detectRapidVoting(conversation, participantId);
-		return {
-			id,
-			originalLanguage: localized.originalLanguage,
-			translationLanguages: localized.translations.map((translation) => translation.language)
-		};
+		return { id, originalLanguage };
 	},
 
 	async getState(

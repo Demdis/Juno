@@ -34,6 +34,7 @@ declare global {
 			TYPESAFE_API_KEY?: string;
 			TYPESAFE_API_URL?: string;
 			TYPESAFE_MODEL?: string;
+			TRANSLATION_MODEL?: string;
 			CONTROL_HYPERDRIVE?: Hyperdrive;
 			ORGANIZATION_HYPERDRIVE?: Hyperdrive;
 		}

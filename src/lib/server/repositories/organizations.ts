@@ -17,6 +17,11 @@ import {
 	type StoredStatementModerationAssessment
 } from '$lib/server/statement-moderation';
 import { statementModerationSeverity } from '$lib/statement-moderation';
+import { translateMissingStatementLanguages } from '$lib/server/statement-translations';
+import {
+	createTextTranslationService,
+	type TextTranslationService
+} from '$lib/server/text-translation';
 import type { ControlDb } from '$lib/server/db/control/client';
 import { member, organization, user } from '$lib/server/db/control/schema';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
@@ -152,7 +157,8 @@ export const createOrganizationsRepository = (
 	controlDatabase: ControlDb,
 	organizationDatabase: OrganizationDb,
 	authorization: OrganizationAuthorization,
-	moderationService: StatementModerationService = createStatementModerationService()
+	moderationService: StatementModerationService = createStatementModerationService(),
+	translationService: TextTranslationService = createTextTranslationService()
 ) => ({
 	async requirePermission(organizationId: string, permissions: OrganizationPermissionRequest) {
 		await authorization.require(organizationId, permissions);
@@ -2931,6 +2937,14 @@ export const createOrganizationsRepository = (
 				text: body,
 				language: input.originalLanguage,
 				conversationTitle: moderationContext?.title
+			})
+		);
+		// Machine translation fills the remaining conversation languages in the background.
+		scheduleStatementModeration(() =>
+			translateMissingStatementLanguages(organizationDatabase, translationService, {
+				organizationId: input.organizationId,
+				conversationId: input.conversationId,
+				statementId: id
 			})
 		);
 		return { status: 'created' as const, id };

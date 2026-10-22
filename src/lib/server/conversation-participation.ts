@@ -7,10 +7,7 @@ import { createParticipantAccountLinkRepository } from '$lib/server/repositories
 import { createParticipantConversationRepository } from '$lib/server/repositories/participant-conversation';
 import { createStatementModerationService } from '$lib/server/statement-moderation';
 import { resolveStatementModerationProvider } from '$lib/server/statement-moderation-typesafe';
-import {
-	createTextTranslationService,
-	developmentTextTranslationProvider
-} from '$lib/server/text-translation';
+import { createRuntimeTextTranslationService } from '$lib/server/text-translation-gemini';
 import { error, type Cookies } from '@sveltejs/kit';
 
 export const participantCookie = 'juno_participant_identity';
@@ -63,7 +60,7 @@ export async function resolveConversationParticipation(
 
 	const repository = createParticipantConversationRepository(
 		organizationDbFromEnv(event.platform.env),
-		createTextTranslationService(dev ? developmentTextTranslationProvider : undefined),
+		createRuntimeTextTranslationService(event.platform.env, { dev }),
 		createStatementModerationService(
 			resolveStatementModerationProvider(event.platform.env, { dev })
 		)
