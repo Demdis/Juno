@@ -140,19 +140,31 @@ votes, statements, moderation history, sources, external-participant links, and 
 
 ## Overview
 
-The conversation overview shows:
+The conversation overview leads with the two common destinations: **Open voting** (with an
+adjacent copy-link action) and the **Public report**. A **Distribution link** trigger opens the
+source/channel link builder in a dialog, and **View all opinions** opens the statement inventory.
+Below them, in deliberate secondary order, it shows:
 
-- lifecycle state and open/close actions;
-- statement, pending-review, participant, and vote statistics;
-- readiness validation;
+- lifecycle state and open/close/return-to-draft actions with their confirmations;
+- compact statement, pending-review, participant, and vote counters and the activity chart;
+- inline moderation of the next pending statement (one at a time, without a duplicate full list);
 - a compact editable-configuration summary; and
-- inline moderation of the next pending statement.
+- source activity.
 
 Inline moderation exposes `Confirm`, `Skip`, and `Deny`:
 
 - Confirm publishes the pending statement.
 - Skip makes no state change and advances the administrator's queue view.
 - Deny expands a required moderation-comment field in place.
+
+## Special cards
+
+**Special cards** is the canonical card inventory. Selecting a card opens its detail: the
+whole-conversation response summary and breakdown, the per-participant answer table (requires
+participant-data read), and edit/remove actions for users who may edit the flow. There is no
+separate Answers tab; its former URLs authorize and redirect to the matching card pages. Removing a
+card archives it and keeps its responses, which remain visible on the archived card's detail.
+Filtered results for an analyzed cohort belong to Analysis/Reports, not to this canonical view.
 
 ## Statement moderation
 
@@ -167,7 +179,12 @@ published → denied
 The existing storage enum must be aligned with these product terms before implementation. A denial
 preserves the statement and existing votes but removes the statement from normal participant voting.
 
-The statement inventory can filter pending, published, and denied statements. Adding a statement stays on the create page after success so administrators can paste the next seed immediately (Shift+Enter). The form shows one field per conversation language and requires at least one; English is the original language when that field is filled, otherwise the first filled conversation language. Other filled languages are stored as translations. Statement detail shows:
+The statement inventory can filter pending, published, and denied statements. The inventory and
+statement detail expose the same moderation controls as the overview queue for users with
+`statement:moderate` (organization moderators and above, or a conversation moderator grant):
+confirm or deny a pending statement, and deny a published one with a required reason. All three
+entry points call the same repository transition, so status and history agree. Statement text is
+never edited by moderation. Adding a statement stays on the create page after success so administrators can paste the next seed immediately (Shift+Enter). The form shows one field per conversation language and requires at least one; English is the original language when that field is filled, otherwise the first filled conversation language. Other filled languages are stored as translations. Statement detail shows:
 
 - submitted wording and its original language;
 - every configured translation, including missing translations;
