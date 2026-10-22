@@ -12,22 +12,25 @@
 	const conversationsHref = $derived(
 		`${base}/o/${encodeURIComponent(data.organization.slug)}/admin/conversations`
 	);
+	const conversationsRoute = $derived(
+		`/o/${data.organization.slug}/admin/conversations` as `/o/${string}/admin/conversations`
+	);
 	const createConversationHref = $derived(`${conversationsHref}/new`);
 	const summaryCards = $derived([
 		{
 			label: m.organization_admin_summary_conversations(),
 			value: data.summary.conversations,
-			href: conversationsHref
+			href: resolve(conversationsRoute)
 		},
 		{
 			label: m.organization_admin_summary_open(),
 			value: data.summary.openConversations,
-			href: conversationsHref
+			href: `${resolve(conversationsRoute)}?status=open`
 		},
 		{
 			label: m.organization_admin_summary_drafts(),
 			value: data.summary.draftConversations,
-			href: conversationsHref
+			href: `${resolve(conversationsRoute)}?status=draft`
 		},
 		...(data.summary.members === null
 			? []
@@ -35,7 +38,7 @@
 					{
 						label: m.organization_admin_summary_members(),
 						value: data.summary.members,
-						href: `${base}/o/${encodeURIComponent(data.organization.slug)}/admin/members`
+						href: resolve(`/o/${data.organization.slug}/admin/members`)
 					}
 				])
 	]);
@@ -78,13 +81,14 @@
 			<Card.Root>
 				<Card.Header class="pb-2">
 					<Card.Description>
+						<!-- Summary hrefs are built with resolve() above, including status filters. -->
+						<!-- eslint-disable svelte/no-navigation-without-resolve -->
 						<a
-							href={resolve(
-								summary.href as `/o/${string}/admin/conversations` | `/o/${string}/admin/members`
-							)}
+							href={summary.href}
 							class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
 							>{summary.label}</a
 						>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					</Card.Description>
 				</Card.Header>
 				<Card.Content>

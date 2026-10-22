@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { Badge, type BadgeVariant } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
@@ -13,7 +14,14 @@
 	let { data }: PageProps = $props();
 	let query = $state('');
 	const debouncedQuery = new Debounced(() => query, 300);
-	let selectedStatus = $state<'all' | 'draft' | 'open' | 'closed' | 'archived'>('all');
+	type StatusFilter = 'all' | 'draft' | 'open' | 'closed' | 'archived';
+	const requestedStatus = page.url.searchParams.get('status');
+	// Overview summary links open the list already filtered; the filter stays local afterwards.
+	let selectedStatus = $state<StatusFilter>(
+		(['draft', 'open', 'closed', 'archived'] as const).find(
+			(status) => status === requestedStatus
+		) ?? 'all'
+	);
 
 	const allConversations = $derived([...data.conversations, ...data.assignedConversations]);
 	const assignedConversations = $derived(
