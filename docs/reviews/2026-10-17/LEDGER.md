@@ -20,6 +20,8 @@ Implemented, verified, committed, pushed, and deployed are tracked as separate f
 | Fixtures           | `pnpm db:seed:local:conversation`, `db:seed:local:analysis`; users `{owner,admin,moderator,viewer,member,ambassador,outsider}@juno.test` (sign-up API + membership rows in the owned control DB).                                                                                                                                           |
 | Tooling            | `./dev-cli auth login`, `browser`, and `logs` verified. Python worker registered with Hatchet; a fresh analysis window ran end to end (`succeeded`).                                                                                                                                                                                        |
 | Dev caveat         | Running `pnpm i18n:compile` while Vite is serving left SSR responses with a literal `lang="%lang%"` until the hooks module reloaded; the code is correct. Compile before starting the server, or restart it.                                                                                                                                |
+| Test fixtures      | DB-backed unit tests write their own fixture organizations (`org_analysis_spec`, `org_moderation_spec`, …) into the configured `ORGANIZATION_DATABASE_URL`, here the owned DB.                                                                                                                                                              |
+| Platform admin     | `platform@juno.test` was bootstrapped through the real sign-up page so later sign-ups behave like a configured environment.                                                                                                                                                                                                                 |
 | Incident           | Before the Hyperdrive override was found, 7 fixture sign-ups and 1 anonymous page-view participant reached the shared dev DBs. The 7 users (and their accounts) were deleted; the participant row was left as harmless.                                                                                                                     |
 
 ## Reconciliation sources
@@ -34,36 +36,102 @@ Implemented, verified, committed, pushed, and deployed are tracked as separate f
 
 ## Tickets
 
-| #   | Ticket                            | Status       | Notes / evidence                                                                                                      | Commit               |
-| --- | --------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| 01  | Account organization discovery    | NOT ASSESSED |                                                                                                                       |                      |
-| 02  | Organization member invitations   | NOT ASSESSED |                                                                                                                       |                      |
-| 03  | Role-aware organization overview  | NOT ASSESSED |                                                                                                                       |                      |
-| 04  | Interface localization            | NOT ASSESSED |                                                                                                                       |                      |
-| 05  | Overview action hierarchy         | NOT ASSESSED |                                                                                                                       |                      |
-| 06  | Slovak opinion terminology        | NOT ASSESSED |                                                                                                                       |                      |
-| 07  | Analysis configure → run → save   | NOT ASSESSED |                                                                                                                       |                      |
-| 08  | Shareable isolated analysis state | NOT ASSESSED |                                                                                                                       |                      |
-| 09  | Named report management           | NOT ASSESSED |                                                                                                                       |                      |
-| 10  | Opt-in report card output         | NOT ASSESSED |                                                                                                                       |                      |
-| 11  | Cohort-consistent card results    | NOT ASSESSED |                                                                                                                       |                      |
-| 12  | Context-preserving drilldowns     | NOT ASSESSED |                                                                                                                       |                      |
-| 13  | Special-card inventory/results    | NOT ASSESSED |                                                                                                                       |                      |
-| 14  | Opinion list layout/moderation    | NOT ASSESSED |                                                                                                                       |                      |
-| 15  | Repeated settings saves           | DONE         | Already implemented (0.1.21); verified, no code change. See [15](#15)                                                 | `b865449`            |
-| 16  | Iframe domain security            | DONE         | Implemented (0.1.21); iframe wording and wildcard error copy fixed. See [16](#16)                                     | `79fa450`, `e23cd13` |
-| 17  | Iframe source and description     | DONE         | Implemented (0.1.21); verified; blank-description label fixed. See [17](#17)                                          | `79fa450`, `e23cd13` |
-| 18  | Distribution provenance           | NOT ASSESSED |                                                                                                                       |                      |
-| 19  | Conversation observer access      | NOT ASSESSED |                                                                                                                       |                      |
-| 20  | Ambassador channel management     | NOT ASSESSED |                                                                                                                       |                      |
-| 21  | Ambassador own-source report      | NOT ASSESSED |                                                                                                                       |                      |
-| 22  | Retire org-wide embed setup       | DONE         | Already implemented (0.1.21); verified, no code change. See [22](#22)                                                 | `79fa450`            |
-| 23  | External iframe mounting          | DONE         | Mounting verified on a local HTTPS publisher; repeated-snippet identity and fallback attribution fixed. See [23](#23) | `10f3ab4`            |
+| #   | Ticket                            | Status       | Notes / evidence                                                                                                                                      | Commit               |
+| --- | --------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| 01  | Account organization discovery    | DONE         | Reconciled from candidate; verified for participant, observer, ambassador, non-member. See [01](#01)                                                  | `238aaf9`            |
+| 02  | Organization member invitations   | DONE         | Reconciled from candidate; full local link/registration/accept/decline/resend/revoke journey verified. Expiry = 48 h default (confirm). See [02](#02) | `238aaf9`            |
+| 03  | Role-aware organization overview  | DONE         | Reconciled; scoped overview verified; Open/Drafts tiles now filter the list. See [03](#03)                                                            | `238aaf9`, `e475daf` |
+| 04  | Interface localization            | NOT ASSESSED |                                                                                                                                                       |                      |
+| 05  | Overview action hierarchy         | NOT ASSESSED |                                                                                                                                                       |                      |
+| 06  | Slovak opinion terminology        | NOT ASSESSED |                                                                                                                                                       |                      |
+| 07  | Analysis configure → run → save   | NOT ASSESSED |                                                                                                                                                       |                      |
+| 08  | Shareable isolated analysis state | NOT ASSESSED |                                                                                                                                                       |                      |
+| 09  | Named report management           | NOT ASSESSED |                                                                                                                                                       |                      |
+| 10  | Opt-in report card output         | NOT ASSESSED |                                                                                                                                                       |                      |
+| 11  | Cohort-consistent card results    | NOT ASSESSED |                                                                                                                                                       |                      |
+| 12  | Context-preserving drilldowns     | NOT ASSESSED |                                                                                                                                                       |                      |
+| 13  | Special-card inventory/results    | NOT ASSESSED |                                                                                                                                                       |                      |
+| 14  | Opinion list layout/moderation    | NOT ASSESSED |                                                                                                                                                       |                      |
+| 15  | Repeated settings saves           | DONE         | Already implemented (0.1.21); verified, no code change. See [15](#15)                                                                                 | `b865449`            |
+| 16  | Iframe domain security            | DONE         | Implemented (0.1.21); iframe wording and wildcard error copy fixed. See [16](#16)                                                                     | `79fa450`, `e23cd13` |
+| 17  | Iframe source and description     | DONE         | Implemented (0.1.21); verified; blank-description label fixed. See [17](#17)                                                                          | `79fa450`, `e23cd13` |
+| 18  | Distribution provenance           | NOT ASSESSED |                                                                                                                                                       |                      |
+| 19  | Conversation observer access      | DONE         | Observer wording added; grant, read-only, moderation, scope and revocation verified. See [19](#19)                                                    | `238aaf9`, `87cdef4` |
+| 20  | Ambassador channel management     | NOT ASSESSED |                                                                                                                                                       |                      |
+| 21  | Ambassador own-source report      | NOT ASSESSED |                                                                                                                                                       |                      |
+| 22  | Retire org-wide embed setup       | DONE         | Already implemented (0.1.21); verified, no code change. See [22](#22)                                                                                 | `79fa450`            |
+| 23  | External iframe mounting          | DONE         | Mounting verified on a local HTTPS publisher; repeated-snippet identity and fallback attribution fixed. See [23](#23)                                 | `10f3ab4`            |
 
 ## Ticket details
 
 Verification environment for every entry below: branch `tickets/review-2026-10-17`, local dev
 server on :5190 against the owned databases, `./dev-cli` browser (Chromium), English unless noted.
+
+### 01
+
+- **Requirement:** Account lists the user's organizations with a way into each authorized workspace;
+  conditional on membership; no other organizations exposed.
+- **State:** reconciled from the candidate tree (`account-organization-discovery.ts`, Account page,
+  account layout) in `238aaf9`.
+- **Verified (local, real sessions):** participant-only member → "Juno Demo · Member · No workspace
+  access", no link; same member with an observer grant → "Open workspace" → scoped conversation list;
+  after revocation → back to "No workspace access"; ambassador → "Open workspace"; non-member →
+  no organizations section, rest of Account unchanged.
+- **Gaps:** none.
+
+### 02
+
+- **Requirement:** admins invite by email or copied link; recipients sign in/register and explicitly
+  accept; pending/accepted/declined states; resend/revoke; expiry; permission enforcement; joining
+  grants no moderation or conversation access.
+- **State:** reconciled in `238aaf9` (Better Auth organization plugin hooks, guarded directory reads,
+  audit hooks, recipient accept/decline page, Members invitation panel). Documented in
+  [access-control.md](../../access-control.md#organization-invitations).
+- **Verified (local captured link, not external email):** owner invited `newcomer@juno.test` (no
+  account) and `outsider@juno.test` (existing). Newcomer: link → sign-in → "Create one" (redirect
+  kept) → registration → verification link (dev console delivery) → returned to the invitation →
+  accepted → `participant` membership. Outsider: link → sign-in → returned → declined → `rejected`, no
+  membership. A different signed-in user opening someone else's link → non-disclosing "unavailable".
+  Members shows accepted/declined/pending; resend renewed the same link's expiry; revoke →
+  `canceled`, link unavailable. Control audit events for created/accepted/declined/resent/revoked.
+  Viewer: Members → 403; `list-invitations`, `get-full-organization`, and `invite-member` API calls →
+  403, nothing created. New participant member: Overview/list show 0 conversations, statements and
+  Members → 403.
+- **Gaps / decisions:** actual external email delivery not tested (no Resend locally). Expiry is the
+  Better Auth default of **48 hours**, shown in the UI; the ticket asks for the lifetime to be
+  confirmed. Combined org-plus-conversation invitation remains an open product question.
+
+### 03
+
+- **Requirement:** summaries link to authorized lists; admins keep the full overview; scoped users see
+  only accessible conversations; ambassador conversation discoverable through the normal path; member
+  data withheld without permission, enforced server-side.
+- **State:** reconciled in `238aaf9` (`getOverview` scope, scoped conversation list). Changed in
+  `e475daf`: Open/Drafts tiles open the list pre-filtered.
+- **Verified:** owner tiles → conversations (all / `?status=open` / `?status=draft`) and Members;
+  viewer has no Members tile and Members → 403; participant-only → counts 0 and "only conversations
+  shared with you"; observer → exactly the one assigned conversation; ambassador (assigned through
+  the real invitation link) → conversation listed under "Your ambassador conversations" linking to
+  the ambassador overview.
+- **Gaps:** none.
+
+### 19
+
+- **Requirement:** observer vs. voting-participant wording; assign existing members as observer or
+  conversation moderator; observers read-only; moderators moderate within the conversation; scope
+  explained; outsider onboarding not bypassing organization acceptance.
+- **State:** grant model existed; scope fixes reconciled in `238aaf9`; observer wording carried over from
+  the main worktree in `87cdef4`.
+- **Verified:** access page wording ("Conversation observers", "Read-only observer", "Conversation
+  moderator", outsiders must accept an organization invitation first). Owner granted Nora observer
+  and Mira moderator (events `conversation.access.granted`). Observer: overview/statements readable,
+  no Add/moderation controls, submitter shown anonymously; Settings/Distribution/Access/other
+  conversation → 403; crafted `close` and `reject` form actions → "You do not have permission",
+  DB unchanged. Moderator: approved a real pending participant opinion from Overview
+  (`statement.moderation.approved`); Settings/Access/other conversation → 403. Revoking Nora's grant →
+  403 and `conversation.access.revoked`.
+- **Gaps:** observers can open Analysis and Reports (read). Whether they can start new analysis runs
+  is checked under ticket 07. Combined outsider flow is still an open product decision.
 
 ### 15
 

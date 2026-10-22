@@ -77,6 +77,30 @@ report without receiving participant identity data, mutation rights, or access t
 conversation. A conversation moderator additionally moderates statements and reads participant
 identity data for that conversation only; neither grant can edit the conversation or access another
 conversation. Access changes and revocations are recorded as permanent private organization events.
+The interface calls a viewer grant a **read-only observer** and a moderator grant a **conversation
+moderator**, so neither is confused with voting participants or organization-wide roles.
+
+### Organization invitations
+
+Organization membership starts only after the recipient accepts an invitation. Members with
+`invitation:create` (owners and admins) invite by email from Members, choosing participant, viewer,
+moderator, or admin; ownership is never granted by invitation. The flow uses the Better Auth
+organization plugin:
+
+- The invitation link is `/account/invitations/{id}`. Recipients who are signed out are sent to sign
+  in or register and returned to it; the page then asks them to accept or decline explicitly.
+- Only the invited email's signed-in account can see or answer an invitation; any other state shows
+  a non-disclosing "unavailable" page.
+- Invitations expire after Better Auth's default 48 hours. Resending a pending invitation renews the
+  same link; resending an expired one issues a replacement. Admins can revoke pending invitations.
+  Members shows pending, accepted, declined, and expired states.
+- Email is sent only when Resend is configured. Development delivery never logs invitation links;
+  share the copied link instead.
+- Plugin endpoints that expose the organization's invitation directory require member-directory
+  read and invitation-create permission. Create, accept, decline, resend, and revoke are recorded as
+  control audit events.
+- Accepting grants only the invited organization role. It does not create ambassador assignments or
+  conversation grants; assign those separately once the person is a member.
 
 An organization route must first resolve the URL slug to a trusted organization ID. Any protected
 action must then verify current membership and the precise organization permission. Never infer
