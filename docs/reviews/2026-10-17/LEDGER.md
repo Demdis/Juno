@@ -44,12 +44,12 @@ Implemented, verified, committed, pushed, and deployed are tracked as separate f
 | 04  | Interface localization            | NOT ASSESSED |                                                                                                                                                       |                      |
 | 05  | Overview action hierarchy         | DONE         | Carried over from main worktree; hierarchy, distribution dialog, queue, confirmations verified. See [05](#05)                                         | `8d8b3fc`            |
 | 06  | Slovak opinion terminology        | NOT ASSESSED |                                                                                                                                                       |                      |
-| 07  | Analysis configure → run → save   | NOT ASSESSED |                                                                                                                                                       |                      |
-| 08  | Shareable isolated analysis state | NOT ASSESSED |                                                                                                                                                       |                      |
-| 09  | Named report management           | NOT ASSESSED |                                                                                                                                                       |                      |
-| 10  | Opt-in report card output         | NOT ASSESSED |                                                                                                                                                       |                      |
-| 11  | Cohort-consistent card results    | NOT ASSESSED |                                                                                                                                                       |                      |
-| 12  | Context-preserving drilldowns     | NOT ASSESSED |                                                                                                                                                       |                      |
+| 07  | Analysis configure → run → save   | DONE         | Fresh configure → worker run → inspect → save verified; saved config = run config. See [07](#07)                                                      | `9cf400f`, `49be528` |
+| 08  | Shareable isolated analysis state | DONE         | URL restore across analysts, back/forward, shared-history isolation verified. See [08](#08)                                                           | `9cf400f`            |
+| 09  | Named report management           | DONE         | Compact list; rename keeps link; soft delete; multiple reports. See [09](#09)                                                                         | `9cf400f`            |
+| 10  | Opt-in report card output         | DONE         | Per-report opt-in, default off, new card not exposed, public/private checked; default visibility now Private. See [10](#10)                           | `9cf400f`, `49be528` |
+| 11  | Cohort-consistent card results    | DONE         | Real worker + real-PG Python suite; source/answer/combined cohorts 16/13/8 match fixture. Denominator decided and labelled. See [11](#11)             | `9cf400f`, `49be528` |
+| 12  | Context-preserving drilldowns     | DONE         | Drilldowns are inline and cohort-scoped; return link keeps full configuration; report pages have no controls. See [12](#12)                           | `9cf400f`            |
 | 13  | Special-card inventory/results    | DONE         | Carried over; inventory → detail with results, Answers retired with redirects, archive preserves answers. See [13](#13)                               | `f3756ec`, `0013265` |
 | 14  | Opinion list layout/moderation    | DONE         | Carried over; list + detail moderation, published → denied, real-PG history suite 30/30; table fits 1280. See [14](#14)                               | `376aa33`            |
 | 15  | Repeated settings saves           | DONE         | Already implemented (0.1.21); verified, no code change. See [15](#15)                                                                                 | `b865449`            |
@@ -97,9 +97,8 @@ server on :5190 against the owned databases, `./dev-cli` browser (Chromium), Eng
   Viewer: Members → 403; `list-invitations`, `get-full-organization`, and `invite-member` API calls →
   403, nothing created. New participant member: Overview/list show 0 conversations, statements and
   Members → 403.
-- **Gaps / decisions:** actual external email delivery not tested (no Resend locally). Expiry is the
-  Better Auth default of **48 hours**, shown in the UI; the ticket asks for the lifetime to be
-  confirmed. Combined org-plus-conversation invitation remains an open product question.
+- **Gaps / decisions:** actual external email delivery not tested (no Resend locally). **Decision
+  (2026-10-22):** keep the 48-hour lifetime (Better Auth default, shown in the UI). Combined org-plus-conversation invitation remains an open product question.
 
 ### 03
 
@@ -132,6 +131,48 @@ server on :5190 against the owned databases, `./dev-cli` browser (Chromium), Eng
   403 and `conversation.access.revoked`.
 - **Gaps:** observers can open Analysis and Reports (read). Whether they can start new analysis runs
   is checked under ticket 07. Combined outsider flow is still an open product decision.
+
+### 07–12 (analysis workspace and reports)
+
+Implemented in the main worktree and carried over in `9cf400f` (docs `1dbacdc`); product decisions
+applied in `49be528`. Bespoke Node-harness tests and provenance changes (ticket 18) were not part of
+that commit.
+
+**Fixture.** A single-select card "Which age group are you in?" was created through the admin UI.
+A task-owned SQL fixture (scratchpad `cohort-fixture.sql`, owned DB only) added 30 synthetic voters
+with 240 votes and known membership: Publisher Daily p01–p12, Partner Weekly p13–p20, none p21–p30;
+"Under 35" p01–p08 and p21–p25, "35 and over" p09–p20, no answer p26–p30. Four earlier real Publisher
+Daily participants (iframe/hosted tests, 0–1 votes) also exist.
+
+- **07:** whole dataset + #4 weighted 3× → run executed by the Python worker (job `succeeded`),
+  result with deltas vs canonical; "Save Analysis as Report" dialog edits only name, visibility,
+  output cards; saved `configuration` = `{statementWeights:[{demo_statement_04:3}]}` (the inspected
+  run); report job generated by the worker; entry appears in Reports. Too-small cohorts show "Not
+  enough data for this configuration".
+- **08:** every input (sources, answer conditions, weights, output cards) is in the URL; a
+  hand-built URL restored all checkboxes; the admin opening the owner's workspace and run URLs saw
+  the same configuration/result; Back/Forward restored the previous and next setup. Run history is
+  shared per conversation; inputs are per URL, so analysts never adopt each other's configuration.
+  Viewer: no Run/Save controls, crafted `?/run` → "You do not have permission", no run created.
+- **09:** two reports saved via Analysis; list shows name, visibility, readiness, revision,
+  configuration summary, Open/Copy link/Edit/Delete. Rename → same locator and configuration
+  revision, `conversation.report.presentation-updated`, public URL shows the new name, other report
+  unchanged. Delete → confirm, soft delete with `deleted_by`, `conversation.report.deleted`.
+- **10:** output cards excluded unless selected; the public report showed only the selected age
+  card, scoped to its cohort (8/8); the private report stores `[]`; a card added afterwards did not
+  appear in the existing public report; private report → 404 anonymously. Edit dialog offers the new
+  card unchecked. **Decision (2026-10-22):** new reports default to Private.
+- **11:** source-only (Publisher Daily) → cohort 16, Under 35 8/16, 35+ 4/16; answer-only (Under 35) → 13; combined → 8, Under 35 8/8 = 100 %. All match the fixture. Python suite including the
+  opt-in real-PostgreSQL card-output tests: 113 passed, 0 skipped (temporary DB created and dropped).
+  **Decision (2026-10-22):** keep the whole-selected-cohort denominator (includes non-answering and
+  ungrouped participants) and say so on screen; wording changed in `49be528`.
+- **12:** analysis results drill down inline (vote counts and group shares use the cohort, e.g. 4/4
+  in Group A of 8); the "Exploratory analyses" back link keeps every parameter; canonical Statements
+  and Special cards stay separate whole-conversation views; the public report has no configuration
+  controls and no participant identities.
+- **Gaps:** no deep per-card filtered detail page exists (the ticket only governs drilldowns that are
+  provided). Saved-report freshness for administrator reports still follows the existing refresh
+  policy, which remains an open question.
 
 ### 05
 
