@@ -1,0 +1,18 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_overview_close_title": "Lezárja ezt a beszélgetést?",
+	"conversation_admin_overview_close_description": "Az újbóli megnyitásig a résztvevők nem nyithatják meg és nem küldhetnek válaszokat.",
+	"conversation_admin_overview_draft_title": "Visszaállítja ezt a beszélgetést piszkozatra?",
+	"conversation_admin_overview_draft_description": "Azonnal rejtve lesz a résztvevők elől. A meglévő szavazatok és vélemények megmaradnak.",
+	"conversation_admin_overview_reopen_title": "Újra megnyitja ezt a beszélgetést?",
+	"conversation_admin_overview_reopen_description": "A résztvevők ismét megnyithatják és válaszokat küldhetnek.",
+	"conversation_admin_overview_open_title": "Megnyitja ezt a beszélgetést?",
+	"conversation_admin_overview_open_description": "A résztvevők megnyithatják és válaszokat küldhetnek.",
+	"conversation_admin_overview_destinations": "A beszélgetés hivatkozásai",
+	"conversation_admin_overview_open_voting": "Szavazás megnyitása",
+	"conversation_admin_overview_copy_voting": "Szavazási hivatkozás másolása",
+	"conversation_admin_overview_copy_failed": "Az automatikus másolás sikertelen. Jelölje ki és másolja ki az alábbi szavazási URL-t.",
+	"conversation_admin_overview_voting_url": "Kanonikus szavazási URL",
+	"conversation_admin_overview_report_availability": "A nyilvános jelentés a nyilvános beszélgetések megnyitásától érhető el, a lezárásuk után is.",
+	"conversation_admin_overview_all_opinions": "Összes vélemény megtekintése"
+}

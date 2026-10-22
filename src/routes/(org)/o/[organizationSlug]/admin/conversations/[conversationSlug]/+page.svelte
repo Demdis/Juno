@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
@@ -20,6 +21,7 @@
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Textarea } from '$lib/components/ui/textarea';
+	import { Input } from '$lib/components/ui/input';
 	import {
 		predefinedStatementRejections,
 		type StatementRejectionType
@@ -34,6 +36,8 @@
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import XIcon from '@lucide/svelte/icons/x';
+	import CopyIcon from '@lucide/svelte/icons/copy';
+	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import { LayerCake, Svg } from 'layercake';
 	import type { PageProps } from './$types';
 
@@ -69,7 +73,29 @@
 		return [start, Math.max(start + 1, activityTimeline.at(-1)?.at ?? start)];
 	});
 	const pendingStatements = $derived(data.pendingStatements);
-	const pendingStatementList = $derived(data.pendingStatementList);
+	const inventoryPath = $derived(
+		`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/statements` as `/o/${string}/admin/conversations/${string}/statements`
+	);
+	const publicReportAvailable = $derived(
+		data.conversation.accessMode !== 'private' &&
+			(data.conversation.status === 'open' || data.conversation.status === 'closed')
+	);
+	let votingCopyState = $state<'idle' | 'copied' | 'failed'>('idle');
+	let votingLinkOrigin = $state('');
+	const canonicalVotingUrl = $derived(
+		votingLinkOrigin
+			? new URL(conversationParticipantPath, votingLinkOrigin).href
+			: conversationParticipantPath
+	);
+	async function copyVotingLink() {
+		votingLinkOrigin = window.location.origin;
+		try {
+			await navigator.clipboard.writeText(canonicalVotingUrl);
+			votingCopyState = 'copied';
+		} catch {
+			votingCopyState = 'failed';
+		}
+	}
 	const currentStatement = $derived(
 		pendingStatements.length > 0
 			? pendingStatements[queueIndex % pendingStatements.length]
@@ -86,6 +112,19 @@
 		rejectionType = suggestedRejectionType;
 		rejecting = true;
 	}
+
+	const rejectionLabels = {
+		hate_speech: m.conversation_admin_moderation_reason_hate_speech,
+		vulgar: m.conversation_admin_moderation_reason_vulgar,
+		oppressive_ideology: m.conversation_admin_moderation_reason_oppressive_ideology,
+		dignity_attack: m.conversation_admin_moderation_reason_dignity_attack,
+		question: m.conversation_admin_moderation_reason_question,
+		duplicate: m.conversation_admin_moderation_reason_duplicate,
+		not_yes_no: m.conversation_admin_moderation_reason_not_yes_no,
+		off_topic: m.conversation_admin_moderation_reason_off_topic,
+		not_original: m.conversation_admin_moderation_reason_not_original,
+		unclear: m.conversation_admin_moderation_reason_unclear
+	};
 
 	const handleModeration: SubmitFunction = () => {
 		return async ({ result, update }) => {
@@ -153,31 +192,29 @@
 	const lifecycleConfirmation = $derived.by(() => {
 		if (confirmingLifecycle === 'close') {
 			return {
-				title: 'Close this conversation?',
-				description:
-					'Participants will no longer be able to open it or submit responses until it is reopened.',
+				title: m.conversation_admin_overview_close_title(),
+				description: m.conversation_admin_overview_close_description(),
 				confirmLabel: m.conversation_admin_lifecycle_close_action()
 			};
 		}
 		if (confirmingLifecycle === 'draft') {
 			return {
-				title: 'Return this conversation to draft?',
-				description:
-					'It will be hidden from participants immediately. Existing votes and statements are kept.',
+				title: m.conversation_admin_overview_draft_title(),
+				description: m.conversation_admin_overview_draft_description(),
 				confirmLabel: m.conversation_admin_lifecycle_draft_action()
 			};
 		}
 		if (confirmingLifecycle === 'open' && data.conversation.status === 'closed') {
 			return {
-				title: 'Reopen this conversation?',
-				description: 'Participants will be able to open it and submit responses again.',
+				title: m.conversation_admin_overview_reopen_title(),
+				description: m.conversation_admin_overview_reopen_description(),
 				confirmLabel: m.conversation_admin_lifecycle_reopen_action()
 			};
 		}
 		if (confirmingLifecycle === 'open') {
 			return {
-				title: 'Open this conversation?',
-				description: 'Participants will be able to open it and submit responses.',
+				title: m.conversation_admin_overview_open_title(),
+				description: m.conversation_admin_overview_open_description(),
 				confirmLabel: m.conversation_admin_lifecycle_open_action()
 			};
 		}
@@ -196,7 +233,92 @@
 	<input type="hidden" name="expectedUpdatedAt" value={data.conversation.updatedAt} />
 {/snippet}
 
-<Card.Root class="mt-8">
+<section class="mt-6" aria-label={m.conversation_admin_overview_destinations()}>
+	<div class="flex flex-wrap items-center gap-3">
+		<div class="flex flex-wrap items-center gap-2">
+			<Button href={conversationParticipantPath}>
+				{m.conversation_admin_overview_open_voting()}
+				<ExternalLinkIcon data-icon="inline-end" />
+			</Button>
+			<Button
+				type="button"
+				variant="outline"
+				onclick={copyVotingLink}
+				aria-label={m.conversation_admin_overview_copy_voting()}
+			>
+				<CopyIcon data-icon="inline-start" />
+				{votingCopyState === 'copied'
+					? m.conversation_admin_link_copied_action()
+					: m.conversation_admin_link_copy_action()}
+			</Button>
+		</div>
+		{#if publicReportAvailable}
+			<Button href={`${conversationParticipantPath}/report`}>
+				{m.conversation_report_view_public()}
+				<ExternalLinkIcon data-icon="inline-end" />
+			</Button>
+		{:else}
+			<Button disabled>{m.conversation_report_view_public()}</Button>
+		{/if}
+	</div>
+	<p
+		class="mt-2 text-sm text-muted-foreground"
+		role="status"
+		class:text-destructive={votingCopyState === 'failed'}
+	>
+		{votingCopyState === 'copied'
+			? m.conversation_admin_link_copied_feedback()
+			: votingCopyState === 'failed'
+				? m.conversation_admin_overview_copy_failed()
+				: ''}
+	</p>
+	{#if votingCopyState === 'failed'}
+		<div class="mt-2 max-w-xl space-y-2">
+			<label for="canonical-voting-url" class="text-sm font-medium"
+				>{m.conversation_admin_overview_voting_url()}</label
+			>
+			<Input
+				id="canonical-voting-url"
+				value={canonicalVotingUrl}
+				readonly
+				onfocus={(event) => event.currentTarget.select()}
+			/>
+		</div>
+	{/if}
+	{#if !publicReportAvailable}
+		<p class="text-xs text-muted-foreground">
+			{m.conversation_admin_overview_report_availability()}
+		</p>
+	{/if}
+	{#if data.permissions.canReadSources}
+		<Dialog.Root>
+			<Dialog.Trigger
+				class="mt-3 inline-flex min-h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+			>
+				{m.conversation_admin_link_title()}
+			</Dialog.Trigger>
+			<Dialog.Content class="max-h-[90svh] overflow-y-auto sm:max-w-xl">
+				<Dialog.Header>
+					<Dialog.Title>{m.conversation_admin_link_title()}</Dialog.Title>
+					<Dialog.Description>{m.conversation_admin_link_description()}</Dialog.Description>
+				</Dialog.Header>
+				<ConversationLinkBuilder
+					basePath={conversationParticipantPath}
+					mode={{ kind: 'select', sources: data.activeSources }}
+				/>
+			</Dialog.Content>
+		</Dialog.Root>
+	{/if}
+	{#if data.conversationPermissions.canReadStatements}
+		<a
+			href={resolve(inventoryPath)}
+			class="mt-3 ml-3 inline-flex rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
+			>{m.conversation_admin_overview_all_opinions()}</a
+		>
+	{/if}
+</section>
+
+<Card.Root class="mt-6 gap-3 py-4">
 	<Card.Header>
 		<Card.Title>{m.conversation_admin_lifecycle_title()}</Card.Title>
 		<Card.Description>
@@ -216,21 +338,21 @@
 			{/if}
 			<div class="flex flex-wrap gap-2">
 				{#if data.conversation.status === 'draft'}
-					<Button type="button" onclick={() => (confirmingLifecycle = 'open')}
+					<Button type="button" variant="outline" onclick={() => (confirmingLifecycle = 'open')}
 						>{m.conversation_admin_lifecycle_open_action()}</Button
 					>
 					<Button type="button" variant="outline" onclick={() => (confirmingLifecycle = 'close')}
 						>{m.conversation_admin_lifecycle_close_action()}</Button
 					>
 				{:else if data.conversation.status === 'open'}
-					<Button type="button" onclick={() => (confirmingLifecycle = 'close')}
+					<Button type="button" variant="outline" onclick={() => (confirmingLifecycle = 'close')}
 						>{m.conversation_admin_lifecycle_close_action()}</Button
 					>
 					<Button type="button" variant="outline" onclick={() => (confirmingLifecycle = 'draft')}
 						>{m.conversation_admin_lifecycle_draft_action()}</Button
 					>
 				{:else if data.conversation.status === 'closed'}
-					<Button type="button" onclick={() => (confirmingLifecycle = 'open')}
+					<Button type="button" variant="outline" onclick={() => (confirmingLifecycle = 'open')}
 						>{m.conversation_admin_lifecycle_reopen_action()}</Button
 					>
 				{/if}
@@ -238,99 +360,6 @@
 		</Card.Content>
 	{/if}
 </Card.Root>
-
-{#if data.permissions.canReadSources}
-	<Card.Root class="mt-6">
-		<Card.Header>
-			<Card.Title>{m.conversation_admin_link_title()}</Card.Title>
-			<Card.Description>{m.conversation_admin_link_description()}</Card.Description>
-		</Card.Header>
-		<Card.Content>
-			<ConversationLinkBuilder
-				basePath={conversationParticipantPath}
-				mode={{ kind: 'select', sources: data.activeSources }}
-			/>
-		</Card.Content>
-	</Card.Root>
-{/if}
-
-{#if data.permissions.canReadSources}
-	<Card.Root class="mt-6">
-		<Card.Header>
-			<Card.Title>{m.conversation_admin_source_summary_title()}</Card.Title>
-			<Card.Description>{m.conversation_admin_source_summary_description()}</Card.Description>
-		</Card.Header>
-		<Card.Content>
-			{#if data.sourceSummary.length === 0}
-				<p class="text-sm text-muted-foreground">
-					{m.conversation_admin_source_summary_empty()}
-				</p>
-			{:else}
-				<div class="overflow-x-auto rounded-md border">
-					<Table.Root>
-						<Table.Header>
-							<Table.Row>
-								<Table.Head>{m.conversation_admin_source_summary_source()}</Table.Head>
-								<Table.Head class="text-right"
-									>{m.conversation_admin_source_summary_arrived()}</Table.Head
-								>
-								<Table.Head class="text-right"
-									>{m.conversation_admin_source_summary_new()}</Table.Head
-								>
-								<Table.Head class="text-right"
-									>{m.conversation_admin_source_summary_existing()}</Table.Head
-								>
-								<Table.Head class="text-right"
-									>{m.conversation_admin_source_summary_voters()}</Table.Head
-								>
-								<Table.Head class="text-right"
-									>{m.conversation_admin_source_summary_votes()}</Table.Head
-								>
-							</Table.Row>
-						</Table.Header>
-						<Table.Body>
-							{#each data.sourceSummary as source (source.sourceId)}
-								<Table.Row>
-									<Table.Cell>
-										<div class="flex items-center gap-2">
-											<div>
-												<p class="font-medium">{source.name}</p>
-												<code class="text-xs text-muted-foreground">{source.slug}</code>
-											</div>
-											<Badge variant={source.status === 'active' ? 'default' : 'secondary'}>
-												{source.status === 'active'
-													? m.organization_sources_active()
-													: m.organization_sources_disabled()}
-											</Badge>
-										</div>
-									</Table.Cell>
-									<Table.Cell class="text-right tabular-nums"
-										>{formatNumber(source.arrivedParticipants)}</Table.Cell
-									>
-									<Table.Cell class="text-right tabular-nums"
-										>{formatNumber(source.newParticipants)}</Table.Cell
-									>
-									<Table.Cell class="text-right tabular-nums"
-										>{formatNumber(source.arrivedParticipants - source.newParticipants)}</Table.Cell
-									>
-									<Table.Cell class="text-right tabular-nums"
-										>{formatNumber(source.votingParticipants)}</Table.Cell
-									>
-									<Table.Cell class="text-right tabular-nums"
-										>{formatNumber(source.validVotes)}</Table.Cell
-									>
-								</Table.Row>
-							{/each}
-						</Table.Body>
-					</Table.Root>
-				</div>
-				<p class="mt-3 text-xs text-muted-foreground">
-					{m.conversation_admin_source_summary_help()}
-				</p>
-			{/if}
-		</Card.Content>
-	</Card.Root>
-{/if}
 
 {#if lifecycleConfirmation && confirmingLifecycle}
 	<Dialog.Root
@@ -358,47 +387,17 @@
 {/if}
 
 <section
-	class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+	class="mt-6 rounded-xl border bg-muted/20 px-4 py-3"
 	aria-label={m.organization_admin_conversation_summary()}
 >
-	<Card.Root>
-		<Card.Header class="pb-2"
-			><Card.Description>{m.organization_admin_table_statements()}</Card.Description></Card.Header
-		>
-		<Card.Content
-			><p class="text-3xl font-semibold tabular-nums">
-				{formatNumber(data.conversation.statementCount)}
-			</p></Card.Content
-		>
-	</Card.Root>
-	<Card.Root>
-		<Card.Header class="pb-2"
-			><Card.Description>{m.organization_admin_pending_review()}</Card.Description></Card.Header
-		>
-		<Card.Content
-			><p class="text-3xl font-semibold tabular-nums">
-				{formatNumber(data.conversation.pendingStatementCount)}
-			</p></Card.Content
-		>
-	</Card.Root>
-	<Card.Root>
-		<Card.Header class="pb-2"
-			><Card.Description>{m.organization_admin_votes()}</Card.Description></Card.Header
-		>
-		<Card.Content
-			><p class="text-3xl font-semibold tabular-nums">
-				{formatNumber(data.conversation.voteCount)}
-			</p></Card.Content
-		>
-	</Card.Root>
-	<Card.Root>
-		<Card.Header class="pb-2"><Card.Description>Participants</Card.Description></Card.Header>
-		<Card.Content
-			><p class="text-3xl font-semibold tabular-nums">
-				{formatNumber(data.conversation.participantCount)}
-			</p></Card.Content
-		>
-	</Card.Root>
+	<dl class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+		{#each [{ label: m.organization_admin_table_statements(), value: data.conversation.statementCount }, { label: m.organization_admin_pending_review(), value: data.conversation.pendingStatementCount }, { label: m.organization_admin_votes(), value: data.conversation.voteCount }, { label: m.organization_admin_activity_metric_participants(), value: data.conversation.participantCount }] as counter (counter.label)}
+			<div>
+				<dt class="text-xs text-muted-foreground">{counter.label}</dt>
+				<dd class="mt-1 text-xl font-semibold tabular-nums">{formatNumber(counter.value)}</dd>
+			</div>
+		{/each}
+	</dl>
 </section>
 
 <Card.Root class="mt-6">
@@ -519,6 +518,7 @@
 			<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 				<div>
 					<Card.Title>{m.organization_admin_review_title()}</Card.Title>
+
 					<Card.Description class="mt-1">
 						{m.organization_admin_review_description()}
 					</Card.Description>
@@ -625,13 +625,17 @@
 								<div>
 									<p class="text-sm font-semibold">{m.organization_admin_reject_question()}</p>
 									<p class="mt-0.5 text-xs text-muted-foreground">
-										Choose a predefined reason, or Other to write your own.
+										{m.conversation_admin_moderation_choose_reason()}
 										{#if currentStatement.moderation?.status === 'complete' && currentStatement.moderation.verdict !== 'ok'}
 											{m.organization_admin_moderation_ai_suggested_reason()}
 										{/if}
 									</p>
 								</div>
-								<div class="flex flex-wrap gap-2" role="group" aria-label="Rejection reason">
+								<div
+									class="flex flex-wrap gap-2"
+									role="group"
+									aria-label={m.conversation_admin_moderation_reason_label()}
+								>
 									{#each predefinedStatementRejections as reason (reason.type)}
 										<Button
 											type="button"
@@ -640,7 +644,7 @@
 											aria-pressed={rejectionType === reason.type}
 											onclick={() => (rejectionType = reason.type)}
 										>
-											{reason.label}
+											{rejectionLabels[reason.type]()}
 										</Button>
 									{/each}
 									<Button
@@ -650,11 +654,13 @@
 										aria-pressed={rejectionType === 'other'}
 										onclick={() => (rejectionType = 'other')}
 									>
-										Other
+										{m.conversation_admin_moderation_other()}
 									</Button>
 								</div>
 								{#if rejectionType === 'other'}
-									<label for="rejection-comment" class="text-sm font-medium">Comment</label>
+									<label for="rejection-comment" class="text-sm font-medium"
+										>{m.conversation_admin_moderation_comment()}</label
+									>
 									<Textarea
 										id="rejection-comment"
 										name="rejectionComment"
@@ -721,33 +727,6 @@
 	</Card.Root>
 {/if}
 
-{#if pendingStatementList.length > 0}
-	<Card.Root class="mt-6">
-		<Card.Header>
-			<Card.Title>{m.organization_admin_pending_review()}</Card.Title>
-			<Card.Description>{m.organization_admin_review_description()}</Card.Description>
-		</Card.Header>
-		<Card.Content>
-			<div class="grid gap-2">
-				{#each pendingStatementList as statement, index (`${statement.id}-${index}`)}
-					<article class="rounded-lg border px-4 py-3">
-						<p class="text-sm font-medium">
-							<span class="mr-1.5 text-muted-foreground tabular-nums">#{statement.number}</span>
-							{statement.body}
-						</p>
-						<div class="mt-1.5">
-							<StatementModerationBadge moderation={statement.moderation} reviewed={false} />
-						</div>
-						<p class="mt-1 text-xs text-muted-foreground">
-							{m.organization_admin_submitted_date({ date: formatDate(statement.createdAt) })}
-						</p>
-					</article>
-				{/each}
-			</div>
-		</Card.Content>
-	</Card.Root>
-{/if}
-
 <Card.Root class="mt-6">
 	<Card.Header>
 		<Card.Title>{m.organization_admin_configuration_title()}</Card.Title>
@@ -807,3 +786,81 @@
 		</dl>
 	</Card.Content>
 </Card.Root>
+
+{#if data.permissions.canReadSources}
+	<Card.Root class="mt-6">
+		<Card.Header>
+			<Card.Title>{m.conversation_admin_source_summary_title()}</Card.Title>
+			<Card.Description>{m.conversation_admin_source_summary_description()}</Card.Description>
+		</Card.Header>
+		<Card.Content>
+			{#if data.sourceSummary.length === 0}
+				<p class="text-sm text-muted-foreground">
+					{m.conversation_admin_source_summary_empty()}
+				</p>
+			{:else}
+				<div class="overflow-x-auto rounded-md border">
+					<Table.Root>
+						<Table.Header>
+							<Table.Row>
+								<Table.Head>{m.conversation_admin_source_summary_source()}</Table.Head>
+								<Table.Head class="text-right"
+									>{m.conversation_admin_source_summary_arrived()}</Table.Head
+								>
+								<Table.Head class="text-right"
+									>{m.conversation_admin_source_summary_new()}</Table.Head
+								>
+								<Table.Head class="text-right"
+									>{m.conversation_admin_source_summary_existing()}</Table.Head
+								>
+								<Table.Head class="text-right"
+									>{m.conversation_admin_source_summary_voters()}</Table.Head
+								>
+								<Table.Head class="text-right"
+									>{m.conversation_admin_source_summary_votes()}</Table.Head
+								>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each data.sourceSummary as source (source.sourceId)}
+								<Table.Row>
+									<Table.Cell>
+										<div class="flex items-center gap-2">
+											<div>
+												<p class="font-medium">{source.name}</p>
+												<code class="text-xs text-muted-foreground">{source.slug}</code>
+											</div>
+											<Badge variant={source.status === 'active' ? 'default' : 'secondary'}>
+												{source.status === 'active'
+													? m.organization_sources_active()
+													: m.organization_sources_disabled()}
+											</Badge>
+										</div>
+									</Table.Cell>
+									<Table.Cell class="text-right tabular-nums"
+										>{formatNumber(source.arrivedParticipants)}</Table.Cell
+									>
+									<Table.Cell class="text-right tabular-nums"
+										>{formatNumber(source.newParticipants)}</Table.Cell
+									>
+									<Table.Cell class="text-right tabular-nums"
+										>{formatNumber(source.arrivedParticipants - source.newParticipants)}</Table.Cell
+									>
+									<Table.Cell class="text-right tabular-nums"
+										>{formatNumber(source.votingParticipants)}</Table.Cell
+									>
+									<Table.Cell class="text-right tabular-nums"
+										>{formatNumber(source.validVotes)}</Table.Cell
+									>
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
+				</div>
+				<p class="mt-3 text-xs text-muted-foreground">
+					{m.conversation_admin_source_summary_help()}
+				</p>
+			{/if}
+		</Card.Content>
+	</Card.Root>
+{/if}

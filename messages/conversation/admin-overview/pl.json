@@ -1,0 +1,18 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_overview_close_title": "Zamknąć tę rozmowę?",
+	"conversation_admin_overview_close_description": "Uczestnicy nie będą mogli jej otworzyć ani przesyłać odpowiedzi, dopóki nie zostanie ponownie otwarta.",
+	"conversation_admin_overview_draft_title": "Przywrócić tę rozmowę do wersji roboczej?",
+	"conversation_admin_overview_draft_description": "Zostanie natychmiast ukryta przed uczestnikami. Dotychczasowe głosy i opinie zostaną zachowane.",
+	"conversation_admin_overview_reopen_title": "Ponownie otworzyć tę rozmowę?",
+	"conversation_admin_overview_reopen_description": "Uczestnicy znów będą mogli ją otwierać i przesyłać odpowiedzi.",
+	"conversation_admin_overview_open_title": "Otworzyć tę rozmowę?",
+	"conversation_admin_overview_open_description": "Uczestnicy będą mogli ją otwierać i przesyłać odpowiedzi.",
+	"conversation_admin_overview_destinations": "Odnośniki rozmowy",
+	"conversation_admin_overview_open_voting": "Otwórz głosowanie",
+	"conversation_admin_overview_copy_voting": "Kopiuj link do głosowania",
+	"conversation_admin_overview_copy_failed": "Nie udało się skopiować automatycznie. Zaznacz i skopiuj poniższy adres głosowania.",
+	"conversation_admin_overview_voting_url": "Kanoniczny adres głosowania",
+	"conversation_admin_overview_report_availability": "Raport publiczny jest dostępny dla rozmów publicznych od ich otwarcia, również po zamknięciu.",
+	"conversation_admin_overview_all_opinions": "Zobacz wszystkie opinie"
+}

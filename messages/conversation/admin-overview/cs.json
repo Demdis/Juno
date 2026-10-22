@@ -1,0 +1,18 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_overview_close_title": "Uzavřít tuto konverzaci?",
+	"conversation_admin_overview_close_description": "Účastníci ji nebudou moci otevřít ani odesílat odpovědi, dokud nebude znovu otevřena.",
+	"conversation_admin_overview_draft_title": "Vrátit tuto konverzaci do konceptu?",
+	"conversation_admin_overview_draft_description": "Účastníkům se ihned skryje. Dosavadní hlasy a názory zůstanou zachovány.",
+	"conversation_admin_overview_reopen_title": "Znovu otevřít tuto konverzaci?",
+	"conversation_admin_overview_reopen_description": "Účastníci ji budou moci znovu otevřít a odesílat odpovědi.",
+	"conversation_admin_overview_open_title": "Otevřít tuto konverzaci?",
+	"conversation_admin_overview_open_description": "Účastníci ji budou moci otevřít a odesílat odpovědi.",
+	"conversation_admin_overview_destinations": "Odkazy konverzace",
+	"conversation_admin_overview_open_voting": "Otevřít hlasování",
+	"conversation_admin_overview_copy_voting": "Kopírovat odkaz na hlasování",
+	"conversation_admin_overview_copy_failed": "Automatické kopírování se nezdařilo. Vyberte a zkopírujte níže uvedenou adresu hlasování.",
+	"conversation_admin_overview_voting_url": "Kanonická adresa hlasování",
+	"conversation_admin_overview_report_availability": "Veřejná zpráva je dostupná u veřejných konverzací od jejich otevření, a to i po uzavření.",
+	"conversation_admin_overview_all_opinions": "Zobrazit všechny názory"
+}

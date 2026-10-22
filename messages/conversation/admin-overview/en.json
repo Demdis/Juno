@@ -1,0 +1,18 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_overview_close_title": "Close this conversation?",
+	"conversation_admin_overview_close_description": "Participants will no longer be able to open it or submit responses until it is reopened.",
+	"conversation_admin_overview_draft_title": "Return this conversation to draft?",
+	"conversation_admin_overview_draft_description": "It will be hidden from participants immediately. Existing votes and statements are kept.",
+	"conversation_admin_overview_reopen_title": "Reopen this conversation?",
+	"conversation_admin_overview_reopen_description": "Participants will be able to open it and submit responses again.",
+	"conversation_admin_overview_open_title": "Open this conversation?",
+	"conversation_admin_overview_open_description": "Participants will be able to open it and submit responses.",
+	"conversation_admin_overview_destinations": "Conversation destinations",
+	"conversation_admin_overview_open_voting": "Open voting",
+	"conversation_admin_overview_copy_voting": "Copy voting link",
+	"conversation_admin_overview_copy_failed": "Could not copy automatically. Select and copy the voting URL below.",
+	"conversation_admin_overview_voting_url": "Canonical voting URL",
+	"conversation_admin_overview_report_availability": "The public report is available for public conversations once opened, including after closing.",
+	"conversation_admin_overview_all_opinions": "View all opinions"
+}

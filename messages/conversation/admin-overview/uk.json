@@ -1,0 +1,18 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_overview_close_title": "Закрити це обговорення?",
+	"conversation_admin_overview_close_description": "Учасники не зможуть відкрити його чи надсилати відповіді, доки його не буде відкрито знову.",
+	"conversation_admin_overview_draft_title": "Повернути це обговорення до чернетки?",
+	"conversation_admin_overview_draft_description": "Його буде негайно приховано від учасників. Наявні голоси та думки збережуться.",
+	"conversation_admin_overview_reopen_title": "Відкрити це обговорення знову?",
+	"conversation_admin_overview_reopen_description": "Учасники знову зможуть відкривати його й надсилати відповіді.",
+	"conversation_admin_overview_open_title": "Відкрити це обговорення?",
+	"conversation_admin_overview_open_description": "Учасники зможуть відкривати його й надсилати відповіді.",
+	"conversation_admin_overview_destinations": "Посилання обговорення",
+	"conversation_admin_overview_open_voting": "Відкрити голосування",
+	"conversation_admin_overview_copy_voting": "Копіювати посилання на голосування",
+	"conversation_admin_overview_copy_failed": "Не вдалося скопіювати автоматично. Виділіть і скопіюйте наведену нижче URL-адресу голосування.",
+	"conversation_admin_overview_voting_url": "Канонічна URL-адреса голосування",
+	"conversation_admin_overview_report_availability": "Публічний звіт доступний для публічних обговорень з моменту відкриття, зокрема й після закриття.",
+	"conversation_admin_overview_all_opinions": "Переглянути всі думки"
+}
