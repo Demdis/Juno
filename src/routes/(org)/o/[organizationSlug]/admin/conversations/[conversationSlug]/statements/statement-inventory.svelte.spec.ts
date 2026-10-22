@@ -110,7 +110,7 @@ describe('opinion list containment and moderation', () => {
 			}
 		}
 	);
-	it('confirms from the list, refreshes canonical data and removes controls after review', async () => {
+	it('confirms from the list, refreshes canonical data and removes all controls after review', async () => {
 		const original = data();
 		const view = await render(Statements, {
 			...routeProps,
@@ -134,6 +134,10 @@ describe('opinion list containment and moderation', () => {
 		});
 		await expect
 			.element(page.getByRole('button', { name: 'Confirm', exact: true }))
+			.not.toBeInTheDocument();
+		// Reviewed opinions are not re-moderated from the list, so Deny disappears as well.
+		await expect
+			.element(page.getByRole('button', { name: 'Deny', exact: true }))
 			.not.toBeInTheDocument();
 	});
 	it('requires a reason from detail and preserves the original wording', async () => {

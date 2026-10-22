@@ -36,6 +36,11 @@
 			(statement) => selectedStatus === 'all' || statement.status === selectedStatus
 		)
 	);
+	// Only pending opinions are moderated from the list; reviewed ones are changed from their page.
+	const showActions = $derived(
+		data.conversationPermissions.canModerate &&
+			filteredStatements.some((statement) => statement.status === 'draft')
+	);
 	const statusLabel = (status: string) =>
 		status === 'draft'
 			? m.organization_statement_status_pending()
@@ -108,9 +113,11 @@
 					<Table.Head class="w-52 text-xs font-medium text-muted-foreground"
 						>{m.organization_admin_table_status()}</Table.Head
 					>
-					<Table.Head class="w-64 pr-4 text-right text-xs font-medium text-muted-foreground">
-						<span class="sr-only">{m.organization_admin_table_actions()}</span>
-					</Table.Head>
+					{#if showActions}
+						<Table.Head class="w-64 pr-4 text-right text-xs font-medium text-muted-foreground">
+							<span class="sr-only">{m.organization_admin_table_actions()}</span>
+						</Table.Head>
+					{/if}
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
@@ -150,26 +157,36 @@
 								<Badge variant={statusVariant(statement.status)} class="capitalize">
 									{statusLabel(statement.status)}
 								</Badge>
-								<StatementModerationBadge
-									moderation={statement.moderation}
-									reviewed={statement.status !== 'draft'}
-								/>
+								<!-- Reviewed rows mention AI only when an assessment exists. -->
+								{#if statement.status === 'draft' || statement.moderation}
+									<StatementModerationBadge
+										moderation={statement.moderation}
+										reviewed={statement.status !== 'draft'}
+									/>
+								{/if}
 							</div>
 						</Table.Cell>
-						<Table.Cell class="py-3 pr-4 whitespace-normal">
-							<StatementModerationControls
-								organizationSlug={data.organization.slug}
-								conversationSlug={data.conversation.slug}
-								statementId={statement.id}
-								number={statement.number}
-								status={statement.status}
-								canModerate={data.conversationPermissions.canModerate}
-							/>
-						</Table.Cell>
+						{#if showActions}
+							<Table.Cell class="py-3 pr-4 whitespace-normal">
+								{#if statement.status === 'draft'}
+									<StatementModerationControls
+										organizationSlug={data.organization.slug}
+										conversationSlug={data.conversation.slug}
+										statementId={statement.id}
+										number={statement.number}
+										status={statement.status}
+										canModerate={data.conversationPermissions.canModerate}
+									/>
+								{/if}
+							</Table.Cell>
+						{/if}
 					</Table.Row>
 				{:else}
 					<Table.Row>
-						<Table.Cell colspan={4} class="h-28 text-center text-muted-foreground">
+						<Table.Cell
+							colspan={showActions ? 4 : 3}
+							class="h-28 text-center text-muted-foreground"
+						>
 							{m.organization_admin_no_statements()}
 						</Table.Cell>
 					</Table.Row>
