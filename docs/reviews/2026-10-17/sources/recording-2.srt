@@ -1,0 +1,2963 @@
+1
+00:00:01,520 --> 00:00:05,840
+Speaker 2: No na ten fall aby to dávalo zmysel v tomto vstup analýza
+
+2
+00:00:05,920 --> 00:00:13,600
+Speaker 2: vystup. Smysl, že každý z tobou je relevantný maximálne pre dva,
+
+3
+00:00:13,600 --> 00:00:14,640
+Speaker 2: za fáze stych
+
+4
+00:00:14,640 --> 00:00:18,960
+Speaker 1: troch. Možno to potom, Ja si by som nerhodil to, že ti
+
+5
+00:00:18,960 --> 00:00:21,920
+Speaker 1: tá by sa budú inak zobrazovať podľa toho, jak si stava.
+
+6
+00:00:21,920 --> 00:00:22,720
+Speaker 1: Preto som hovoril.
+
+7
+00:00:22,800 --> 00:00:22,880
+Speaker 1: To
+
+8
+00:00:22,960 --> 00:00:25,440
+Speaker 2: nie funkčne, že s tím, jakým zámerom tam ideš.
+
+9
+00:00:25,760 --> 00:00:28,240
+Speaker 1: Možno ten overroviu by som keď tak upravil potom.
+
+10
+00:00:28,960 --> 00:00:32,000
+Speaker 1: Prostie keď si na začiatku diskúcia, tak tam aj nezobrazovať, že nemá
+
+11
+00:00:32,080 --> 00:00:36,400
+Speaker 1: žiadne statementy na review alebo nejaké také príčoviny, že z toho, ale
+
+12
+00:00:36,400 --> 00:00:38,640
+Speaker 1: keď nie Tak to nemusíme radí.
+
+13
+00:00:39,120 --> 00:00:39,920
+Speaker 2: OK.
+
+14
+00:00:40,240 --> 00:00:40,560
+Nebo
+
+15
+00:00:40,720 --> 00:00:41,440
+Speaker 1: co ještě to je.
+
+16
+00:00:45,840 --> 00:00:47,680
+Speaker 1: Ty to je dan.
+
+17
+00:00:48,000 --> 00:00:50,240
+Speaker 1: Ty nastaveně jsou OK.
+
+18
+00:00:51,680 --> 00:00:51,840
+Ty
+
+19
+00:00:52,160 --> 00:00:53,440
+Speaker 2: ok, ty ok.
+
+20
+00:00:55,360 --> 00:00:57,120
+Speaker 2: Ten bok si tu nevyršił?
+
+21
+00:00:57,840 --> 00:00:58,640
+Speaker 2: Ten bůh,
+
+22
+00:00:58,640 --> 00:01:01,600
+Speaker 1: że...
+
+23
+00:01:01,600 --> 00:01:02,880
+Speaker 2: Jeszcze raz.
+
+24
+00:01:04,400 --> 00:01:05,280
+Speaker 2: No, co to?
+
+25
+00:01:11,920 --> 00:01:12,320
+Speaker 1: Ty Keď
+
+26
+00:01:12,320 --> 00:01:15,600
+Speaker 2: uloží niečo tam druhý krát, tak si ti to dávno defoto.
+
+27
+00:01:15,680 --> 00:01:18,800
+Speaker 1: Siže je to něco pomení, dám, že uložiť, ono tu vyzerá, že
+
+28
+00:01:18,800 --> 00:01:20,000
+Speaker 1: je to uložené.
+
+29
+00:01:20,000 --> 00:01:22,400
+Speaker 1: Ale zaprve nic mi nepově, že je to uložené a potom, když
+
+30
+00:01:22,560 --> 00:01:25,200
+Speaker 1: jsem znovu uložit, tak to celé resetne.
+
+31
+00:01:26,800 --> 00:01:29,840
+Speaker 1: Ok, čiže to predebila
+
+32
+00:01:30,960 --> 00:01:34,960
+Speaker 1: v nastaveniach niečo uložíme, tak proste refreshnie tu pageu na tom ako
+
+33
+00:01:35,040 --> 00:01:39,680
+Speaker 1: keby aktuálne dáta a zobrazíme confirmačný toast to je všetko.
+
+34
+00:01:40,000 --> 00:01:41,760
+Speaker 2: Aký je rozdiel medzi.
+
+35
+00:01:42,240 --> 00:01:44,800
+Speaker 2: čo znamená verej na neuvedené ešte raz?
+
+36
+00:01:46,960 --> 00:01:50,160
+Speaker 1: To malo byť tak, že ty by si koneckov podľa mňa, že
+
+37
+00:01:50,160 --> 00:01:54,000
+Speaker 1: keď je organizácia, tak klikneš na žuno podkaď podcastka.
+
+38
+00:01:54,080 --> 00:01:57,120
+Speaker 1: Smožep, že zem, čo tam byť, co tam už není Tak by
+
+39
+00:01:57,120 --> 00:02:01,040
+Speaker 1: tam možno mohli byť nejaké momentálne live diskusia.
+
+40
+00:02:01,040 --> 00:02:01,280
+Speaker 2: A
+
+41
+00:02:01,280 --> 00:02:03,440
+Speaker 1: keď je ako keby verejná uvedená, tak
+
+42
+00:02:04,480 --> 00:02:08,080
+Speaker 1: to tam jako vidíš keď je verejné ne uvedená, tak keby dostane
+
+43
+00:02:08,160 --> 00:02:10,720
+Speaker 1: sa len knie, keď máš tu linku, že tam není vylistovaná
+
+44
+00:02:10,880 --> 00:02:11,040
+Speaker 2: a
+
+45
+00:02:11,040 --> 00:02:13,120
+Speaker 1: soukromá je tedy něče.
+
+46
+00:02:13,680 --> 00:02:14,240
+Speaker 2: Okej
+
+47
+00:02:18,560 --> 00:02:22,080
+Speaker 2: dobra,
+
+48
+00:02:22,160 --> 00:02:22,320
+Je
+
+49
+00:02:22,480 --> 00:02:23,840
+Speaker 1: to ok.
+
+50
+00:02:24,160 --> 00:02:26,400
+Speaker 1: No, toto to nemá být.
+
+51
+00:02:26,880 --> 00:02:27,920
+Speaker 1: Nastavení uložení.
+
+52
+00:02:27,920 --> 00:02:31,280
+Speaker 1: Tady bylí na to úplně projže prostě taky pěkný toast se tím
+
+53
+00:02:31,440 --> 00:02:33,600
+Speaker 1: zobrazí ok.
+
+54
+00:02:33,760 --> 00:02:35,040
+Speaker 1: Distín.
+
+55
+00:02:40,240 --> 00:02:40,480
+Should
+
+56
+00:02:40,560 --> 00:02:43,360
+Speaker 2: do a pretty hardly hosty kill.
+
+57
+00:02:59,920 --> 00:03:00,160
+To
+
+58
+00:03:00,160 --> 00:03:03,200
+Speaker 1: najväčšie bolo, že to máme nekých predefinovaných.
+
+59
+00:03:03,680 --> 00:03:09,600
+Speaker 1: Predefinowane zdroje, mamy to takie to.
+
+60
+00:03:32,240 --> 00:03:37,200
+Speaker 1: Ja, dobre, tak toto dopečka Bez dôberí, hostiteľ to tam ma byť
+
+61
+00:03:37,360 --> 00:03:38,080
+Speaker 1: automatický
+
+62
+00:03:38,320 --> 00:03:38,400
+Speaker 2: to
+
+63
+00:03:38,400 --> 00:03:39,440
+Speaker 1: je HTTPS,
+
+64
+00:03:40,400 --> 00:03:41,600
+Speaker 1: tu tam vždycky musí vidat
+
+65
+00:03:42,160 --> 00:03:42,480
+Speaker 2: Okay,
+
+66
+00:03:42,560 --> 00:03:45,200
+Speaker 1: total pečkaka.
+
+67
+00:03:47,440 --> 00:03:49,280
+Speaker 1: To je frame.
+
+68
+00:03:53,600 --> 00:03:54,880
+Speaker 1: Viš?
+
+69
+00:04:15,920 --> 00:04:20,560
+Speaker 1: A toto tížeja zadefinovať, aby sa ti náhodou nemohol hocific do dostať,
+
+70
+00:04:21,440 --> 00:04:24,000
+Speaker 1: aby to mohli udia z prawdy page.
+
+71
+00:04:24,560 --> 00:04:27,840
+Speaker 1: A teraz zdroje sú nože to je celé videnty, že kto to
+
+72
+00:04:27,840 --> 00:04:31,840
+Speaker 1: má robiť.
+
+73
+00:04:31,840 --> 00:04:36,720
+Speaker 1: No chápeš.
+
+74
+00:04:38,000 --> 00:04:38,400
+Ještě
+
+75
+00:04:38,560 --> 00:04:40,960
+Speaker 2: z ty ori to tu může vysoká.
+
+76
+00:04:41,520 --> 00:04:48,160
+Speaker 1: Takže když někdo toto načítá, Tak či je OK, keď to napríklad
+
+77
+00:04:48,320 --> 00:04:51,280
+Speaker 1: ty to dáš len na pravdabočka SK a niekdo si zobere ten
+
+78
+00:04:51,280 --> 00:04:53,600
+Speaker 1: link a dá si to na svoju stránku.
+
+79
+00:04:54,080 --> 00:04:58,640
+Speaker 1: Takže pokiaľ, že ten iFrame sa vie načítať len na stránke pravdy
+
+80
+00:04:58,720 --> 00:04:59,520
+Speaker 1: by to malo by.
+
+81
+00:04:59,600 --> 00:05:00,080
+Speaker 2: Okay. Ale
+
+82
+00:05:00,080 --> 00:05:02,960
+Speaker 1: to sa také debiliny, to veľmi niektorý živote nebude robiť, ale to
+
+83
+00:05:02,960 --> 00:05:03,120
+Speaker 1: by
+
+84
+00:05:03,120 --> 00:05:05,440
+Speaker 2: som... Takže tu máme čariálne robiť.
+
+85
+00:05:05,520 --> 00:05:06,080
+Speaker 1: Je tu.
+
+86
+00:05:06,080 --> 00:05:13,120
+Speaker 1: To by si vypísala ako keby originie, že HTTPS, pravda podcast.
+
+87
+00:05:18,480 --> 00:05:18,960
+Speaker 2: To by
+
+88
+00:05:18,960 --> 00:05:20,720
+Speaker 1: se ani neděšilo.
+
+89
+00:05:21,200 --> 00:05:27,120
+Speaker 1: Dotopečka, Zlužení original, zuží toto to pečko, suži, toto toto préč, aj
+
+90
+00:05:27,200 --> 00:05:27,760
+Speaker 1: toto preč.
+
+91
+00:05:28,080 --> 00:05:32,560
+Speaker 1: Vždycky je to HTTPS, toto mají neriešiť, toto nemá čo být toto.
+
+92
+00:05:32,560 --> 00:05:32,800
+Takže
+
+93
+00:05:32,960 --> 00:05:34,960
+Speaker 2: bytefault to bude služený.
+
+94
+00:05:35,280 --> 00:05:38,160
+Speaker 1: No nie, to prostě nič to tam nebude.
+
+95
+00:05:39,120 --> 00:05:44,240
+Speaker 2: Nížně vidieš, můžeš si někdo skopirować iframe z pravdy city po sebe.
+
+96
+00:05:45,200 --> 00:05:48,800
+Speaker 2: Nejlepšie by default to dáč nevím, to by default je zučený.
+
+97
+00:05:48,880 --> 00:05:52,640
+Speaker 1: Jo možné, ale potom potrebujeme, aby si dáitky zadal tu adresu.
+
+98
+00:05:55,840 --> 00:06:02,480
+Speaker 1: Kami.em. Aby si tam vypisal.
+
+99
+00:06:03,280 --> 00:06:03,600
+Jako
+
+100
+00:06:03,840 --> 00:06:05,920
+Speaker 2: udovku opravdu.
+
+101
+00:06:05,920 --> 00:06:09,040
+Speaker 1: No a potom to zluženie, to jsem si teraz asi není jistý
+
+102
+00:06:09,120 --> 00:06:11,360
+Speaker 1: možno to je to, že
+
+103
+00:06:13,120 --> 00:06:17,040
+Speaker 1: kába zapytact, že máš je noviny bakda potka SK.
+
+104
+00:06:17,360 --> 00:06:20,000
+Speaker 1: A oni tu dajú iba na pravdobodka SK, čo sa má stať,
+
+105
+00:06:20,000 --> 00:06:21,680
+Speaker 1: lebo to není tá istá doména.
+
+106
+00:06:22,000 --> 00:06:24,800
+Speaker 1: Alebo dáš to napravdobodka SK, a oni to dajú na noviny bodka
+
+107
+00:06:24,880 --> 00:06:25,760
+Speaker 1: pravdobodka SK.
+
+108
+00:06:26,240 --> 00:06:26,400
+To
+
+109
+00:06:26,400 --> 00:06:30,080
+Speaker 2: sa nebude wieťať, oni má vždycky svoju matersku domenu, ktorú tu dúkryť
+
+110
+00:06:30,160 --> 00:06:31,200
+Speaker 2: a potom na akú.
+
+111
+00:06:31,200 --> 00:06:32,720
+Speaker 2: si z toho robia, ale sú.
+
+112
+00:06:32,720 --> 00:06:35,360
+Speaker 1: No, ale to, jakože já chápiem, že to také technické věci, ale
+
+113
+00:06:35,360 --> 00:06:36,960
+Speaker 1: na minímšť to není sú často toho.
+
+114
+00:06:36,960 --> 00:06:39,520
+Speaker 1: Ale to ti nevyšlo na samý interesí.
+
+115
+00:06:39,760 --> 00:06:41,760
+Speaker 2: Dáme to by default užia.
+
+116
+00:06:41,920 --> 00:06:42,160
+Speaker 2: Či
+
+117
+00:06:43,440 --> 00:06:45,360
+Speaker 1: vytváraš umiestnenie.
+
+118
+00:06:46,320 --> 00:06:47,200
+Speaker 2: Distribúcia sa bude
+
+119
+00:06:47,280 --> 00:06:49,120
+Speaker 1: volovať, že i frame, to došlo znam,
+
+120
+00:06:49,120 --> 00:06:49,680
+Speaker 2: nie.
+
+121
+00:06:50,000 --> 00:06:55,520
+Speaker 1: Distribúcia bude i frame, žiadne umiestnenie, za každým to bude HTTPS s
+
+122
+00:06:55,520 --> 00:07:00,560
+Speaker 1: tým, že pri vytvorení musí zadať domény, z ktorých to je dostupné
+
+123
+00:07:00,560 --> 00:07:02,320
+Speaker 1: a ty domény sú presné.
+
+124
+00:07:02,320 --> 00:07:02,640
+Speaker 2: Proto
+
+125
+00:07:02,640 --> 00:07:05,600
+Speaker 1: si keteš by to bolo dostupné z noviny podka pravda podcastka a
+
+126
+00:07:05,680 --> 00:07:08,880
+Speaker 1: pravdopodcaja, tak obitve tam musíš dať.
+
+127
+00:07:08,880 --> 00:07:11,680
+Speaker 1: Dobre, a my tam potom ešte musí byť nejakú validáciu.
+
+128
+00:07:11,680 --> 00:07:17,200
+Speaker 1: Aby keď traz, že je pravdopodcajska alebo HTTPS bodka pravdopodcajska, tak nech
+
+129
+00:07:17,360 --> 00:07:18,400
+Speaker 1: to obitve hieno je,
+
+130
+00:07:18,400 --> 00:07:18,960
+Speaker 2: vies.
+
+131
+00:07:20,720 --> 00:07:22,320
+Speaker 1: A teraz a každý tam musí zadať.
+
+132
+00:07:22,320 --> 00:07:22,960
+Speaker 2: Áno.
+
+133
+00:07:22,960 --> 00:07:24,880
+Speaker 1: OK, OK, OK.
+
+134
+00:07:26,160 --> 00:07:27,600
+Speaker 1: Ty zvyšné veci sú OK.
+
+135
+00:07:27,600 --> 00:07:29,840
+Speaker 1: Meno, zdroj.
+
+136
+00:07:30,160 --> 00:07:32,560
+Speaker 1: A kanál si tam ješ prídať.
+
+137
+00:07:32,880 --> 00:07:35,280
+Speaker 1: Tam máme tie dve veci, že aké tvoríš linku,
+
+138
+00:07:36,480 --> 00:07:40,320
+Speaker 1: a prváš linku, tak si vešť ako keby, že kanál, že sa
+
+139
+00:07:40,320 --> 00:07:44,960
+Speaker 1: to trekuje nielen zdroj, ale aj je zdroj dendis,
+
+140
+00:07:44,960 --> 00:07:45,200
+Speaker 2: ale
+
+141
+00:07:45,200 --> 00:07:47,840
+Speaker 1: je kanál Instagram, je kanál Facebook, je kanál inelý a tu sa
+
+142
+00:07:47,840 --> 00:07:50,560
+Speaker 1: tiež trekkuje potom v rámci toho a to je v rámci tých
+
+143
+00:07:50,560 --> 00:07:51,440
+Speaker 1: iframeů.
+
+144
+00:07:51,440 --> 00:07:51,600
+Speaker 2: Takže
+
+145
+00:07:52,160 --> 00:07:54,880
+Speaker 1: to je keby iframe a rovnou tam na džupáť,
+
+146
+00:07:56,000 --> 00:07:58,640
+Speaker 1: čo je ten kanál, odkud to prišlo.
+
+147
+00:08:02,640 --> 00:08:03,680
+Speaker 1: To je zbytočné.
+
+148
+00:08:03,840 --> 00:08:04,880
+Speaker 2: Skvala bychom
+
+149
+00:08:10,480 --> 00:08:15,920
+Speaker 2: Počkej, ale ten kan asi přepravně do toho HTV kodu na iTV
+
+150
+00:08:15,920 --> 00:08:17,040
+Speaker 1: No, I don't must see.
+
+151
+00:08:17,360 --> 00:08:17,680
+tak
+
+152
+00:08:17,680 --> 00:08:19,680
+Speaker 2: to je zbytečné užit.
+
+153
+00:08:20,400 --> 00:08:20,560
+Speaker 1: Tak to
+
+154
+00:08:20,640 --> 00:08:23,600
+Speaker 2: pravdu to bude sděl na Facebooku alebo na Instagrame tak si budou
+
+155
+00:08:23,680 --> 00:08:24,640
+Speaker 2: smerovat na svět.
+
+156
+00:08:24,720 --> 00:08:24,800
+Jo
+
+157
+00:08:24,960 --> 00:08:28,880
+Speaker 1: yeah. přijde iFrame of that page distribute ten kanál.
+
+158
+00:08:28,960 --> 00:08:33,600
+Speaker 2: Ano. Ale zároveň by som spravil to, že názov
+
+159
+00:08:33,920 --> 00:08:34,240
+Speaker 1: na
+
+160
+00:08:35,760 --> 00:08:41,440
+Speaker 2: Ebo bolselect z existujúcich zdrojovím
+
+161
+00:08:41,520 --> 00:08:42,720
+Speaker 1: to povedať ešte raz
+
+162
+00:08:44,000 --> 00:08:47,600
+Speaker 2: no zdroj je pravda.
+
+163
+00:08:48,160 --> 00:08:49,760
+Speaker 2: Hlavně web je pravda
+
+164
+00:08:50,800 --> 00:08:51,920
+Speaker 2: aby sme nemali
+
+165
+00:08:55,040 --> 00:08:58,160
+Speaker 2: různé věci per tu istovací.
+
+166
+00:08:58,800 --> 00:09:02,160
+Speaker 1: No teraz to je tak, ale že za každým musí vytvořit nový
+
+167
+00:09:02,160 --> 00:09:03,760
+Speaker 1: ten itrame per
+
+168
+00:09:04,640 --> 00:09:07,040
+Speaker 1: zra vidíš, toto je napísané?
+
+169
+00:09:07,840 --> 00:09:10,880
+Speaker 1: Script. Dobré, toto niešíme.
+
+170
+00:09:11,200 --> 00:09:12,880
+Speaker 1: Toto nevieme, čo je za.
+
+171
+00:09:13,280 --> 00:09:15,440
+Speaker 1: že sme my, lebo to môže byť viaceré.
+
+172
+00:09:15,920 --> 00:09:17,440
+Speaker 1: Konverzácia, aká to je.
+
+173
+00:09:17,440 --> 00:09:19,120
+Speaker 1: To je slack tej konverzácie.
+
+174
+00:09:20,000 --> 00:09:23,680
+Speaker 1: No a potom je to tento Juno Data Embed a toto.
+
+175
+00:09:24,240 --> 00:09:30,240
+Speaker 1: Je ako keby nejaké ID, nejaká referencia, toho umiestnenia takého, aby sme
+
+176
+00:09:30,240 --> 00:09:34,240
+Speaker 1: potom vedeli zistiť, že aké sú tie adresy, aké je ten zdroj
+
+177
+00:09:34,320 --> 00:09:35,440
+Speaker 1: a neviem to všetko.
+
+178
+00:09:35,440 --> 00:09:38,720
+Speaker 1: Čiže to meno je len pre teba,
+
+179
+00:09:39,920 --> 00:09:42,880
+Speaker 1: aby si prostě videl, čo to je za meno.
+
+180
+00:09:43,440 --> 00:09:45,600
+Speaker 1: To meno možno možná to je dopečka.
+
+181
+00:09:45,600 --> 00:09:48,400
+Speaker 1: To jméno nemá k ničemu nič.
+
+182
+00:09:50,960 --> 00:09:54,000
+Speaker 1: To jméno tam nefiguruje vůbec nako.
+
+183
+00:10:01,600 --> 00:10:01,760
+Ta
+
+184
+00:10:01,840 --> 00:10:06,160
+Speaker 2: poňta je v tom, že každý iframe je by default zdroj.
+
+185
+00:10:08,160 --> 00:10:10,480
+Speaker 1: nebude tu môcť byť Be zdroja.
+
+186
+00:10:12,880 --> 00:10:13,200
+Speaker 2: Nie
+
+187
+00:10:13,280 --> 00:10:15,200
+Speaker 1: každý iFrame musí mať zdroj.
+
+188
+00:10:15,200 --> 00:10:18,720
+Speaker 2: No. Teraz sme mali bez zdroja alebo bez zdroja alebo lenis.
+
+189
+00:10:18,720 --> 00:10:20,080
+Speaker 2: Ale to takto bez zdrojem.
+
+190
+00:10:20,160 --> 00:10:22,560
+Speaker 1: Nabožé každý ifreme musí mať zdroj.
+
+191
+00:10:22,560 --> 00:10:22,720
+Speaker 2: Ale
+
+192
+00:10:22,880 --> 00:10:26,640
+Speaker 1: dajme tam meno, ale môžeme tam dať, že voliteľný popis.
+
+193
+00:10:27,120 --> 00:10:29,840
+Speaker 1: Keď si tam chce niečo napísať aj dompre.
+
+194
+00:10:30,560 --> 00:10:32,480
+Speaker 1: Dobre, no okej.
+
+195
+00:10:42,720 --> 00:10:44,160
+Speaker 1: Toto se bude muset změnit.
+
+196
+00:10:47,680 --> 00:10:50,880
+Speaker 1: Zobedeme toto, ale vím, že jsem začal písať, takže to je Majtu,
+
+197
+00:10:50,960 --> 00:10:52,480
+Speaker 1: lebo to je na Mecku, ale.
+
+198
+00:10:53,120 --> 00:10:55,040
+Speaker 1: Prostie, no miesto tam vyhľadáš.
+
+199
+00:10:55,040 --> 00:10:55,200
+No
+
+200
+00:10:55,200 --> 00:11:00,320
+Speaker 2: my sme náhodou ešte neriešili to, že budú nejaké iframeové zdroje podoba
+
+201
+00:11:00,320 --> 00:11:01,600
+Speaker 2: tých medí.
+
+202
+00:11:01,600 --> 00:11:01,920
+Čo
+
+203
+00:11:01,920 --> 00:11:02,560
+Speaker 1: ty myslíš?
+
+204
+00:11:10,080 --> 00:11:14,720
+Speaker 2: Že sme oddeľovali mechanický zdroj od ambasádovania.
+
+205
+00:11:18,000 --> 00:11:19,600
+Speaker 2: Nerobili sme to?
+
+206
+00:11:19,600 --> 00:11:19,840
+Nie
+
+207
+00:11:19,840 --> 00:11:21,760
+Speaker 1: wiem o čemu hovorí.
+
+208
+00:11:23,040 --> 00:11:28,560
+Speaker 2: Že každý ambasador je zdroj, ale nie každý zdroj je ambasador.
+
+209
+00:11:28,960 --> 00:11:29,280
+Když
+
+210
+00:11:29,280 --> 00:11:30,640
+Speaker 1: se tam to říct?
+
+211
+00:11:30,960 --> 00:11:33,200
+Speaker 2: Že su zdroje.
+
+212
+00:11:34,640 --> 00:11:39,200
+Speaker 2: A jeho součástí jsou ambasádory.
+
+213
+00:11:39,200 --> 00:11:41,680
+Speaker 2: Iframe.
+
+214
+00:11:51,440 --> 00:11:56,080
+Speaker 2: V programatorskom jazyku ale nie v Conception iFrame je v Conception zdroj.
+
+215
+00:11:56,080 --> 00:11:58,480
+Speaker 2: To je zdroj, kterého prichází ludia.
+
+216
+00:11:58,480 --> 00:12:02,240
+Speaker 1: No, to se je nic já nemo.
+
+217
+00:12:03,840 --> 00:12:07,680
+Speaker 1: Tak to vidíš to, co je zdroj je Source.
+
+218
+00:12:07,680 --> 00:12:08,880
+Speaker 1: Odkiaľ to prišlo.
+
+219
+00:12:13,200 --> 00:12:16,320
+Speaker 1: Dosprávilo, že tam nikto priška hlasoval.
+
+220
+00:12:16,480 --> 00:12:20,560
+Speaker 1: A to môže byť taki cesty nineframe, alebo je to od nás.
+
+221
+00:12:20,880 --> 00:12:21,440
+Speaker 2: To je jedno
+
+222
+00:12:21,760 --> 00:12:23,280
+Speaker 1: zdroj jako zdroj.
+
+223
+00:12:23,600 --> 00:12:25,680
+Speaker 1: A potom je separatná věc su kanálu.
+
+224
+00:12:26,240 --> 00:12:27,600
+Speaker 2: Ale to podívat.
+
+225
+00:12:27,600 --> 00:12:27,840
+Speaker 2: Ano,
+
+226
+00:12:27,840 --> 00:12:29,840
+Speaker 1: ale iframe není zdroj.
+
+227
+00:12:31,040 --> 00:12:31,360
+Ač
+
+228
+00:12:31,440 --> 00:12:32,080
+Speaker 2: je i frame.
+
+229
+00:12:32,080 --> 00:12:32,320
+Ty
+
+230
+00:12:32,320 --> 00:12:35,120
+Speaker 1: můžeš mať klube dajme tomu, že robiť sprawdav.
+
+231
+00:12:35,360 --> 00:12:38,000
+Speaker 1: A dohodne sa na tom, že oni si to dajú na stránku.
+
+232
+00:12:38,000 --> 00:12:38,160
+A
+
+233
+00:12:38,160 --> 00:12:38,400
+Speaker 2: majú
+
+234
+00:12:38,480 --> 00:12:41,600
+Speaker 1: to byframe a dá sa, že ten iframe má ich zdroj.
+
+235
+00:12:41,600 --> 00:12:41,760
+Speaker 2: Aby
+
+236
+00:12:41,840 --> 00:12:43,200
+Speaker 1: keď hlásovali, tak vieš.
+
+237
+00:12:43,200 --> 00:12:46,560
+Speaker 1: Ale zároveň sa s nimi dohodne, že vieš čo, postnite na styka
+
+238
+00:12:46,560 --> 00:12:47,680
+Speaker 1: aj na socky.
+
+239
+00:12:47,680 --> 00:12:53,520
+Speaker 1: Ale na slodkách tá linka bude na našu diskusiu na dni sa
+
+240
+00:12:53,760 --> 00:12:56,000
+Speaker 1: na čuno hostovaná.
+
+241
+00:12:56,480 --> 00:12:59,760
+Speaker 1: Ale ten link bude mať váš zdroj.
+
+242
+00:13:00,240 --> 00:13:00,480
+To
+
+243
+00:13:00,480 --> 00:13:01,920
+Speaker 2: môže vapadlo.
+
+244
+00:13:01,920 --> 00:13:03,840
+Speaker 1: Lebo preto vím iFremme není zdroj.
+
+245
+00:13:03,920 --> 00:13:04,000
+Speaker 1: Takže
+
+246
+00:13:04,240 --> 00:13:07,440
+Speaker 2: nenapadlo, že to bolo vôbec taká eventualita.
+
+247
+00:13:07,440 --> 00:13:09,840
+Speaker 1: Ja nehovorím, že sa to stane, hovorím čo sa tu deje.
+
+248
+00:13:09,840 --> 00:13:10,560
+Speaker 1: IFREM není zd
+
+249
+00:13:14,240 --> 00:13:18,320
+Speaker 1: Zroz je, odkiaľ prišiel ten človek, odkiaľ hlasoval ten človek.
+
+250
+00:13:18,320 --> 00:13:21,680
+Speaker 1: A či už hlasoval aj na dúlia, alebo tu safermi jedno.
+
+251
+00:13:21,680 --> 00:13:25,200
+Speaker 1: Tam ide prosté o to, jaký zdroj je nastavený na to místo,
+
+252
+00:13:25,200 --> 00:13:26,400
+Speaker 1: odkle hlasoval.
+
+253
+00:13:26,400 --> 00:13:27,120
+Speaker 2: Ano ale
+
+254
+00:13:36,400 --> 00:13:38,160
+Speaker 2: je zdroj pravda.
+
+255
+00:13:38,800 --> 00:13:44,720
+Speaker 2: Tak počítame s tým, že všetky hlásy, ktoré príjdu cez zdroj pravda
+
+256
+00:13:44,720 --> 00:13:47,040
+Speaker 2: sú cez iFrame ktorý je napravde.
+
+257
+00:13:47,200 --> 00:13:52,480
+Speaker 1: Prečo nemusí to taki, čo budú mať na napravde na článku linku
+
+258
+00:13:52,480 --> 00:13:56,720
+Speaker 1: si chceš pozrieť viac, jakože report si chceš pozrieť?
+
+259
+00:13:56,720 --> 00:13:58,960
+Speaker 2: Tak presmerujeme na čím dumnis.
+
+260
+00:13:58,960 --> 00:13:59,360
+Speaker 1: No, a
+
+261
+00:13:59,360 --> 00:14:00,640
+Speaker 2: to idem tý zdroj.
+
+262
+00:14:00,640 --> 00:14:03,760
+Speaker 1: No nie to sú oni sú ten zdroj.
+
+263
+00:14:03,840 --> 00:14:06,880
+Speaker 1: Lbo takisto je, keď ja som ambasador,
+
+264
+00:14:10,480 --> 00:14:15,920
+Speaker 1: kliknem na linku v report dostaniem, že si naprávde,
+
+265
+00:14:15,920 --> 00:14:16,160
+Speaker 2: aj
+
+266
+00:14:16,160 --> 00:14:17,200
+Speaker 1: tam hlasovanie.
+
+267
+00:14:17,200 --> 00:14:19,360
+Speaker 1: A tam linka, že pozíte si celý report.
+
+268
+00:14:22,320 --> 00:14:25,520
+Speaker 1: A v reporte máš pekne horé, že späť na diskusiu.
+
+269
+00:14:25,520 --> 00:14:27,360
+Speaker 1: Klikeme na späť na diskusiu
+
+270
+00:14:27,680 --> 00:14:27,920
+Speaker 2: a
+
+271
+00:14:27,920 --> 00:14:30,240
+Speaker 1: hlasujemy zdro je pravda.
+
+272
+00:14:30,480 --> 00:14:33,760
+Speaker 1: Tbo pravda je ten človek, od ktorého nám prišiel.
+
+273
+00:14:33,760 --> 00:14:36,640
+Speaker 1: Pravda je ten zdroj, od ktorého nám človek prišiel.
+
+274
+00:14:37,280 --> 00:14:39,600
+Speaker 1: Siremý zdroj.
+
+275
+00:14:41,680 --> 00:14:44,640
+Speaker 1: Taky ľudia správný vedia prizať z viacerero miest.
+
+276
+00:14:44,640 --> 00:14:46,080
+Speaker 1: Čo nemusí byť iba i frame.
+
+277
+00:14:46,160 --> 00:14:46,240
+Speaker 1: Ale
+
+278
+00:14:46,320 --> 00:14:50,400
+Speaker 2: to zase separat na vecchia sme riešili, že cez na základí akých
+
+279
+00:14:50,480 --> 00:14:53,600
+Speaker 2: podmienok priadujeme zdroj k účastníku.
+
+280
+00:14:53,600 --> 00:14:55,120
+Speaker 1: Môhovať ďalej.
+
+281
+00:14:55,680 --> 00:14:59,200
+Speaker 2: A nie o tom, že čo je povaha a postat toho zdroju.
+
+282
+00:14:59,200 --> 00:15:01,120
+Speaker 2: To jsou dvě různé věci.
+
+283
+00:15:01,920 --> 00:15:02,800
+Speaker 1: Zdroje
+
+284
+00:15:03,920 --> 00:15:05,120
+Speaker 1: Aj Pravda.
+
+285
+00:15:05,120 --> 00:15:07,280
+Speaker 1: Ale zdroje je ambassador.
+
+286
+00:15:07,280 --> 00:15:07,760
+Speaker 2: Amen.
+
+287
+00:15:07,760 --> 00:15:09,600
+Speaker 1: Prostě zdroje je hoci čo
+
+288
+00:15:10,080 --> 00:15:10,160
+Speaker 2: si
+
+289
+00:15:10,160 --> 00:15:13,280
+Speaker 1: chceme migovať, aby sme to potom vedeli filtrova.
+
+290
+00:15:13,280 --> 00:15:14,960
+Speaker 1: Odkiaľ prišel hlas.
+
+291
+00:15:14,960 --> 00:15:15,120
+Speaker 2: A
+
+292
+00:15:15,120 --> 00:15:17,040
+Speaker 1: hlas môže priísť cez i frame.
+
+293
+00:15:17,200 --> 00:15:19,120
+Speaker 1: Hlas môže priť cez duno.
+
+294
+00:15:19,120 --> 00:15:20,720
+Speaker 1: To je úplne jedno.
+
+295
+00:15:22,000 --> 00:15:24,320
+Speaker 1: A kanály jsou separátné od toho.
+
+296
+00:15:24,320 --> 00:15:24,880
+Speaker 2: Ano, to
+
+297
+00:15:25,280 --> 00:15:26,560
+Speaker 1: kanále níšné o
+
+298
+00:15:27,200 --> 00:15:30,160
+Speaker 2: ale zdroj pravda je hovím, že
+
+299
+00:15:31,200 --> 00:15:34,080
+Speaker 2: facto můžu přijít na cez IFA.
+
+300
+00:15:34,160 --> 00:15:37,360
+Speaker 1: No, teda si hovorím, že nie, čo keď kliknem, dojď otvorení si
+
+301
+00:15:37,360 --> 00:15:38,480
+Speaker 1: pravda článok.
+
+302
+00:15:38,480 --> 00:15:42,080
+Speaker 1: Kliknem a zobraci všetky výsledky, lebo to tam bude napísané.
+
+303
+00:15:42,080 --> 00:15:42,240
+Speaker 2: A
+
+304
+00:15:42,240 --> 00:15:45,120
+Speaker 1: otvorím normálne novovou stránku džuno.
+
+305
+00:15:45,760 --> 00:15:47,680
+Speaker 1: Diskusia report.
+
+306
+00:15:47,680 --> 00:15:48,080
+Speaker 2: A tedy
+
+307
+00:15:48,080 --> 00:15:50,880
+Speaker 1: sliknu zpět na diskusi a začnu hlasovat.
+
+308
+00:16:03,600 --> 00:16:05,360
+Speaker 1: Začneme teda hlasovať.
+
+309
+00:16:06,320 --> 00:16:08,000
+Speaker 1: No zdrojem je pravda.
+
+310
+00:16:08,000 --> 00:16:10,640
+Speaker 1: Odkia priši človeka z pravdy priši.
+
+311
+00:16:12,880 --> 00:16:14,960
+Speaker 2: Vne on to je taký
+
+312
+00:16:16,560 --> 00:16:17,920
+Speaker 2: te toho juzerna.
+
+313
+00:16:17,920 --> 00:16:18,160
+Speaker 2: Proce
+
+314
+00:16:18,240 --> 00:16:21,520
+Speaker 1: to je zodpovedný za toho a teraz áno, my totujeme na viacerých
+
+315
+00:16:21,520 --> 00:16:22,400
+Speaker 1: úrovniach.
+
+316
+00:16:22,480 --> 00:16:22,720
+Speaker 2: Do je
+
+317
+00:16:22,800 --> 00:16:25,440
+Speaker 1: zodpovědný za toho užívateľla, za ten hlás, a ten statement.
+
+318
+00:16:25,440 --> 00:16:28,000
+Speaker 1: Ale prosty odkiaľ člověk se ku nám dostal.
+
+319
+00:16:28,000 --> 00:16:28,160
+Speaker 2: A
+
+320
+00:16:28,160 --> 00:16:34,000
+Speaker 1: potom a kanály sú len dodatočný jako prístup k tomu, aby keď
+
+321
+00:16:34,000 --> 00:16:37,040
+Speaker 1: ty si ambasádor a posiláš to najma na Instagram a Facebook, aby
+
+322
+00:16:37,280 --> 00:16:40,880
+Speaker 1: si tiek vedelšie zistovať, že čo mi najlepšie fungovalo.
+
+323
+00:16:40,880 --> 00:16:41,200
+Speaker 2: Lebo
+
+324
+00:16:41,200 --> 00:16:43,840
+Speaker 1: koniec koncov, všetci dojdú na jednu stránku a tam hlasujú, čiže ty
+
+325
+00:16:43,840 --> 00:16:45,200
+Speaker 1: nevieš, čo ti reálne fungovalo,
+
+326
+00:16:45,200 --> 00:16:45,760
+Speaker 2: veš?
+
+327
+00:16:46,080 --> 00:16:47,840
+Speaker 1: Ale ako keby, že to je niečo z
+
+328
+00:16:47,840 --> 00:16:48,720
+Speaker 2: toho. O
+
+329
+00:16:48,880 --> 00:16:51,360
+Speaker 1: byťom museli robiť je jemd pumočka fobado.
+
+330
+00:16:55,520 --> 00:16:55,920
+Okej.
+
+331
+00:16:56,080 --> 00:16:59,920
+Speaker 2: Calá toto discusia jakože vznikla z toho, že som i rozmýšlela, že
+
+332
+00:16:59,920 --> 00:17:00,080
+Speaker 2: či
+
+333
+00:17:02,000 --> 00:17:03,040
+Speaker 2: sa o tom rozbavili.
+
+334
+00:17:03,120 --> 00:17:05,040
+Speaker 2: Takže dva druhý zdrojů.
+
+335
+00:17:05,200 --> 00:17:06,800
+Speaker 2: Jedný jsou ty Amazorské,
+
+336
+00:17:06,880 --> 00:17:07,040
+Speaker 1: a
+
+337
+00:17:07,040 --> 00:17:09,520
+Speaker 2: druhé sú ty jako mediál taky ty kolor.
+
+338
+00:17:10,160 --> 00:17:10,400
+Ale
+
+339
+00:17:10,400 --> 00:17:13,360
+Speaker 1: to mohla nevěli tomu, že v tomho prostě bordea, že se jvalí
+
+340
+00:17:13,440 --> 00:17:14,640
+Speaker 1: poril a my stalky.
+
+341
+00:17:15,440 --> 00:17:17,920
+Speaker 2: Takže názov je čistolem vlastne.
+
+342
+00:17:18,080 --> 00:17:18,480
+Speaker 2: Názov
+
+343
+00:17:18,480 --> 00:17:20,000
+Speaker 1: ide tam popis.
+
+344
+00:17:20,480 --> 00:17:22,800
+Speaker 1: Názoven pitočný tam nerobí.
+
+345
+00:17:28,160 --> 00:17:28,320
+Ali
+
+346
+00:17:28,640 --> 00:17:29,920
+Speaker 2: sa pozvoli učestnikov
+
+347
+00:17:30,800 --> 00:17:32,480
+Speaker 2: Ne s účesníků.
+
+348
+00:17:32,480 --> 00:17:37,120
+Speaker 2: Ne schvádat účastníko je jen z těch, které jsou zaregistrovaný.
+
+349
+00:17:38,000 --> 00:17:42,480
+Speaker 2: Můžeš právě točnoušně dopozvat.
+
+350
+00:17:45,360 --> 00:17:49,920
+Speaker 1: To sú ľudia, ktorí sú členmi organizácie.
+
+351
+00:17:50,880 --> 00:17:52,640
+Speaker 2: Musí byť člení organizácie?
+
+352
+00:17:52,640 --> 00:17:54,080
+Speaker 1: Myslím.
+
+353
+00:17:55,040 --> 00:17:59,360
+Speaker 1: To sú ľudia, ktorí sú členmi organizácie, a nie so moderatory, they
+
+354
+00:17:59,360 --> 00:18:01,760
+Speaker 1: probably nematicky pristup všetké.
+
+355
+00:18:01,760 --> 00:18:02,000
+Speaker 2: Ale
+
+356
+00:18:02,000 --> 00:18:07,280
+Speaker 1: chce si dáli buď moderátory alebo pozorovateľia a tejto konkrétnej discussion.
+
+357
+00:18:07,600 --> 00:18:12,400
+Speaker 1: To me riešili z věcerní mí, že prostě nechcít půl všechmu,
+
+358
+00:18:12,400 --> 00:18:12,640
+Speaker 2: ale
+
+359
+00:18:12,640 --> 00:18:15,520
+Speaker 1: chceme aby viděli možná věc lavotě svoje.
+
+360
+00:18:16,320 --> 00:18:20,560
+Speaker 2: OK, to je gut, ale dalby jsem tu možnost pozvy.
+
+361
+00:18:20,800 --> 00:18:22,720
+Speaker 2: Ne? Aště to někdy inděl.
+
+362
+00:18:29,440 --> 00:18:34,240
+Speaker 2: Ale chápiš, to je napísané, kolik, aby to má po něčtu funkci.
+
+363
+00:18:35,760 --> 00:18:40,000
+Speaker 1: Tuto on je prostě priduba a automaticky opriadím.
+
+364
+00:18:40,000 --> 00:18:42,480
+Speaker 1: Lebo už je v tej organizácii.
+
+365
+00:18:42,720 --> 00:18:44,240
+Speaker 1: Ale pozvať jako pozvať.
+
+366
+00:18:44,240 --> 00:18:47,760
+Speaker 1: Když pozvat člověka do organizace, tak to musí potvrdit.
+
+367
+00:18:47,760 --> 00:18:47,840
+Speaker 2: To
+
+368
+00:18:48,160 --> 00:18:49,360
+Speaker 1: separát a věci.
+
+369
+00:18:49,200 --> 00:18:55,440
+Speaker 1: Čiže momentálne, keďže chcem dostať človeka, ktorý neexistuje zatiaľ, tak musím ho
+
+370
+00:18:55,440 --> 00:18:58,880
+Speaker 1: najprv pozvať do organizácie, to momentálne to nemáme.
+
+371
+00:18:58,880 --> 00:19:00,400
+Speaker 1: On to musí príjmuť,
+
+372
+00:19:00,400 --> 00:19:00,800
+Speaker 2: a potom
+
+373
+00:19:00,800 --> 00:19:08,000
+Speaker 1: musím jim sen do prístup vyhládat si ho a pridaj ho.
+
+374
+00:19:10,720 --> 00:19:17,360
+Speaker 2: Zavývá člověka do organizácie je kvůli tomu, že Ten systém teraz nastavuje
+
+375
+00:19:17,520 --> 00:19:21,360
+Speaker 2: tak tu pipeline toho jejich onboardovaně, ale kvůli to, že v tom
+
+376
+00:19:21,360 --> 00:19:23,120
+Speaker 2: nějaký lepší smysl.
+
+377
+00:19:24,400 --> 00:19:24,560
+Speaker 1: Takže
+
+378
+00:19:25,200 --> 00:19:28,480
+Speaker 2: si musí mít nějakou organizaci.
+
+379
+00:19:35,840 --> 00:19:39,680
+Speaker 1: Pozývaš pre to, aby som ja nemol tak vytvoriť organizáciu a proste
+
+380
+00:19:39,680 --> 00:19:43,680
+Speaker 1: prijebávať tam náhodou ľudí a proste robiť im bordel ako vidia.
+
+381
+00:19:43,840 --> 00:19:44,080
+Speaker 2: Puste
+
+382
+00:19:44,240 --> 00:19:46,320
+Speaker 1: ní meni užívateľovovi niečo čo sa robí.
+
+383
+00:19:46,400 --> 00:19:46,480
+Speaker 1: U
+
+384
+00:19:46,560 --> 00:19:48,720
+Speaker 2: externých partnerov prehoviskie.
+
+385
+00:19:50,000 --> 00:19:51,360
+Speaker 1: No, alebo aj interne.
+
+386
+00:19:51,360 --> 00:19:53,200
+Speaker 1: To je jedna se to pojinovou diskusiu
+
+387
+00:19:53,440 --> 00:19:53,680
+Speaker 2: či
+
+388
+00:19:53,680 --> 00:19:54,480
+Speaker 1: novou organizaci.
+
+389
+00:19:54,480 --> 00:19:56,240
+Speaker 1: Tak aby jsem tak tam nevěděla automatický.
+
+390
+00:19:56,800 --> 00:19:59,360
+Speaker 1: Zobr si, že já ti chcę zprávit s Namichal.
+
+391
+00:19:59,360 --> 00:20:04,000
+Speaker 1: Vytvorím novou diskusiu vytvoril novou organizaci a prihlásím se zaplatím si to.
+
+392
+00:20:04,320 --> 00:20:06,560
+Speaker 1: The organization saw the volatility dummies.
+
+393
+00:20:07,360 --> 00:20:08,480
+Speaker 1: About to be volatile
+
+394
+00:20:09,440 --> 00:20:11,040
+Speaker 1: to take some to ya or why about it.
+
+395
+00:20:13,840 --> 00:20:16,720
+Speaker 1: A ty que to nepotvrdíš, tak zase tam budeš mať dvej dumties
+
+396
+00:20:16,960 --> 00:20:18,560
+Speaker 1: organizácié, but you can have
+
+397
+00:20:18,880 --> 00:20:18,960
+Speaker 2: a
+
+398
+00:20:19,120 --> 00:20:23,840
+Speaker 1: problem.
+
+399
+00:20:23,840 --> 00:20:24,080
+Speaker 2: No,
+
+400
+00:20:24,080 --> 00:20:26,240
+Speaker 1: they were killed in the organization.
+
+401
+00:20:30,720 --> 00:20:34,160
+Speaker 1: Tam už je oké, lebo jsme tam prešli nějakým čekam.
+
+402
+00:20:41,680 --> 00:20:44,880
+Speaker 1: Tento přístup tam mal byť možné, že pozorovateľé.
+
+403
+00:20:45,360 --> 00:20:45,520
+Ale
+
+404
+00:20:45,840 --> 00:20:48,160
+Speaker 2: máme tam aj rolla moderátora, čo je ok, nie?
+
+405
+00:20:48,400 --> 00:20:48,640
+No
+
+406
+00:20:48,640 --> 00:20:52,320
+Speaker 1: nie je to ako keby rola moderátora pre túto diskusiu.
+
+407
+00:20:52,320 --> 00:20:52,960
+Speaker 2: Áno.
+
+408
+00:20:53,280 --> 00:20:56,480
+Speaker 1: Nie ako moderátor pre túto organizač.
+
+409
+00:20:57,280 --> 00:20:57,840
+Speaker 2: Ana,
+
+410
+00:20:59,440 --> 00:20:59,600
+Speaker 2: keď
+
+411
+00:20:59,760 --> 00:21:01,360
+Speaker 1: máš lepšie názv, tak mi daj.
+
+412
+00:21:01,360 --> 00:21:03,840
+Speaker 1: Ale toto je podstate pozorovateľ.
+
+413
+00:21:03,840 --> 00:21:05,120
+Speaker 1: Chceš tam nikoho pozvať.
+
+414
+00:21:05,440 --> 00:21:11,120
+Speaker 1: Či už tam chce mať ambasadov, aby si vedeli pozerať napríklad About
+
+415
+00:21:11,840 --> 00:21:16,880
+Speaker 1: někoho externého pozorovatele, nebo aby nám někdo jednorazov pomohl pri té diskusi.
+
+416
+00:21:16,880 --> 00:21:21,360
+Speaker 1: Nechou nemusíš přejbať k organizaci a nemusí vidět úplně všechno, ale vyžadnú
+
+417
+00:21:21,600 --> 00:21:22,400
+Speaker 1: predotov.
+
+418
+00:21:25,040 --> 00:21:27,760
+Speaker 2: Takme, že pzvate pozorovateľov.
+
+419
+00:21:31,280 --> 00:21:33,440
+Speaker 2: Pizvať pozorovateľov.
+
+420
+00:21:33,440 --> 00:21:35,440
+Speaker 2: To loto nie sú účastní
+
+421
+00:21:37,040 --> 00:21:37,280
+A
+
+422
+00:21:37,280 --> 00:21:39,760
+Speaker 1: tu budeš pozorovad já.
+
+423
+00:21:46,800 --> 00:21:49,200
+Speaker 1: No, a to bude toto napísané.
+
+424
+00:21:54,960 --> 00:21:56,080
+Speaker 2: Máš někde píšé
+
+425
+00:21:57,440 --> 00:21:59,360
+Speaker 2: práva su tyrovami.
+
+426
+00:22:00,160 --> 00:22:03,280
+Speaker 1: Moderator je moderovat statementy
+
+427
+00:22:03,520 --> 00:22:03,840
+Speaker 2: a
+
+428
+00:22:03,840 --> 00:22:05,600
+Speaker 1: pozorovateľ iba vidět.
+
+429
+00:22:05,600 --> 00:22:06,480
+Speaker 1: To je viver.
+
+430
+00:22:12,560 --> 00:22:15,280
+Speaker 1: Povedal by som, že nie je ale som zistý.
+
+431
+00:22:21,760 --> 00:22:24,560
+Speaker 1: Alebo možno by mali sa vidieť som hrať.
+
+432
+00:22:24,560 --> 00:22:25,680
+Speaker 1: Ale nie je vytvárať.
+
+433
+00:22:26,240 --> 00:22:26,560
+Speaker 2: Áno.
+
+434
+00:22:26,560 --> 00:22:26,720
+Ne
+
+435
+00:22:26,720 --> 00:22:28,560
+Speaker 1: je ju vytvárať, editovať, alebo
+
+436
+00:22:28,880 --> 00:22:29,520
+Speaker 2: riiešiť
+
+437
+00:22:29,600 --> 00:22:33,360
+Speaker 1: zdroje a všetky príčoviny môžu len klikať, niečo nemôžu dojebať.
+
+438
+00:22:33,360 --> 00:22:34,000
+Speaker 2: Áno, tým potom
+
+439
+00:22:35,200 --> 00:22:36,880
+Speaker 2: vynášať citlivé veci.
+
+440
+00:22:36,880 --> 00:22:39,040
+Speaker 1: No, môžu si skrím všetky robiť, môžu.
+
+441
+00:22:39,360 --> 00:22:41,040
+Speaker 2: To jsou vidět všechny boty.
+
+442
+00:22:41,280 --> 00:22:42,960
+Speaker 2: Naví jak si screen shoty.
+
+443
+00:22:42,960 --> 00:22:44,000
+Speaker 1: Tožě advanced.
+
+444
+00:22:44,080 --> 00:22:45,840
+Speaker 2: Potě si screeny, cestové.
+
+445
+00:22:47,600 --> 00:22:49,680
+Speaker 1: Jo, ale si třeba potom.
+
+446
+00:22:54,080 --> 00:22:57,280
+Speaker 1: Možno zatiaľ nechá tak, že prostě najproto toho člověka musíš pozvat do
+
+447
+00:22:57,280 --> 00:23:01,920
+Speaker 1: ty organizácie až potom ho se musíš priadí.
+
+448
+00:23:01,920 --> 00:23:04,960
+Speaker 2: Proto jsem navrhl, že prý zvad a nie pozwolete pozvać, že je
+
+449
+00:23:04,960 --> 00:23:06,000
+Speaker 2: prostě rozpočet ažím
+
+450
+00:23:06,880 --> 00:23:10,320
+Speaker 1: Lebo wie, že tu má byť potom, že keď niečo sem dám
+
+451
+00:23:10,400 --> 00:23:12,560
+Speaker 1: a my to niečo nájdete, tak tu má, že chcete.
+
+452
+00:23:14,160 --> 00:23:17,440
+Speaker 1: Nie, tam má byť, že tam zajbeš ten e-mail a ja ti
+
+453
+00:23:17,440 --> 00:23:20,960
+Speaker 1: pošlem e-mail, aby som 3 pridal do organizácie a zároveň
+
+454
+00:23:20,960 --> 00:23:23,280
+Speaker 2: těšil.
+
+455
+00:23:27,120 --> 00:23:28,320
+Speaker 1: Dobré.
+
+456
+00:23:33,040 --> 00:23:37,120
+Speaker 2: Daj mi uruvi ešte raz funguje ta pozvánka.
+
+457
+00:23:38,880 --> 00:23:41,840
+Speaker 1: Člo si pámátám, je.
+
+458
+00:23:43,520 --> 00:23:48,560
+Speaker 1: Vytvorte 7 nový odkaz, ktorý môže prijať viacero ľudí a vlastne on
+
+459
+00:23:48,560 --> 00:23:50,480
+Speaker 1: keď ten človek, keď príjme, keď
+
+460
+00:23:51,760 --> 00:23:56,720
+Speaker 1: toto niektože príjme, tak toto si skopírujem.
+
+461
+00:24:00,160 --> 00:24:01,520
+Speaker 1: Desapovi máme
+
+462
+00:24:04,160 --> 00:24:05,360
+Speaker 1: kto na čo
+
+463
+00:24:06,000 --> 00:24:06,240
+Speaker 2: a
+
+464
+00:24:06,240 --> 00:24:09,280
+Speaker 1: ja sa teraz mám prihlásiť alebo si vytvoriť konto.
+
+465
+00:24:09,520 --> 00:24:09,680
+Speaker 2: A
+
+466
+00:24:09,680 --> 00:24:13,280
+Speaker 1: keď sa prihlásím, tak bude pridaný vlastne automaticky.
+
+467
+00:24:15,760 --> 00:24:16,080
+Speaker 2: Už do
+
+468
+00:24:16,080 --> 00:24:19,920
+Speaker 1: tej organizácie a zároveň aj do tejto diskusie ako ambasádor.
+
+469
+00:24:20,240 --> 00:24:22,480
+Speaker 2: A keď ste spravíš, ako ambasádor?
+
+470
+00:24:22,480 --> 00:24:24,480
+Speaker 2: Tak tu na vidíme, že zoznam ambasádorov
+
+471
+00:24:28,960 --> 00:24:30,000
+Speaker 2: Vište prijeť?
+
+472
+00:24:31,520 --> 00:24:34,560
+Speaker 1: Nee, mají jsme tam nějaké nikdy jsme to spušali.
+
+473
+00:24:49,120 --> 00:24:49,760
+Speaker 2: Dobrá
+
+474
+00:24:51,440 --> 00:24:53,120
+Speaker 1: automaticky si zdroj.
+
+475
+00:24:53,840 --> 00:24:54,080
+Speaker 2: A
+
+476
+00:24:54,080 --> 00:24:56,800
+Speaker 1: myslím, že tam ten jediný odžub bol v tom, že to je
+
+477
+00:24:56,800 --> 00:25:00,800
+Speaker 1: to isté, keby že ty pridáš tam toho užívateľa a vytvoríš ten
+
+478
+00:25:00,800 --> 00:25:01,600
+Speaker 1: zdroj,
+
+479
+00:25:01,600 --> 00:25:01,840
+Speaker 2: lebo
+
+480
+00:25:01,840 --> 00:25:05,040
+Speaker 1: my automaticky robíme ti to dva kroky do kopy, lebo ty si
+
+481
+00:25:05,040 --> 00:25:06,000
+Speaker 1: nechcel.
+
+482
+00:25:07,280 --> 00:25:09,120
+Speaker 1: vytvarat zdroje a posilat linky loďom.
+
+483
+00:25:10,480 --> 00:25:10,560
+Speaker 2: No
+
+484
+00:25:10,640 --> 00:25:14,080
+Speaker 1: najveć, like prostě na tu máš linku, I don't care a prostate
+
+485
+00:25:14,080 --> 00:25:15,040
+Speaker 1: robte.
+
+486
+00:25:16,400 --> 00:25:16,480
+Speaker 2: Ale
+
+487
+00:25:16,800 --> 00:25:18,880
+Speaker 1: to vytvorit je zdroj tohoto by to malo být vaši.
+
+488
+00:25:18,880 --> 00:25:21,600
+Speaker 1: Kdyď podmej do zdroje, tak víš, že on je automatický nový zdroj.
+
+489
+00:25:22,000 --> 00:25:22,240
+Speaker 2: Ale je
+
+490
+00:25:22,240 --> 00:25:23,520
+Speaker 1: teda TB ambasádor.
+
+491
+00:25:23,840 --> 00:25:25,600
+Speaker 2: Dobré, tycké.
+
+492
+00:25:27,040 --> 00:25:30,640
+Speaker 2: Kanály pre ambasádorov si ríši každý ambasád sam
+
+493
+00:25:32,480 --> 00:25:33,600
+Speaker 1: ano. On vie.
+
+494
+00:25:33,600 --> 00:25:40,320
+Speaker 1: Keď se přihlásím jako ambasador, dobře může správit toto.
+
+495
+00:25:40,640 --> 00:25:42,880
+Speaker 1: Zapravě to není praložené.
+
+496
+00:25:58,800 --> 00:26:02,000
+Speaker 1: Just happy mi děte taka to linka.
+
+497
+00:26:12,880 --> 00:26:14,800
+Speaker 1: a hodím do
+
+498
+00:26:16,080 --> 00:26:16,800
+Speaker 1: Dembise
+
+499
+00:26:17,760 --> 00:26:19,520
+Speaker 1: z konverzácii.
+
+500
+00:26:19,520 --> 00:26:19,840
+Speaker 2: Ale
+
+501
+00:26:19,840 --> 00:26:24,640
+Speaker 1: mám tu len jednu konverz.
+
+502
+00:26:24,640 --> 00:26:28,240
+Speaker 1: Takže jsem ambasador, nevidím tu konverzaci, které jsem,
+
+503
+00:26:28,240 --> 00:26:28,560
+Speaker 2: ale
+
+504
+00:26:28,560 --> 00:26:30,720
+Speaker 1: mám tedy při jedné.
+
+505
+00:26:30,720 --> 00:26:31,280
+Speaker 2: A vidíš
+
+506
+00:26:31,280 --> 00:26:32,080
+Speaker 1: tu jako ambasád.
+
+507
+00:26:32,080 --> 00:26:33,280
+Speaker 1: Mámže Ambasádor
+
+508
+00:26:33,600 --> 00:26:33,840
+Speaker 2: nikdy
+
+509
+00:26:34,160 --> 00:26:34,640
+Speaker 1: ne?
+
+510
+00:26:34,720 --> 00:26:34,880
+Speaker 2: A
+
+511
+00:26:34,880 --> 00:26:38,880
+Speaker 1: vidím to jakože je to jsou všeobecné štatistiky, to je môj zdroj.
+
+512
+00:26:38,880 --> 00:26:42,960
+Speaker 1: A tu si viem kopčiť jakože veš hej, zápeš.
+
+513
+00:26:42,960 --> 00:26:43,600
+Speaker 2: Ano. A
+
+514
+00:26:43,600 --> 00:26:44,000
+Speaker 1: auto. To
+
+515
+00:26:44,160 --> 00:26:47,040
+Speaker 2: ambasador by malé prysor jsou krátky.
+
+516
+00:26:47,040 --> 00:26:49,760
+Speaker 1: Přebmě ty pojastuje nově.
+
+517
+00:26:57,040 --> 00:27:03,120
+Speaker 2: No, další šest jsem plátužení věru.
+
+518
+00:27:03,120 --> 00:27:03,360
+A
+
+519
+00:27:03,360 --> 00:27:05,840
+Speaker 1: tak wiesz, že jsme se bavili že oni si ich vedia pozoradnie
+
+520
+00:27:06,000 --> 00:27:08,160
+Speaker 1: tvorit.
+
+521
+00:27:10,400 --> 00:27:10,480
+No
+
+522
+00:27:10,720 --> 00:27:12,080
+Speaker 2: a vedia si ich pozerať.
+
+523
+00:27:12,080 --> 00:27:15,520
+Speaker 1: No nie, ale jak to si tiež powiedzme logo si užsitu, takže
+
+524
+00:27:15,680 --> 00:27:16,800
+Speaker 1: je to to chceme.
+
+525
+00:27:17,280 --> 00:27:18,560
+Speaker 1: Omně i to, že dobré.
+
+526
+00:27:19,840 --> 00:27:23,280
+Speaker 1: Lebo to, že tam je report, znamená, že se robí ten report.
+
+527
+00:27:23,280 --> 00:27:25,360
+Speaker 1: Víš, to jsou separé věci.
+
+528
+00:27:26,320 --> 00:27:30,720
+Speaker 1: Zapěšma? Ten report se neděje sám od sebe.
+
+529
+00:27:30,720 --> 00:27:30,800
+Speaker 2: To
+
+530
+00:27:30,960 --> 00:27:31,360
+Speaker 1: jsem musí
+
+531
+00:27:31,360 --> 00:27:32,000
+Speaker 2: uložit.
+
+532
+00:27:32,800 --> 00:27:35,600
+Speaker 1: No ano, ale jako by tam se něco prepočítává.
+
+533
+00:27:37,520 --> 00:27:42,160
+Speaker 1: Cheme, že sama automaticky, že jak to chceme spraviť, že skutom, keď
+
+534
+00:27:42,240 --> 00:27:42,960
+Speaker 1: mi povie, že
+
+535
+00:27:43,920 --> 00:27:45,680
+Speaker 1: ako náhle je
+
+536
+00:27:46,800 --> 00:27:53,760
+Speaker 1: zdroj od ambasadora v diskussii tak sa pre ního vytvorí report OK.
+
+537
+00:27:53,760 --> 00:27:56,720
+Speaker 1: Ale že jak by to reálně fungovalo asi teraz, ještě to bude
+
+538
+00:27:56,720 --> 00:28:00,320
+Speaker 1: matřit report, tak jak jsem klikně, tak musíš potom stát.
+
+539
+00:28:00,320 --> 00:28:04,640
+Speaker 1: Nebo je report pro mě jako ambassadora a je report jako report
+
+540
+00:28:04,640 --> 00:28:07,440
+Speaker 1: per tu diskusio, a to jsou separátne reporty, věš.
+
+541
+00:28:07,440 --> 00:28:10,960
+Speaker 1: A jeden se tvoří automaticky ten prácou diskusuje a jeden se tvorí
+
+542
+00:28:10,960 --> 00:28:13,040
+Speaker 1: až tady, když někdo zadefinuje sem matově.
+
+543
+00:28:13,040 --> 00:28:13,120
+Speaker 1: Je
+
+544
+00:28:13,200 --> 00:28:14,640
+Speaker 2: zivěky vlastně
+
+545
+00:28:18,640 --> 00:28:18,880
+Speaker 2: jako
+
+546
+00:28:19,760 --> 00:28:24,960
+Speaker 2: otázka je, že či to pridať ako senboton, alebo sem to dať
+
+547
+00:28:24,960 --> 00:28:26,320
+Speaker 2: ako založku.
+
+548
+00:28:26,640 --> 00:28:27,840
+Speaker 2: Ale je to, že
+
+549
+00:28:28,960 --> 00:28:31,600
+Speaker 2: môj custom report alebo môj report
+
+550
+00:28:33,200 --> 00:28:36,960
+Speaker 2: a keď na to klikneš, tak sa ti vygeneruje
+
+551
+00:28:40,160 --> 00:28:43,840
+Speaker 2: toto ale i to tvojí hopisit.
+
+552
+00:28:45,040 --> 00:28:45,200
+Ne
+
+553
+00:28:45,360 --> 00:28:50,240
+Speaker 1: se to pregenerová alebo jak tam klidně sami to vygeneruje ondy.
+
+554
+00:28:53,040 --> 00:28:53,760
+Speaker 2: A zároveň
+
+555
+00:28:53,760 --> 00:28:55,040
+Speaker 1: to nikomu neviem poslat.
+
+556
+00:28:55,280 --> 00:28:56,240
+Speaker 2: Najlepší je
+
+557
+00:28:57,440 --> 00:28:59,280
+Speaker 2: mala by si to vedieť poslať?
+
+558
+00:28:59,840 --> 00:29:02,480
+Speaker 1: To už malo hovovať ďalej.
+
+559
+00:29:02,800 --> 00:29:04,160
+Speaker 2: Ale že chápame, že
+
+560
+00:29:05,440 --> 00:29:05,680
+Speaker 1: sú
+
+561
+00:29:05,680 --> 00:29:09,760
+Speaker 2: tam procesní náklady na to, že sa stále musí rovnať na mašina,
+
+562
+00:29:10,320 --> 00:29:13,600
+Speaker 2: sto zdrojov, tak jakože bude se stalo renova úplně jiné.
+
+563
+00:29:13,600 --> 00:29:19,200
+Speaker 2: Tak iba, že izolovat, že keď to chcem, tak to potřebujeme.
+
+564
+00:29:19,840 --> 00:29:21,120
+Speaker 1: Povězmi ty mi, ale.
+
+565
+00:29:21,600 --> 00:29:23,680
+Speaker 2: Tak to by sem to navrhl.
+
+566
+00:29:24,480 --> 00:29:24,800
+Speaker 2: Takže
+
+567
+00:29:28,640 --> 00:29:30,320
+Speaker 2: toto je OK.
+
+568
+00:29:30,320 --> 00:29:34,320
+Speaker 2: A potom tu na prídajmu button a to nikdy inde, to už
+
+569
+00:29:34,560 --> 00:29:36,560
+Speaker 2: toto rozumieš to lepšie.
+
+570
+00:29:37,040 --> 00:29:44,880
+Speaker 2: Ale přidat, že můj report, kde to klikneš, tak ti vlastně zpraví...
+
+571
+00:29:44,880 --> 00:29:46,080
+Speaker 1: Tak spramet to jinak.
+
+572
+00:29:46,480 --> 00:29:47,520
+Speaker 1: Kliknem na
+
+573
+00:29:48,400 --> 00:29:53,360
+Speaker 1: klikneme a takeo n'a taky bug on camo to už razumí.
+
+574
+00:29:53,920 --> 00:29:56,320
+Speaker 1: Bude to nový tabu report.
+
+575
+00:29:57,120 --> 00:29:57,280
+Speaker 2: Jak
+
+576
+00:29:57,440 --> 00:30:01,680
+Speaker 1: ten ho kliknél, tak se mi prostě zobrazí live report tej discusie.
+
+577
+00:30:02,240 --> 00:30:06,480
+Speaker 1: Gdzie si ho neviem žiadno editovať
+
+578
+00:30:07,440 --> 00:30:11,440
+Speaker 1: a zároveň je tam slednutý môj zdroj naposlombasador.
+
+579
+00:30:11,680 --> 00:30:15,600
+Speaker 1: A mám tam možnost, že je spraví verejný nebo něco také.
+
+580
+00:30:16,000 --> 00:30:17,040
+Speaker 2: Môže byť, môže byť.
+
+581
+00:30:17,040 --> 00:30:21,120
+Speaker 2: Akože toto dáva najväčší zmysel, ja som ako rozmýšľal nad týmto preklíkom
+
+582
+00:30:21,120 --> 00:30:25,520
+Speaker 2: do nového okna, len kvôli tomu, že ja ako ambasádor, teraz vlastne
+
+583
+00:30:25,520 --> 00:30:31,600
+Speaker 2: vygenerujem si svoj vlastný report, ktorý chcem poslať ostatný členov mojej organizacji,
+
+584
+00:30:32,160 --> 00:30:37,600
+Speaker 2: nie de facto vinnovy organizácie followerom na cotách.
+
+585
+00:30:37,920 --> 00:30:38,640
+Speaker 2: Tak aby
+
+586
+00:30:39,840 --> 00:30:46,000
+Speaker 2: ten report nebol současťou toho adminového interface, do kterého jsem až.
+
+587
+00:30:46,000 --> 00:30:47,680
+Speaker 1: Yeah, to chapeme, to chapem.
+
+588
+00:30:47,680 --> 00:30:51,360
+Speaker 1: Ano, ale tam si obmezené vlastně, že on bude vedět vytvárat reporty.
+
+589
+00:30:51,360 --> 00:30:51,600
+Speaker 2: Ale
+
+590
+00:30:51,600 --> 00:30:53,520
+Speaker 1: zaproje vytvořit len jeden report.
+
+591
+00:30:53,520 --> 00:30:56,640
+Speaker 1: Už keď ho vytvořit, tak nebude musovět vytvořit věceral.
+
+592
+00:30:56,640 --> 00:30:56,960
+Speaker 2: A
+
+593
+00:30:57,120 --> 00:31:01,680
+Speaker 1: za druhé bude modit report, který je bavere,
+
+594
+00:31:01,680 --> 00:31:01,920
+Speaker 2: bez
+
+595
+00:31:01,920 --> 00:31:03,200
+Speaker 1: žádných filtrů.
+
+596
+00:31:03,200 --> 00:31:03,600
+Speaker 2: A je
+
+597
+00:31:03,600 --> 00:31:06,000
+Speaker 1: z jeho zdrojom so žádný jinými zdrojemy.
+
+598
+00:31:08,320 --> 00:31:12,800
+Speaker 1: Je to lenny tomu, aby jsme nemuseli automatically vytvořil reporting and všetko
+
+599
+00:31:12,880 --> 00:31:13,200
+Speaker 1: that is
+
+600
+00:31:14,240 --> 00:31:17,200
+Speaker 1: a little bit of a zárove by si to nemusel vytvářet jednotlivo
+
+601
+00:31:17,280 --> 00:31:19,040
+Speaker 1: preka. Tase
+
+602
+00:31:20,160 --> 00:31:21,120
+Speaker 1: rychlo, ale OK.
+
+603
+00:31:21,120 --> 00:31:23,520
+Speaker 1: A zároveň aby se tu oni viděli.
+
+604
+00:31:25,440 --> 00:31:26,800
+Speaker 1: OK? Dobré.
+
+605
+00:31:42,880 --> 00:31:43,040
+Что
+
+606
+00:31:43,200 --> 00:31:45,120
+Speaker 2: ты там пришла, Фэй?
+
+607
+00:31:54,880 --> 00:31:55,040
+Nie
+
+608
+00:31:55,360 --> 00:32:00,160
+Speaker 1: też ta to organizacja to powoły, ja tak.
+
+609
+00:32:00,160 --> 00:32:02,640
+Speaker 1: E to hitvati.
+
+610
+00:32:05,280 --> 00:32:07,920
+Speaker 1: Okej, to to bolo u vasnito što smo mali na.
+
+611
+00:32:09,040 --> 00:32:09,920
+Speaker 1: Ano, ne.
+
+612
+00:32:11,920 --> 00:32:13,040
+Speaker 1: No, to také...
+
+613
+00:32:12,960 --> 00:32:15,760
+Speaker 1: Nie, to je skoraj na to, už podľa mňa.
+
+614
+00:32:20,160 --> 00:32:20,800
+Speaker 1: Čaute
+
+615
+00:32:20,880 --> 00:32:23,680
+Speaker 2: s programátorami software, ktorý vytvári, že to tam také nie.
+
+616
+00:32:23,840 --> 00:32:26,720
+Speaker 1: Takže vitaj, Michael, vitaj.
+
+617
+00:32:47,120 --> 00:32:51,760
+Speaker 1: I jeszcze masz to to, a teraz by to mało być także.
+
+618
+00:32:54,400 --> 00:32:55,360
+Speaker 1: Distribúcia
+
+619
+00:32:57,920 --> 00:33:01,440
+Speaker 1: si to viežam, ako predvytvoriť, ono by to malo to je pičovina,
+
+620
+00:33:01,440 --> 00:33:02,960
+Speaker 1: toto pojď dopocotá.
+
+621
+00:33:03,120 --> 00:33:03,360
+Speaker 2: Toto
+
+622
+00:33:03,600 --> 00:33:06,880
+Speaker 1: celé topiče, celé nastavené.
+
+623
+00:33:06,880 --> 00:33:08,240
+Speaker 1: Až a prostě
+
+624
+00:33:09,520 --> 00:33:11,440
+Speaker 1: iframe si nemůžeš vytvárat.
+
+625
+00:33:11,520 --> 00:33:13,440
+Speaker 1: Žostě pokud ho vytvoříš, tak funguje.
+
+626
+00:33:13,440 --> 00:33:16,000
+Speaker 1: Poká ho nevytvoríš, nebo fungovat, lebo neexistuje žádný.
+
+627
+00:33:16,000 --> 00:33:16,160
+Speaker 2: Takže
+
+628
+00:33:16,320 --> 00:33:22,720
+Speaker 1: celá to topičovina vloženi pomocov a definícia idít a pravidla organizície do
+
+629
+00:33:22,720 --> 00:33:24,880
+Speaker 1: kokota. Ok, dobre.
+
+630
+00:33:37,680 --> 00:33:38,960
+Speaker 1: Ty oný może być?
+
+631
+00:33:39,040 --> 00:33:41,200
+Speaker 1: No slow to je vlastně czerwoni też to nie.
+
+632
+00:33:42,560 --> 00:33:43,280
+Speaker 2: Mám teda
+
+633
+00:33:44,400 --> 00:33:49,360
+Speaker 2: otázka organizácie, ale to sme hovorili, že dodávame pod profil
+
+634
+00:33:49,920 --> 00:33:50,160
+Speaker 1: čo
+
+635
+00:33:50,480 --> 00:33:51,520
+Speaker 2: mojej organizácie.
+
+636
+00:33:51,680 --> 00:33:54,160
+Speaker 1: No keď si tuto, že si to první keda fotíš, tak to
+
+637
+00:33:54,160 --> 00:33:55,280
+Speaker 1: budeš mať tuto.
+
+638
+00:33:55,280 --> 00:33:56,240
+Speaker 1: Orcie,
+
+639
+00:33:56,240 --> 00:33:56,400
+Speaker 2: ale
+
+640
+00:33:56,480 --> 00:33:58,400
+Speaker 1: už keď si v organizácii tak už to bude
+
+641
+00:33:58,880 --> 00:33:59,440
+Speaker 2: tu.
+
+642
+00:33:59,760 --> 00:34:02,320
+Speaker 1: Je to také, že je to...
+
+643
+00:34:02,240 --> 00:34:04,880
+Speaker 1: Norálne sa to takto robí, ešte potom čo sa robí, že za
+
+644
+00:34:04,880 --> 00:34:07,280
+Speaker 1: to piedávať sem, že tu keď klikniem,
+
+645
+00:34:07,280 --> 00:34:07,680
+Speaker 2: tak my
+
+646
+00:34:07,680 --> 00:34:09,200
+Speaker 1: otvoríte viaceré.
+
+647
+00:34:10,560 --> 00:34:12,160
+Speaker 2: Okay.
+
+648
+00:34:13,840 --> 00:34:15,680
+Speaker 2: Nice.
+
+649
+00:34:26,560 --> 00:34:28,640
+Speaker 1: Slug it and instinguish.
+
+650
+00:34:28,640 --> 00:34:29,520
+Speaker 2: Uh-huh.
+
+651
+00:34:31,200 --> 00:34:31,520
+Speaker 1: No.
+
+652
+00:34:31,840 --> 00:34:33,280
+Speaker 2: Scott.
+
+653
+00:34:44,640 --> 00:34:47,200
+Speaker 2: Jakože tak mám klapně vyše hrát had
+
+654
+00:34:48,080 --> 00:34:51,040
+Speaker 2: bude to aktuálny marcí.
+
+655
+00:34:52,880 --> 00:34:54,240
+Speaker 1: Tak to dělá jak budu zawod.
+
+656
+00:34:54,240 --> 00:34:56,320
+Speaker 2: Oktobři 28.7.
+
+657
+00:34:58,560 --> 00:35:01,360
+Speaker 2: Ale.
+
+658
+00:35:14,480 --> 00:35:17,760
+Speaker 1: Aha. Ale to je pro diskusia.
+
+659
+00:35:19,280 --> 00:35:20,160
+Speaker 1: No to si
+
+660
+00:35:20,160 --> 00:35:21,200
+Speaker 2: to si robil ty jak.
+
+661
+00:35:21,200 --> 00:35:22,080
+Speaker 2: Nemámeš si to.
+
+662
+00:35:22,240 --> 00:35:23,360
+Speaker 1: Nepromě to se vykapít.
+
+663
+00:35:23,360 --> 00:35:23,440
+Speaker 1: Takže
+
+664
+00:35:23,600 --> 00:35:25,680
+Speaker 2: YDF má dvě diskusie.
+
+665
+00:35:26,000 --> 00:35:27,280
+Speaker 2: Takže jsme riešili to, že
+
+666
+00:35:28,480 --> 00:35:30,880
+Speaker 2: každá diskusia má svoj vlastní scorboard.
+
+667
+00:35:31,040 --> 00:35:33,920
+Speaker 1: My jste se tam je selekovali, a jsme nestaovali.
+
+668
+00:35:33,920 --> 00:35:34,240
+Speaker 1: Aby jsme
+
+669
+00:35:34,400 --> 00:35:35,920
+Speaker 2: účniků.
+
+670
+00:35:38,560 --> 00:35:43,440
+Speaker 2: Vilosovali podle agregovaného službu hlasou, které mají zdoby diskusi, tak si vlastně
+
+671
+00:35:43,440 --> 00:35:47,600
+Speaker 2: robil tuto fejkovou diskusi, která agregovala ty data z těch dlouho kvůli
+
+672
+00:35:47,680 --> 00:35:48,320
+Speaker 2: tomu scorbo
+
+673
+00:35:48,960 --> 00:35:49,200
+Speaker 1: global
+
+674
+00:35:49,360 --> 00:35:51,200
+Speaker 2: UID scorboard, skorboard.
+
+675
+00:35:51,200 --> 00:35:52,800
+Speaker 2: Ambasador skorboard.
+
+676
+00:35:53,760 --> 00:35:56,000
+Speaker 2: No, jakože toto je fajn pro IDF.
+
+677
+00:35:57,760 --> 00:35:57,920
+Speaker 2: Já
+
+678
+00:35:57,920 --> 00:35:59,280
+Speaker 1: by jsem to neriešil.
+
+679
+00:35:59,280 --> 00:36:02,080
+Speaker 1: A potom keď to bude relevantné, tak mi můžeš povedať, že či
+
+680
+00:36:02,080 --> 00:36:04,160
+Speaker 1: to na jaký úrovni to chceš věš.
+
+681
+00:36:04,400 --> 00:36:09,520
+Speaker 1: Či to má byť ako keby ďalšia vec, že tam to potreba.
+
+682
+00:36:09,520 --> 00:36:13,840
+Speaker 1: že je organizácia vytvorí schorbo, alebo to má byť naviazané na diskusie,
+
+683
+00:36:13,840 --> 00:36:16,000
+Speaker 1: lebo keď to bude na diskusie, tak má zase ako keby ten
+
+684
+00:36:16,080 --> 00:36:16,400
+Speaker 1: istý
+
+685
+00:36:16,400 --> 00:36:17,680
+Speaker 2: problém. Ale
+
+686
+00:36:17,680 --> 00:36:20,560
+Speaker 1: sklon to môže byť AI, takže úplne jedna väš.
+
+687
+00:36:20,560 --> 00:36:22,080
+Speaker 2: OK, okay, zatiaľ neviešme.
+
+688
+00:36:24,320 --> 00:36:24,640
+Speaker 1: Okay.
+
+689
+00:36:26,640 --> 00:36:28,960
+Speaker 1: Okay, toto je vyzerá jak shit, ale
+
+690
+00:36:29,920 --> 00:36:31,840
+Speaker 1: vždycky taká je realita nesao.
+
+691
+00:36:32,400 --> 00:36:36,720
+Speaker 2: Ok, zkusme oto když ten iFrame.
+
+692
+00:36:51,520 --> 00:36:54,400
+Speaker 1: Uh já ti fakeový maily?
+
+693
+00:36:58,800 --> 00:36:59,120
+Speaker 1: Lekker
+
+694
+00:37:09,200 --> 00:37:09,360
+is
+
+695
+00:37:09,360 --> 00:37:10,960
+Speaker 2: het misschien.
+
+696
+00:37:24,000 --> 00:37:24,800
+Speaker 1: tak, tak.
+
+697
+00:37:36,320 --> 00:37:36,880
+Speaker 1: Może tak.
+
+698
+00:37:53,120 --> 00:37:55,920
+Speaker 1: Fungowało to dobre czy można to publish nudzie?
+
+699
+00:37:56,320 --> 00:37:58,720
+Speaker 2: Publish nie tak w ghost.
+
+700
+00:37:58,880 --> 00:38:00,320
+Speaker 2: 7.
+
+701
+00:38:00,560 --> 00:38:00,800
+To
+
+702
+00:38:00,800 --> 00:38:02,240
+Speaker 1: wiesz taki?
+
+703
+00:38:12,480 --> 00:38:16,560
+Speaker 1: To dobre jeste napisane, jakby to było kancer
+
+704
+00:38:18,080 --> 00:38:18,960
+Speaker 1: Tak?
+
+705
+00:38:20,160 --> 00:38:25,760
+Speaker 1: Nie, bóm i
+
+706
+00:38:28,480 --> 00:38:28,640
+Speaker 1: tak.
+
+707
+00:39:07,840 --> 00:39:10,560
+Speaker 1: Nie ekspandło.
+
+708
+00:39:10,560 --> 00:39:12,720
+Speaker 1: To jsme nic nie robili na wiecie, że
+
+709
+00:39:15,840 --> 00:39:18,720
+Speaker 1: nie... Okej, czy że niefuguje iframe, że wobec
+
+710
+00:39:22,400 --> 00:39:26,400
+Speaker 1: Okay, uh se tiče.
+
+711
+00:39:26,640 --> 00:39:32,880
+Speaker 1: Vem si smo to neki temisovi.
+
+712
+00:39:40,880 --> 00:39:49,200
+Speaker 1: Detector. Two ten scribe, trait een container.
+
+713
+00:40:32,560 --> 00:40:34,400
+Speaker 1: Okay, that's to others in the
+
+714
+00:40:36,160 --> 00:40:36,240
+Speaker 1: top
+
+715
+00:40:36,880 --> 00:40:38,640
+Speaker 2: dobę czytasz táš nějaký kód, čo.
+
+716
+00:40:41,200 --> 00:40:44,640
+Speaker 1: Document create, a on je, tak on ho create.
+
+717
+00:40:45,440 --> 00:40:46,960
+Speaker 1: Createuje ten iframe, ale
+
+718
+00:40:48,320 --> 00:40:50,160
+Speaker 1: ho mountuje potom.
+
+719
+00:40:50,480 --> 00:40:53,280
+Speaker 1: Container open child iframe
+
+720
+00:40:55,280 --> 00:41:03,280
+Speaker 1: machine container.
+
+721
+00:41:04,000 --> 00:41:08,480
+Speaker 1: Možno to vrijeme fixan za šupi, ja kad nie, tak potom tada
+
+722
+00:41:09,280 --> 00:41:11,520
+Speaker 1: chalovinese to pozor,
+
+723
+00:41:19,360 --> 00:41:27,600
+Speaker 1: Container, prime, mount, container, container, dokument, query selector,
+
+724
+00:41:27,600 --> 00:41:30,080
+Speaker 1: datočenou embaixo, tamje.
+
+725
+00:41:44,400 --> 00:41:48,000
+Speaker 1: Kontainer, to się kontainer.
+
+726
+00:41:53,520 --> 00:41:55,040
+Speaker 1: nie wiem nie funguje to.
+
+727
+00:41:55,440 --> 00:41:57,200
+Speaker 2: Kamara to radí.
+
+728
+00:41:57,200 --> 00:41:58,400
+Speaker 1: Jako.
+
+729
+00:41:58,400 --> 00:42:01,280
+Speaker 2: Tak to je už poslová věc, co je vstava.
+
+730
+00:42:01,680 --> 00:42:02,880
+Speaker 2: Highframe.
+
+731
+00:42:05,280 --> 00:42:09,120
+Speaker 1: Počkej. Já jsem to tak.
+
+732
+00:42:16,160 --> 00:42:16,320
+No
+
+733
+00:42:16,480 --> 00:42:18,800
+Speaker 2: vidíš mechanizm vložki?
+
+734
+00:42:20,080 --> 00:42:21,360
+Speaker 1: Nazi si tu
+
+735
+00:42:22,320 --> 00:42:23,200
+Speaker 1: nedá odstranovat
+
+736
+00:42:25,360 --> 00:42:29,120
+Speaker 1: ko to dobilo.
+
+737
+00:42:40,080 --> 00:42:42,400
+Speaker 1: Identita hostiteľa.
+
+738
+00:42:45,280 --> 00:42:49,520
+Speaker 1: Nie je oprávněná používá používá se animative, to je ok, to je
+
+739
+00:42:49,520 --> 00:42:53,040
+Speaker 1: dobré. To jedno nefunguje to
+
+740
+00:42:55,920 --> 00:42:58,480
+Speaker 1: fixné fixní to.
+
+741
+00:42:58,960 --> 00:43:00,480
+Speaker 1: Prostě máme referenci
