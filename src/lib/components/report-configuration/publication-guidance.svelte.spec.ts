@@ -62,7 +62,8 @@ describe('report distribution publication guidance', () => {
 		await expectGuidance();
 		await expect
 			.element(page.getByRole('combobox', { name: 'Visibility', exact: true }))
-			.toHaveValue('public');
+			.toHaveValue('private');
+		await page.getByRole('combobox', { name: 'Visibility', exact: true }).selectOptions('public');
 		await expect.element(page.getByRole('checkbox', { name: 'Travel' })).not.toBeChecked();
 		await page.getByRole('checkbox', { name: 'Travel' }).click();
 		await page.getByRole('button', { name: 'Save report', exact: true }).click();
@@ -87,8 +88,8 @@ describe('report distribution publication guidance', () => {
 		await expectGuidance();
 		await page.getByRole('button', { name: 'Save report', exact: true }).click();
 		await expect
-			.poll(() => vi.mocked(saveAnalysisAsReport).mock.calls[0]?.[0].outputCardIds)
-			.toEqual([]);
+			.poll(() => vi.mocked(saveAnalysisAsReport).mock.calls[0]?.[0])
+			.toMatchObject({ visibility: 'private', outputCardIds: [] });
 	});
 	it('warns editors of immediate presentation exposure and retains explicit opt-in', async () => {
 		await render(Reports, {

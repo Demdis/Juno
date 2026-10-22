@@ -43,7 +43,11 @@ describe('frozen aggregate card output', () => {
 		await expect.element(page.getByText('2 / 4 · 50%', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('0 / 4 · 0%', { exact: true })).toBeVisible();
 		await expect
-			.element(page.getByText('Analyzed cohort size: 4. Submitted: 2. Answered: 2.'))
+			.element(
+				page.getByText(
+					'Selected cohort: 4 participants, including any not placed in an opinion group. Submitted: 2. Answered: 2.'
+				)
+			)
 			.toBeVisible();
 		expect(document.querySelectorAll('a')).toHaveLength(0);
 	});

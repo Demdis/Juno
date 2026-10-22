@@ -27,7 +27,8 @@
 	let open = $state(false);
 	let pending = $state(false);
 	let name = $state('');
-	let visibility = $state<'public' | 'private'>('public');
+	// New reports start private; publishing is a deliberate choice in this dialog.
+	let visibility = $state<'public' | 'private'>('private');
 	let selected = $state<string[]>([]);
 	let cards = $state<{ id: string; number: number; title: string }[]>([]);
 	let message = $state('');
@@ -50,6 +51,7 @@
 			});
 			saveTarget = target;
 			selected = initialSelection;
+			visibility = 'private';
 			open = true;
 		} catch {
 			message = m.conversation_analysis_workspace_options_error();

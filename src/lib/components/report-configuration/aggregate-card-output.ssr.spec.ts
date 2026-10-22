@@ -109,7 +109,7 @@ describe('aggregate output server rendering', () => {
 		});
 		expect(body).toContain('1 / 2 · 50%');
 		expect(body.replace(/\s+/g, ' ')).toContain(
-			'Analyzed cohort size: 2. Submitted: 1. Answered: 1.'
+			'Selected cohort: 2 participants, including any not placed in an opinion group. Submitted: 1. Answered: 1.'
 		);
 		expect(body).not.toContain('href=');
 	});
