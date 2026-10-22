@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AmbassadorRepositoryError } from '$lib/server/repositories/ambassadors';
 import { load } from './+page.server';
 
-const { getAssignedOverview, createRepository } = vi.hoisted(() => ({
+const { getAssignedOverview, getOwnReport, createRepository } = vi.hoisted(() => ({
 	getAssignedOverview: vi.fn(),
+	getOwnReport: vi.fn(),
 	createRepository: vi.fn()
 }));
 vi.mock('$lib/paraglide/messages', () => ({
@@ -30,7 +31,8 @@ const event = () => ({
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	createRepository.mockReturnValue({ getAssignedOverview });
+	createRepository.mockReturnValue({ getAssignedOverview, getOwnReport });
+	getOwnReport.mockResolvedValue(null);
 	getAssignedOverview.mockResolvedValue({
 		source: ownSource,
 		metrics,
@@ -51,7 +53,13 @@ describe('ambassador overview ownership boundary', () => {
 			'trusted-org',
 			'trusted-conversation'
 		);
-		expect(result).toEqual({ source: ownSource, metrics, acceptedAt: '2026-01-01T00:00:00.000Z' });
+		expect(getOwnReport).toHaveBeenCalledExactlyOnceWith('trusted-org', 'trusted-conversation');
+		expect(result).toEqual({
+			source: ownSource,
+			metrics,
+			acceptedAt: '2026-01-01T00:00:00.000Z',
+			ownReport: null
+		});
 	});
 
 	it.each([403, 404] as const)(

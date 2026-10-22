@@ -24,6 +24,10 @@ import {
 } from '$lib/server/db/organization/schema';
 import { createOrganizationEventRecord } from '$lib/server/organization-events';
 import type { OrganizationAuthorization } from '$lib/server/organization-authorization';
+import {
+	createAmbassadorOwnSourceReport,
+	findAmbassadorOwnSourceReport
+} from '$lib/server/repositories/conversation-reports';
 import { createParticipantContextRepository } from '$lib/server/repositories/participant-context';
 import { sourceSlugBase } from '$lib/server/repositories/organization-sources';
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
@@ -278,6 +282,39 @@ export const createAmbassadorRepository = (
 		authorization.requireConversationPermission(organizationId, conversationId, {
 			ambassadorAssignment: ['manage']
 		});
+
+	/** The current user's active assignment in this conversation, with its fixed source. */
+	const findActiveAssignment = async (organizationId: string, conversationId: string) => {
+		const membership = await directory.findMembership(organizationId, authorization.user.id);
+		if (!membership) return null;
+		const [row] = await database
+			.select({
+				id: conversationAmbassadorAssignments.id,
+				sourceId: organizationSources.id,
+				sourceName: organizationSources.name,
+				sourceSlug: organizationSources.slug
+			})
+			.from(conversationAmbassadorAssignments)
+			.innerJoin(
+				organizationSources,
+				and(
+					eq(organizationSources.organizationId, conversationAmbassadorAssignments.organizationId),
+					eq(organizationSources.id, conversationAmbassadorAssignments.sourceId)
+				)
+			)
+			.where(
+				and(
+					eq(conversationAmbassadorAssignments.organizationId, organizationId),
+					eq(conversationAmbassadorAssignments.conversationId, conversationId),
+					eq(conversationAmbassadorAssignments.memberId, membership.id),
+					eq(conversationAmbassadorAssignments.status, 'active')
+				)
+			)
+			.limit(1);
+		return row
+			? { id: row.id, source: { id: row.sourceId, name: row.sourceName, slug: row.sourceSlug } }
+			: null;
+	};
 
 	const requireCurrentMembership = async (organizationId: string) => {
 		const membership = await directory.findMembership(organizationId, authorization.user.id);
@@ -934,35 +971,27 @@ export const createAmbassadorRepository = (
 		},
 
 		async findActiveAssignmentSource(organizationId: string, conversationId: string) {
-			const membership = await directory.findMembership(organizationId, authorization.user.id);
-			if (!membership) return null;
-			const [source] = await database
-				.select({
-					id: organizationSources.id,
-					name: organizationSources.name,
-					slug: organizationSources.slug
-				})
-				.from(conversationAmbassadorAssignments)
-				.innerJoin(
-					organizationSources,
-					and(
-						eq(
-							organizationSources.organizationId,
-							conversationAmbassadorAssignments.organizationId
-						),
-						eq(organizationSources.id, conversationAmbassadorAssignments.sourceId)
-					)
-				)
-				.where(
-					and(
-						eq(conversationAmbassadorAssignments.organizationId, organizationId),
-						eq(conversationAmbassadorAssignments.conversationId, conversationId),
-						eq(conversationAmbassadorAssignments.memberId, membership.id),
-						eq(conversationAmbassadorAssignments.status, 'active')
-					)
-				)
-				.limit(1);
-			return source ?? null;
+			return (await findActiveAssignment(organizationId, conversationId))?.source ?? null;
+		},
+
+		/** The current ambassador's single live own-source report, if they created one. */
+		async getOwnReport(organizationId: string, conversationId: string) {
+			const assignment = await findActiveAssignment(organizationId, conversationId);
+			if (!assignment) throw new AmbassadorRepositoryError(404, 'not-found');
+			return findAmbassadorOwnSourceReport(database, organizationId, conversationId, assignment.id);
+		},
+
+		/** Create (or return) the report; its source comes from the active assignment only. */
+		async createOwnReport(organizationId: string, conversationId: string) {
+			const assignment = await findActiveAssignment(organizationId, conversationId);
+			if (!assignment) throw new AmbassadorRepositoryError(404, 'not-found');
+			return createAmbassadorOwnSourceReport(database, authorization, {
+				organizationId,
+				conversationId,
+				assignmentId: assignment.id,
+				sourceId: assignment.source.id,
+				name: assignment.source.name
+			});
 		},
 
 		async hasActiveAssignment(organizationId: string, conversationId: string) {
@@ -1002,6 +1031,16 @@ export const createAmbassadorRepository = (
 			if (!organization || !conversation) throw new AmbassadorRepositoryError(404, 'not-found');
 			const overview = await this.getAssignedOverview(organization.id, conversation.id);
 			return { organization, conversation, ...overview };
+		},
+
+		async createOwnReportBySlug(organizationSlug: string, conversationSlug: string) {
+			const organization = await directory.findOrganizationBySlug(organizationSlug);
+			const conversation = organization
+				? await directory.findConversation(organization.id, conversationSlug)
+				: null;
+			if (!organization || !conversation) throw new AmbassadorRepositoryError(404, 'not-found');
+			const report = await this.createOwnReport(organization.id, conversation.id);
+			return { organization, conversation, report };
 		}
 	};
 };

@@ -105,7 +105,8 @@ def owned_database():
             with connect() as conn:
                 folder = ROOT / "drizzle/organization"
                 journal = json.loads((folder / "meta/_journal.json").read_text())
-                assert [e["idx"] for e in journal["entries"]] == list(range(23))
+                # 0000–0022 are released and immutable; later migrations apply on top.
+                assert [e["idx"] for e in journal["entries"]][:23] == list(range(23))
                 assert (
                     hashlib.sha256(
                         (folder / "0022_tired_rocket_raccoon.sql").read_bytes()
@@ -128,13 +129,10 @@ def owned_database():
                         (hashlib.sha256(body.encode()).hexdigest(), entry["when"]),
                     )
                 conn.commit()
-                assert (
-                    conn.execute(
-                        "select count(*) as n from drizzle.__drizzle_migrations"
-                    ).fetchone()["n"]
-                    == 23
-                )
-            print("MIGRATED organization 0000–0022; reviewed 0022 SHA256 verified")
+                assert conn.execute(
+                    "select count(*) as n from drizzle.__drizzle_migrations"
+                ).fetchone()["n"] == len(journal["entries"])
+            print("MIGRATED organization migrations; reviewed 0022 SHA256 verified")
             yield connect
         finally:
             for conn in connections:

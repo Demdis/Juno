@@ -59,5 +59,15 @@
 	"conversation_ambassador_distribution_title": "Az Ön terjesztési hivatkozása",
 	"conversation_ambassador_distribution_channel_hint": "Minden megosztási helyhez megadhat egy opcionális csatornát. A csatornák a hivatkozások címkéi, nem külön források vagy nagyköveti meghívók.",
 	"conversation_ambassador_distribution_source_disabled": "Az Ön forrása le van tiltva. A hivatkozásain keresztüli új látogatások nem lesznek ehhez a forráshoz rendelve. Az engedélyezéshez forduljon a szervezet rendszergazdájához.",
-	"conversation_ambassador_distribution_overall_report": "A beszélgetés összesített jelentésének megtekintése"
+	"conversation_ambassador_distribution_overall_report": "A beszélgetés összesített jelentésének megtekintése",
+	"conversation_ambassador_report_title": "Saját jelentésem",
+	"conversation_ambassador_report_description": "Megosztható jelentés azokról, akik a(z) {name} forráson keresztül érkeztek. Az új szavazatokkal automatikusan frissül. Ehhez a beszélgetéshez egy jelentésed lehet.",
+	"conversation_ambassador_report_create": "Saját jelentés létrehozása",
+	"conversation_ambassador_report_create_error": "A jelentést nem sikerült létrehozni.",
+	"conversation_ambassador_report_preparing": "A jelentés készül. A hivatkozás már működik, és megjeleníti az eredményeket, amint elkészülnek.",
+	"conversation_ambassador_report_live": "A jelentés él, és az új szavazatokkal frissül.",
+	"conversation_ambassador_report_open": "Saját jelentés megnyitása",
+	"conversation_ambassador_report_copy": "Jelentés hivatkozásának másolása",
+	"conversation_ambassador_report_copied": "A jelentés hivatkozása másolva.",
+	"conversation_ambassador_report_copy_error": "A jelentés hivatkozását nem sikerült másolni."
 }

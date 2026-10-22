@@ -27,6 +27,26 @@ revisions, publication pointers, and worker refresh mechanisms below do not deci
 reports should freeze or refresh. Nonvoter/missing-answer treatment (including cards with no answers
 and unclustered opinions) also remains open; current worker behavior is not a settled product policy.
 
+## Ambassador own-source report
+
+An ambassador with an active assignment can create **one** report of their own contribution from
+their ambassador overview ("My report"). The server derives everything except the click:
+
+- configuration is `{ sourceIds: [assignment source] }`; there are no filters, weights, or output
+  cards to choose, and no request field can change the source;
+- visibility is public by link, so the standalone `/c/{conversation}/reports/{locator}` page can be
+  shared without administration access;
+- `conversation_report.ambassador_assignment_id` links the report to the assignment, and the partial
+  unique index `conversation_report_ambassador_assignment_uidx` (migration 0023) allows only one live
+  report per assignment; a repeated or concurrent create returns the existing report;
+- nothing is precomputed when an ambassador or source is added.
+
+The report is live (decided 2026-10-22): like every configured report, it is re-queued by the
+`request_configured_report_analysis` trigger whenever the canonical analysis is requested and
+regenerated about a minute later. Administrators see it in Reports with an "Ambassador report"
+label and can rename, change visibility, or delete it; deleting frees the ambassador to create a new
+one.
+
 ## Product model
 
 Juno has three reporting concepts in this plan:
@@ -58,7 +78,7 @@ The current local implementation includes:
 - a new **Reports** tab in conversation administration;
 - creation of any number of report variants for a conversation;
 - a stable random URL for each report;
-- public/private visibility, public by default;
+- public/private visibility; reports saved from Analysis start **private** (decided 2026-10-22);
 - report names instead of a separate product-facing internal-note field;
 - compact list, open, copy-link, lightweight edit, and delete controls;
 - versioned JSONB configuration initialized to an empty object;

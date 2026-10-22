@@ -10,8 +10,10 @@ import {
 	pgTable,
 	primaryKey,
 	text,
-	unique
+	unique,
+	uniqueIndex
 } from 'drizzle-orm/pg-core';
+import { conversationAmbassadorAssignments } from './ambassadors.schema';
 import { conversations } from './conversations.schema';
 
 export type ConversationReportVisibility = 'public' | 'private';
@@ -40,6 +42,8 @@ export const conversationReports = pgTable(
 			.notNull(),
 		configurationSchemaVersion: integer('configuration_schema_version').default(1).notNull(),
 		configurationRevision: integer('configuration_revision').default(1).notNull(),
+		// Set only for an ambassador's own-source report; its source is fixed by the assignment.
+		ambassadorAssignmentId: text('ambassador_assignment_id'),
 		createdByUserId: text('created_by_user_id').notNull(),
 		updatedByUserId: text('updated_by_user_id').notNull(),
 		deletedByUserId: text('deleted_by_user_id'),
@@ -68,6 +72,18 @@ export const conversationReports = pgTable(
 			name: 'conversation_report_conversation_fk',
 			columns: [table.organizationId, table.conversationId],
 			foreignColumns: [conversations.organizationId, conversations.id]
+		}).onDelete('restrict'),
+		uniqueIndex('conversation_report_ambassador_assignment_uidx')
+			.on(table.organizationId, table.conversationId, table.ambassadorAssignmentId)
+			.where(sql`${table.ambassadorAssignmentId} is not null and ${table.deletedAt} is null`),
+		foreignKey({
+			name: 'conversation_report_ambassador_assignment_fk',
+			columns: [table.organizationId, table.conversationId, table.ambassadorAssignmentId],
+			foreignColumns: [
+				conversationAmbassadorAssignments.organizationId,
+				conversationAmbassadorAssignments.conversationId,
+				conversationAmbassadorAssignments.id
+			]
 		}).onDelete('restrict'),
 		check(
 			'conversation_report_locator_check',

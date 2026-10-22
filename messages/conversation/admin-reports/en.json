@@ -117,5 +117,6 @@
 	"conversation_admin_explore_canonical_tab": "Current canonical",
 	"conversation_admin_explore_no_canonical": "No canonical analysis is available for comparison.",
 	"conversation_admin_explore_result_unavailable": "Result unavailable",
-	"conversation_admin_explore_not_found": "Exploratory analysis run not found."
+	"conversation_admin_explore_not_found": "Exploratory analysis run not found.",
+	"conversation_admin_reports_ambassador_badge": "Ambassador report"
 }

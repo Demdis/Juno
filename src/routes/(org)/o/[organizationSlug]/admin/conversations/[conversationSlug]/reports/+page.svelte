@@ -97,6 +97,9 @@
 									: m.conversation_admin_reports_visibility_private()}</Badge
 							>
 							<Badge variant="outline">{reportStatus(report)}</Badge>
+							{#if report.isAmbassadorReport}
+								<Badge variant="outline">{m.conversation_admin_reports_ambassador_badge()}</Badge>
+							{/if}
 							<span class="text-xs text-muted-foreground"
 								>{m.conversation_admin_reports_revision({
 									revision: report.configurationRevision

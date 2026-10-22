@@ -59,5 +59,15 @@
 	"conversation_ambassador_distribution_title": "Ваше посилання для поширення",
 	"conversation_ambassador_distribution_channel_hint": "Для кожного місця, де ви поширюєте це обговорення, можна вибрати канал. Канали — це мітки у ваших посиланнях, а не окремі джерела чи запрошення стати амбасадором.",
 	"conversation_ambassador_distribution_source_disabled": "Ваше джерело вимкнено. Нові відвідування за його посиланнями не будуть пов’язані з вашим джерелом. Щоб увімкнути його, зверніться до адміністратора організації.",
-	"conversation_ambassador_distribution_overall_report": "Переглянути загальний звіт обговорення"
+	"conversation_ambassador_distribution_overall_report": "Переглянути загальний звіт обговорення",
+	"conversation_ambassador_report_title": "Мій звіт",
+	"conversation_ambassador_report_description": "Звіт для поширення про людей, які прийшли через {name}. Оновлюється автоматично з новими голосами. Для цього обговорення можна мати один звіт.",
+	"conversation_ambassador_report_create": "Створити мій звіт",
+	"conversation_ambassador_report_create_error": "Не вдалося створити звіт.",
+	"conversation_ambassador_report_preparing": "Звіт готується. Посилання вже працює й покаже результати, щойно вони будуть готові.",
+	"conversation_ambassador_report_live": "Звіт активний і оновлюється з новими голосами.",
+	"conversation_ambassador_report_open": "Відкрити мій звіт",
+	"conversation_ambassador_report_copy": "Копіювати посилання на звіт",
+	"conversation_ambassador_report_copied": "Посилання на звіт скопійовано.",
+	"conversation_ambassador_report_copy_error": "Не вдалося скопіювати посилання на звіт."
 }

@@ -117,5 +117,6 @@
 	"conversation_admin_explore_canonical_tab": "Aktuálna kanonická analýza",
 	"conversation_admin_explore_no_canonical": "Na porovnanie nie je k dispozícii žiadna kanonická analýza.",
 	"conversation_admin_explore_result_unavailable": "Výsledok nie je k dispozícii",
-	"conversation_admin_explore_not_found": "Spustenie prieskumnej analýzy sa nenašlo."
+	"conversation_admin_explore_not_found": "Spustenie prieskumnej analýzy sa nenašlo.",
+	"conversation_admin_reports_ambassador_badge": "Správa ambasádora"
 }

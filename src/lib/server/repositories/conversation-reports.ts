@@ -43,6 +43,7 @@ export type ConversationReport = {
 	isRefreshing: boolean;
 	lastSuccessfulAt: Date | null;
 	lastErrorCode: string | null;
+	isAmbassadorReport: boolean;
 	createdAt: Date;
 	updatedAt: Date;
 };
@@ -103,6 +104,7 @@ const loadReport = async (
 			configuration: conversationReports.configuration,
 			configurationSchemaVersion: conversationReports.configurationSchemaVersion,
 			configurationRevision: conversationReports.configurationRevision,
+			ambassadorAssignmentId: conversationReports.ambassadorAssignmentId,
 			createdAt: conversationReports.createdAt,
 			updatedAt: conversationReports.updatedAt
 		})
@@ -138,8 +140,10 @@ const loadReport = async (
 			.limit(1)
 	]);
 	const renderMode = Object.keys(report.configuration).length === 0 ? 'canonical' : 'custom';
+	const { ambassadorAssignmentId, ...fields } = report;
 	return {
-		...report,
+		...fields,
+		isAmbassadorReport: ambassadorAssignmentId !== null,
 		renderMode,
 		isRefreshing: renderMode === 'custom' && request[0]?.status !== 'idle',
 		lastSuccessfulAt: publication[0]?.publishedAt ?? null,
@@ -232,6 +236,7 @@ const persistNewReport = async (
 		internalNote?: string | null;
 		name?: string | null;
 		outputCardIds?: unknown;
+		ambassadorAssignmentId?: string;
 	},
 	configuration: ConversationReportConfigurationV1
 ) => {
@@ -261,6 +266,7 @@ const persistNewReport = async (
 					name,
 					outputCardIds,
 					configuration,
+					ambassadorAssignmentId: input.ambassadorAssignmentId ?? null,
 					configurationSchemaVersion: CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION,
 					configurationRevision: 1,
 					createdByUserId: authorization.user.id,
@@ -311,10 +317,78 @@ const persistNewReport = async (
 			return (await loadReport(database, input.organizationId, input.conversationId, id))!;
 		} catch (cause) {
 			if (!isUniqueViolation(cause)) throw cause;
+			// A concurrent request already created this assignment's single report.
+			if (input.ambassadorAssignmentId) {
+				const existing = await findAmbassadorOwnSourceReport(
+					database,
+					input.organizationId,
+					input.conversationId,
+					input.ambassadorAssignmentId
+				);
+				if (existing) return existing;
+			}
 		}
 	}
 	throw new Error('Unable to allocate a unique report locator.');
 };
+
+/** The live (not deleted) own-source report of one ambassador assignment, if any. */
+export const findAmbassadorOwnSourceReport = async (
+	database: OrganizationDb,
+	organizationId: string,
+	conversationId: string,
+	assignmentId: string
+) => {
+	const [row] = await database
+		.select({ id: conversationReports.id })
+		.from(conversationReports)
+		.where(
+			and(
+				eq(conversationReports.organizationId, organizationId),
+				eq(conversationReports.conversationId, conversationId),
+				eq(conversationReports.ambassadorAssignmentId, assignmentId),
+				isNull(conversationReports.deletedAt)
+			)
+		)
+		.limit(1);
+	return row
+		? ((await loadReport(database, organizationId, conversationId, row.id)) ?? null)
+		: null;
+};
+
+/**
+ * Create an ambassador's single own-source report. Callers must have resolved the active
+ * assignment for the current user; the source and visibility are fixed here, never by input.
+ */
+export const createAmbassadorOwnSourceReport = async (
+	database: OrganizationDb,
+	authorization: OrganizationAuthorization,
+	input: {
+		organizationId: string;
+		conversationId: string;
+		assignmentId: string;
+		sourceId: string;
+		name: string;
+	}
+) =>
+	(await findAmbassadorOwnSourceReport(
+		database,
+		input.organizationId,
+		input.conversationId,
+		input.assignmentId
+	)) ??
+	persistNewReport(
+		database,
+		authorization,
+		{
+			organizationId: input.organizationId,
+			conversationId: input.conversationId,
+			visibility: 'public',
+			name: input.name,
+			ambassadorAssignmentId: input.assignmentId
+		},
+		{ sourceIds: [input.sourceId] }
+	);
 
 export const createConversationReportsRepository = (
 	database: OrganizationDb,

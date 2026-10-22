@@ -1,11 +1,14 @@
 <script lang="ts">
+	import { invalidateAll } from '$app/navigation';
 	import ConversationLinkBuilder from '$lib/components/conversation-link-builder.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
+	import { createOwnReport } from './ambassador.remote';
 
 	let { data }: PageProps = $props();
 	const formatNumber = (value: number) => new Intl.NumberFormat(getLocale()).format(value);
@@ -16,6 +19,33 @@
 		data.conversation.accessMode !== 'private' &&
 			(data.conversation.status === 'open' || data.conversation.status === 'closed')
 	);
+	let creatingReport = $state(false);
+
+	async function createReport() {
+		if (creatingReport) return;
+		creatingReport = true;
+		try {
+			await createOwnReport({
+				organizationSlug: data.organization.slug,
+				conversationSlug: data.conversation.slug
+			});
+			await invalidateAll();
+		} catch {
+			toast.error(m.conversation_ambassador_report_create_error());
+		} finally {
+			creatingReport = false;
+		}
+	}
+
+	async function copyReportLink(path: string) {
+		try {
+			await navigator.clipboard.writeText(new URL(path, window.location.origin).href);
+			toast.success(m.conversation_ambassador_report_copied());
+		} catch {
+			toast.error(m.conversation_ambassador_report_copy_error());
+		}
+	}
+
 	const groups = $derived([
 		{
 			title: m.conversation_ambassador_overview_overall(),
@@ -87,6 +117,35 @@
 			</Card.Root>
 		{/each}
 	</div>
+
+	<Card.Root>
+		<Card.Header>
+			<Card.Title>{m.conversation_ambassador_report_title()}</Card.Title>
+			<Card.Description>
+				{m.conversation_ambassador_report_description({ name: data.source.name })}
+			</Card.Description>
+		</Card.Header>
+		<Card.Content class="flex flex-wrap items-center gap-3">
+			{#if data.ownReport}
+				<p class="w-full text-sm text-muted-foreground" role="status">
+					{data.ownReport.ready
+						? m.conversation_ambassador_report_live()
+						: m.conversation_ambassador_report_preparing()}
+				</p>
+				<Button href={data.ownReport.path} target="_blank" rel="noopener">
+					{m.conversation_ambassador_report_open()}
+					<ExternalLinkIcon data-icon="inline-end" />
+				</Button>
+				<Button variant="outline" onclick={() => copyReportLink(data.ownReport!.path)}>
+					{m.conversation_ambassador_report_copy()}
+				</Button>
+			{:else}
+				<Button onclick={createReport} disabled={creatingReport}>
+					{m.conversation_ambassador_report_create()}
+				</Button>
+			{/if}
+		</Card.Content>
+	</Card.Root>
 
 	<Card.Root>
 		<Card.Header>

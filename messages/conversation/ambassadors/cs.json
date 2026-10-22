@@ -59,5 +59,15 @@
 	"conversation_ambassador_distribution_title": "Váš odkaz ke sdílení",
 	"conversation_ambassador_distribution_channel_hint": "Pro každé místo, kde konverzaci sdílíte, můžete zvolit kanál. Kanály jsou štítky v odkazech, nikoli samostatné zdroje ani pozvánky pro nové ambasadory.",
 	"conversation_ambassador_distribution_source_disabled": "Váš zdroj je deaktivován. Nové návštěvy přes jeho odkazy se vašemu zdroji nepřiřadí. O aktivaci požádejte správce organizace.",
-	"conversation_ambassador_distribution_overall_report": "Zobrazit celkovou zprávu konverzace"
+	"conversation_ambassador_distribution_overall_report": "Zobrazit celkovou zprávu konverzace",
+	"conversation_ambassador_report_title": "Můj report",
+	"conversation_ambassador_report_description": "Sdílitelný report o lidech, kteří přišli přes {name}. Automaticky se aktualizuje s novými hlasy. Pro tuto konverzaci můžete mít jeden report.",
+	"conversation_ambassador_report_create": "Vytvořit můj report",
+	"conversation_ambassador_report_create_error": "Report se nepodařilo vytvořit.",
+	"conversation_ambassador_report_preparing": "Report se připravuje. Odkaz už funguje a výsledky zobrazí, jakmile budou hotové.",
+	"conversation_ambassador_report_live": "Report je aktivní a aktualizuje se s novými hlasy.",
+	"conversation_ambassador_report_open": "Otevřít můj report",
+	"conversation_ambassador_report_copy": "Kopírovat odkaz na report",
+	"conversation_ambassador_report_copied": "Odkaz na report byl zkopírován.",
+	"conversation_ambassador_report_copy_error": "Odkaz na report se nepodařilo zkopírovat."
 }

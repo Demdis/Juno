@@ -59,5 +59,15 @@
 	"conversation_ambassador_distribution_title": "Twój link do udostępniania",
 	"conversation_ambassador_distribution_channel_hint": "Dla każdego miejsca, w którym udostępniasz rozmowę, możesz wybrać kanał. Kanały to etykiety w linkach, a nie osobne źródła ani zaproszenia do roli ambasadora.",
 	"conversation_ambassador_distribution_source_disabled": "Twoje źródło jest wyłączone. Nowe wizyty przez jego linki nie będą przypisywane do Twojego źródła. Poproś administratora organizacji o jego włączenie.",
-	"conversation_ambassador_distribution_overall_report": "Zobacz ogólny raport rozmowy"
+	"conversation_ambassador_distribution_overall_report": "Zobacz ogólny raport rozmowy",
+	"conversation_ambassador_report_title": "Mój raport",
+	"conversation_ambassador_report_description": "Raport do udostępnienia o osobach, które trafiły przez {name}. Aktualizuje się automatycznie wraz z nowymi głosami. Dla tej rozmowy możesz mieć jeden raport.",
+	"conversation_ambassador_report_create": "Utwórz mój raport",
+	"conversation_ambassador_report_create_error": "Nie udało się utworzyć raportu.",
+	"conversation_ambassador_report_preparing": "Raport jest przygotowywany. Link już działa i pokaże wyniki, gdy będą gotowe.",
+	"conversation_ambassador_report_live": "Raport jest aktywny i aktualizuje się wraz z nowymi głosami.",
+	"conversation_ambassador_report_open": "Otwórz mój raport",
+	"conversation_ambassador_report_copy": "Kopiuj link do raportu",
+	"conversation_ambassador_report_copied": "Skopiowano link do raportu.",
+	"conversation_ambassador_report_copy_error": "Nie udało się skopiować linku do raportu."
 }

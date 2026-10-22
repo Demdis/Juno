@@ -16,6 +16,7 @@ const serializeReport = (report: ConversationReport) => ({
 	outputCardIds: report.outputCardIds,
 	configurationRevision: report.configurationRevision,
 	renderMode: report.renderMode,
+	isAmbassadorReport: report.isAmbassadorReport,
 	isRefreshing: report.isRefreshing,
 	lastSuccessfulAt: report.lastSuccessfulAt?.toISOString() ?? null,
 	lastErrorCode: report.lastErrorCode,

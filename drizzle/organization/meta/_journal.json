@@ -162,6 +162,13 @@
       "when": 1792324623459,
       "tag": "0022_tired_rocket_raccoon",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1792659332017,
+      "tag": "0023_ambassador_own_report",
+      "breakpoints": true
     }
   ]
 }
