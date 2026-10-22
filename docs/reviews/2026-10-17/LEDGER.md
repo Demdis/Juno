@@ -18,6 +18,7 @@ Implemented, verified, committed, pushed, and deployed are tracked as separate f
 | Owned databases    | `juno_tickets_control`, `juno_tickets_organization`, freshly migrated; organization ledger has 23 entries and 0022 hash `7d0edacf…dec12`, identical to source, the main tree copy, the shared dev ledger, and the 0.1.21 release evidence.                                                                                                  |
 | App                | `http://localhost:5190`. **Hyperdrive caveat:** in dev, the app connects through `wrangler.jsonc` `localConnectionString` (shared DBs) regardless of `.dev.vars`; the task server is started with `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_{CONTROL,ORGANIZATION}_HYPERDRIVE` pointing at the owned DBs.                              |
 | Fixtures           | `pnpm db:seed:local:conversation`, `db:seed:local:analysis`; users `{owner,admin,moderator,viewer,member,ambassador,outsider}@juno.test` (sign-up API + membership rows in the owned control DB).                                                                                                                                           |
+| CPU practice       | Iterate with focused vitest files (`--maxWorkers=2`) and cached ESLint; full `pnpm check`/`pnpm test` once per commit. A full-suite run under heavy machine load produced one timeout-only failure (`settings/embeds/page.server.spec.ts`) that passed alone.                                                                               |
 | Tooling            | `./dev-cli auth login`, `browser`, and `logs` verified. Python worker registered with Hatchet; a fresh analysis window ran end to end (`succeeded`).                                                                                                                                                                                        |
 | Dev caveat         | Running `pnpm i18n:compile` while Vite is serving left SSR responses with a literal `lang="%lang%"` until the hooks module reloaded; the code is correct. Compile before starting the server, or restart it.                                                                                                                                |
 | Test fixtures      | DB-backed unit tests write their own fixture organizations (`org_analysis_spec`, `org_moderation_spec`, …) into the configured `ORGANIZATION_DATABASE_URL`, here the owned DB.                                                                                                                                                              |
@@ -58,7 +59,7 @@ Implemented, verified, committed, pushed, and deployed are tracked as separate f
 | 18  | Distribution provenance           | NOT ASSESSED |                                                                                                                                                        |                      |
 | 19  | Conversation observer access      | DONE         | Observer wording added; grant, read-only, moderation, scope and revocation verified. See [19](#19)                                                     | `238aaf9`, `87cdef4` |
 | 20  | Ambassador channel management     | DONE         | Existing own-source links verified; wording polish carried over; two channels attributed separately. See [20](#20)                                     | `03b88cb`            |
-| 21  | Ambassador own-source report      | NOT ASSESSED |                                                                                                                                                        |                      |
+| 21  | Ambassador own-source report      | DONE         | Implemented (rolling, decided 2026-10-22); one per assignment (DB index, migration 0023); live refresh verified 10 → 14. See [21](#21)                 | `5bab8ce`            |
 | 22  | Retire org-wide embed setup       | DONE         | Already implemented (0.1.21); verified, no code change. See [22](#22)                                                                                  | `79fa450`            |
 | 23  | External iframe mounting          | DONE         | Mounting verified on a local HTTPS publisher; repeated-snippet identity and fallback attribution fixed. See [23](#23)                                  | `10f3ab4`            |
 
@@ -173,6 +174,34 @@ Daily participants (iframe/hosted tests, 0–1 votes) also exist.
 - **Gaps:** no deep per-card filtered detail page exists (the ticket only governs drilldowns that are
   provided). Saved-report freshness for administrator reports still follows the existing refresh
   policy, which remains an open question.
+
+### 21
+
+- **Requirement:** on-demand own-source report for an ambassador, source fixed, no filters, at most
+  one per ambassador per conversation, standalone shareable link, no precomputation.
+- **Decision (2026-10-22):** the shared report is live (rolling).
+- **State:** not implemented in any earlier tree. Implemented in `5bab8ce`: migration
+  `0023_ambassador_own_report` (nullable `conversation_report.ambassador_assignment_id`, FK to the
+  assignment, partial unique index for live reports); ambassador-boundary `getOwnReport` /
+  `createOwnReport` deriving the source from the caller's active assignment and reusing the report
+  repository's create path (revision, typed event, analysis queue); a "My report" card on the
+  ambassador overview; an "Ambassador report" label in the admin Reports list. Live updates come from
+  the existing `request_configured_report_analysis` trigger (migration 0012), which re-queues every
+  configured report when the canonical analysis is requested. An extra worker hook I first added was
+  redundant and removed before committing.
+- **Verified:** 0022 SHA-256 unchanged; 0023 applied to the owned DB only (shared dev DB still 23
+  entries). Ambassador clicked "Create my report" → public report with
+  `{sourceIds:[abel-ambassador]}`, linked to the assignment, card switched to Open/Copy (no second
+  create offered); anonymous visitor opened the standalone link → 10 participants (fixture
+  `abel-fixture.sql`, owned DB). Added 4 more Abel voters and ran the canonical analysis → the same
+  link showed 14 without any ambassador action. Inserting a second live report for the assignment →
+  rejected by `conversation_report_ambassador_assignment_uidx`. Real-Postgres spec
+  `ambassador-own-report.spec.ts`: source from assignment, repeat create returns the same report,
+  non-assigned admin denied on the ambassador path, request queued, event actor = ambassador. The
+  remote command accepts only the two slugs (strict schema).
+- **Gaps:** the ambassador's live preview before creation is the existing own-source metrics card,
+  not a full analysis preview. Revoking an assignment does not delete or hide an already published
+  report (administrators can delete it); no rule was specified.
 
 ### 05
 
