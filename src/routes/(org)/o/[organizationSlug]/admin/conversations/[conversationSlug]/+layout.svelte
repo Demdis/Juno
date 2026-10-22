@@ -58,15 +58,6 @@
 					}
 				]
 			: []),
-		...(data.conversationPermissions.canReadParticipantData
-			? [
-					{
-						label: m.organization_admin_conversation_navigation_answers(),
-						href: `${rootHref}/answers`,
-						exact: false
-					}
-				]
-			: []),
 		...(data.conversationPermissions.canUpdate
 			? [
 					{

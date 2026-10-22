@@ -1,25 +1,51 @@
 import * as m from '$lib/paraglide/messages';
 import { parseOrganizationFlowCard } from '$lib/server/conversation-flow-card-config';
-import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
+import {
+	createRequestOrganizationsContext,
+	createRequestOrganizationsRepository
+} from '$lib/server/repositories/request-organizations';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const { organization, conversation } = await event.parent();
-	const repository = createRequestOrganizationsRepository(event);
-	await repository.requireConversationPermission(organization.id, conversation.id, {
-		flow: ['manage']
-	});
+	const { repository, authorization } = createRequestOrganizationsContext(event);
 	const flowCard = await repository.findConversationFlowCardById(
 		organization.id,
 		conversation.id,
 		event.params.flowCardId
 	);
-	if (!flowCard || flowCard.status !== 'active') {
+	if (!flowCard) {
 		error(404, m.conversation_admin_flow_card_not_found());
 	}
 
+	const [canReadParticipantData, canManageFlow] = await Promise.all([
+		authorization.hasConversationPermission(organization.id, conversation.id, {
+			participantData: ['read']
+		}),
+		authorization.hasConversationPermission(organization.id, conversation.id, { flow: ['manage'] })
+	]);
+	const results = canReadParticipantData
+		? await Promise.all([
+				repository.listConversationFlowCardAnswers(organization.id, conversation.id, flowCard.id),
+				repository.listConversationFlowCardAnswerSummaries(organization.id, conversation.id, {
+					flowCardId: flowCard.id
+				})
+			])
+		: null;
+
 	return {
+		canManageFlow,
+		card: flowCard,
+		summary: results?.[1].cards[0]?.summary ?? null,
+		participantCount: results?.[1].participantCount ?? 0,
+		answers:
+			results && results[0].status !== 'not-found'
+				? results[0].answers.map((answer) => ({
+						...answer,
+						answeredAt: answer.answeredAt.toISOString()
+					}))
+				: null,
 		flowCard: {
 			...flowCard,
 			createdAt: flowCard.createdAt.toISOString(),
@@ -38,6 +64,9 @@ export const actions: Actions = {
 			event.params.conversationSlug
 		);
 		if (!conversation) error(404, m.conversation_admin_flow_conversation_not_found());
+		await repository.requireConversationPermission(organization.id, conversation.id, {
+			flow: ['manage']
+		});
 		const current = await repository.findConversationFlowCardById(
 			organization.id,
 			conversation.id,

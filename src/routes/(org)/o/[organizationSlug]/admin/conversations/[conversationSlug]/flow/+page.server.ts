@@ -1,5 +1,8 @@
 import * as m from '$lib/paraglide/messages';
-import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
+import {
+	createRequestOrganizationsContext,
+	createRequestOrganizationsRepository
+} from '$lib/server/repositories/request-organizations';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -12,10 +15,19 @@ const parseMutation = (formData: FormData) => {
 
 export const load: PageServerLoad = async (event) => {
 	const { organization, conversation } = await event.parent();
-	const repository = createRequestOrganizationsRepository(event);
+	const { repository, authorization } = createRequestOrganizationsContext(event);
 	const flowCards = await repository.listConversationFlowCards(organization.id, conversation.id);
+	const canReadParticipantData = await authorization.hasConversationPermission(
+		organization.id,
+		conversation.id,
+		{ participantData: ['read'] }
+	);
+	const results = canReadParticipantData
+		? await repository.listConversationFlowCardAnswerSummaries(organization.id, conversation.id)
+		: null;
 
 	return {
+		historicalCards: results?.cards.filter((card) => card.status !== 'active') ?? [],
 		flowCards: flowCards.map((card) => ({
 			...card,
 			createdAt: card.createdAt.toISOString(),

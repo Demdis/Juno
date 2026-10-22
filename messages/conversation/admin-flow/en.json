@@ -18,7 +18,16 @@
 	"conversation_admin_flow_answers_card": "Card",
 	"conversation_admin_flow_answers_count": "Answers",
 	"conversation_admin_flow_answers_description": "See how people answered the special cards in this conversation. Signed-in participants show their name and email.",
-	"conversation_admin_flow_answers_detail_description": "{count} recorded answers.",
+	"conversation_admin_flow_answers_detail_description": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} recorded answer.",
+				"countPlural=*": "{count} recorded answers."
+			}
+		}
+	],
 	"conversation_admin_flow_answers_empty": "No special cards in this conversation.",
 	"conversation_admin_flow_answers_none": "Nobody has answered this card yet.",
 	"conversation_admin_flow_answers_not_found": "Special card not found.",

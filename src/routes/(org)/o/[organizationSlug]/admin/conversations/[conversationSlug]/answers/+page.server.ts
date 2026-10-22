@@ -1,4 +1,5 @@
 import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
+import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
@@ -7,13 +8,8 @@ export const load: PageServerLoad = async (event) => {
 	await repository.requireConversationPermission(organization.id, conversation.id, {
 		participantData: ['read']
 	});
-	const { participantCount, cards } = await repository.listConversationFlowCardAnswerSummaries(
-		organization.id,
-		conversation.id
+	redirect(
+		303,
+		`/o/${encodeURIComponent(organization.slug)}/admin/conversations/${encodeURIComponent(conversation.slug)}/flow`
 	);
-
-	return {
-		participantCount,
-		cards
-	};
 };

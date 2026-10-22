@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { Button } from '$lib/components/ui/button';
 	import * as m from '$lib/paraglide/messages';
 	import BlocksIcon from '@lucide/svelte/icons/blocks';
@@ -124,7 +125,19 @@
 									<span aria-hidden="true">·</span>
 									{kindLabel(card.kind)}
 								</p>
-								<h4 class="mt-2 text-base font-semibold">{cardTitle(card.config, card.kind)}</h4>
+								<h4 class="mt-2 text-base font-semibold">
+									<a
+										class="underline-offset-4 hover:underline focus-visible:underline"
+										href={resolve(
+											'/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/flow/[flowCardId]',
+											{
+												organizationSlug: data.organization.slug,
+												conversationSlug: data.conversation.slug,
+												flowCardId: card.id
+											}
+										)}>{cardTitle(card.config, card.kind)}</a
+									>
+								</h4>
 								{#if cardDetail(card.config)}
 									<p class="mt-1 line-clamp-2 text-sm text-muted-foreground">
 										{cardDetail(card.config)}
@@ -181,6 +194,29 @@
 			</div>
 		{/if}
 	</section>
+
+	{#if data.historicalCards.length}
+		<section class="mt-8">
+			<h3 class="text-lg font-semibold">{m.conversation_admin_answers_status_archived()}</h3>
+			<ul class="mt-4 space-y-3">
+				{#each data.historicalCards as card (card.id)}
+					<li>
+						<a
+							class="font-medium underline underline-offset-4"
+							href={resolve(
+								'/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/flow/[flowCardId]',
+								{
+									organizationSlug: data.organization.slug,
+									conversationSlug: data.conversation.slug,
+									flowCardId: card.id
+								}
+							)}>#{card.number} · {cardTitle(card.config, card.kind)}</a
+						>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
 	<section class="mt-12" aria-labelledby="order-title">
 		<h3 id="order-title" class="text-lg font-semibold">
