@@ -42,7 +42,7 @@ Implemented, verified, committed, pushed, and deployed are tracked as separate f
 | 02  | Organization member invitations   | DONE         | Reconciled from candidate; full local link/registration/accept/decline/resend/revoke journey verified. Expiry = 48 h default (confirm). See [02](#02) | `238aaf9`            |
 | 03  | Role-aware organization overview  | DONE         | Reconciled; scoped overview verified; Open/Drafts tiles now filter the list. See [03](#03)                                                            | `238aaf9`, `e475daf` |
 | 04  | Interface localization            | NOT ASSESSED |                                                                                                                                                       |                      |
-| 05  | Overview action hierarchy         | NOT ASSESSED |                                                                                                                                                       |                      |
+| 05  | Overview action hierarchy         | DONE         | Carried over from main worktree; hierarchy, distribution dialog, queue, confirmations verified. See [05](#05)                                         | `8d8b3fc`            |
 | 06  | Slovak opinion terminology        | NOT ASSESSED |                                                                                                                                                       |                      |
 | 07  | Analysis configure → run → save   | NOT ASSESSED |                                                                                                                                                       |                      |
 | 08  | Shareable isolated analysis state | NOT ASSESSED |                                                                                                                                                       |                      |
@@ -50,14 +50,14 @@ Implemented, verified, committed, pushed, and deployed are tracked as separate f
 | 10  | Opt-in report card output         | NOT ASSESSED |                                                                                                                                                       |                      |
 | 11  | Cohort-consistent card results    | NOT ASSESSED |                                                                                                                                                       |                      |
 | 12  | Context-preserving drilldowns     | NOT ASSESSED |                                                                                                                                                       |                      |
-| 13  | Special-card inventory/results    | NOT ASSESSED |                                                                                                                                                       |                      |
-| 14  | Opinion list layout/moderation    | NOT ASSESSED |                                                                                                                                                       |                      |
+| 13  | Special-card inventory/results    | DONE         | Carried over; inventory → detail with results, Answers retired with redirects, archive preserves answers. See [13](#13)                               | `f3756ec`, `0013265` |
+| 14  | Opinion list layout/moderation    | DONE         | Carried over; list + detail moderation, published → denied, real-PG history suite 30/30; table fits 1280. See [14](#14)                               | `376aa33`            |
 | 15  | Repeated settings saves           | DONE         | Already implemented (0.1.21); verified, no code change. See [15](#15)                                                                                 | `b865449`            |
 | 16  | Iframe domain security            | DONE         | Implemented (0.1.21); iframe wording and wildcard error copy fixed. See [16](#16)                                                                     | `79fa450`, `e23cd13` |
 | 17  | Iframe source and description     | DONE         | Implemented (0.1.21); verified; blank-description label fixed. See [17](#17)                                                                          | `79fa450`, `e23cd13` |
 | 18  | Distribution provenance           | NOT ASSESSED |                                                                                                                                                       |                      |
 | 19  | Conversation observer access      | DONE         | Observer wording added; grant, read-only, moderation, scope and revocation verified. See [19](#19)                                                    | `238aaf9`, `87cdef4` |
-| 20  | Ambassador channel management     | NOT ASSESSED |                                                                                                                                                       |                      |
+| 20  | Ambassador channel management     | DONE         | Existing own-source links verified; wording polish carried over; two channels attributed separately. See [20](#20)                                    | `03b88cb`            |
 | 21  | Ambassador own-source report      | NOT ASSESSED |                                                                                                                                                       |                      |
 | 22  | Retire org-wide embed setup       | DONE         | Already implemented (0.1.21); verified, no code change. See [22](#22)                                                                                 | `79fa450`            |
 | 23  | External iframe mounting          | DONE         | Mounting verified on a local HTTPS publisher; repeated-snippet identity and fallback attribution fixed. See [23](#23)                                 | `10f3ab4`            |
@@ -132,6 +132,71 @@ server on :5190 against the owned databases, `./dev-cli` browser (Chromium), Eng
   403 and `conversation.access.revoked`.
 - **Gaps:** observers can open Analysis and Reports (read). Whether they can start new analysis runs
   is checked under ticket 07. Combined outsider flow is still an open product decision.
+
+### 05
+
+- **Requirement:** voting and public report prominent with adjacent copy link; distribution link
+  behind a trigger; keep the next-item moderation queue and drop its duplicate list; compact
+  counters; secondary lifecycle; keep confirmations and tabs.
+- **State:** implemented in the main worktree; carried over in `8d8b3fc` (overview page/load and
+  `admin-overview` messages).
+- **Verified (owner, 1280 px):** "Open voting" + "Copy link" + "Public report" first; "Distribution
+  link" opens a dialog (source, channel, preview, copy); lifecycle section with Close/Return to draft,
+  Close asks for confirmation (dismissed, status stayed open); four compact counters; activity chart;
+  review queue shows one opinion at a time ("1/1") with Reject/Skip/Approve, and "View all opinions"
+  links to the list. Tab structure unchanged.
+- **Gaps:** layout details were explicitly left to design; none functional.
+
+### 13
+
+- **Requirement:** inventory → card detail with whole-conversation results, authorized answers, and
+  edit/delete; remove the Answers tab; keep editing, ordering, translations; no identity leakage.
+- **State:** implemented in the main worktree; carried over in `f3756ec`. Plural fixes in `f3756ec`
+  (English) and `0013265` (Ukrainian).
+- **Verified:** owner: no Answers tab; each inventory card links to its detail; answering
+  "Which part of the city do you know best?" as an anonymous participant showed 1 response, 100 %
+  reach, the option breakdown, and an anonymous answer row, with Edit card/Remove. `/answers` and
+  `/answers/{card}` redirect to `/flow` and `/flow/{card}`. Remove asks for confirmation, archives the
+  card (`conversation.flow-card.archived`), keeps its submission, and the archived detail still shows
+  the result. Viewer: no Edit/Remove, no answer table, no aggregate results (same as the former
+  Answers permission, `participantData:read`), `/answers` → 403.
+- **Gaps:** viewers never had special-card results; whether they should see aggregates is a product
+  question, not changed here. Remove uses a native confirm dialog.
+
+### 14
+
+- **Requirement:** contained long moderation/AI labels; moderation in list and detail plus the
+  overview queue; existing transitions, history kept, no text editing; view-only users cannot
+  moderate.
+- **State:** implemented in the main worktree; carried over in `376aa33` (shared controls, remote
+  command, repository support for denying a published opinion). Changed here: table minimum width
+  64rem → 56rem so all columns fit the 934 px content area of a 1280 px window; detail uses the
+  same "Denied" label as the list. The old Node-harness test was dropped.
+- **Verified:** 1280 px English and Hungarian: status badge, AI label, and actions contained; date
+  column visible; 390 px: table scrolls inside its container, no page overflow. Confirmed a pending
+  opinion from the list (`statement.moderation.approved`); denied the same, now published, opinion
+  from its detail with a reason (`statement.moderation.rejected`, `statusBefore: published`); list
+  shows "Denied" with the reason; vote retained. Viewer: 0 moderation buttons on list and detail.
+  Real PostgreSQL `statement-moderation-history.spec.ts` (opt-in) run against owned
+  `juno_unit_*` databases: 30/30.
+- **Gaps:** none.
+
+### 20
+
+- **Requirement:** ambassador manages channels for their own source and gets usable links; clear
+  whose source is shared; two channels keep separate attribution; no access to others' channels or
+  organization source management.
+- **Existing before this work:** own-source link builder with free-form channel and presets, fixed
+  source, own/overall stats (verified unchanged). **Changed** (`03b88cb`): wording that names the
+  fixed source, explains channels as link labels, disabled-source warning, overall report link.
+- **Verified (ambassador assigned through the real invitation link):** Instagram and Email links
+  (`?channel=…&source=abel-ambassador`) opened in separate fresh anonymous sessions and voted →
+  two participants attributed to `abel-ambassador` with channels Instagram and Email; "My source"
+  stats updated to 2. Organization Sources → 403; Ambassadors management and Distribution redirect
+  to the ambassador's own overview; another conversation's ambassador page → 403.
+- **Gaps:** only one ambassador fixture, so cross-ambassador access is covered by unit tests
+  (`own-source-load.spec.ts`), not a second browser identity. Channels are labels, not stored
+  records, which matches the ticket's "do not rebuild".
 
 ### 15
 
