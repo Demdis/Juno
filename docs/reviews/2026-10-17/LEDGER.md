@@ -37,31 +37,31 @@ Implemented, verified, committed, pushed, and deployed are tracked as separate f
 
 ## Tickets
 
-| #   | Ticket                            | Status       | Notes / evidence                                                                                                                                       | Commit                     |
-| --- | --------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| 01  | Account organization discovery    | DONE         | Reconciled from candidate; verified for participant, observer, ambassador, non-member. See [01](#01)                                                   | `238aaf9`                  |
-| 02  | Organization member invitations   | DONE         | Reconciled from candidate; full local link/registration/accept/decline/resend/revoke journey verified. 48 h expiry confirmed 2026-10-22. See [02](#02) | `238aaf9`                  |
-| 03  | Role-aware organization overview  | DONE         | Reconciled; scoped overview verified; Open/Drafts tiles now filter the list. See [03](#03)                                                             | `238aaf9`, `e475daf`       |
-| 04  | Interface localization            | NOT ASSESSED |                                                                                                                                                        |                            |
-| 05  | Overview action hierarchy         | DONE         | Carried over from main worktree; hierarchy, distribution dialog, queue, confirmations verified. See [05](#05)                                          | `8d8b3fc`                  |
-| 06  | Slovak opinion terminology        | NOT ASSESSED |                                                                                                                                                        |                            |
-| 07  | Analysis configure → run → save   | DONE         | Fresh configure → worker run → inspect → save verified; saved config = run config. See [07](#07)                                                       | `9cf400f`, `49be528`       |
-| 08  | Shareable isolated analysis state | DONE         | URL restore across analysts, back/forward, shared-history isolation verified. See [08](#08)                                                            | `9cf400f`                  |
-| 09  | Named report management           | DONE         | Compact list; rename keeps link; soft delete; multiple reports. See [09](#09)                                                                          | `9cf400f`                  |
-| 10  | Opt-in report card output         | DONE         | Per-report opt-in, default off, new card not exposed, public/private checked; default visibility now Private. See [10](#10)                            | `9cf400f`, `49be528`       |
-| 11  | Cohort-consistent card results    | DONE         | Real worker + real-PG Python suite; source/answer/combined cohorts 16/13/8 match fixture. Denominator decided and labelled. See [11](#11)              | `9cf400f`, `49be528`       |
-| 12  | Context-preserving drilldowns     | DONE         | Drilldowns are inline and cohort-scoped; return link keeps full configuration; report pages have no controls. See [12](#12)                            | `9cf400f`                  |
-| 13  | Special-card inventory/results    | DONE         | Carried over; inventory → detail with results, Answers retired with redirects, archive preserves answers. See [13](#13)                                | `f3756ec`, `0013265`       |
-| 14  | Opinion list layout/moderation    | DONE         | Carried over; list + detail moderation, published → denied, real-PG history suite 30/30; table fits 1280. See [14](#14)                                | `376aa33`                  |
-| 15  | Repeated settings saves           | DONE         | Already implemented (0.1.21); verified, no code change. See [15](#15)                                                                                  | `b865449`                  |
-| 16  | Iframe domain security            | DONE         | Implemented (0.1.21); iframe wording and wildcard error copy fixed. See [16](#16)                                                                      | `79fa450`, `e23cd13`       |
-| 17  | Iframe source and description     | DONE         | Implemented (0.1.21); verified; blank-description label fixed. See [17](#17)                                                                           | `79fa450`, `e23cd13`       |
-| 18  | Distribution provenance           | DONE         | Iframe + hosted same source, report round trip, channels, first touch verified. See [18](#18)                                                          | `b84902a` (with `10f3ab4`) |
-| 19  | Conversation observer access      | DONE         | Observer wording added; grant, read-only, moderation, scope and revocation verified. See [19](#19)                                                     | `238aaf9`, `87cdef4`       |
-| 20  | Ambassador channel management     | DONE         | Existing own-source links verified; wording polish carried over; two channels attributed separately. See [20](#20)                                     | `03b88cb`                  |
-| 21  | Ambassador own-source report      | DONE         | Implemented (rolling, decided 2026-10-22); one per assignment (DB index, migration 0023); live refresh verified 10 → 14. See [21](#21)                 | `5bab8ce`                  |
-| 22  | Retire org-wide embed setup       | DONE         | Already implemented (0.1.21); verified, no code change. See [22](#22)                                                                                  | `79fa450`                  |
-| 23  | External iframe mounting          | DONE         | Mounting verified on a local HTTPS publisher; repeated-snippet identity and fallback attribution fixed. See [23](#23)                                  | `10f3ab4`                  |
+| #   | Ticket                            | Status | Notes / evidence                                                                                                                                       | Commit                                |
+| --- | --------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| 01  | Account organization discovery    | DONE   | Reconciled from candidate; verified for participant, observer, ambassador, non-member. See [01](#01)                                                   | `238aaf9`                             |
+| 02  | Organization member invitations   | DONE   | Reconciled from candidate; full local link/registration/accept/decline/resend/revoke journey verified. 48 h expiry confirmed 2026-10-22. See [02](#02) | `238aaf9`                             |
+| 03  | Role-aware organization overview  | DONE   | Reconciled; scoped overview verified; Open/Drafts tiles now filter the list. See [03](#03)                                                             | `238aaf9`, `e475daf`                  |
+| 04  | Interface localization            | DONE   | Account, overview/ambassador, report surfaces localized; parity audit clean; Slovak browser check. See [04](#04)                                       | `c73081a` (+ per-ticket i18n commits) |
+| 05  | Overview action hierarchy         | DONE   | Carried over from main worktree; hierarchy, distribution dialog, queue, confirmations verified. See [05](#05)                                          | `8d8b3fc`                             |
+| 06  | Slovak opinion terminology        | DONE   | No "výrok" form left in any Slovak catalog; guard spec added; Slovak admin browser check. See [06](#06)                                                | `7eb537e`                             |
+| 07  | Analysis configure → run → save   | DONE   | Fresh configure → worker run → inspect → save verified; saved config = run config. See [07](#07)                                                       | `9cf400f`, `49be528`                  |
+| 08  | Shareable isolated analysis state | DONE   | URL restore across analysts, back/forward, shared-history isolation verified. See [08](#08)                                                            | `9cf400f`                             |
+| 09  | Named report management           | DONE   | Compact list; rename keeps link; soft delete; multiple reports. See [09](#09)                                                                          | `9cf400f`                             |
+| 10  | Opt-in report card output         | DONE   | Per-report opt-in, default off, new card not exposed, public/private checked; default visibility now Private. See [10](#10)                            | `9cf400f`, `49be528`                  |
+| 11  | Cohort-consistent card results    | DONE   | Real worker + real-PG Python suite; source/answer/combined cohorts 16/13/8 match fixture. Denominator decided and labelled. See [11](#11)              | `9cf400f`, `49be528`                  |
+| 12  | Context-preserving drilldowns     | DONE   | Drilldowns are inline and cohort-scoped; return link keeps full configuration; report pages have no controls. See [12](#12)                            | `9cf400f`                             |
+| 13  | Special-card inventory/results    | DONE   | Carried over; inventory → detail with results, Answers retired with redirects, archive preserves answers. See [13](#13)                                | `f3756ec`, `0013265`                  |
+| 14  | Opinion list layout/moderation    | DONE   | Carried over; list + detail moderation, published → denied, real-PG history suite 30/30; table fits 1280. See [14](#14)                                | `376aa33`                             |
+| 15  | Repeated settings saves           | DONE   | Already implemented (0.1.21); verified, no code change. See [15](#15)                                                                                  | `b865449`                             |
+| 16  | Iframe domain security            | DONE   | Implemented (0.1.21); iframe wording and wildcard error copy fixed. See [16](#16)                                                                      | `79fa450`, `e23cd13`                  |
+| 17  | Iframe source and description     | DONE   | Implemented (0.1.21); verified; blank-description label fixed. See [17](#17)                                                                           | `79fa450`, `e23cd13`                  |
+| 18  | Distribution provenance           | DONE   | Iframe + hosted same source, report round trip, channels, first touch verified. See [18](#18)                                                          | `b84902a` (with `10f3ab4`)            |
+| 19  | Conversation observer access      | DONE   | Observer wording added; grant, read-only, moderation, scope and revocation verified. See [19](#19)                                                     | `238aaf9`, `87cdef4`                  |
+| 20  | Ambassador channel management     | DONE   | Existing own-source links verified; wording polish carried over; two channels attributed separately. See [20](#20)                                     | `03b88cb`                             |
+| 21  | Ambassador own-source report      | DONE   | Implemented (rolling, decided 2026-10-22); one per assignment (DB index, migration 0023); live refresh verified 10 → 14. See [21](#21)                 | `5bab8ce`                             |
+| 22  | Retire org-wide embed setup       | DONE   | Already implemented (0.1.21); verified, no code change. See [22](#22)                                                                                  | `79fa450`                             |
+| 23  | External iframe mounting          | DONE   | Mounting verified on a local HTTPS publisher; repeated-snippet identity and fallback attribution fixed. See [23](#23)                                  | `10f3ab4`                             |
 
 ## Ticket details
 
@@ -219,6 +219,38 @@ Daily participants (iframe/hosted tests, 0–1 votes) also exist.
   not a full analysis preview. Revoking an assignment does not delete or hide an already published
   report (administrators can delete it); no rule was specified.
 
+### 04
+
+- **Requirement:** Account, organization overview/empty states, ambassador channel/report surfaces,
+  buttons, errors, and accessibility labels use platform messages in every locale; no
+  organization-authored content in catalogs.
+- **State / changes:** each ticket above localized its own new copy. `c73081a` carried over the main
+  worktree's Account settings/layout/sidebar localization and localized the organization-application
+  list and registration pages (new `account-organization-applications` domain; server returns error
+  codes that the pages translate), plus "Organization not found" and the platform-admin denial,
+  which reach users on SvelteKit's default error page.
+- **Verified:** key/placeholder parity across en/cs/sk/pl/hu/uk for every domain (0 issues; the
+  dev-only `development` domain is exempt). Markup scan: remaining literals are technical examples
+  (`example.org`, slugs, file names) and the product name. Browser in Slovak (`lang="sk"`): Account
+  overview, Settings, Applications, Create organization, ambassador overview including "My report",
+  iframe distribution page, opinion list. Full suite 1662 passed.
+- **Exemptions (developer/infrastructure text):** missing platform bindings (503), binary asset 404s,
+  client-log ingest API, internal live API, dev routes, schema validation messages. Participant
+  stale-card notices exist in English in the repository but no route displays them.
+- **Gaps:** translations were written without native-speaker review.
+
+### 06
+
+- **Requirement:** Slovak "názor/názory" in all participant, admin, moderation, and report copy; no
+  identifier renames; no rewriting of authored content.
+- **State:** already applied by the released terminology commits plus the reconciled message
+  domains; no "výrok" form remains in any Slovak catalog. `7eb537e` adds a guard spec over all
+  Slovak catalogs, replacing the candidate's count-pinned specs.
+- **Verified:** guard spec (36 tests); Slovak opinion list shows "Názory", "Pridať názor",
+  "Skontrolujte zoznam názorov a stav moderovania."; ambassador metrics "Názory".
+- **Gaps:** no local conversation is configured with Slovak, so participant-side Slovak copy is covered
+  by the catalog guard, not a browser view.
+
 ### 05
 
 - **Requirement:** voting and public report prominent with adjacent copy link; distribution link
@@ -364,15 +396,25 @@ Daily participants (iframe/hosted tests, 0–1 votes) also exist.
 
 ## Follow-ups outside the 23 tickets
 
-| Item                                                  | Status       |
-| ----------------------------------------------------- | ------------ |
-| Safe special-card Markdown regression coverage        | NOT ASSESSED |
-| Optional-question Skip/Continue view-transition error | NOT ASSESSED |
-| Analysis snapshot-failure recording gap (investigate) | NOT ASSESSED |
-| Scheduled production database backups                 | NOT ASSESSED |
-| Docker log-reader CPU bug / permanent fix             | NOT ASSESSED |
-| Unhealthy n8n runner                                  | NOT ASSESSED |
-| Retire/align old dirty worktrees after reconciliation | NOT ASSESSED |
+| Item                                                  | Status                                                                                                            |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Safe special-card Markdown regression coverage        | Present on `main` (`markdown-safety.spec.ts`, `special-card-markdown.svelte.spec.ts`); passing in the full suite. |
+| Optional-question Skip/Continue view-transition error | NOT ASSESSED in this pass.                                                                                        |
+| Analysis snapshot-failure recording gap               | NOT ASSESSED; not observed in the runs above (failures such as "Not enough data" were recorded and shown).        |
+| Scheduled production database backups                 | NOT ASSESSED; production not touched.                                                                             |
+| Docker log-reader CPU bug / permanent fix             | NOT ASSESSED.                                                                                                     |
+| Unhealthy n8n runner                                  | NOT ASSESSED.                                                                                                     |
+| Retire/align old dirty worktrees                      | Not done (needs owner approval). See "Not carried over" below; both original trees are untouched.                 |
+
+### Not carried over from the old trees (deliberately)
+
+- Custom isolated-E2E harness (`scripts/lib/e2e-*`, `scripts/test-e2e.ts`, `scripts/*isolated-e2e*`,
+  `__dev/e2e-ownership`, related `vite`/Playwright/package changes) and bespoke `*.test.mjs` Node
+  harness tests.
+- Main tree's local auth-email capture (`development-auth-email.ts`, `/__dev/mail`) and its
+  `development.md` paragraph; local invitation testing used the copied link instead.
+- Candidate's count-pinned Slovak terminology specs (replaced by a guard spec).
+- Historical `working/` reports were copied into this pack unchanged, not reconciled.
 
 Push state: nothing pushed from this branch. Deployment: production 0.1.21 per handoff (not
 rechecked); staging stopped; nothing deployed by this task.
