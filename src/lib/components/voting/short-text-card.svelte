@@ -77,6 +77,7 @@
 		{#if !required && onskip}
 			<VotingActionButton
 				action="skip"
+				primaryTransition={false}
 				color="neutral"
 				disabled={blocked}
 				onclick={() => void onskip?.()}

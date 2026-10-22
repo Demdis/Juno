@@ -22,6 +22,7 @@
 		selected = false,
 		disabled = false,
 		label,
+		primaryTransition = true,
 		onclick
 	}: {
 		action: VotingAction;
@@ -32,8 +33,19 @@
 		selected?: boolean;
 		disabled?: boolean;
 		label?: string;
+		/** Skip and Continue share the primary transition slot; set false on the one that yields it. */
+		primaryTransition?: boolean;
 		onclick?: () => void;
 	} = $props();
+
+	// View-transition names must be unique on the page, so only one primary action may claim it.
+	const transitionName = $derived(
+		action === 'skip' || action === 'continue'
+			? primaryTransition
+				? 'conversation-action-primary'
+				: undefined
+			: `conversation-action-${action}`
+	);
 
 	const displayedLabel = $derived(
 		label ??
@@ -125,7 +137,8 @@
 		? selected
 		: undefined}
 	data-action={action}
-	style={`view-transition-name: conversation-action-${action === 'skip' || action === 'continue' ? 'primary' : action}`}
+	data-primary-action={transitionName === 'conversation-action-primary' ? '' : undefined}
+	style={transitionName ? `view-transition-name: ${transitionName}` : undefined}
 >
 	{#if displayedIcon}
 		<span

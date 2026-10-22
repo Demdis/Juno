@@ -88,7 +88,7 @@
 
 		return {
 			primary: center(
-				shellElement.querySelector<HTMLElement>('[data-action="skip"], [data-action="continue"]')
+				shellElement.querySelector<HTMLElement>('[data-primary-action]')
 			),
 			disagree: center(shellElement.querySelector<HTMLElement>('[data-action="disagree"]')),
 			agree: center(shellElement.querySelector<HTMLElement>('[data-action="agree"]'))
