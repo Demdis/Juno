@@ -5,5 +5,18 @@
 	"account_history_empty": "Még egyetlen beszélgetésben sem vettél részt.",
 	"account_history_open": "Nyitott",
 	"account_history_title": "Beszélgetéseim",
-	"account_sidebar_menu_account": "Fiók"
+	"account_sidebar_menu_account": "Fiók",
+	"account_meta_title": "Fiók · Juno",
+	"account_overview_title": "Áttekintés",
+	"account_overview_description": "Kezelje Juno-fiókját.",
+	"account_edit_profile": "Profil szerkesztése",
+	"account_organizations_title": "Az Ön szervezetei",
+	"account_organizations_description": "Szervezetek, amelyeknek Ön tagja.",
+	"account_open_workspace": "Munkaterület megnyitása",
+	"account_member_no_workspace": "Tag · Nincs hozzáférés a munkaterülethez",
+	"account_actions_label": "Fiókműveletek",
+	"account_create_organization": "Szervezet létrehozása",
+	"account_create_organization_description": "Küldje be az új szervezet létrehozására vonatkozó kérelmét a platform adminisztrátorának ellenőrzésre.",
+	"account_applications_title": "Szervezet létrehozására vonatkozó kérelmek",
+	"account_applications_description": "Kövesse nyomon beküldött kérelmeit."
 }

@@ -1,7 +1,61 @@
 import { describe, expect, it } from 'vitest';
+import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core';
+import { organizationEvents, organizationEventTypes } from './db/organization/events.schema';
 import { createOrganizationEventRecord, type OrganizationEventInput } from './organization-events';
 
 describe('organization events', () => {
+	it('keeps the SQL event-type constraint aligned with the typed event registry', () => {
+		const constraint = getTableConfig(organizationEvents).checks.find(
+			(check) => check.name === 'organization_event_event_type_check'
+		)!;
+		const sql = new PgDialect().sqlToQuery(constraint.value).sql;
+		const allowed = [...sql.matchAll(/'([^']+)'/g)].map((match) => match[1]);
+		expect(allowed).toEqual([...organizationEventTypes]);
+		expect(allowed).toContain('conversation.report.presentation-updated');
+	});
+
+	it('types presentation history as private permanent, with only safe transition metadata', () => {
+		type PresentationReport = Extract<
+			OrganizationEventInput,
+			{
+				eventType: 'conversation.report.presentation-updated';
+			}
+		>['data']['report'];
+		const report = {
+			visibilityBefore: 'public',
+			visibilityAfter: 'private',
+			hadName: false,
+			hasName: true,
+			nameChanged: true,
+			outputCardsChanged: true,
+			outputCardCountBefore: 0,
+			outputCardCountAfter: 2
+		} satisfies PresentationReport;
+		// Adding sensitive fields or omitting required metadata must fail the typed contract.
+		// @ts-expect-error raw names are not audit metadata
+		const unsafe: PresentationReport = { ...report, name: 'private title' };
+		// @ts-expect-error transition flags and counts are required
+		const incomplete: PresentationReport = {
+			visibilityBefore: 'public',
+			visibilityAfter: 'private'
+		};
+		void unsafe;
+		void incomplete;
+		const event = createOrganizationEventRecord({
+			organizationId: 'organization-1',
+			conversationId: 'conversation-1',
+			actorType: 'user',
+			actorId: 'admin-1',
+			eventType: 'conversation.report.presentation-updated',
+			subjectType: 'report',
+			subjectId: 'report-1',
+			data: { report }
+		});
+		expect(event.visibility).toBe('private');
+		expect(event.retentionClass).toBe('permanent');
+		expect(event.data).toEqual({ report });
+	});
+
 	it('keeps conversation access grants as private permanent accountability history', () => {
 		const event = createOrganizationEventRecord({
 			organizationId: 'organization-1',

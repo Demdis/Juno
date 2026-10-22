@@ -1,5 +1,6 @@
 import { browser, building, dev } from '$app/environment';
 import { redactConversationReportLocatorPath } from '$lib/conversation-report';
+import { redactOrganizationInvitationPath } from '$lib/organization-invitation';
 import type { ErrorEvent, EventHint, NodeOptions } from '@sentry/sveltekit';
 
 type TransactionEvent = Parameters<NonNullable<NodeOptions['beforeSendTransaction']>>[0];
@@ -51,8 +52,11 @@ export const shouldDropSentryEvent = (error: unknown, status?: number) => {
 	return false;
 };
 
+const redactSentryString = (value: string): string =>
+	redactOrganizationInvitationPath(redactConversationReportLocatorPath(value));
+
 const redactSentryValue = (value: unknown): unknown => {
-	if (typeof value === 'string') return redactConversationReportLocatorPath(value);
+	if (typeof value === 'string') return redactSentryString(value);
 	if (!value || typeof value !== 'object') return value;
 
 	const redacted: Record<string, unknown> | unknown[] = Array.isArray(value) ? [] : {};
@@ -67,7 +71,7 @@ const redactSentryValue = (value: unknown): unknown => {
 			let redactedChild = child;
 
 			if (typeof child === 'string') {
-				redactedChild = redactConversationReportLocatorPath(child);
+				redactedChild = redactSentryString(child);
 			} else if (child && typeof child === 'object') {
 				if (seen.has(child)) {
 					redactedChild = '[Circular]';

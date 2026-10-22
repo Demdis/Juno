@@ -5,5 +5,18 @@
 	"account_history_empty": "Zatiaľ ste sa nezapojili do žiadnej diskusie.",
 	"account_history_open": "Otvorená",
 	"account_history_title": "Moje diskusie",
-	"account_sidebar_menu_account": "Účet"
+	"account_sidebar_menu_account": "Účet",
+	"account_meta_title": "Účet · Juno",
+	"account_overview_title": "Prehľad",
+	"account_overview_description": "Spravujte svoj účet Juno.",
+	"account_edit_profile": "Upraviť profil",
+	"account_organizations_title": "Vaše organizácie",
+	"account_organizations_description": "Organizácie, ktorých ste členom.",
+	"account_open_workspace": "Otvoriť pracovný priestor",
+	"account_member_no_workspace": "Člen · Bez prístupu do pracovného priestoru",
+	"account_actions_label": "Akcie účtu",
+	"account_create_organization": "Vytvoriť organizáciu",
+	"account_create_organization_description": "Odošlite žiadosť o vytvorenie organizácie na kontrolu správcom platformy.",
+	"account_applications_title": "Žiadosti o vytvorenie organizácie",
+	"account_applications_description": "Sledujte svoje odoslané žiadosti."
 }

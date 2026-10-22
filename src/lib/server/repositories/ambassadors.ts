@@ -26,7 +26,7 @@ import { createOrganizationEventRecord } from '$lib/server/organization-events';
 import type { OrganizationAuthorization } from '$lib/server/organization-authorization';
 import { createParticipantContextRepository } from '$lib/server/repositories/participant-context';
 import { sourceSlugBase } from '$lib/server/repositories/organization-sources';
-import { and, count, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 
 export type AmbassadorInvitationStatus = 'active' | 'revoked';
 export type AmbassadorAssignmentStatus = 'active' | 'revoked';
@@ -841,6 +841,50 @@ export const createAmbassadorRepository = (
 			});
 
 			return result;
+		},
+
+		/** Discovery only: an assignment never becomes a generic conversation read grant. */
+		async listAssignedConversationSummaries(organizationId: string) {
+			const membership = await requireCurrentMembership(organizationId);
+			const rows = await database
+				.select({
+					id: conversations.id,
+					slug: conversations.slug,
+					title: conversations.title,
+					status: conversations.status,
+					updatedAt: conversations.updatedAt
+				})
+				.from(conversationAmbassadorAssignments)
+				.innerJoin(
+					conversations,
+					and(
+						eq(conversations.organizationId, conversationAmbassadorAssignments.organizationId),
+						eq(conversations.id, conversationAmbassadorAssignments.conversationId)
+					)
+				)
+				.innerJoin(
+					organizationSources,
+					and(
+						eq(
+							organizationSources.organizationId,
+							conversationAmbassadorAssignments.organizationId
+						),
+						eq(organizationSources.id, conversationAmbassadorAssignments.sourceId)
+					)
+				)
+				.where(
+					and(
+						eq(conversationAmbassadorAssignments.organizationId, organizationId),
+						eq(conversationAmbassadorAssignments.memberId, membership.id),
+						eq(conversationAmbassadorAssignments.status, 'active')
+					)
+				)
+				.orderBy(asc(conversations.title), asc(conversations.id));
+			// Like getAssignedOverview, disabled sources remain visible to their assigned member.
+			return rows.map((row) => ({
+				...row,
+				destination: `/admin/conversations/${encodeURIComponent(row.slug)}/ambassador` as const
+			}));
 		},
 
 		async getAssignedOverview(organizationId: string, conversationId: string) {

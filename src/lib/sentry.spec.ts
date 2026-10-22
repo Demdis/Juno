@@ -65,6 +65,56 @@ describe('redactSentryReportLocator', () => {
 	});
 });
 
+describe('organization invitation telemetry privacy', () => {
+	it('redacts direct paths and nested callbacks throughout envelopes without mutating input or losing legacy report redaction', () => {
+		const path = '/account/invitations/synthetic-capability';
+		const safe = '/account/invitations/[invitationId]';
+		const callback = `/api/auth/verify-email?callbackURL=${encodeURIComponent(`/auth/sign-in?redirectTo=${encodeURIComponent(path)}`)}`;
+		const safeCallback = `/api/auth/verify-email?callbackURL=${encodeURIComponent(`/auth/sign-in?redirectTo=${encodeURIComponent(safe)}`)}`;
+		const report = '/reports/93e5f465-cff4-4ade-a602-7343781c9f50';
+		const input = {
+			message: `GET ${path}`,
+			transaction: path,
+			request: {
+				url: `https://example.test${path}`,
+				headers: { referer: callback },
+				query_string: callback
+			},
+			breadcrumbs: [{ message: path, data: { url: callback } }],
+			exception: {
+				values: [{ value: `Failed ${path}`, stacktrace: { frames: [{ filename: callback }] } }]
+			},
+			spans: [{ description: path, data: { 'url.full': callback } }],
+			extra: { legacy: report, unrelated: 'ordinary invitation text' }
+		} as unknown as ErrorEvent;
+		const before = JSON.stringify(input);
+		const result = redactSentryReportLocator(input);
+		expect(JSON.stringify(input)).toBe(before);
+		expect(result).not.toBe(input);
+		expect(result.transaction).toBe(safe);
+		expect(result.request?.url).toBe(`https://example.test${safe}`);
+		expect(result.request?.headers?.referer).toBe(safeCallback);
+		expect(result.request?.query_string).toBe(safeCallback);
+		expect(result.breadcrumbs?.[0].message).toBe(safe);
+		expect(result.breadcrumbs?.[0].data?.url).toBe(safeCallback);
+		expect(result.exception?.values?.[0].value).toBe(`Failed ${safe}`);
+		expect(result.exception?.values?.[0].stacktrace?.frames?.[0].filename).toBe(safeCallback);
+		expect(result.extra?.legacy).toBe('/reports/[locator]');
+		expect(result.extra?.unrelated).toBe('ordinary invitation text');
+		expect(JSON.stringify(result)).not.toContain('synthetic-capability');
+		expect(redactSentryReportLocator(result)).toEqual(result);
+	});
+	it('redacts the top-level string site without changing bare capability text', () => {
+		const direct = '/account/invitations/synthetic-capability';
+		expect(redactSentryReportLocator(direct as unknown as ErrorEvent)).toBe(
+			'/account/invitations/[invitationId]'
+		);
+		expect(redactSentryReportLocator('synthetic-capability' as unknown as ErrorEvent)).toBe(
+			'synthetic-capability'
+		);
+	});
+});
+
 describe('shouldDropSentryEvent', () => {
 	it('drops client HTTP errors', () => {
 		expect(shouldDropSentryEvent({ message: 'Unauthorized', status: 401 })).toBe(true);

@@ -12,14 +12,14 @@
 </script>
 
 <svelte:head>
-	<title>Account · Juno</title>
+	<title>{m.account_meta_title()}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
 	<header>
-		<p class="text-sm font-medium text-muted-foreground">Account</p>
-		<h1 class="mt-1 text-3xl font-semibold tracking-tight">Overview</h1>
-		<p class="mt-2 text-sm text-muted-foreground">Manage your Juno account.</p>
+		<p class="text-sm font-medium text-muted-foreground">{m.account_sidebar_menu_account()}</p>
+		<h1 class="mt-1 text-3xl font-semibold tracking-tight">{m.account_overview_title()}</h1>
+		<p class="mt-2 text-sm text-muted-foreground">{m.account_overview_description()}</p>
 	</header>
 
 	<section
@@ -36,9 +36,35 @@
 				<h2 id="profile-heading" class="truncate font-semibold">{data.currentUser.name}</h2>
 				<p class="mt-1 truncate text-sm text-muted-foreground">{data.currentUser.email}</p>
 			</div>
-			<Button href={resolve('/account/settings')} variant="outline">Edit profile</Button>
+			<Button href={resolve('/account/settings')} variant="outline"
+				>{m.account_edit_profile()}</Button
+			>
 		</div>
 	</section>
+
+	{#if data.accountOrganizations.length > 0}
+		<section class="mt-8" aria-labelledby="account-organizations-heading">
+			<h2 id="account-organizations-heading" class="text-xl font-semibold tracking-tight">
+				{m.account_organizations_title()}
+			</h2>
+			<p class="mt-1 text-sm text-muted-foreground">{m.account_organizations_description()}</p>
+			<ul class="mt-4 divide-y overflow-hidden rounded-xl border bg-background shadow-sm">
+				{#each data.accountOrganizations as organization (organization.id)}
+					<li class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+						<h3 class="min-w-0 truncate font-medium">{organization.name}</h3>
+						{#if organization.destination}
+							<Button href={resolve(organization.destination)} variant="outline">
+								{m.account_open_workspace()}
+								<ArrowRightIcon class="size-4" aria-hidden="true" />
+							</Button>
+						{:else}
+							<p class="text-sm text-muted-foreground">{m.account_member_no_workspace()}</p>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
 	<section class="mt-8" aria-labelledby="conversation-history-heading">
 		<div>
@@ -86,14 +112,14 @@
 	</section>
 
 	{#if data.canCreateOrganizationApplication}
-		<section class="mt-8 grid gap-4 sm:grid-cols-2" aria-label="Account actions">
+		<section class="mt-8 grid gap-4 sm:grid-cols-2" aria-label={m.account_actions_label()}>
 			<a
 				class="rounded-xl border bg-background p-5 shadow-sm transition-shadow hover:shadow-md"
 				href={resolve('/account/organizations/new')}
 			>
-				<h2 class="font-semibold">Create an organization</h2>
+				<h2 class="font-semibold">{m.account_create_organization()}</h2>
 				<p class="mt-1 text-sm text-muted-foreground">
-					Submit a new organization for platform review.
+					{m.account_create_organization_description()}
 				</p>
 			</a>
 			<a
@@ -101,8 +127,8 @@
 				href={resolve('/account/organization-applications')}
 			>
 				<ClipboardListIcon class="size-5" />
-				<h2 class="mt-4 font-semibold">Organization applications</h2>
-				<p class="mt-1 text-sm text-muted-foreground">Track your submitted applications.</p>
+				<h2 class="mt-4 font-semibold">{m.account_applications_title()}</h2>
+				<p class="mt-1 text-sm text-muted-foreground">{m.account_applications_description()}</p>
 			</a>
 		</section>
 	{/if}

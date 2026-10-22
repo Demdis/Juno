@@ -473,12 +473,26 @@ export const createOrganizationsRepository = (
 	},
 
 	async getOverview(organizationId: string) {
-		await authorization.require(organizationId, { workspace: ['read'] });
+		// Resolve scope here as well as in the list: layout context is not authorization.
+		const canReadAll = await authorization.has(organizationId, { conversation: ['readAll'] });
+		const grantedConversationIds = canReadAll
+			? null
+			: await authorization.listGrantedConversationIds(organizationId);
+		if (!canReadAll) {
+			await authorization.require(organizationId, { conversation: ['participate'] });
+		}
+		const canReadMembers = await authorization.has(organizationId, { memberDirectory: ['read'] });
+		const conversationScope = and(
+			eq(conversations.organizationId, organizationId),
+			grantedConversationIds ? inArray(conversations.id, grantedConversationIds) : undefined
+		);
 		const [[membershipSummary], [conversationSummary], currentConversations] = await Promise.all([
-			controlDatabase
-				.select({ total: count() })
-				.from(member)
-				.where(eq(member.organizationId, organizationId)),
+			canReadMembers
+				? controlDatabase
+						.select({ total: count() })
+						.from(member)
+						.where(eq(member.organizationId, organizationId))
+				: Promise.resolve([]),
 			organizationDatabase
 				.select({
 					total: count(),
@@ -487,7 +501,7 @@ export const createOrganizationsRepository = (
 					closed: sql<number>`sum(case when ${conversations.status} = 'closed' then 1 else 0 end)`
 				})
 				.from(conversations)
-				.where(eq(conversations.organizationId, organizationId)),
+				.where(conversationScope),
 			organizationDatabase
 				.select({
 					id: conversations.id,
@@ -497,18 +511,14 @@ export const createOrganizationsRepository = (
 					updatedAt: conversations.updatedAt
 				})
 				.from(conversations)
-				.where(
-					and(
-						eq(conversations.organizationId, organizationId),
-						inArray(conversations.status, ['draft', 'open'])
-					)
-				)
+				.where(and(conversationScope, inArray(conversations.status, ['draft', 'open'])))
 				.orderBy(desc(conversations.updatedAt))
 				.limit(8)
 		]);
 
 		return {
-			members: membershipSummary?.total ?? 0,
+			scope: canReadAll ? ('organization' as const) : ('assigned' as const),
+			members: canReadMembers ? (membershipSummary?.total ?? 0) : null,
 			conversations: conversationSummary?.total ?? 0,
 			draftConversations: Number(conversationSummary?.draft ?? 0),
 			openConversations: Number(conversationSummary?.open ?? 0),
@@ -2642,9 +2652,11 @@ export const createOrganizationsRepository = (
 			.limit(1);
 		if (!statement) return undefined;
 
-		const canReadParticipantData = await authorization.has(organizationId, {
-			participantData: ['read']
-		});
+		const canReadParticipantData = await authorization.hasConversationPermission(
+			organizationId,
+			conversationId,
+			{ participantData: ['read'] }
+		);
 		let memberAuthor:
 			| {
 					userId: string;
@@ -2914,9 +2926,11 @@ export const createOrganizationsRepository = (
 		await authorization.requireConversationPermission(organizationId, conversationId, {
 			statement: ['read']
 		});
-		const canReadParticipantData = await authorization.has(organizationId, {
-			participantData: ['read']
-		});
+		const canReadParticipantData = await authorization.hasConversationPermission(
+			organizationId,
+			conversationId,
+			{ participantData: ['read'] }
+		);
 		const rows = await organizationDatabase
 			.select({
 				id: statements.id,

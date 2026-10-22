@@ -30,6 +30,8 @@ interface AuthEmailInput {
 export interface AuthEmailService {
 	sendPasswordReset(input: AuthEmailInput): Promise<void>;
 	sendVerification(input: AuthEmailInput): Promise<void>;
+	/** Absent for console-only development delivery: invitation links must never be logged. */
+	sendOrganizationInvitation?(input: AuthEmailInput): Promise<void>;
 }
 
 const logAuthEmail = (kind: 'verification' | 'password-reset', to: string, url: string) => {
@@ -79,6 +81,7 @@ export function createAuthEmailService(
 
 	return {
 		sendVerification: ({ to, url, copy }) => send({ to, url, ...copy }),
-		sendPasswordReset: ({ to, url, copy }) => send({ to, url, ...copy })
+		sendPasswordReset: ({ to, url, copy }) => send({ to, url, ...copy }),
+		sendOrganizationInvitation: ({ to, url, copy }) => send({ to, url, ...copy })
 	};
 }

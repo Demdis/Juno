@@ -20,12 +20,12 @@
 			value: status,
 			label:
 				status === 'draft'
-					? m.organization_admin_status_pending()
+					? m.organization_statement_filter_pending()
 					: status === 'rejected'
-						? m.organization_admin_status_denied()
+						? m.organization_statement_filter_rejected()
 						: status === 'published'
-							? m.organization_admin_status_published()
-							: m.organization_admin_status_archived(),
+							? m.organization_statement_filter_published()
+							: m.organization_statement_filter_archived(),
 			count: data.statements.filter((statement) => statement.status === status).length
 		}))
 	]);
@@ -36,12 +36,12 @@
 	);
 	const statusLabel = (status: string) =>
 		status === 'draft'
-			? m.organization_admin_status_pending()
+			? m.organization_statement_status_pending()
 			: status === 'rejected'
-				? m.organization_admin_status_denied()
+				? m.organization_statement_status_denied()
 				: status === 'published'
-					? m.organization_admin_status_published()
-					: m.organization_admin_status_archived();
+					? m.organization_statement_status_published()
+					: m.organization_statement_status_archived();
 	const statusVariant = (status: string): BadgeVariant =>
 		status === 'published' ? 'default' : status === 'draft' ? 'secondary' : 'outline';
 	const formatDate = (value: string) =>
@@ -68,12 +68,14 @@
 				{m.organization_admin_statements_description()}
 			</p>
 		</div>
-		<a
-			href={newStatementHref}
-			class="rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-85 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-		>
-			{m.organization_admin_add_statement_action()}
-		</a>
+		{#if data.conversationPermissions.canCreateStatements}
+			<a
+				href={newStatementHref}
+				class="rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-85 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+			>
+				{m.organization_admin_add_statement_action()}
+			</a>
+		{/if}
 	</header>
 
 	<div class="mt-6 flex flex-wrap gap-2" aria-label={m.organization_admin_filter_statements()}>

@@ -47,10 +47,10 @@
 		status === 'draft'
 			? m.organization_admin_pending_review()
 			: status === 'rejected'
-				? m.organization_admin_status_rejected()
+				? m.organization_statement_status_rejected()
 				: status === 'published'
-					? m.organization_admin_status_published()
-					: m.organization_admin_status_archived();
+					? m.organization_statement_status_published()
+					: m.organization_statement_status_archived();
 	const statusVariant = (status: string): BadgeVariant =>
 		status === 'published' ? 'default' : status === 'draft' ? 'secondary' : 'outline';
 	const formatDateTime = (value: string) =>

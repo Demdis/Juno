@@ -30,6 +30,62 @@ describe('authentication email service', () => {
 		info.mockRestore();
 	});
 
+	it('does not offer console-only organization invitation delivery or log invitation links', () => {
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+		const fetcher = vi.fn<typeof fetch>();
+		expect(createAuthEmailService({}, fetcher, true)?.sendOrganizationInvitation).toBeUndefined();
+		expect(fetcher).not.toHaveBeenCalled();
+		expect(info).not.toHaveBeenCalled();
+		info.mockRestore();
+	});
+
+	it('delivers organization invitations only through the configured provider without logging links', async () => {
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+		const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}', { status: 200 }));
+		const service = createAuthEmailService(
+			{ RESEND_API_KEY: 'test-secret', AUTH_EMAIL_FROM: 'auth@example.test' },
+			fetcher
+		)!;
+		await service.sendOrganizationInvitation!({
+			to: 'recipient@example.test',
+			url: 'https://juno.example/account/invitations/test-id',
+			copy
+		});
+		const body = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
+		expect(body.to).toEqual(['recipient@example.test']);
+		expect(body.text).toContain('/account/invitations/test-id');
+		expect(info).not.toHaveBeenCalled();
+		info.mockRestore();
+	});
+
+	it('escapes invitation HTML and keeps rejected-provider details and capabilities out of errors and logs', async () => {
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+		const fetcher = vi
+			.fn<typeof fetch>()
+			.mockResolvedValue(new Response('private-provider-detail', { status: 403 }));
+		try {
+			const service = createAuthEmailService(
+				{ RESEND_API_KEY: 'fixture-private-key', AUTH_EMAIL_FROM: 'auth@example.test' },
+				fetcher,
+				false
+			)!;
+			await expect(
+				service.sendOrganizationInvitation!({
+					to: 'recipient@example.test',
+					url: 'https://juno.example/account/invitations/private-capability',
+					copy: { ...copy, intro: '<script>fixture</script> & organization' }
+				})
+			).rejects.toThrow(/^Resend rejected an authentication email with status 403\.$/);
+			const body = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
+			expect(body.html).toContain('&lt;script&gt;fixture&lt;/script&gt; &amp; organization');
+			expect(body.html).not.toContain('<script>fixture</script>');
+			expect(String(fetcher.mock.calls[0][1]?.body)).not.toContain('fixture-private-key');
+			expect(info).not.toHaveBeenCalled();
+		} finally {
+			info.mockRestore();
+		}
+	});
+
 	it('fails closed when provider configuration is incomplete', () => {
 		expect(() => createAuthEmailService({ RESEND_API_KEY: 'secret' })).toThrow(
 			'RESEND_API_KEY and AUTH_EMAIL_FROM must be configured together.'

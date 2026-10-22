@@ -14,10 +14,30 @@
 	);
 	const createConversationHref = $derived(`${conversationsHref}/new`);
 	const summaryCards = $derived([
-		{ label: m.organization_admin_summary_conversations(), value: data.summary.conversations },
-		{ label: m.organization_admin_summary_open(), value: data.summary.openConversations },
-		{ label: m.organization_admin_summary_drafts(), value: data.summary.draftConversations },
-		{ label: m.organization_admin_summary_members(), value: data.summary.members }
+		{
+			label: m.organization_admin_summary_conversations(),
+			value: data.summary.conversations,
+			href: conversationsHref
+		},
+		{
+			label: m.organization_admin_summary_open(),
+			value: data.summary.openConversations,
+			href: conversationsHref
+		},
+		{
+			label: m.organization_admin_summary_drafts(),
+			value: data.summary.draftConversations,
+			href: conversationsHref
+		},
+		...(data.summary.members === null
+			? []
+			: [
+					{
+						label: m.organization_admin_summary_members(),
+						value: data.summary.members,
+						href: `${base}/o/${encodeURIComponent(data.organization.slug)}/admin/members`
+					}
+				])
 	]);
 </script>
 
@@ -40,7 +60,9 @@
 				{m.organization_admin_overview_title()}
 			</h1>
 			<p class="mt-2 max-w-2xl text-sm text-muted-foreground">
-				{m.organization_admin_overview_description({ organization: data.organization.name })}
+				{data.summary.scope === 'assigned'
+					? m.organization_workspace_assigned_description()
+					: m.organization_admin_overview_description({ organization: data.organization.name })}
 			</p>
 		</div>
 		<p class="text-sm text-muted-foreground">
@@ -55,7 +77,15 @@
 		{#each summaryCards as summary (summary.label)}
 			<Card.Root>
 				<Card.Header class="pb-2">
-					<Card.Description>{summary.label}</Card.Description>
+					<Card.Description>
+						<a
+							href={resolve(
+								summary.href as `/o/${string}/admin/conversations` | `/o/${string}/admin/members`
+							)}
+							class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+							>{summary.label}</a
+						>
+					</Card.Description>
 				</Card.Header>
 				<Card.Content>
 					<p class="text-3xl font-semibold tabular-nums">{summary.value}</p>
@@ -73,15 +103,21 @@
 				<div>
 					<Card.Title>{m.organization_admin_summary_conversations()}</Card.Title>
 					<Card.Description class="mt-1">
-						{m.organization_admin_overview_card_description()}
+						{data.summary.scope === 'assigned'
+							? m.organization_workspace_assigned_current()
+							: m.organization_admin_overview_card_description()}
 					</Card.Description>
 				</div>
 			</div>
 			<div class="flex flex-wrap gap-2">
 				{#if data.permissions.canCreateConversation}
-					<Button href={createConversationHref} size="sm">Create conversation</Button>
+					<Button href={createConversationHref} size="sm"
+						>{m.organization_admin_create_conversation()}</Button
+					>
 				{/if}
-				<Button href={conversationsHref} size="sm" variant="outline">See all conversations</Button>
+				<Button href={conversationsHref} size="sm" variant="outline"
+					>{m.organization_workspace_see_all()}</Button
+				>
 			</div>
 		</Card.Header>
 		<Card.Content>
@@ -111,12 +147,14 @@
 				<p
 					class="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground"
 				>
-					No draft or open conversations yet.
+					{m.organization_workspace_no_current()}
 				</p>
 			{/if}
 		</Card.Content>
 		<Card.Footer>
-			<Button href={conversationsHref} size="sm" variant="outline">See all conversations</Button>
+			<Button href={conversationsHref} size="sm" variant="outline"
+				>{m.organization_workspace_see_all()}</Button
+			>
 		</Card.Footer>
 	</Card.Root>
 </div>

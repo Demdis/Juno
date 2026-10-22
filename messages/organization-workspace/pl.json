@@ -1,0 +1,9 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_workspace_assigned_description": "Wyświetlane są tylko dyskusje udostępnione Tobie. Te liczby nie obejmują pozostałych dyskusji organizacji.",
+	"organization_workspace_assigned_current": "Wersje robocze i otwarte dyskusje, do których masz dostęp.",
+	"organization_workspace_see_all": "Zobacz wszystkie dyskusje",
+	"organization_workspace_no_current": "Nie masz dostępu do żadnych wersji roboczych ani otwartych dyskusji.",
+	"organization_workspace_ambassador_title": "Twoje dyskusje ambasadorskie",
+	"organization_workspace_ambassador_description": "Otwórz przypisany Ci przegląd ambasadora. Przypisanie nie daje dostępu do zarządzania dyskusją."
+}

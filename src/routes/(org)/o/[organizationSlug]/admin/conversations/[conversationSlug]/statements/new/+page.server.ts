@@ -5,11 +5,28 @@ import {
 import * as m from '$lib/paraglide/messages';
 import { conversationLiveTopics } from '$lib/server/conversation-live';
 import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
+const resolveCreationContext = async (
+	event: RequestEvent<{ organizationSlug: string; conversationSlug: string }>
+) => {
+	const repository = createRequestOrganizationsRepository(event);
+	const organization = await repository.findOrganizationBySlug(event.params.organizationSlug);
+	if (!organization) error(404, m.organization_admin_settings_organization_not_found());
+	const conversation = await repository.findConversationBySlug(
+		organization.id,
+		event.params.conversationSlug
+	);
+	if (!conversation) error(404, m.organization_admin_conversation_not_found());
+	await repository.requireConversationPermission(organization.id, conversation.id, {
+		statement: ['create']
+	});
+	return { repository, organization, conversation };
+};
+
 export const load: PageServerLoad = async (event) => {
-	const { conversation } = await event.parent();
+	const { conversation } = await resolveCreationContext(event);
 	const languages = conversationContentLanguages(conversation);
 	return {
 		languages,
@@ -19,14 +36,7 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
 	default: async (event) => {
-		const repository = createRequestOrganizationsRepository(event);
-		const organization = await repository.findOrganizationBySlug(event.params.organizationSlug);
-		if (!organization) error(404, m.organization_admin_settings_organization_not_found());
-		const conversation = await repository.findConversationBySlug(
-			organization.id,
-			event.params.conversationSlug
-		);
-		if (!conversation) error(404, m.organization_admin_conversation_not_found());
+		const { repository, organization, conversation } = await resolveCreationContext(event);
 
 		const languages = conversationContentLanguages(conversation);
 		const formData = await event.request.formData();

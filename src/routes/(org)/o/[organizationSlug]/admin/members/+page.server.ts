@@ -1,6 +1,7 @@
 import * as m from '$lib/paraglide/messages';
 import type { OrganizationAssignableRole } from '$lib/server/auth-permissions';
 import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
+import { createRequestOrganizationInvitations } from '$lib/server/repositories/organization-invitations';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -15,6 +16,9 @@ export const load: PageServerLoad = async (event) => {
 	const { organization } = await event.parent();
 	const members = await createRequestOrganizationsRepository(event).listMembers(organization.id);
 	return {
+		invitations: await (
+			await createRequestOrganizationInvitations(event, event.params.organizationSlug)
+		).list(),
 		members: members.map((member) => ({
 			...member,
 			createdAt: member.createdAt.toISOString()

@@ -57,10 +57,13 @@
 	const settingsHref = $derived(
 		`${organizationPath}/admin/settings` as `/o/${string}/admin/settings`
 	);
-	const homeHref = $derived(permissions.canReadWorkspace ? overviewHref : conversationsHref);
+	const canViewOverview = $derived(
+		permissions.canReadWorkspace || organizations.some((option) => option.id === organization.id)
+	);
+	const homeHref = $derived(canViewOverview ? overviewHref : conversationsHref);
 	const switchOrganizationAction = $derived(`${resolve(overviewHref)}?/switchOrganization`);
 	const navigation = $derived([
-		...(permissions.canReadWorkspace
+		...(canViewOverview
 			? [
 					{
 						href: overviewHref,

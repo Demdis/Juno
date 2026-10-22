@@ -1,14 +1,15 @@
 import * as m from '$lib/paraglide/messages';
 import { listOrganizationAdministrationOptions } from '$lib/server/organization-navigation';
-import { createRequestOrganizationsRepository } from '$lib/server/repositories/request-organizations';
+import { getOrganizationWorkspaceOverview } from '$lib/server/organization-workspace-overview';
+import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
 import { error, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const { organization } = await event.parent();
-	const repository = createRequestOrganizationsRepository(event);
+	const context = createRequestOrganizationsContext(event);
 
-	const summary = await repository.getOverview(organization.id);
+	const summary = await getOrganizationWorkspaceOverview(context, organization.id);
 	return {
 		summary: {
 			...summary,
@@ -40,6 +41,6 @@ export const actions: Actions = {
 		});
 		if (!activeOrganization) error(400, m.organization_admin_switch_failed());
 
-		redirect(303, `/o/${encodeURIComponent(activeOrganization.slug)}/admin`);
+		redirect(303, selectedOrganization.destination);
 	}
 };

@@ -1,0 +1,9 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_workspace_assigned_description": "Only conversations shared with you are shown. These counts do not include other organization conversations.",
+	"organization_workspace_assigned_current": "Draft and open conversations you can access.",
+	"organization_workspace_see_all": "See all conversations",
+	"organization_workspace_no_current": "No draft or open conversations available to you.",
+	"organization_workspace_ambassador_title": "Your ambassador conversations",
+	"organization_workspace_ambassador_description": "Open your assigned ambassador overview. Assignment does not grant conversation administration access."
+}

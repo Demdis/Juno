@@ -5,5 +5,18 @@
 	"account_history_empty": "Ви ще не брали участі в жодному обговоренні.",
 	"account_history_open": "Відкрито",
 	"account_history_title": "Мої обговорення",
-	"account_sidebar_menu_account": "Обліковий запис"
+	"account_sidebar_menu_account": "Обліковий запис",
+	"account_meta_title": "Обліковий запис · Juno",
+	"account_overview_title": "Огляд",
+	"account_overview_description": "Керуйте своїм обліковим записом Juno.",
+	"account_edit_profile": "Редагувати профіль",
+	"account_organizations_title": "Ваші організації",
+	"account_organizations_description": "Організації, до яких ви належите.",
+	"account_open_workspace": "Відкрити робочий простір",
+	"account_member_no_workspace": "Учасник · Немає доступу до робочого простору",
+	"account_actions_label": "Дії з обліковим записом",
+	"account_create_organization": "Створити організацію",
+	"account_create_organization_description": "Надішліть заявку на створення організації для перевірки адміністратором платформи.",
+	"account_applications_title": "Заявки на створення організації",
+	"account_applications_description": "Відстежуйте надіслані заявки."
 }

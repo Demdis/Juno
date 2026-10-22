@@ -57,6 +57,7 @@ export const load: LayoutServerLoad = async (event) => {
 		canManageFlow,
 		canModerate,
 		canReadStatements,
+		canCreateStatements,
 		canReadReport,
 		canEditReport,
 		canManageAccess,
@@ -77,6 +78,9 @@ export const load: LayoutServerLoad = async (event) => {
 		}),
 		authorization.hasConversationPermission(organization.id, conversation.id, {
 			statement: ['read']
+		}),
+		authorization.hasConversationPermission(organization.id, conversation.id, {
+			statement: ['create']
 		}),
 		authorization.hasConversationPermission(organization.id, conversation.id, {
 			report: ['read']
@@ -107,6 +111,7 @@ export const load: LayoutServerLoad = async (event) => {
 			canManageFlow,
 			canModerate,
 			canReadStatements,
+			canCreateStatements,
 			canReadReport,
 			canEditReport,
 			canManageAccess,

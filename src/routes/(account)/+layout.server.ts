@@ -1,3 +1,4 @@
+import * as m from '$lib/paraglide/messages';
 import { canCreateOrganizationApplication } from '$lib/server/account-authorization';
 import { listOrganizationAdministrationOptions } from '$lib/server/organization-navigation';
 import { isPlatformAdministrator } from '$lib/server/platform-authorization';
@@ -10,7 +11,10 @@ export const load: LayoutServerLoad = async (event) => {
 		redirect(303, `/auth/sign-in?redirectTo=${encodeURIComponent(url.pathname)}`);
 	}
 	if (locals.user.isAnonymous) {
-		error(403, 'A permanent account is required.');
+		if (event.route.id === '/(account)/account/invitations/[invitationId]') {
+			redirect(303, `/auth/sign-in?redirectTo=${encodeURIComponent(url.pathname)}`);
+		}
+		error(403, m.organization_authorization_permanent_account_required());
 	}
 
 	return {

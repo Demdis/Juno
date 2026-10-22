@@ -7,6 +7,7 @@
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import type { PageProps } from './$types';
+	import InvitationsPanel from './invitations-panel.svelte';
 
 	let { data, form }: PageProps = $props();
 	const roleLabels: Record<string, string> = {
@@ -57,6 +58,10 @@
 			{m.organization_admin_member_updated()}
 		</p>
 	{/if}
+
+	{#key data.organization.id}
+		<InvitationsPanel organizationSlug={data.organization.slug} invitations={data.invitations} />
+	{/key}
 
 	<div class="mt-8 overflow-hidden rounded-xl border bg-background shadow-sm">
 		<Table.Root>

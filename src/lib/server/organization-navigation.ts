@@ -10,7 +10,7 @@ type OrganizationNavigationRequest = Pick<RequestEvent, 'locals' | 'platform' | 
 export const listOrganizationAdministrationOptions = async (
 	event: OrganizationNavigationRequest
 ) => {
-	const { authorization } = createRequestOrganizationsContext(event);
+	const { authorization, ambassadors } = createRequestOrganizationsContext(event);
 	const organizations = await event.locals.auth.api.listOrganizations({
 		headers: event.request.headers
 	});
@@ -21,12 +21,20 @@ export const listOrganizationAdministrationOptions = async (
 				? false
 				: (await authorization.listGrantedConversationIds(organization.id)).length > 0;
 
-			return canReadWorkspace || hasConversationGrant
+			const hasAmbassadorAssignment =
+				canReadWorkspace || hasConversationGrant
+					? false
+					: (await ambassadors.listAssignedConversationSummaries(organization.id)).length > 0;
+
+			return canReadWorkspace || hasConversationGrant || hasAmbassadorAssignment
 				? {
 						id: organization.id,
 						name: organization.name,
 						slug: organization.slug,
-						logo: organization.logo ?? null
+						logo: organization.logo ?? null,
+						destination: canReadWorkspace
+							? `/o/${encodeURIComponent(organization.slug)}/admin`
+							: `/o/${encodeURIComponent(organization.slug)}/admin/conversations`
 					}
 				: null;
 		})

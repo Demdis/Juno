@@ -5,5 +5,18 @@
 	"account_history_empty": "You have not participated in any conversations yet.",
 	"account_history_open": "Open",
 	"account_history_title": "My conversations",
-	"account_sidebar_menu_account": "Account"
+	"account_sidebar_menu_account": "Account",
+	"account_meta_title": "Account · Juno",
+	"account_overview_title": "Overview",
+	"account_overview_description": "Manage your Juno account.",
+	"account_edit_profile": "Edit profile",
+	"account_organizations_title": "Your organizations",
+	"account_organizations_description": "Organizations you belong to.",
+	"account_open_workspace": "Open workspace",
+	"account_member_no_workspace": "Member · No workspace access",
+	"account_actions_label": "Account actions",
+	"account_create_organization": "Create an organization",
+	"account_create_organization_description": "Submit a new organization for platform review.",
+	"account_applications_title": "Organization applications",
+	"account_applications_description": "Track your submitted applications."
 }

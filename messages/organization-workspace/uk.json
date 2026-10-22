@@ -1,0 +1,9 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_workspace_assigned_description": "Показано лише обговорення, до яких вам надано доступ. Ці підрахунки не охоплюють інші обговорення організації.",
+	"organization_workspace_assigned_current": "Чернетки й відкриті обговорення, до яких ви маєте доступ.",
+	"organization_workspace_see_all": "Переглянути всі обговорення",
+	"organization_workspace_no_current": "Немає доступних вам чернеток чи відкритих обговорень.",
+	"organization_workspace_ambassador_title": "Ваші обговорення як амбасадора",
+	"organization_workspace_ambassador_description": "Відкрийте призначений вам огляд амбасадора. Призначення не надає доступу до адміністрування обговорення."
+}

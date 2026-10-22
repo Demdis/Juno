@@ -1,0 +1,9 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_workspace_assigned_description": "Zobrazujú sa iba diskusie zdieľané s vami. Tieto počty nezahŕňajú ostatné diskusie organizácie.",
+	"organization_workspace_assigned_current": "Koncepty a otvorené diskusie, ku ktorým máte prístup.",
+	"organization_workspace_see_all": "Zobraziť všetky diskusie",
+	"organization_workspace_no_current": "Nemáte k dispozícii žiadne koncepty ani otvorené diskusie.",
+	"organization_workspace_ambassador_title": "Vaše ambasádorské diskusie",
+	"organization_workspace_ambassador_description": "Otvorte prehľad prideleného ambasádora. Priradenie neudeľuje prístup k správe diskusie."
+}

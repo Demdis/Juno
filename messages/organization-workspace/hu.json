@@ -1,0 +1,9 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_workspace_assigned_description": "Csak az Önnel megosztott beszélgetések láthatók. Ezek a számok nem tartalmazzák a szervezet többi beszélgetését.",
+	"organization_workspace_assigned_current": "Az Ön számára elérhető vázlatok és nyitott beszélgetések.",
+	"organization_workspace_see_all": "Összes beszélgetés megtekintése",
+	"organization_workspace_no_current": "Nincsenek elérhető vázlatok vagy nyitott beszélgetések.",
+	"organization_workspace_ambassador_title": "Beszélgetései nagykövetként",
+	"organization_workspace_ambassador_description": "Nyissa meg a hozzárendelt nagyköveti áttekintést. A hozzárendelés nem ad hozzáférést a beszélgetés adminisztrációjához."
+}

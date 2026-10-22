@@ -2,6 +2,8 @@ import { getRequestEvent } from '$app/server';
 import * as m from '$lib/paraglide/messages';
 import { createAuthEmailService, type AuthEmailEnvironment } from '$lib/server/auth-email';
 import { organizationAccessControl, organizationRoles } from '$lib/server/auth-permissions';
+import { organizationInvitationAccess } from '$lib/server/auth-organization-invitation-access';
+import { createControlOrganizationInvitationAudit } from '$lib/server/auth-organization-invitation-audit';
 import { createControlDb } from '$lib/server/db/control/client';
 import { platformBootstrap, user } from '$lib/server/db/control/schema';
 import { developmentAuth } from '$lib/server/development-auth';
@@ -62,6 +64,7 @@ export const createAuth = (
 ) => {
 	const controlDatabase = createControlDb(database);
 	const email = createAuthEmailService(env);
+	const invitationAudit = createControlOrganizationInvitationAudit(controlDatabase);
 
 	return betterAuth({
 		baseURL: env.BETTER_AUTH_URL,
@@ -122,7 +125,9 @@ export const createAuth = (
 				}
 			: {}),
 		hooks: {
+			before: organizationInvitationAccess,
 			after: createAuthMiddleware(async (context) => {
+				await invitationAudit.after(context);
 				if (!['/sign-up/email', '/sign-in/email'].includes(context.path)) return;
 
 				const authenticatedUser = context.context.newSession?.user;
@@ -148,9 +153,44 @@ export const createAuth = (
 				ac: organizationAccessControl,
 				roles: organizationRoles,
 				allowUserToCreateOrganization: false,
+				...(email?.sendOrganizationInvitation
+					? {
+							sendInvitationEmail: async (invitation) => {
+								await email.sendOrganizationInvitation?.({
+									to: invitation.email,
+									url: new URL(
+										`/account/invitations/${encodeURIComponent(invitation.id)}`,
+										env.BETTER_AUTH_URL
+									).href,
+									copy: {
+										subject: m.organization_invitations_email_subject({
+											organization: invitation.organization.name
+										}),
+										intro: m.organization_invitations_email_intro({
+											organization: invitation.organization.name,
+											role:
+												(
+													{
+														participant: m.organization_invitations_role_participant,
+														viewer: m.organization_invitations_role_viewer,
+														moderator: m.organization_invitations_role_moderator,
+														admin: m.organization_invitations_role_admin,
+														owner: m.organization_invitations_role_owner
+													} as Record<string, () => string>
+												)[invitation.role]?.() ?? m.organization_invitations_role_unknown()
+										}),
+										action: m.organization_invitations_email_action(),
+										expires: m.organization_invitations_email_expires(),
+										ignore: m.organization_invitations_email_ignore()
+									}
+								});
+							}
+						}
+					: {}),
 				membershipLimit: Number.MAX_SAFE_INTEGER,
 				dynamicAccessControl: { enabled: false },
-				disableOrganizationDeletion: true
+				disableOrganizationDeletion: true,
+				organizationHooks: invitationAudit.organizationHooks
 			}),
 			sveltekitCookies(getRequestEvent)
 		]

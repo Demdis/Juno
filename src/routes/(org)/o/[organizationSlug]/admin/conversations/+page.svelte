@@ -15,11 +15,22 @@
 	const debouncedQuery = new Debounced(() => query, 300);
 	let selectedStatus = $state<'all' | 'draft' | 'open' | 'closed' | 'archived'>('all');
 
+	const allConversations = $derived([...data.conversations, ...data.assignedConversations]);
+	const assignedConversations = $derived(
+		data.assignedConversations.filter(
+			(conversation) =>
+				(selectedStatus === 'all' || conversation.status === selectedStatus) &&
+				(!debouncedQuery.current.trim() ||
+					conversation.title
+						.toLocaleLowerCase()
+						.includes(debouncedQuery.current.trim().toLocaleLowerCase()))
+		)
+	);
 	const statuses = $derived([
 		{
 			value: 'all' as const,
 			label: m.organization_admin_status_all(),
-			count: data.conversations.length
+			count: allConversations.length
 		},
 		...(['draft', 'open', 'closed', 'archived'] as const).map((status) => ({
 			value: status,
@@ -31,7 +42,7 @@
 						: status === 'closed'
 							? m.organization_admin_status_closed()
 							: m.organization_admin_status_archived(),
-			count: data.conversations.filter((conversation) => conversation.status === status).length
+			count: allConversations.filter((conversation) => conversation.status === status).length
 		}))
 	]);
 	const filteredConversations = $derived.by(() => {
@@ -145,109 +156,147 @@
 			: m.organization_admin_no_matching_conversations()}
 	{/snippet}
 
-	<!-- Phone layout: stacked rows keep the title, status, and counts readable without a sideways scroll. -->
-	<ul
-		class="mt-5 divide-y overflow-hidden rounded-xl border bg-background shadow-sm md:hidden"
-		aria-label={m.organization_admin_summary_conversations()}
-	>
-		{#each filteredConversations as conversation (conversation.id)}
-			<li>
-				<a
-					href={resolve(conversationHref(conversation.slug))}
-					class="block px-4 py-3.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-				>
-					<span class="line-clamp-2 font-medium break-words">{conversation.title}</span>
-					<span
-						class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"
-					>
-						<Badge variant={statusVariant(conversation.status)} class="capitalize">
-							{statusLabel(conversation.status)}
-						</Badge>
-						<span>{languageName(conversation.defaultLanguage)}</span>
-					</span>
-					<span class="mt-1.5 block text-sm text-muted-foreground">
-						<span class="font-medium text-foreground tabular-nums"
-							>{formatNumber(conversation.statementCount)}</span
+	{#if assignedConversations.length}
+		<section class="mt-5" aria-labelledby="ambassador-conversations-title">
+			<h2 id="ambassador-conversations-title" class="font-semibold">
+				{m.organization_workspace_ambassador_title()}
+			</h2>
+			<p class="mt-1 text-sm text-muted-foreground">
+				{m.organization_workspace_ambassador_description()}
+			</p>
+			<ul class="mt-3 divide-y overflow-hidden rounded-xl border bg-background">
+				{#each assignedConversations as conversation (conversation.id)}
+					<li>
+						<a
+							href={resolve(
+								`/o/${encodeURIComponent(data.organization.slug)}${conversation.destination}` as `/o/${string}/admin/conversations/${string}/ambassador`
+							)}
+							class="flex items-center justify-between gap-3 px-4 py-4 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
 						>
-						{m.organization_admin_conversation_row_statements({
-							count: conversation.statementCount
-						})}
-						{m.organization_admin_pending_count({
-							count: formatNumber(conversation.pendingStatementCount)
-						})}
-						·
-						<span class="font-medium text-foreground tabular-nums"
-							>{formatNumber(conversation.voteCount)}</span
-						>
-						{m.organization_admin_conversation_row_votes({ count: conversation.voteCount })} ·
-						<time datetime={conversation.updatedAt}>{formatUpdatedAt(conversation.updatedAt)}</time>
-					</span>
-				</a>
-			</li>
-		{:else}
-			<li class="px-4 py-10 text-center text-sm text-muted-foreground">
-				{@render emptyMessage()}
-			</li>
-		{/each}
-	</ul>
-
-	<div class="mt-5 hidden overflow-hidden rounded-xl border bg-background shadow-sm md:block">
-		<Table.Root class="min-w-[44rem]">
-			<Table.Header class="bg-muted/50">
-				<Table.Row>
-					<Table.Head class="w-[44%]">{m.organization_admin_table_conversation()}</Table.Head>
-					<Table.Head>{m.organization_admin_table_status()}</Table.Head>
-					<Table.Head>{m.organization_admin_table_statements()}</Table.Head>
-					<Table.Head>{m.organization_admin_table_votes_updated()}</Table.Head>
-				</Table.Row>
-			</Table.Header>
-			<Table.Body>
-				{#each filteredConversations as conversation (conversation.id)}
-					<!-- The title link stretches over the row so the whole row opens the admin overview. -->
-					<Table.Row class="relative cursor-pointer">
-						<Table.Cell class="whitespace-normal">
-							<a
-								href={resolve(conversationHref(conversation.slug))}
-								class="font-medium after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+							<span class="min-w-0 truncate font-medium">{conversation.title}</span>
+							<Badge variant={statusVariant(conversation.status)}
+								>{statusLabel(conversation.status)}</Badge
 							>
-								{conversation.title}
-							</a>
-							<p class="mt-1 text-sm text-muted-foreground">
-								{languageName(conversation.defaultLanguage)}
-							</p>
-						</Table.Cell>
-						<Table.Cell>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	{#if !assignedConversations.length && !filteredConversations.length && data.assignedConversations.length}
+		<p class="mt-5 rounded-xl border p-10 text-center text-sm text-muted-foreground">
+			{m.organization_admin_no_matching_conversations()}
+		</p>
+	{/if}
+
+	{#if data.conversations.length || !data.assignedConversations.length}
+		<!-- Phone layout: stacked rows keep the title, status, and counts readable without a sideways scroll. -->
+		<ul
+			class="mt-5 divide-y overflow-hidden rounded-xl border bg-background shadow-sm md:hidden"
+			aria-label={m.organization_admin_summary_conversations()}
+		>
+			{#each filteredConversations as conversation (conversation.id)}
+				<li>
+					<a
+						href={resolve(conversationHref(conversation.slug))}
+						class="block px-4 py-3.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+					>
+						<span class="line-clamp-2 font-medium break-words">{conversation.title}</span>
+						<span
+							class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"
+						>
 							<Badge variant={statusVariant(conversation.status)} class="capitalize">
 								{statusLabel(conversation.status)}
 							</Badge>
-						</Table.Cell>
-						<Table.Cell>
-							<span class="font-medium tabular-nums"
+							<span>{languageName(conversation.defaultLanguage)}</span>
+						</span>
+						<span class="mt-1.5 block text-sm text-muted-foreground">
+							<span class="font-medium text-foreground tabular-nums"
 								>{formatNumber(conversation.statementCount)}</span
 							>
-							<span class="text-muted-foreground">
-								{m.organization_admin_pending_count({
-									count: formatNumber(conversation.pendingStatementCount)
-								})}
-							</span>
-						</Table.Cell>
-						<Table.Cell>
-							<span class="font-medium tabular-nums">{formatNumber(conversation.voteCount)}</span>
-							<span class="text-muted-foreground">
-								· <time datetime={conversation.updatedAt}
-									>{formatUpdatedAt(conversation.updatedAt)}</time
-								>
-							</span>
-						</Table.Cell>
-					</Table.Row>
-				{:else}
+							{m.organization_admin_conversation_row_statements({
+								count: conversation.statementCount
+							})}
+							{m.organization_admin_pending_count({
+								count: formatNumber(conversation.pendingStatementCount)
+							})}
+							·
+							<span class="font-medium text-foreground tabular-nums"
+								>{formatNumber(conversation.voteCount)}</span
+							>
+							{m.organization_admin_conversation_row_votes({ count: conversation.voteCount })} ·
+							<time datetime={conversation.updatedAt}
+								>{formatUpdatedAt(conversation.updatedAt)}</time
+							>
+						</span>
+					</a>
+				</li>
+			{:else}
+				<li class="px-4 py-10 text-center text-sm text-muted-foreground">
+					{@render emptyMessage()}
+				</li>
+			{/each}
+		</ul>
+
+		<div class="mt-5 hidden overflow-hidden rounded-xl border bg-background shadow-sm md:block">
+			<Table.Root class="min-w-[44rem]">
+				<Table.Header class="bg-muted/50">
 					<Table.Row>
-						<Table.Cell colspan={4} class="h-28 text-center text-muted-foreground">
-							{@render emptyMessage()}
-						</Table.Cell>
+						<Table.Head class="w-[44%]">{m.organization_admin_table_conversation()}</Table.Head>
+						<Table.Head>{m.organization_admin_table_status()}</Table.Head>
+						<Table.Head>{m.organization_admin_table_statements()}</Table.Head>
+						<Table.Head>{m.organization_admin_table_votes_updated()}</Table.Head>
 					</Table.Row>
-				{/each}
-			</Table.Body>
-		</Table.Root>
-	</div>
+				</Table.Header>
+				<Table.Body>
+					{#each filteredConversations as conversation (conversation.id)}
+						<!-- The title link stretches over the row so the whole row opens the admin overview. -->
+						<Table.Row class="relative cursor-pointer">
+							<Table.Cell class="whitespace-normal">
+								<a
+									href={resolve(conversationHref(conversation.slug))}
+									class="font-medium after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+								>
+									{conversation.title}
+								</a>
+								<p class="mt-1 text-sm text-muted-foreground">
+									{languageName(conversation.defaultLanguage)}
+								</p>
+							</Table.Cell>
+							<Table.Cell>
+								<Badge variant={statusVariant(conversation.status)} class="capitalize">
+									{statusLabel(conversation.status)}
+								</Badge>
+							</Table.Cell>
+							<Table.Cell>
+								<span class="font-medium tabular-nums"
+									>{formatNumber(conversation.statementCount)}</span
+								>
+								<span class="text-muted-foreground">
+									{m.organization_admin_pending_count({
+										count: formatNumber(conversation.pendingStatementCount)
+									})}
+								</span>
+							</Table.Cell>
+							<Table.Cell>
+								<span class="font-medium tabular-nums">{formatNumber(conversation.voteCount)}</span>
+								<span class="text-muted-foreground">
+									· <time datetime={conversation.updatedAt}
+										>{formatUpdatedAt(conversation.updatedAt)}</time
+									>
+								</span>
+							</Table.Cell>
+						</Table.Row>
+					{:else}
+						<Table.Row>
+							<Table.Cell colspan={4} class="h-28 text-center text-muted-foreground">
+								{@render emptyMessage()}
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</div>
+	{/if}
 </div>
