@@ -7,7 +7,7 @@ import { createParticipantAccountLinkRepository } from '$lib/server/repositories
 import { createParticipantConversationRepository } from '$lib/server/repositories/participant-conversation';
 import { createStatementModerationService } from '$lib/server/statement-moderation';
 import { resolveStatementModerationProvider } from '$lib/server/statement-moderation-typesafe';
-import { createRuntimeTextTranslationService } from '$lib/server/text-translation-gemini';
+import { createRuntimeTextTranslationService } from '$lib/server/text-translation-azure';
 import { error, type Cookies } from '@sveltejs/kit';
 
 export const participantCookie = 'juno_participant_identity';

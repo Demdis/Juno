@@ -12,7 +12,7 @@ import {
 } from '$lib/server/repositories/participant-conversation-embeds';
 import { createStatementModerationService } from '$lib/server/statement-moderation';
 import { resolveStatementModerationProvider } from '$lib/server/statement-moderation-typesafe';
-import { createRuntimeTextTranslationService } from '$lib/server/text-translation-gemini';
+import { createRuntimeTextTranslationService } from '$lib/server/text-translation-azure';
 import { error } from '@sveltejs/kit';
 
 interface EmbedRequest {

@@ -34,7 +34,9 @@ declare global {
 			TYPESAFE_API_KEY?: string;
 			TYPESAFE_API_URL?: string;
 			TYPESAFE_MODEL?: string;
-			TRANSLATION_MODEL?: string;
+			AZURE_TRANSLATOR_KEY?: string;
+			AZURE_TRANSLATOR_REGION?: string;
+			AZURE_TRANSLATOR_ENDPOINT?: string;
 			CONTROL_HYPERDRIVE?: Hyperdrive;
 			ORGANIZATION_HYPERDRIVE?: Hyperdrive;
 		}

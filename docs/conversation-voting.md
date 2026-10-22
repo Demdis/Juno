@@ -498,9 +498,10 @@ chose and are translated the same way. Each stored translation appends a system
 `statement.translation.saved` event; no translation row duplicates the original, and existing
 translations (including manual ones) are never overwritten.
 
-Machine translation uses Google Gemini through the AI SDK (`text-translation-gemini.ts`) when
-`GOOGLE_GENERATIVE_AI_API_KEY` is configured; `TRANSLATION_MODEL` optionally overrides the default
-model. Participant text is sent to Google for this. Translation is best effort: a provider failure or
+Machine translation uses Azure AI Translator (Text Translation v3, `text-translation-azure.ts`), a
+dedicated translation service rather than a generative model, when `AZURE_TRANSLATOR_KEY` and
+`AZURE_TRANSLATOR_REGION` are configured; `AZURE_TRANSLATOR_ENDPOINT` optionally overrides the
+global endpoint. Participant text is sent to Microsoft for this. Translation is best effort: a provider failure or
 timeout is recorded on the request log and leaves the original statement in place, and
 administrators can still add or edit translations on the statement page. Local development without
 a key, or with development routes enabled, uses a deterministic provider that reports the fallback as
