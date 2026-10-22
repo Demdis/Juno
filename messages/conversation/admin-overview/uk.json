@@ -13,6 +13,5 @@
 	"conversation_admin_overview_copy_voting": "Копіювати посилання на голосування",
 	"conversation_admin_overview_copy_failed": "Не вдалося скопіювати автоматично. Виділіть і скопіюйте наведену нижче URL-адресу голосування.",
 	"conversation_admin_overview_voting_url": "Канонічна URL-адреса голосування",
-	"conversation_admin_overview_report_availability": "Публічний звіт доступний для публічних обговорень з моменту відкриття, зокрема й після закриття.",
-	"conversation_admin_overview_all_opinions": "Переглянути всі думки"
+	"conversation_admin_overview_report_availability": "Публічний звіт доступний для публічних обговорень з моменту відкриття, зокрема й після закриття."
 }

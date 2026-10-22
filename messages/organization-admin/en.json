@@ -317,6 +317,7 @@
 	"organization_admin_moderation_reason_unclear": "Unclear or too long",
 	"organization_admin_moderation_reason_vulgarity": "Vulgar language",
 	"organization_admin_table_number": "Number",
+	"organization_admin_table_actions": "Actions",
 	"organization_admin_conversation_row_statements": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],

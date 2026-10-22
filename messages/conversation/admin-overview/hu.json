@@ -13,6 +13,5 @@
 	"conversation_admin_overview_copy_voting": "Szavazási hivatkozás másolása",
 	"conversation_admin_overview_copy_failed": "Az automatikus másolás sikertelen. Jelölje ki és másolja ki az alábbi szavazási URL-t.",
 	"conversation_admin_overview_voting_url": "Kanonikus szavazási URL",
-	"conversation_admin_overview_report_availability": "A nyilvános jelentés a nyilvános beszélgetések megnyitásától érhető el, a lezárásuk után is.",
-	"conversation_admin_overview_all_opinions": "Összes vélemény megtekintése"
+	"conversation_admin_overview_report_availability": "A nyilvános jelentés a nyilvános beszélgetések megnyitásától érhető el, a lezárásuk után is."
 }

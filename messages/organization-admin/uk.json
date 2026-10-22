@@ -317,6 +317,7 @@
 	"organization_admin_moderation_reason_unclear": "Незрозуміле або надто довге",
 	"organization_admin_moderation_reason_vulgarity": "Нецензурна лексика",
 	"organization_admin_table_number": "Номер",
+	"organization_admin_table_actions": "Дії",
 	"organization_admin_conversation_row_statements": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],

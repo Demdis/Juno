@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { resolve } from '$app/paths';
 	import type { SubmitFunction } from '@sveltejs/kit';
-	import { Button } from '$lib/components/ui/button';
+	import { Button, buttonVariants } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import ConversationActivityChart, {
 		activityMetricHasBreakdown,
@@ -73,9 +72,6 @@
 		return [start, Math.max(start + 1, activityTimeline.at(-1)?.at ?? start)];
 	});
 	const pendingStatements = $derived(data.pendingStatements);
-	const inventoryPath = $derived(
-		`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/statements` as `/o/${string}/admin/conversations/${string}/statements`
-	);
 	const publicReportAvailable = $derived(
 		data.conversation.accessMode !== 'private' &&
 			(data.conversation.status === 'open' || data.conversation.status === 'closed')
@@ -234,31 +230,47 @@
 {/snippet}
 
 <section class="mt-6" aria-label={m.conversation_admin_overview_destinations()}>
-	<div class="flex flex-wrap items-center gap-3">
-		<div class="flex flex-wrap items-center gap-2">
-			<Button href={conversationParticipantPath}>
-				{m.conversation_admin_overview_open_voting()}
-				<ExternalLinkIcon data-icon="inline-end" />
-			</Button>
-			<Button
-				type="button"
-				variant="outline"
-				onclick={copyVotingLink}
-				aria-label={m.conversation_admin_overview_copy_voting()}
-			>
-				<CopyIcon data-icon="inline-start" />
-				{votingCopyState === 'copied'
-					? m.conversation_admin_link_copied_action()
-					: m.conversation_admin_link_copy_action()}
-			</Button>
-		</div>
+	<div class="flex flex-wrap items-center gap-2">
+		<Button size="sm" href={conversationParticipantPath}>
+			{m.conversation_admin_overview_open_voting()}
+			<ExternalLinkIcon data-icon="inline-end" />
+		</Button>
+		<Button
+			type="button"
+			size="sm"
+			variant="outline"
+			onclick={copyVotingLink}
+			aria-label={m.conversation_admin_overview_copy_voting()}
+		>
+			<CopyIcon data-icon="inline-start" />
+			{votingCopyState === 'copied'
+				? m.conversation_admin_link_copied_action()
+				: m.conversation_admin_link_copy_action()}
+		</Button>
 		{#if publicReportAvailable}
-			<Button href={`${conversationParticipantPath}/report`}>
+			<Button size="sm" variant="outline" href={`${conversationParticipantPath}/report`}>
 				{m.conversation_report_view_public()}
 				<ExternalLinkIcon data-icon="inline-end" />
 			</Button>
 		{:else}
-			<Button disabled>{m.conversation_report_view_public()}</Button>
+			<Button size="sm" variant="outline" disabled>{m.conversation_report_view_public()}</Button>
+		{/if}
+		{#if data.permissions.canReadSources}
+			<Dialog.Root>
+				<Dialog.Trigger class={buttonVariants({ variant: 'outline', size: 'sm' })}>
+					{m.conversation_admin_link_title()}
+				</Dialog.Trigger>
+				<Dialog.Content class="max-h-[90svh] overflow-y-auto sm:max-w-xl">
+					<Dialog.Header>
+						<Dialog.Title>{m.conversation_admin_link_title()}</Dialog.Title>
+						<Dialog.Description>{m.conversation_admin_link_description()}</Dialog.Description>
+					</Dialog.Header>
+					<ConversationLinkBuilder
+						basePath={conversationParticipantPath}
+						mode={{ kind: 'select', sources: data.activeSources }}
+					/>
+				</Dialog.Content>
+			</Dialog.Root>
 		{/if}
 	</div>
 	<p
@@ -289,32 +301,6 @@
 		<p class="text-xs text-muted-foreground">
 			{m.conversation_admin_overview_report_availability()}
 		</p>
-	{/if}
-	{#if data.permissions.canReadSources}
-		<Dialog.Root>
-			<Dialog.Trigger
-				class="mt-3 inline-flex min-h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-			>
-				{m.conversation_admin_link_title()}
-			</Dialog.Trigger>
-			<Dialog.Content class="max-h-[90svh] overflow-y-auto sm:max-w-xl">
-				<Dialog.Header>
-					<Dialog.Title>{m.conversation_admin_link_title()}</Dialog.Title>
-					<Dialog.Description>{m.conversation_admin_link_description()}</Dialog.Description>
-				</Dialog.Header>
-				<ConversationLinkBuilder
-					basePath={conversationParticipantPath}
-					mode={{ kind: 'select', sources: data.activeSources }}
-				/>
-			</Dialog.Content>
-		</Dialog.Root>
-	{/if}
-	{#if data.conversationPermissions.canReadStatements}
-		<a
-			href={resolve(inventoryPath)}
-			class="mt-3 ml-3 inline-flex rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
-			>{m.conversation_admin_overview_all_opinions()}</a
-		>
 	{/if}
 </section>
 

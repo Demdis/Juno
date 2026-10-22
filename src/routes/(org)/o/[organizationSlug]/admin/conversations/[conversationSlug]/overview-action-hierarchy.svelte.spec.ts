@@ -133,7 +133,7 @@ describe('conversation overview action hierarchy', () => {
 		await expect.element(trigger).toHaveFocus();
 	});
 
-	it('renders only the next pending item, preserves skip/rejection/approval forms and links the full inventory', async () => {
+	it('renders only the next pending item, preserves skip/rejection/approval forms without a separate inventory link', async () => {
 		await mount();
 		await expect.element(page.getByText('Pending opinion 1', { exact: true })).toBeVisible();
 		await expect
@@ -141,7 +141,7 @@ describe('conversation overview action hierarchy', () => {
 			.not.toBeInTheDocument();
 		await expect
 			.element(page.getByRole('link', { name: 'View all opinions' }))
-			.toHaveAttribute('href', '/o/demo/admin/conversations/overview-test/statements');
+			.not.toBeInTheDocument();
 		await page.getByRole('button', { name: m.organization_admin_skip(), exact: true }).click();
 		await expect.element(page.getByText('Pending opinion 2', { exact: true })).toBeVisible();
 		await expect

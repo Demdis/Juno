@@ -13,6 +13,5 @@
 	"conversation_admin_overview_copy_voting": "Kopírovat odkaz na hlasování",
 	"conversation_admin_overview_copy_failed": "Automatické kopírování se nezdařilo. Vyberte a zkopírujte níže uvedenou adresu hlasování.",
 	"conversation_admin_overview_voting_url": "Kanonická adresa hlasování",
-	"conversation_admin_overview_report_availability": "Veřejná zpráva je dostupná u veřejných konverzací od jejich otevření, a to i po uzavření.",
-	"conversation_admin_overview_all_opinions": "Zobrazit všechny názory"
+	"conversation_admin_overview_report_availability": "Veřejná zpráva je dostupná u veřejných konverzací od jejich otevření, a to i po uzavření."
 }

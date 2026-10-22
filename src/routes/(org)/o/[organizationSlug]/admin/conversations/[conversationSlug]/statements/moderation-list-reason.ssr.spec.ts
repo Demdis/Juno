@@ -105,11 +105,9 @@ const list = (rejectionType: string | null, rejectionComment: string | null) =>
 	}).body;
 
 const comments = (body: string) =>
-	[
-		...body.matchAll(
-			/<span class="mt-1 block text-xs font-normal text-destructive no-underline">([\s\S]*?)<\/span>/g
-		)
-	].map((match) => match[1].replace(/<!--[^]*?-->/g, '').trim());
+	[...body.matchAll(/<p[^>]*data-rejection-reason[^>]*>([\s\S]*?)<\/p>/g)].map((match) =>
+		match[1].replace(/<!--[^]*?-->/g, '').trim()
+	);
 
 const originalGetLocale = getLocale;
 afterEach(() => overwriteGetLocale(originalGetLocale));

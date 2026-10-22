@@ -317,6 +317,7 @@
 	"organization_admin_moderation_reason_unclear": "Nejasné nebo příliš dlouhé",
 	"organization_admin_moderation_reason_vulgarity": "Vulgární jazyk",
 	"organization_admin_table_number": "Číslo",
+	"organization_admin_table_actions": "Akce",
 	"organization_admin_conversation_row_statements": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],

@@ -13,6 +13,5 @@
 	"conversation_admin_overview_copy_voting": "Copy voting link",
 	"conversation_admin_overview_copy_failed": "Could not copy automatically. Select and copy the voting URL below.",
 	"conversation_admin_overview_voting_url": "Canonical voting URL",
-	"conversation_admin_overview_report_availability": "The public report is available for public conversations once opened, including after closing.",
-	"conversation_admin_overview_all_opinions": "View all opinions"
+	"conversation_admin_overview_report_availability": "The public report is available for public conversations once opened, including after closing."
 }

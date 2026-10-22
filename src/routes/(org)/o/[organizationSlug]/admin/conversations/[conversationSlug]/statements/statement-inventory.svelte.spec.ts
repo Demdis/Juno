@@ -85,8 +85,8 @@ describe('opinion list containment and moderation', () => {
 				.toBeVisible();
 			const container = root.querySelector<HTMLElement>('[data-slot="table-container"]')!;
 			const row = root.querySelector('tbody tr')!;
-			const status = row.children[3] as HTMLElement;
-			const date = row.children[4] as HTMLElement;
+			const status = row.children[2] as HTMLElement;
+			const actions = row.children[3] as HTMLElement;
 			const statusRect = status.getBoundingClientRect();
 			expect(container.clientWidth).toBeLessThanOrEqual(root.clientWidth);
 			expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth + 1);
@@ -97,14 +97,14 @@ describe('opinion list containment and moderation', () => {
 				expect(badge.getBoundingClientRect().right).toBeLessThanOrEqual(statusRect.right);
 				expect(badge.scrollWidth).toBeLessThanOrEqual(badge.clientWidth + 1);
 				expect(badge.getBoundingClientRect().right).toBeLessThanOrEqual(
-					date.getBoundingClientRect().left
+					actions.getBoundingClientRect().left
 				);
 			}
 			if (width < 1024) {
 				expect(container.scrollWidth).toBeGreaterThan(container.clientWidth);
 				container.scrollLeft = container.scrollWidth;
 				expect(container.scrollLeft).toBeGreaterThan(0);
-				expect(date.getBoundingClientRect().right).toBeLessThanOrEqual(
+				expect(actions.getBoundingClientRect().right).toBeLessThanOrEqual(
 					container.getBoundingClientRect().right + 1
 				);
 			}

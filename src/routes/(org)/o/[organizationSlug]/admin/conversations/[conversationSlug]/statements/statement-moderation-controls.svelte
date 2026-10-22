@@ -87,13 +87,13 @@
 						bind:value={reason}
 						required
 						maxlength={2000}
-						rows={3}
+						rows={2}
 						disabled={busy}
 					/>
 					<p class="text-xs text-muted-foreground">
 						{m.conversation_admin_moderation_reason_history()}
 					</p>
-					<div class="flex flex-wrap gap-2">
+					<div class="flex justify-end gap-1.5">
 						<Button type="submit" size="sm" variant="destructive" disabled={busy || !reason.trim()}
 							>{m.conversation_admin_moderation_deny_opinion()}</Button
 						>
@@ -110,7 +110,7 @@
 					</div>
 				</form>
 			{:else}
-				<div class="flex flex-wrap gap-2">
+				<div class="flex flex-wrap justify-end gap-1.5">
 					{#if status === 'draft'}
 						<Button type="button" size="sm" disabled={busy} onclick={() => submit('published')}
 							>{m.conversation_admin_moderation_confirm()}</Button

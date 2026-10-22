@@ -94,87 +94,82 @@
 		{/each}
 	</div>
 
-	<div
-		class="statement-inventory mt-4 min-w-0 max-w-full rounded-xl border bg-background shadow-sm"
-	>
-		<Table.Root class="table-fixed min-w-[56rem]">
-			<Table.Header class="bg-muted/50">
-				<Table.Row>
-					<Table.Head class="w-[8%]">
+	<div class="statement-inventory mt-4 min-w-0 max-w-full rounded-xl border bg-background">
+		<Table.Root class="min-w-[44rem] table-fixed">
+			<Table.Header>
+				<Table.Row class="border-b bg-muted/40 hover:bg-muted/40">
+					<Table.Head class="w-16 pl-4 text-xs font-medium text-muted-foreground">
 						<span aria-hidden="true">#</span>
 						<span class="sr-only">{m.organization_admin_table_number()}</span>
 					</Table.Head>
-					<Table.Head class="w-[36%]">{m.organization_admin_table_statement()}</Table.Head>
-					<Table.Head class="w-[14%]">{m.organization_admin_table_source()}</Table.Head>
-					<Table.Head class="w-[26%]">{m.organization_admin_table_status()}</Table.Head>
-					<Table.Head class="w-[16%]">{m.organization_admin_table_submitted()}</Table.Head>
+					<Table.Head class="text-xs font-medium text-muted-foreground"
+						>{m.organization_admin_table_statement()}</Table.Head
+					>
+					<Table.Head class="w-52 text-xs font-medium text-muted-foreground"
+						>{m.organization_admin_table_status()}</Table.Head
+					>
+					<Table.Head class="w-64 pr-4 text-right text-xs font-medium text-muted-foreground">
+						<span class="sr-only">{m.organization_admin_table_actions()}</span>
+					</Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
 				{#each filteredStatements as statement, index (`${statement.id}-${index}`)}
-					<Table.Row class="transition-colors hover:bg-muted/35">
-						<Table.Cell class="text-muted-foreground tabular-nums">
-							<a href={resolve(statementHref(statement.id))} class="block hover:text-foreground">
+					<Table.Row class="align-top transition-colors hover:bg-muted/30">
+						<Table.Cell class="py-3.5 pl-4 text-sm text-muted-foreground tabular-nums">
+							<a href={resolve(statementHref(statement.id))} class="hover:text-foreground">
 								#{statement.number}
 							</a>
 						</Table.Cell>
-						<Table.Cell class="max-w-0 whitespace-normal font-medium [overflow-wrap:anywhere]">
+						<Table.Cell class="max-w-0 py-3.5 whitespace-normal [overflow-wrap:anywhere]">
 							<a
 								href={resolve(statementHref(statement.id))}
-								class="block rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								class="block rounded-sm text-sm leading-snug font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							>
 								{statement.body}
-								{#if statement.rejectionComment}
-									<span class="mt-1 block text-xs font-normal text-destructive no-underline">
-										{statement.rejectionType
-											? `${statementRejectionLabel(statement.rejectionType)}: ${statement.rejectionComment}`
-											: m.organization_admin_rejection_comment({
-													comment: statement.rejectionComment
-												})}
-									</span>
-								{/if}
 							</a>
-						</Table.Cell>
-						<Table.Cell class="whitespace-normal text-muted-foreground [overflow-wrap:anywhere]">
-							<a href={resolve(statementHref(statement.id))} class="block hover:text-foreground">
+							<p class="mt-1 text-xs text-muted-foreground">
+								<span class="sr-only">{m.organization_admin_table_source()}:</span>
 								{statement.authorName || m.organization_admin_participant()}
-							</a>
+								<span aria-hidden="true"> · </span>
+								<span class="sr-only">{m.organization_admin_table_submitted()}:</span>
+								<time datetime={statement.createdAt}>{formatDate(statement.createdAt)}</time>
+							</p>
+							{#if statement.rejectionComment}
+								<p class="mt-1 text-xs text-destructive" data-rejection-reason>
+									{statement.rejectionType
+										? `${statementRejectionLabel(statement.rejectionType)}: ${statement.rejectionComment}`
+										: m.organization_admin_rejection_comment({
+												comment: statement.rejectionComment
+											})}
+								</p>
+							{/if}
 						</Table.Cell>
-						<Table.Cell class="whitespace-normal [overflow-wrap:anywhere]">
-							<a href={resolve(statementHref(statement.id))} class="block">
-								<Badge
-									variant={statusVariant(statement.status)}
-									class="max-w-full whitespace-normal capitalize"
-								>
+						<Table.Cell class="py-3.5 whitespace-normal [overflow-wrap:anywhere]">
+							<div class="flex flex-wrap items-center gap-1.5">
+								<Badge variant={statusVariant(statement.status)} class="capitalize">
 									{statusLabel(statement.status)}
 								</Badge>
-							</a>
-							<div class="mt-1.5">
 								<StatementModerationBadge
 									moderation={statement.moderation}
 									reviewed={statement.status !== 'draft'}
 								/>
 							</div>
-							<div class="mt-3">
-								<StatementModerationControls
-									organizationSlug={data.organization.slug}
-									conversationSlug={data.conversation.slug}
-									statementId={statement.id}
-									number={statement.number}
-									status={statement.status}
-									canModerate={data.conversationPermissions.canModerate}
-								/>
-							</div>
 						</Table.Cell>
-						<Table.Cell class="whitespace-normal text-muted-foreground">
-							<a href={resolve(statementHref(statement.id))} class="block hover:text-foreground">
-								<time datetime={statement.createdAt}>{formatDate(statement.createdAt)}</time>
-							</a>
+						<Table.Cell class="py-3 pr-4 whitespace-normal">
+							<StatementModerationControls
+								organizationSlug={data.organization.slug}
+								conversationSlug={data.conversation.slug}
+								statementId={statement.id}
+								number={statement.number}
+								status={statement.status}
+								canModerate={data.conversationPermissions.canModerate}
+							/>
 						</Table.Cell>
 					</Table.Row>
 				{:else}
 					<Table.Row>
-						<Table.Cell colspan={5} class="h-28 text-center text-muted-foreground">
+						<Table.Cell colspan={4} class="h-28 text-center text-muted-foreground">
 							{m.organization_admin_no_statements()}
 						</Table.Cell>
 					</Table.Row>
