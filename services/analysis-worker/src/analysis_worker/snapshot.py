@@ -94,6 +94,7 @@ class Snapshot:
 
     participant_ids: tuple[str, ...]
     votes: tuple[SnapshotVote, ...]
+    card_outputs: tuple[dict[str, Any], ...] = ()
 
 
 class _Result(Protocol):
@@ -467,6 +468,7 @@ def load_snapshot(
     card_answer_filters: Iterable[CardAnswerFilter] = (),
     vote_version_cutoff: int,
     analysis_input_version_cutoff: int,
+    include_card_outputs: bool = False,
 ) -> Snapshot:
     """Load scoped records from Postgres and build a frozen snapshot.
 
@@ -561,7 +563,7 @@ def load_snapshot(
         _VOTES_SQL, (organization_id, conversation_id, vote_version_cutoff)
     ).fetchall()
 
-    return build_snapshot(
+    snapshot = build_snapshot(
         participants=(
             Participant(
                 participant_id=str(row["participant_id"]),
@@ -611,6 +613,21 @@ def load_snapshot(
         vote_version_cutoff=vote_version_cutoff,
         analysis_input_version_cutoff=analysis_input_version_cutoff,
     )
+
+    if include_card_outputs:
+        from analysis_worker.card_output import load_card_outputs
+
+        return Snapshot(
+            participant_ids=snapshot.participant_ids,
+            votes=snapshot.votes,
+            card_outputs=load_card_outputs(
+                conn,
+                organization_id=organization_id,
+                conversation_id=conversation_id,
+                participant_ids=snapshot.participant_ids,
+            ),
+        )
+    return snapshot
 
 
 def _coerce_answer(value: Any) -> Mapping[str, Any]:

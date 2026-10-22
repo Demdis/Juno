@@ -36,6 +36,8 @@
 			"./messages/platform-admin/{locale}.json",
 			"./messages/development/{locale}.json",
 			"./messages/organization-statement-status/{locale}.json",
+			"./messages/conversation/analysis-workspace/{locale}.json",
+			"./messages/conversation/report-card-output/{locale}.json",
 			"./messages/conversation/admin-overview/{locale}.json",
 			"./messages/conversation/admin-moderation/{locale}.json",
 			"./messages/conversation/admin-distribution/{locale}.json"

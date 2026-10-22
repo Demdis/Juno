@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import AggregateCardOutput from '$lib/components/report-configuration/aggregate-card-output.svelte';
 	import FileChartColumnIcon from '@lucide/svelte/icons/file-chart-column';
 	import HillsBackground from '$lib/components/hills-background.svelte';
 	import OverlayScrollbar from '$lib/components/overlay-scrollbar.svelte';
@@ -33,7 +34,7 @@
 </script>
 
 <svelte:head>
-	<title>{m.conversation_report_page_title()} · {data.conversation.title}</title>
+	<title>{data.reportName ?? m.conversation_report_page_title()} · {data.conversation.title}</title>
 	<meta name="robots" content="noindex,nofollow" />
 </svelte:head>
 
@@ -69,13 +70,16 @@
 		</div>
 		{#if data.report}
 			<PublicReport
-				title={data.conversation.title}
+				title={data.reportName ?? data.conversation.title}
 				headerMarkdown={reportContent.headerMarkdown}
 				report={data.report}
 				language={selectedLanguage}
 				languages={data.conversation.languages}
 				personalizedMap={false}
 			/>
+			{#if data.cardOutput}
+				<AggregateCardOutput output={data.cardOutput} />
+			{/if}
 		{:else}
 			<section
 				class="rounded-[28px] border border-border bg-card px-6 py-12 text-center sm:px-10 sm:py-14"

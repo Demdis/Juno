@@ -145,6 +145,7 @@ def test_exploratory_process_claims_run_and_uses_frozen_configuration(
             ),
             "vote_version_cutoff": 18,
             "analysis_input_version_cutoff": 21,
+            "include_card_outputs": True,
         }
     ]
     assert [
@@ -207,6 +208,40 @@ def test_exploratory_insufficient_data_is_terminal_without_result(
         or "conversation_report_publication" in query
         for query, _ in connection.queries
     )
+
+
+def test_exploratory_publication_failure_preserves_claim_and_attempt(monkeypatch):
+    connection = ExploratoryConnection()
+    monkeypatch.setattr(persist, "_connect", lambda: connection)
+    monkeypatch.setattr(persist, "load_snapshot", lambda *_args, **_kwargs: _snapshot())
+    monkeypatch.setattr(persist, "run_clustering", lambda _: object())
+    monkeypatch.setattr(
+        persist, "_insert_artifact", lambda *_args, **_kwargs: "artifact-1"
+    )
+
+    def fail_publication(*_args, **_kwargs):
+        raise RuntimeError("publication failed")
+
+    monkeypatch.setattr(persist, "_publish_result", fail_publication)
+    result = persist.process_exploratory_run(run_id="run-1", hatchet_run_id=None)
+    assert result["status"] == "failed"
+    statements = [q for q, _ in connection.queries]
+    savepoint = statements.index("savepoint analysis_publication")
+    rollback = statements.index("rollback to savepoint analysis_publication")
+    claim = next(i for i, q in enumerate(statements) if "returning *" in q)
+    attempt = next(
+        i for i, q in enumerate(statements) if "insert into analysis_job_attempt" in q
+    )
+    failed = next(
+        i
+        for i, q in enumerate(statements)
+        if "update analysis_job set status = %s" in q
+    )
+    assert claim < attempt < savepoint < rollback < failed
+    run_update = statements[-1]
+    assert "where id = %s and status = 'processing'" in run_update
+    assert connection.committed
+    assert not any("_publication" in q for q in statements if "savepoint" not in q)
 
 
 def test_exploratory_result_is_transient_attached_and_never_published(

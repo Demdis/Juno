@@ -7,8 +7,13 @@ import {
 	hashConversationReportConfiguration,
 	type ConversationReportConfigurationV1
 } from '$lib/server/conversation-report-configuration';
+import {
+	normalizeReportName,
+	validateReportOutputCardIds
+} from '$lib/server/conversation-report-presentation';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import {
+	conversationExploratoryAnalysisRuns,
 	conversationReportAnalysisRequests,
 	conversationReportPublications,
 	conversationReportRevisions,
@@ -29,6 +34,8 @@ export type ConversationReport = {
 	locator: string;
 	visibility: ConversationReportVisibility;
 	internalNote: string | null;
+	name: string | null;
+	outputCardIds: string[];
 	configuration: ConversationReportConfigurationV1;
 	configurationSchemaVersion: number;
 	configurationRevision: number;
@@ -42,6 +49,7 @@ export type ConversationReport = {
 
 export type ConversationReportErrorCode =
 	| 'note-too-long'
+	| 'run-not-ready'
 	| 'not-found'
 	| 'stale'
 	| 'configuration-invalid'
@@ -90,6 +98,8 @@ const loadReport = async (
 			locator: conversationReports.locator,
 			visibility: conversationReports.visibility,
 			internalNote: conversationReports.internalNote,
+			name: conversationReports.name,
+			outputCardIds: conversationReports.outputCardIds,
 			configuration: conversationReports.configuration,
 			configurationSchemaVersion: conversationReports.configurationSchemaVersion,
 			configurationRevision: conversationReports.configurationRevision,
@@ -212,6 +222,100 @@ const isUniqueViolation = (cause: unknown): boolean => {
 	return 'cause' in cause && isUniqueViolation(cause.cause);
 };
 
+const persistNewReport = async (
+	database: OrganizationDb,
+	authorization: OrganizationAuthorization,
+	input: {
+		organizationId: string;
+		conversationId: string;
+		visibility?: ConversationReportVisibility;
+		internalNote?: string | null;
+		name?: string | null;
+		outputCardIds?: unknown;
+	},
+	configuration: ConversationReportConfigurationV1
+) => {
+	const internalNote = normalizeInternalNote(input.internalNote);
+	const visibility = input.visibility ?? 'public';
+	const name = normalizeReportName(input.name);
+	const outputCardIds = await validateReportOutputCardIds(
+		database,
+		input.organizationId,
+		input.conversationId,
+		input.outputCardIds
+	);
+	const configurationSha256 = await hashConversationReportConfiguration(configuration);
+	for (let attempt = 0; attempt < 3; attempt += 1) {
+		const id = crypto.randomUUID();
+		const locator = crypto.randomUUID();
+		const occurredAt = new Date();
+		try {
+			await database.transaction(async (transaction) => {
+				await transaction.insert(conversationReports).values({
+					id,
+					organizationId: input.organizationId,
+					conversationId: input.conversationId,
+					locator,
+					visibility,
+					internalNote,
+					name,
+					outputCardIds,
+					configuration,
+					configurationSchemaVersion: CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION,
+					configurationRevision: 1,
+					createdByUserId: authorization.user.id,
+					updatedByUserId: authorization.user.id,
+					createdAt: occurredAt,
+					updatedAt: occurredAt
+				});
+				await transaction.insert(conversationReportRevisions).values({
+					organizationId: input.organizationId,
+					conversationId: input.conversationId,
+					reportId: id,
+					revision: 1,
+					schemaVersion: CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION,
+					configuration,
+					sha256: configurationSha256,
+					createdByUserId: authorization.user.id,
+					createdAt: occurredAt
+				});
+				if (Object.keys(configuration).length > 0) {
+					await queueReportConfigurationAnalysis(transaction as unknown as OrganizationDb, {
+						organizationId: input.organizationId,
+						conversationId: input.conversationId,
+						reportId: id,
+						configurationRevision: 1,
+						requestedAt: occurredAt
+					});
+				}
+				await transaction.insert(organizationEvents).values(
+					createOrganizationEventRecord({
+						organizationId: input.organizationId,
+						conversationId: input.conversationId,
+						actorType: 'user',
+						actorId: authorization.user.id,
+						eventType: 'conversation.report.created',
+						subjectType: 'report',
+						subjectId: id,
+						data: {
+							report: {
+								visibility,
+								hasInternalNote: internalNote !== null,
+								configurationSchemaVersion: CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION
+							}
+						},
+						occurredAt
+					})
+				);
+			});
+			return (await loadReport(database, input.organizationId, input.conversationId, id))!;
+		} catch (cause) {
+			if (!isUniqueViolation(cause)) throw cause;
+		}
+	}
+	throw new Error('Unable to allocate a unique report locator.');
+};
+
 export const createConversationReportsRepository = (
 	database: OrganizationDb,
 	authorization: OrganizationAuthorization
@@ -252,72 +356,55 @@ export const createConversationReportsRepository = (
 		conversationId: string;
 		visibility?: ConversationReportVisibility;
 		internalNote?: string | null;
+		name?: string | null;
+		outputCardIds?: unknown;
 	}) {
 		await authorization.requireConversationPermission(input.organizationId, input.conversationId, {
 			report: ['edit']
 		});
-		const internalNote = normalizeInternalNote(input.internalNote);
-		const visibility = input.visibility ?? 'public';
-		const configuration: ConversationReportConfigurationV1 = {};
-		const configurationSha256 = await hashConversationReportConfiguration(configuration);
-		for (let attempt = 0; attempt < 3; attempt += 1) {
-			const id = crypto.randomUUID();
-			const locator = crypto.randomUUID();
-			const occurredAt = new Date();
-			try {
-				await database.transaction(async (transaction) => {
-					await transaction.insert(conversationReports).values({
-						id,
-						organizationId: input.organizationId,
-						conversationId: input.conversationId,
-						locator,
-						visibility,
-						internalNote,
-						configuration,
-						configurationSchemaVersion: CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION,
-						configurationRevision: 1,
-						createdByUserId: authorization.user.id,
-						updatedByUserId: authorization.user.id,
-						createdAt: occurredAt,
-						updatedAt: occurredAt
-					});
-					await transaction.insert(conversationReportRevisions).values({
-						organizationId: input.organizationId,
-						conversationId: input.conversationId,
-						reportId: id,
-						revision: 1,
-						schemaVersion: CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION,
-						configuration,
-						sha256: configurationSha256,
-						createdByUserId: authorization.user.id,
-						createdAt: occurredAt
-					});
-					await transaction.insert(organizationEvents).values(
-						createOrganizationEventRecord({
-							organizationId: input.organizationId,
-							conversationId: input.conversationId,
-							actorType: 'user',
-							actorId: authorization.user.id,
-							eventType: 'conversation.report.created',
-							subjectType: 'report',
-							subjectId: id,
-							data: {
-								report: {
-									visibility,
-									hasInternalNote: internalNote !== null,
-									configurationSchemaVersion: CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION
-								}
-							},
-							occurredAt
-						})
-					);
-				});
-				return (await loadReport(database, input.organizationId, input.conversationId, id))!;
-			} catch (cause) {
-				if (!isUniqueViolation(cause)) throw cause;
-			}
-		}
-		throw new Error('Unable to allocate a unique report locator.');
+		return persistNewReport(database, authorization, input, {});
+	},
+
+	/** Copy only the trusted run's frozen input; never attach its exploratory result/publication. */
+	async createReportFromExploratoryRun(input: {
+		organizationId: string;
+		conversationId: string;
+		runId: string;
+		name?: string | null;
+		visibility?: ConversationReportVisibility;
+		outputCardIds?: unknown;
+	}) {
+		await authorization.requireConversationPermission(input.organizationId, input.conversationId, {
+			report: ['edit']
+		});
+		return database.transaction(async (transaction) => {
+			const [run] = await transaction
+				.select()
+				.from(conversationExploratoryAnalysisRuns)
+				.where(
+					and(
+						eq(conversationExploratoryAnalysisRuns.organizationId, input.organizationId),
+						eq(conversationExploratoryAnalysisRuns.conversationId, input.conversationId),
+						eq(conversationExploratoryAnalysisRuns.id, input.runId)
+					)
+				)
+				.limit(1);
+			if (!run || run.expiresAt.getTime() <= Date.now())
+				throw new ConversationReportError(404, 'not-found');
+			if (run.status !== 'succeeded') throw new ConversationReportError(409, 'run-not-ready');
+			if (run.configurationSchemaVersion !== CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION)
+				throw new ConversationReportError(400, 'configuration-invalid');
+			// Do not re-normalize historical input into a different configuration. Verify the frozen hash.
+			const configuration = run.configuration as ConversationReportConfigurationV1;
+			if ((await hashConversationReportConfiguration(configuration)) !== run.configurationSha256)
+				throw new ConversationReportError(400, 'configuration-invalid');
+			return persistNewReport(
+				transaction as unknown as OrganizationDb,
+				authorization,
+				input,
+				configuration
+			);
+		});
 	},
 
 	async updateReportConfiguration(input: {
@@ -427,6 +514,95 @@ export const createConversationReportsRepository = (
 							cardAnswerFilterCount: configuration.cardAnswerFilters?.length ?? 0,
 							configurationSchemaVersion: CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION,
 							configurationSha256
+						}
+					},
+					occurredAt: now
+				})
+			);
+		});
+		return (await loadReport(
+			database,
+			input.organizationId,
+			input.conversationId,
+			input.reportId
+		))!;
+	},
+
+	/** Lightweight presentation edits neither revise analysis input nor queue regeneration. */
+	async updateReportPresentation(input: {
+		organizationId: string;
+		conversationId: string;
+		reportId: string;
+		name?: string | null;
+		visibility: ConversationReportVisibility;
+		outputCardIds?: unknown;
+		expectedUpdatedAt: Date;
+	}) {
+		await authorization.requireConversationPermission(input.organizationId, input.conversationId, {
+			report: ['edit']
+		});
+		const before = await loadReport(
+			database,
+			input.organizationId,
+			input.conversationId,
+			input.reportId
+		);
+		if (!before) throw new ConversationReportError(404, 'not-found');
+		if (before.updatedAt.getTime() !== input.expectedUpdatedAt.getTime())
+			throw new ConversationReportError(409, 'stale');
+		const name = normalizeReportName(input.name);
+		const outputCardIds = await validateReportOutputCardIds(
+			database,
+			input.organizationId,
+			input.conversationId,
+			input.outputCardIds
+		);
+		if (
+			before.name === name &&
+			before.visibility === input.visibility &&
+			JSON.stringify(before.outputCardIds) === JSON.stringify(outputCardIds)
+		)
+			return before;
+		const now = new Date(Math.max(Date.now(), before.updatedAt.getTime() + 1));
+		await database.transaction(async (transaction) => {
+			const [updated] = await transaction
+				.update(conversationReports)
+				.set({
+					name,
+					visibility: input.visibility,
+					outputCardIds,
+					updatedAt: now,
+					updatedByUserId: authorization.user.id
+				})
+				.where(
+					and(
+						activeReportWhere(input.organizationId, input.conversationId, input.reportId),
+						eq(conversationReports.updatedAt, input.expectedUpdatedAt)
+					)
+				)
+				.returning({ id: conversationReports.id });
+			if (!updated) throw new ConversationReportError(409, 'stale');
+			// Persist only safe transition metadata, never names, locators, or selected card IDs.
+			await transaction.insert(organizationEvents).values(
+				createOrganizationEventRecord({
+					organizationId: input.organizationId,
+					conversationId: input.conversationId,
+					actorType: 'user',
+					actorId: authorization.user.id,
+					eventType: 'conversation.report.presentation-updated',
+					subjectType: 'report',
+					subjectId: input.reportId,
+					data: {
+						report: {
+							visibilityBefore: before.visibility,
+							visibilityAfter: input.visibility,
+							hadName: before.name !== null,
+							hasName: name !== null,
+							nameChanged: before.name !== name,
+							outputCardsChanged:
+								JSON.stringify(before.outputCardIds) !== JSON.stringify(outputCardIds),
+							outputCardCountBefore: before.outputCardIds.length,
+							outputCardCountAfter: outputCardIds.length
 						}
 					},
 					occurredAt: now
@@ -643,6 +819,8 @@ export const createConversationReportsRepository = (
 		const [resolved] = await database
 			.select({
 				reportId: conversationReports.id,
+				reportName: conversationReports.name,
+				outputCardIds: conversationReports.outputCardIds,
 				conversationId: conversations.id,
 				visibility: conversationReports.visibility,
 				title: conversations.title,

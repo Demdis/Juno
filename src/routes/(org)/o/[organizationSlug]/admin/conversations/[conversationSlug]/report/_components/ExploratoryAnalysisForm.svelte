@@ -10,7 +10,11 @@
 	import * as m from '$lib/paraglide/messages';
 	import FlaskConicalIcon from '@lucide/svelte/icons/flask-conical';
 	import { Debounced } from 'runed';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
+	import { goto, invalidateAll, pushState } from '$app/navigation';
+	import { page } from '$app/state';
+	import { enhance } from '$app/forms';
+	import { workspaceHref } from './analysis-workspace';
 
 	type SourceOption = { id: string; name: string; status: string };
 	type Configuration = {
@@ -24,14 +28,18 @@
 		statements,
 		flowCards = [],
 		initialConfiguration = {},
+		initialOutputCardIds = [],
 		message,
+		onrestored,
 		compact = false
 	}: {
 		sources: SourceOption[];
 		statements: StatementOption[];
 		flowCards?: FilterableFlowCard[];
 		initialConfiguration?: Configuration;
+		initialOutputCardIds?: string[];
 		message?: string;
+		onrestored?: () => void;
 		compact?: boolean;
 	} = $props();
 
@@ -41,17 +49,100 @@
 		untrack(() => [...(initialConfiguration.sourceIds ?? [])])
 	);
 
-	const filteredSources = $derived(
-		sources
+	let selectedOutputCardIds = $state<string[]>(untrack(() => [...initialOutputCardIds]));
+
+	let restoring = $state(false);
+
+	// Shallow edits keep the current controls/focus. History restoration instead reloads
+	// the address-bar target: Kit's shallow entry can retain a different loaded page URL.
+	function preserveDraft(form: HTMLFormElement) {
+		let disposed = false;
+		let restoration = 0;
+		const pathname = location.pathname;
+		async function restore() {
+			const target = new URL(location.href);
+			if (target.pathname !== pathname) return;
+			const version = ++restoration;
+			restoring = true;
+			await tick();
+			if (disposed || version !== restoration || location.href !== target.href) return;
+			try {
+				// Replace this entry, never append one. Navigation clears stale action data;
+				// the owning pages reset controls after this validated restoration.
+				// The target already includes SvelteKit's resolved base path.
+				// eslint-disable-next-line svelte/no-navigation-without-resolve
+				await goto(target, {
+					replaceState: true,
+					invalidateAll: true,
+					noScroll: true,
+					state: page.state
+				});
+				if (!disposed && version === restoration && location.href === target.href) {
+					onrestored?.();
+					restoring = false;
+				}
+			} catch {
+				// Fail closed: stale controls cannot submit after a failed restoration.
+				// Another history navigation can retry through the same normal boundary.
+			}
+		}
+		function guardSubmission(event: SubmitEvent) {
+			if (restoring) {
+				event.preventDefault();
+				event.stopImmediatePropagation();
+			}
+		}
+		form.addEventListener('submit', guardSubmission, true);
+		window.addEventListener('popstate', restore);
+		async function update() {
+			await tick();
+			if (disposed || restoring || !form.checkValidity()) return;
+			const formData = new FormData(form);
+			const currentUrl = new URL(location.href);
+			const outputChanged =
+				JSON.stringify(currentUrl.searchParams.getAll('outputCardId')) !==
+				JSON.stringify(formData.getAll('outputCardId').map(String));
+			const href = workspaceHref(currentUrl.pathname, formData);
+			// The current pathname already includes SvelteKit's resolved base path.
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			if (href !== currentUrl.pathname + currentUrl.search) pushState(href, page.state);
+			// Presentation reads can refresh without scheduling any clustering work.
+			if (outputChanged) await invalidateAll();
+		}
+		const observer = new MutationObserver(() => void update());
+		observer.observe(form, {
+			childList: true,
+			subtree: true,
+			attributes: true,
+			attributeFilter: ['value']
+		});
+		form.addEventListener('change', update);
+		form.addEventListener('input', update);
+		return {
+			destroy() {
+				disposed = true;
+				window.removeEventListener('popstate', restore);
+				observer.disconnect();
+				form.removeEventListener('change', update);
+				form.removeEventListener('input', update);
+				form.removeEventListener('submit', guardSubmission, true);
+			}
+		};
+	}
+
+	const filteredSources = $derived([
+		...sources.filter((source) => selectedSourceIds.includes(source.id)),
+		...sources
 			.filter((source) => {
 				const query = debouncedSourceSearch.current.trim().toLocaleLowerCase();
 				return (
-					selectedSourceIds.includes(source.id) ||
-					(query && source.name.toLocaleLowerCase().includes(query))
+					!selectedSourceIds.includes(source.id) &&
+					query &&
+					source.name.toLocaleLowerCase().includes(query)
 				);
 			})
 			.slice(0, 12)
-	);
+	]);
 </script>
 
 <Card.Root>
@@ -68,7 +159,14 @@
 		</Card.Description>
 	</Card.Header>
 	<Card.Content>
-		<form method="POST" action="?/run" class="space-y-5">
+		<form
+			method="POST"
+			action="?/run"
+			class="space-y-5"
+			inert={restoring}
+			use:preserveDraft
+			use:enhance
+		>
 			{#if message}
 				<p
 					class="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
@@ -78,12 +176,21 @@
 				</p>
 			{/if}
 
+			{#each selectedSourceIds as sourceId (sourceId)}
+				<input type="hidden" name="sourceId" value={sourceId} />
+			{/each}
 			<div class="grid gap-5 lg:grid-cols-2">
 				<fieldset class="space-y-3">
 					<div>
 						<legend class="font-medium">{m.conversation_admin_explore_participants_title()}</legend>
 						<p class="text-sm text-muted-foreground">
-							{m.conversation_admin_explore_participants_hint({ count: selectedSourceIds.length })}
+							{#if selectedSourceIds.length === 0}
+								{m.conversation_analysis_workspace_whole_dataset()}
+							{:else}
+								{m.conversation_admin_explore_participants_hint({
+									count: selectedSourceIds.length
+								})}
+							{/if}
 						</p>
 					</div>
 					<Label for="analysis-source-search" class="sr-only"
@@ -100,12 +207,7 @@
 								<label
 									class="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/5 hover:bg-muted"
 								>
-									<input
-										type="checkbox"
-										name="sourceId"
-										value={source.id}
-										bind:group={selectedSourceIds}
-									/>
+									<input type="checkbox" value={source.id} bind:group={selectedSourceIds} />
 									<span class="min-w-0 truncate">{source.name}</span>
 								</label>
 							{/each}
@@ -149,8 +251,27 @@
 				</fieldset>
 			</div>
 
+			<fieldset class="space-y-2">
+				<legend class="font-medium">{m.conversation_analysis_workspace_output_title()}</legend>
+				<p class="text-sm text-muted-foreground">
+					{m.conversation_analysis_workspace_output_hint()}
+				</p>
+				{#each flowCards as card (card.id)}
+					<label class="flex items-center gap-2 text-sm">
+						<input
+							type="checkbox"
+							name="outputCardId"
+							value={card.id}
+							bind:group={selectedOutputCardIds}
+						/>
+						#{card.number}
+						{card.title}
+					</label>
+				{/each}
+			</fieldset>
+
 			<div class="flex items-center justify-end gap-4 border-t pt-4">
-				<Button type="submit">
+				<Button type="submit" disabled={restoring}>
 					<FlaskConicalIcon class="size-4" />
 					{compact
 						? m.conversation_admin_explore_rerun_action()

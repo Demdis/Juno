@@ -1,6 +1,10 @@
+import { hashConversationReportConfiguration } from '$lib/server/conversation-report-configuration';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import {
 	conversationAnalysisRequests,
+	conversationExploratoryAnalysisRuns,
+	conversationFlowCards,
+	conversationReportPublications,
 	conversationReportAnalysisRequests,
 	conversationReportRevisions,
 	conversationReports,
@@ -77,6 +81,198 @@ const inRollbackTransaction = async (
 };
 
 describe.skipIf(!database)('conversation reports repository', () => {
+	it('saves only a scoped successful run, copies frozen configuration, and queues a separate report-purpose request', async () => {
+		await inRollbackTransaction(async ({ database, organizationId, conversationId }) => {
+			const repository = createConversationReportsRepository(database, authorization());
+			const runId = crypto.randomUUID();
+			const configuration = { statementWeights: [{ statementId: 'frozen-statement', weight: 3 }] };
+			await database.insert(conversationExploratoryAnalysisRuns).values({
+				id: runId,
+				organizationId,
+				conversationId,
+				requestedByUserId: 'other-analyst',
+				configuration,
+				configurationSchemaVersion: 1,
+				configurationSha256: await hashConversationReportConfiguration(configuration),
+				targetInputVersion: 0,
+				targetVoteVersion: 0,
+				publicationGeneration: 0,
+				status: 'succeeded',
+				completedAt: new Date(),
+				expiresAt: new Date(Date.now() + 86400000)
+			});
+			await expect(
+				repository.createReportFromExploratoryRun({
+					organizationId,
+					conversationId: 'another-conversation',
+					runId
+				})
+			).rejects.toMatchObject({ code: 'not-found' });
+			const report = await repository.createReportFromExploratoryRun({
+				organizationId,
+				conversationId,
+				runId,
+				name: 'Inspected analysis',
+				visibility: 'private'
+			});
+			expect(report).toMatchObject({
+				name: 'Inspected analysis',
+				visibility: 'private',
+				configuration,
+				configurationRevision: 1,
+				outputCardIds: []
+			});
+			const [revision] = await database
+				.select()
+				.from(conversationReportRevisions)
+				.where(eq(conversationReportRevisions.reportId, report.id));
+			expect(revision.configuration).toEqual(configuration);
+			const [request] = await database
+				.select()
+				.from(conversationReportAnalysisRequests)
+				.where(eq(conversationReportAnalysisRequests.reportId, report.id));
+			expect(request).toMatchObject({ targetConfigurationRevision: 1, status: 'pending' });
+			expect(
+				await database
+					.select()
+					.from(conversationReportPublications)
+					.where(eq(conversationReportPublications.reportId, report.id))
+			).toEqual([]);
+			const [event] = await database
+				.select()
+				.from(organizationEvents)
+				.where(eq(organizationEvents.subjectId, report.id));
+			expect(JSON.stringify(event.data)).not.toContain(report.name);
+			expect(JSON.stringify(event.data)).not.toContain('frozen-statement');
+			expect(
+				await database
+					.select()
+					.from(conversationAnalysisRequests)
+					.where(eq(conversationAnalysisRequests.conversationId, conversationId))
+			).toEqual([]);
+		});
+	});
+
+	it('retains legacy notes, stable locator, revision and sibling report on presentation edits; rejects stale and foreign writes', async () => {
+		await inRollbackTransaction(async ({ database, organizationId, conversationId }) => {
+			const repository = createConversationReportsRepository(database, authorization());
+			const original = await repository.createReport({
+				organizationId,
+				conversationId,
+				internalNote: 'Private legacy note'
+			});
+			const sibling = await repository.createReport({
+				organizationId,
+				conversationId,
+				name: 'Sibling'
+			});
+			const cardId = crypto.randomUUID();
+			await database.insert(conversationFlowCards).values({
+				id: cardId,
+				organizationId,
+				conversationId,
+				kind: 'agreement',
+				status: 'active',
+				config: {}
+			});
+			const edited = await repository.updateReportPresentation({
+				organizationId,
+				conversationId,
+				reportId: original.id,
+				name: 'Named report',
+				visibility: 'private',
+				outputCardIds: [cardId],
+				expectedUpdatedAt: original.updatedAt
+			});
+			expect(edited).toMatchObject({
+				name: 'Named report',
+				internalNote: 'Private legacy note',
+				locator: original.locator,
+				configurationRevision: 1,
+				configuration: {},
+				outputCardIds: [cardId]
+			});
+			expect(await repository.getReport(organizationId, conversationId, sibling.id)).toEqual(
+				sibling
+			);
+			const eventCount = (
+				await database
+					.select()
+					.from(organizationEvents)
+					.where(eq(organizationEvents.subjectId, original.id))
+			).length;
+			await expect(
+				repository.updateReportPresentation({
+					organizationId,
+					conversationId,
+					reportId: original.id,
+					name: 'Stale',
+					visibility: 'public',
+					expectedUpdatedAt: original.updatedAt
+				})
+			).rejects.toMatchObject({ code: 'stale' });
+			await expect(
+				repository.updateReportPresentation({
+					organizationId,
+					conversationId: 'foreign',
+					reportId: original.id,
+					name: 'Foreign',
+					visibility: 'public',
+					expectedUpdatedAt: edited.updatedAt
+				})
+			).rejects.toMatchObject({ code: 'not-found' });
+			expect(
+				(
+					await database
+						.select()
+						.from(organizationEvents)
+						.where(eq(organizationEvents.subjectId, original.id))
+				).length
+			).toBe(eventCount);
+			expect(await repository.getReport(organizationId, conversationId, original.id)).toEqual(
+				edited
+			);
+			expect(
+				await database
+					.select()
+					.from(conversationReportAnalysisRequests)
+					.where(eq(conversationReportAnalysisRequests.reportId, original.id))
+			).toEqual([]);
+		});
+	});
+
+	it('rolls back report, revision and event when the enclosing transaction aborts', async () => {
+		await inRollbackTransaction(async ({ database, organizationId, conversationId }) => {
+			const repository = createConversationReportsRepository(database, authorization());
+			// A nested transaction/savepoint abort must leave no partial durable report behind.
+			const before = await repository.listReports(organizationId, conversationId);
+			const sentinel = new Error('abort before commit');
+			await expect(
+				database.transaction(async (transaction) => {
+					const nested = createConversationReportsRepository(
+						transaction as unknown as OrganizationDb,
+						authorization()
+					);
+					await nested.createReport({ organizationId, conversationId, name: 'Rolled back' });
+					throw sentinel;
+				})
+			).rejects.toBe(sentinel);
+			expect(await repository.listReports(organizationId, conversationId)).toEqual(before);
+			expect(
+				await database
+					.select()
+					.from(conversationReportRevisions)
+					.where(eq(conversationReportRevisions.conversationId, conversationId))
+			).toEqual([]);
+			expect(
+				await database
+					.select()
+					.from(organizationEvents)
+					.where(eq(organizationEvents.conversationId, conversationId))
+			).toEqual([]);
+		});
+	});
+
 	it('rejects malformed locators at the database boundary', async () => {
 		await inRollbackTransaction(async ({ database, organizationId, conversationId }) => {
 			await expect(
@@ -378,12 +574,15 @@ describe.skipIf(!database)('conversation reports repository', () => {
 					.select({ eventType: organizationEvents.eventType })
 					.from(organizationEvents)
 					.where(eq(organizationEvents.subjectId, created.id));
-				expect(events.map(({ eventType }) => eventType)).toEqual([
-					'conversation.report.created',
-					'conversation.report.visibility-updated',
-					'conversation.report.note-updated',
-					'conversation.report.deleted'
-				]);
+				// SQL row order is unspecified without ORDER BY; verify the exact event set.
+				expect(events.map(({ eventType }) => eventType).sort()).toEqual(
+					[
+						'conversation.report.created',
+						'conversation.report.visibility-updated',
+						'conversation.report.note-updated',
+						'conversation.report.deleted'
+					].sort()
+				);
 				expect(
 					await repository.resolveForViewing(organizationId, conversationSlug, created.locator)
 				).toBeNull();
@@ -409,7 +608,9 @@ describe.skipIf(!database)('conversation reports repository', () => {
 					reportId: report.id,
 					conversationId,
 					visibility: 'public',
-					title: 'Report conversation'
+					title: 'Report conversation',
+					reportName: null,
+					outputCardIds: []
 				});
 				expect(resolved).not.toHaveProperty('internalNote');
 				expect(resolved).not.toHaveProperty('configuration');

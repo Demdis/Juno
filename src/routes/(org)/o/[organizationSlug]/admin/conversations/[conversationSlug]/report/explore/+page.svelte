@@ -8,6 +8,7 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	let restoration = $state(0);
 	const root = $derived(
 		resolve(
 			`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/report` as `/o/${string}/admin/conversations/${string}/report`
@@ -49,13 +50,19 @@
 	</header>
 
 	{#if data.canEdit && data.configurationOptions}
-		<ExploratoryAnalysisForm
-			sources={data.configurationOptions.sources}
-			statements={data.configurationOptions.statements}
-			flowCards={data.configurationOptions.flowCards}
-			initialConfiguration={form?.configuration}
-			message={form?.message}
-		/>
+		<!-- History must reset controls even when the validated values equal the last load.
+		     Ordinary shallow edits and unrelated reads keep the existing controls/focus. -->
+		{#key JSON.stringify([data.workspace, form, restoration])}
+			<ExploratoryAnalysisForm
+				sources={data.configurationOptions.sources}
+				statements={data.configurationOptions.statements}
+				flowCards={data.configurationOptions.flowCards}
+				initialConfiguration={form?.configuration ?? data.workspace.configuration}
+				initialOutputCardIds={form?.outputCardIds ?? data.workspace.outputCardIds}
+				message={form?.message}
+				onrestored={() => restoration++}
+			/>
+		{/key}
 	{/if}
 
 	<Card.Root>

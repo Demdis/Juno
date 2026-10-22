@@ -183,6 +183,7 @@ def test_report_process_passes_frozen_sources_and_weights_to_pipeline(
             "card_answer_filters": (),
             "vote_version_cutoff": 18,
             "analysis_input_version_cutoff": 21,
+            "include_card_outputs": True,
         }
     ]
     assert [
@@ -238,6 +239,88 @@ def test_report_failure_retains_existing_publication(
     statements = [query for query, _ in connection.queries]
     assert not any("conversation_report_publication" in query for query in statements)
     assert not any("conversation_analysis_publication" in query for query in statements)
+
+
+@pytest.mark.parametrize("purpose", ["canonical", "report"])
+@pytest.mark.parametrize("newer_input", [False, True])
+def test_publication_failure_rolls_back_before_recording_claimed_attempt(
+    monkeypatch, purpose, newer_input
+) -> None:
+    class Connection(ReportProcessConnection):
+        def execute(self, query, params=None):
+            normalized = " ".join(query.split())
+            if "from conversation_analysis_request" in normalized:
+                self.queries.append((normalized, params))
+                return Result(one=self.request.copy())
+            return super().execute(query, params)
+
+    connection = Connection()
+    events = []
+    monkeypatch.setattr(persist, "_connect", lambda: connection)
+    monkeypatch.setattr(
+        persist,
+        "load_snapshot",
+        lambda *_args, **_kwargs: Snapshot(participant_ids=(), votes=()),
+    )
+    monkeypatch.setattr(persist, "run_clustering", lambda _: object())
+
+    def artifact(*_args, **_kwargs):
+        events.append(len(connection.queries))
+        return "artifact-1"
+
+    def fail_publication(*_args, **_kwargs):
+        if newer_input:
+            # Model a newer target already carried by the claimed request. The
+            # savepoint must preserve it; failure must schedule a follow-up.
+            connection.request["target_input_version"] = 22
+        raise RuntimeError("publication failed")
+
+    monkeypatch.setattr(persist, "_insert_artifact", artifact)
+    monkeypatch.setattr(persist, "_publish_result", fail_publication)
+    monkeypatch.setattr(
+        persist,
+        "_notify_live_publication",
+        lambda *_: pytest.fail("failed publication must not notify"),
+    )
+    args = {
+        "organization_id": "org-1",
+        "conversation_id": "conversation-1",
+        "window_id": "window-1",
+        "hatchet_run_id": "hatchet-1",
+    }
+    result = (
+        persist.process_report_window(**args, report_id="report-1")
+        if purpose == "report"
+        else persist.process_window(**args)
+    )
+    assert result["status"] == "failed"
+    statements = [q for q, _ in connection.queries]
+    savepoint = statements.index("savepoint analysis_publication")
+    rollback = statements.index("rollback to savepoint analysis_publication")
+    assert (
+        next(
+            i
+            for i, q in enumerate(statements)
+            if "insert into analysis_job_attempt" in q
+        )
+        < savepoint
+    )
+    assert savepoint < events[0] <= rollback
+    failed = next(
+        i
+        for i, q in enumerate(statements)
+        if "update analysis_job set status = %s" in q
+    )
+    assert rollback < failed
+    assert connection.committed
+    request_update = next(
+        q for q in statements[rollback:] if "last_error_code = %s" in q
+    )
+    assert (
+        "status = 'pending'" if newer_input else "status = 'idle'"
+    ) in request_update
+    assert "target_input_version =" not in request_update
+    assert not any("_publication" in q for q in statements if "savepoint" not in q)
 
 
 def test_report_publication_never_updates_canonical_pointer() -> None:

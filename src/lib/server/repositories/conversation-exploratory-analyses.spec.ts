@@ -10,6 +10,7 @@ import {
 } from '$lib/server/db/organization/schema';
 import type { OrganizationAuthorization } from '$lib/server/organization-authorization';
 import { and, eq } from 'drizzle-orm';
+import { getTableConfig } from 'drizzle-orm/pg-core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { createOrganizationDb } from '../db/organization/client';
@@ -33,9 +34,9 @@ const connectionString = process.env.ORGANIZATION_DATABASE_URL ?? connectionStri
 const database = connectionString ? createOrganizationDb(connectionString) : undefined;
 const rollback = new Error('rollback exploratory analysis repository transaction');
 
-const authorization = (allow = true) =>
+const authorization = (allow = true, userId = 'analysis-admin') =>
 	({
-		user: { id: 'analysis-admin', isAnonymous: false },
+		user: { id: userId, isAnonymous: false },
 		requireConversationPermission: allow
 			? vi.fn().mockResolvedValue(undefined)
 			: vi.fn().mockRejectedValue(new Error('denied'))
@@ -74,6 +75,24 @@ const inRollbackTransaction = async (
 		})
 	).rejects.toBe(rollback);
 };
+
+describe('exploratory active-run isolation schema', () => {
+	it('limits active work per actor rather than per conversation', () => {
+		const { indexes } = getTableConfig(conversationExploratoryAnalysisRuns);
+		const active = indexes.find(
+			({ config }) => config.name === 'conversation_exploratory_analysis_run_actor_active_uidx'
+		);
+		expect(active?.config.unique).toBe(true);
+		expect(active?.config.columns.map((column) => ('name' in column ? column.name : null))).toEqual(
+			['organization_id', 'conversation_id', 'requested_by_user_id']
+		);
+		expect(
+			indexes.some(
+				({ config }) => config.name === 'conversation_exploratory_analysis_run_active_uidx'
+			)
+		).toBe(false);
+	});
+});
 
 describe.skipIf(!database)('conversation exploratory analyses repository', () => {
 	it('freezes a validated configuration and appends a safe audit event', async () => {
@@ -196,7 +215,7 @@ describe.skipIf(!database)('conversation exploratory analyses repository', () =>
 		});
 	});
 
-	it('rejects empty configurations and concurrent active runs', async () => {
+	it('accepts whole-dataset runs and isolates different actors while bounding each actor', async () => {
 		await inRollbackTransaction(async ({ database, organizationId, conversationId }) => {
 			const sourceId = `source_${crypto.randomUUID()}`;
 			await database.insert(organizationSources).values({
@@ -206,16 +225,26 @@ describe.skipIf(!database)('conversation exploratory analyses repository', () =>
 				slug: `partner-${crypto.randomUUID()}`
 			});
 			const repository = createConversationExploratoryAnalysesRepository(database, authorization());
-			await expect(
-				repository.requestRun({ organizationId, conversationId, configuration: {} })
-			).rejects.toMatchObject({
-				code: 'configuration-empty'
-			} satisfies Partial<ExploratoryAnalysisError>);
-			await repository.requestRun({
+			const baseline = await repository.requestRun({
+				organizationId,
+				conversationId,
+				configuration: {}
+			});
+			expect(baseline.configuration).toEqual({});
+			const otherAnalyst = createConversationExploratoryAnalysesRepository(
+				database,
+				authorization(true, 'other-analyst')
+			);
+			const filtered = await otherAnalyst.requestRun({
 				organizationId,
 				conversationId,
 				configuration: { sourceIds: [sourceId] }
 			});
+			expect(filtered.id).not.toBe(baseline.id);
+			expect(
+				(await repository.getRun(organizationId, conversationId, baseline.id))?.configuration
+			).toEqual({});
+			expect(filtered.configuration).toEqual({ sourceIds: [sourceId] });
 			await expect(
 				repository.requestRun({
 					organizationId,

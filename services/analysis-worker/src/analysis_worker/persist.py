@@ -153,6 +153,7 @@ def process_window(
     hatchet_run_id: str | None,
 ) -> dict[str, Any]:
     with _connect() as conn:
+        conn.execute("set transaction isolation level repeatable read")
         _ensure_algorithm(conn)
         request = conn.execute(
             """
@@ -278,12 +279,18 @@ def process_window(
             (now, claim_run_id, now, organization_id, conversation_id),
         )
 
+        # Preserve the claim/job/attempt if publication fails, while rolling
+        # back input artifacts and every publication write together. SQL
+        # savepoints permit _publish_result's explicit success commit (unlike
+        # psycopg transaction contexts) and keep the repeatable-read snapshot.
+        conn.execute("savepoint analysis_publication")
         snapshot = load_snapshot(
             conn,
             organization_id=organization_id,
             conversation_id=conversation_id,
             vote_version_cutoff=target_vote,
             analysis_input_version_cutoff=target_input,
+            include_card_outputs=True,
         )
 
         input_votes = [
@@ -378,8 +385,10 @@ def process_window(
                 attempt_id=attempt_id,
                 target_input=target_input,
                 target_vote=target_vote,
+                card_outputs=snapshot.card_outputs,
             )
         except Exception as error:  # noqa: BLE001 - persist the worker's terminal failure
+            conn.execute("rollback to savepoint analysis_publication")
             _fail_job(
                 conn,
                 job_id,
@@ -407,6 +416,7 @@ def process_report_window(
     hatchet_run_id: str | None,
 ) -> dict[str, Any]:
     with _connect() as conn:
+        conn.execute("set transaction isolation level repeatable read")
         _ensure_algorithm(conn)
         request = conn.execute(
             """
@@ -619,6 +629,8 @@ def process_report_window(
             ),
         )
 
+        # As in the canonical path, retain claims but isolate all artifacts.
+        conn.execute("savepoint analysis_publication")
         snapshot = load_snapshot(
             conn,
             organization_id=organization_id,
@@ -627,6 +639,7 @@ def process_report_window(
             card_answer_filters=card_filters,
             vote_version_cutoff=target_vote,
             analysis_input_version_cutoff=target_input,
+            include_card_outputs=True,
         )
         input_votes = [
             {
@@ -723,12 +736,14 @@ def process_report_window(
                 target_input=target_input,
                 target_vote=target_vote,
                 purpose="report",
+                card_outputs=snapshot.card_outputs,
                 report_id=report_id,
                 report_configuration_revision=configuration_revision,
                 configuration_sha256=configuration_sha256,
                 artifact_root=artifact_root,
             )
         except Exception as error:  # noqa: BLE001
+            conn.execute("rollback to savepoint analysis_publication")
             _fail_report_job(
                 conn,
                 job_id,
@@ -761,6 +776,7 @@ def _prepare_exploratory_clustering_input(
     card_filters: tuple[CardAnswerFilter, ...] = (),
     artifact_root: str,
     now: int,
+    card_outputs: list[dict[str, Any]] | None = None,
 ) -> ClusteringInput:
     snapshot = load_snapshot(
         conn,
@@ -770,7 +786,10 @@ def _prepare_exploratory_clustering_input(
         card_answer_filters=card_filters,
         vote_version_cutoff=target_vote,
         analysis_input_version_cutoff=target_input,
+        include_card_outputs=card_outputs is not None,
     )
+    if card_outputs is not None:
+        card_outputs.extend(snapshot.card_outputs)
     input_votes = [
         {
             "participantId": vote.participant_id,
@@ -825,6 +844,7 @@ def process_exploratory_run(
     hatchet_run_id: str | None,
 ) -> dict[str, Any]:
     with _connect() as conn:
+        conn.execute("set transaction isolation level repeatable read")
         _ensure_algorithm(conn)
         now = _now_ms()
         claim_run_id = hatchet_run_id or f"exploratory-reconciler_{run_id}"
@@ -959,6 +979,8 @@ def process_exploratory_run(
                 "errorMessage": str(error),
             }
 
+        conn.execute("savepoint analysis_publication")
+        card_outputs: list[dict[str, Any]] = []
         try:
             raw = run_clustering(
                 _prepare_exploratory_clustering_input(
@@ -973,6 +995,7 @@ def process_exploratory_run(
                     card_filters=card_filters,
                     artifact_root=artifact_root,
                     now=now,
+                    card_outputs=card_outputs,
                 )
             )
         except NotEnoughVotesError as error:
@@ -1016,12 +1039,14 @@ def process_exploratory_run(
                 target_input=target_input,
                 target_vote=target_vote,
                 purpose="exploratory",
+                card_outputs=tuple(card_outputs),
                 exploratory_run_id=run_id,
                 configuration_sha256=configuration_sha256,
                 artifact_root=artifact_root,
                 delete_after=expires_at,
             )
         except Exception as error:  # noqa: BLE001
+            conn.execute("rollback to savepoint analysis_publication")
             _fail_exploratory_job(
                 conn,
                 job_id=job_id,
@@ -1078,6 +1103,7 @@ def _publish_result(
     configuration_sha256: str | None = None,
     artifact_root: str | None = None,
     delete_after: int | None = None,
+    card_outputs: tuple[dict[str, Any], ...] = (),
 ) -> dict[str, Any]:
     if purpose not in ("canonical", "report", "exploratory"):
         raise ValueError(f"Unsupported analysis purpose: {purpose}")
@@ -1336,6 +1362,20 @@ def _publish_result(
                 row["clusterDefiningSkipCoefficient"],
                 row["selectionScore"],
                 row["selectionRank"],
+            ),
+        )
+
+    for output in card_outputs:
+        conn.execute(
+            """insert into cluster_result_card_output (
+                organization_id, conversation_id, result_id, flow_card_id, aggregate
+            ) values (%s, %s, %s, %s, %s::jsonb)""",
+            (
+                organization_id,
+                conversation_id,
+                result_id,
+                output["card"]["id"],
+                json.dumps(output),
             ),
         )
 

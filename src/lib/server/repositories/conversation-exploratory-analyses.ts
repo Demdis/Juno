@@ -10,6 +10,7 @@ import {
 	conversations,
 	organizationEvents
 } from '$lib/server/db/organization/schema';
+import { createAnalysisCardOutputRepository } from './analysis-card-output';
 import { createOrganizationEventRecord } from '$lib/server/organization-events';
 import type { OrganizationAuthorization } from '$lib/server/organization-authorization';
 import { and, desc, eq } from 'drizzle-orm';
@@ -165,6 +166,26 @@ export const createConversationExploratoryAnalysesRepository = (
 		return selectRun(database, organizationId, conversationId, runId);
 	},
 
+	/** Resolve the authorized immutable run first; never accept a browser-selected result/cohort. */
+	async readCardOutputs(
+		organizationId: string,
+		conversationId: string,
+		runId: string,
+		selectedCardIds: readonly string[]
+	) {
+		await authorization.requireConversationPermission(organizationId, conversationId, {
+			report: ['read']
+		});
+		const run = await selectRun(database, organizationId, conversationId, runId);
+		if (!run) throw new ExploratoryAnalysisError(404, 'not-found');
+		if (run.status !== 'succeeded' || !run.resultId) return null;
+		return createAnalysisCardOutputRepository(database, {
+			organizationId,
+			conversationId,
+			resultId: run.resultId
+		}).read(selectedCardIds);
+	},
+
 	async requestRun(input: {
 		organizationId: string;
 		conversationId: string;
@@ -187,9 +208,7 @@ export const createConversationExploratoryAnalysesRepository = (
 			}
 			throw cause;
 		}
-		if (Object.keys(validated.configuration).length === 0) {
-			throw new ExploratoryAnalysisError(400, 'configuration-empty');
-		}
+		// No filters means the whole eligible dataset at these frozen cutoffs.
 
 		const [conversation] = await database
 			.select({

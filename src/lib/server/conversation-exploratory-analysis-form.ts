@@ -7,6 +7,9 @@ import type {
 	ConversationReportConfigurationV1
 } from '$lib/server/conversation-report-configuration';
 
+import { normalizeConversationReportConfiguration } from '$lib/server/conversation-report-configuration';
+import type { FilterableFlowCard } from '$lib/conversation-flow/card-answer-filter';
+
 const parseCardAnswerFilters = (formData: FormData): ConversationReportCardAnswerFilter[] => {
 	const filters = new Map<string, { values: string[]; includeOther: boolean }>();
 	const filterFor = (flowCardId: string) => {
@@ -53,4 +56,39 @@ export const parseExploratoryAnalysisForm = (
 		}),
 		...(cardAnswerFilters.length > 0 ? { cardAnswerFilters } : {})
 	};
+};
+
+/** Validate URL and presentation state against options loaded through authorized repositories.
+ * Invalid/obsolete selections are rejected, never silently broadened to the whole conversation.
+ */
+export const validateExploratoryWorkspace = (
+	form: FormData,
+	options: {
+		sources: { id: string }[];
+		statements: { id: string }[];
+		flowCards: FilterableFlowCard[];
+	}
+) => {
+	const submitted = parseExploratoryAnalysisForm(form);
+	const configuration = normalizeConversationReportConfiguration(submitted);
+	const outputCardIds = [...new Set(form.getAll('outputCardId').map(String))].sort();
+	if (
+		(submitted.sourceIds ?? []).some((id) => !options.sources.some((s) => s.id === id)) ||
+		(submitted.statementWeights ?? []).some(
+			({ statementId }) => !options.statements.some((s) => s.id === statementId)
+		) ||
+		outputCardIds.some((id) => !options.flowCards.some((card) => card.id === id))
+	) {
+		throw new Error('configuration-invalid');
+	}
+	for (const filter of submitted.cardAnswerFilters ?? []) {
+		const card = options.flowCards.find((card) => card.id === filter.flowCardId);
+		if (
+			!card ||
+			(filter.values ?? []).some((value) => !card.values.some((v) => v.value === value)) ||
+			(filter.includeOther && !card.allowsOther)
+		)
+			throw new Error('configuration-invalid');
+	}
+	return { configuration, outputCardIds };
 };

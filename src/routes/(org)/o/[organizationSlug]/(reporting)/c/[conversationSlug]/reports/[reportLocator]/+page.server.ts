@@ -5,6 +5,8 @@ import {
 	loadPublishedUnpersonalizedPublicReport,
 	loadUnpersonalizedPublicReportForResult
 } from '$lib/server/conversation-live';
+import { organizationDbFromEnv } from '$lib/server/db/env';
+import { createAnalysisCardOutputRepository } from '$lib/server/repositories/analysis-card-output';
 import { loadSavedReportBundleConfiguration } from '$lib/server/report-bundle-configuration';
 import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
 import { error } from '@sveltejs/kit';
@@ -61,8 +63,20 @@ export const load: PageServerLoad = async (event) => {
 			resolved.reportId
 		)
 	]);
+	// Output is presentation-only. Bind to the result actually rendered, never the
+	// publication pointer or any result/card identifiers supplied in the URL.
+	const cardOutput =
+		report && resolved.outputCardIds.length
+			? await createAnalysisCardOutputRepository(organizationDbFromEnv(event.platform!.env), {
+					organizationId: organization.id,
+					conversationId: resolved.conversationId,
+					resultId: report.resultId
+				}).read(resolved.outputCardIds)
+			: null;
 	return {
 		bundleConfiguration,
+		reportName: resolved.reportName,
+		cardOutput,
 		conversation: {
 			slug: event.params.conversationSlug,
 			title: resolved.title,

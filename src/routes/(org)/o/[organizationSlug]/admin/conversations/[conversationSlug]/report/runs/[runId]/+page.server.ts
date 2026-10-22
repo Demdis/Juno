@@ -1,5 +1,8 @@
 import * as m from '$lib/paraglide/messages';
-import { parseExploratoryAnalysisForm } from '$lib/server/conversation-exploratory-analysis-form';
+import {
+	parseExploratoryAnalysisForm,
+	validateExploratoryWorkspace
+} from '$lib/server/conversation-exploratory-analysis-form';
 import {
 	loadPublishedUnpersonalizedPublicReport,
 	loadUnpersonalizedPublicReportForResult
@@ -9,6 +12,12 @@ import { reportBundleConfiguration } from '$lib/server/report-bundle-configurati
 import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+
+import {
+	workspaceForm,
+	workspaceHref,
+	frozenWorkspaceForm
+} from '../../_components/analysis-workspace';
 
 const resolveContext = async (event: RequestEvent) => {
 	const context = createRequestOrganizationsContext(event);
@@ -28,6 +37,13 @@ export const load: PageServerLoad = async (event) => {
 	event.setHeaders({ 'cache-control': 'private, no-store' });
 	const { organization, conversation, conversationPermissions } = await event.parent();
 	const { exploratoryAnalyses, sources, repository } = createRequestOrganizationsContext(event);
+	if (
+		!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+			event.params.runId
+		)
+	) {
+		error(404, m.conversation_admin_explore_not_found());
+	}
 	const run = await exploratoryAnalyses.getRun(
 		organization.id,
 		conversation.id,
@@ -63,7 +79,30 @@ export const load: PageServerLoad = async (event) => {
 				flowCards
 			}
 		: null;
+	let workspace;
+	try {
+		workspace = configurationOptions
+			? validateExploratoryWorkspace(
+					event.url.search
+						? workspaceForm(event.url.searchParams)
+						: frozenWorkspaceForm(run.configuration),
+					{ sources: sourceRows, statements: statementRows, flowCards }
+				)
+			: null;
+	} catch {
+		error(400, m.conversation_admin_reports_error_configuration_invalid());
+	}
+	const cardOutputs = workspace?.outputCardIds.length
+		? await exploratoryAnalyses.readCardOutputs(
+				organization.id,
+				conversation.id,
+				run.id,
+				workspace.outputCardIds
+			)
+		: null;
 	return {
+		cardOutputs,
+		workspace,
 		canEdit: conversationPermissions.canEditReport,
 		configurationOptions,
 		// "Download all" includes the frozen configuration only for report editors.
@@ -100,9 +139,16 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
 	run: async (event) => {
-		const { organization, conversation, exploratoryAnalyses } = await resolveContext(event);
-		const configuration = parseExploratoryAnalysisForm(await event.request.formData());
+		const { organization, conversation, exploratoryAnalyses, repository } =
+			await resolveContext(event);
+		const formData = await event.request.formData();
+		const configuration = parseExploratoryAnalysisForm(formData);
 		try {
+			const cards = await repository.listReportFilterFlowCards(organization.id, conversation.id);
+			const outputCardIds = [...new Set(formData.getAll('outputCardId').map(String))];
+			if (outputCardIds.some((id) => !cards.some((card) => card.id === id))) {
+				throw new ExploratoryAnalysisError(400, 'configuration-invalid');
+			}
 			const run = await exploratoryAnalyses.requestRun({
 				organizationId: organization.id,
 				conversationId: conversation.id,
@@ -110,13 +156,17 @@ export const actions: Actions = {
 			});
 			redirect(
 				303,
-				`/o/${encodeURIComponent(organization.slug)}/admin/conversations/${encodeURIComponent(conversation.slug)}/report/runs/${encodeURIComponent(run.id)}`
+				workspaceHref(
+					`/o/${encodeURIComponent(organization.slug)}/admin/conversations/${encodeURIComponent(conversation.slug)}/report/runs/${encodeURIComponent(run.id)}`,
+					frozenWorkspaceForm(run.configuration, outputCardIds)
+				)
 			);
 		} catch (cause) {
 			if (!(cause instanceof ExploratoryAnalysisError)) throw cause;
 			return fail(cause.status, {
 				code: cause.code,
 				configuration,
+				outputCardIds: formData.getAll('outputCardId').map(String),
 				message:
 					cause.code === 'configuration-empty'
 						? m.conversation_admin_explore_error_empty()

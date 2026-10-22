@@ -1,0 +1,13 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_report_card_output_title": "Selected card results",
+	"conversation_report_card_output_description": "Frozen aggregate results for the analyzed cohort, not live conversation totals.",
+	"conversation_report_card_output_counts": "Analyzed cohort size: {participants}. Submitted: {submitted}. Answered: {answered}.",
+	"conversation_report_card_output_empty_cohort": "No participants in this analyzed cohort.",
+	"conversation_report_card_output_empty_answers": "No answers recorded for this card in this result.",
+	"conversation_report_card_output_denominator": "Percentages use all {count} analyzed-cohort participants as the denominator.",
+	"conversation_report_card_output_multiselect": "Participants may select more than one option; percentages may total more than 100%.",
+	"conversation_report_card_output_other": "Answers outside the listed options: {count}.",
+	"conversation_report_card_output_mean": "Mean rating: {mean} (rating count: {count}; scale {min}–{max}).",
+	"conversation_report_card_output_unavailable": "Unavailable selected card results in this saved result: {count}. Live answers are not substituted."
+}
