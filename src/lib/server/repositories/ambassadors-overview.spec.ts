@@ -1,9 +1,14 @@
 import { readFileSync } from 'node:fs';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
+import type { Auth } from '$lib/server/auth';
+import type { ControlDb } from '$lib/server/db/control/client';
+import { createOrganizationAuthorization } from '$lib/server/organization-authorization';
+import { createOrganizationsRepository } from './organizations';
 import { describe, expect, it, vi } from 'vitest';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import { createOrganizationDb } from '$lib/server/db/organization/client';
 import {
+	conversationAccessGrants,
 	conversationCardSubmissions,
 	conversationParticipantAttributions,
 	conversations,
@@ -217,6 +222,103 @@ describe.skipIf(!database)('ambassador overview metrics', () => {
 					ambassadorRepository.hasActiveAssignment(organizationId, conversationId)
 				).resolves.toBe(true);
 
+				// Regression: a known persisted active assignment is NOT a viewer grant.
+				const currentAuthorization = createOrganizationAuthorization(
+					{} as Auth,
+					{ id: 'ambassador-user', isAnonymous: false } as NonNullable<App.Locals['user']>,
+					new Headers(),
+					'/o/demo/admin/conversations',
+					{
+						listConversationGrants: async (orgId) =>
+							transaction
+								.select({
+									conversationId: conversationAccessGrants.conversationId,
+									accessLevel: conversationAccessGrants.accessLevel
+								})
+								.from(conversationAccessGrants)
+								.where(
+									and(
+										eq(conversationAccessGrants.organizationId, orgId),
+										eq(conversationAccessGrants.memberId, members['ambassador-user'].id),
+										isNull(conversationAccessGrants.revokedAt)
+									)
+								)
+					},
+					{ getOrganizationRole: async () => 'participant' }
+				);
+				const ordinaryRepository = createOrganizationsRepository(
+					{} as ControlDb,
+					db,
+					currentAuthorization
+				);
+				await expect(ordinaryRepository.listConversations(organizationId)).resolves.toEqual([]);
+				const discoveryDirectory = directory(org, conversation, members);
+				const discovery = createAmbassadorRepository(db, currentAuthorization, {
+					...discoveryDirectory,
+					findMembership: (orgId, userId) =>
+						orgId === organizationId
+							? discoveryDirectory.findMembership(orgId, userId)
+							: Promise.resolve(null)
+				});
+				await expect(
+					discovery.listAssignedConversationSummaries('other-organization')
+				).rejects.toMatchObject({ status: 403 });
+				const expectedDiscovery = [
+					{
+						id: conversationId,
+						slug: conversation.slug,
+						title: 'Metrics',
+						status: 'open',
+						updatedAt: expect.any(Date),
+						destination: `/admin/conversations/${conversation.slug}/ambassador`
+					}
+				];
+				await expect(discovery.listAssignedConversationSummaries(organizationId)).resolves.toEqual(
+					expectedDiscovery
+				);
+				await expect(
+					adminRepository.listAssignedConversationSummaries(organizationId)
+				).resolves.toEqual([]);
+				const outsider = createAmbassadorRepository(
+					db,
+					authorization('outsider'),
+					directory(org, conversation, members)
+				);
+				await expect(
+					outsider.listAssignedConversationSummaries(organizationId)
+				).rejects.toMatchObject({ status: 403 });
+				await expect(
+					currentAuthorization.hasConversationPermission(organizationId, conversationId, {
+						conversation: ['readAll']
+					})
+				).resolves.toBe(false);
+				await expect(
+					currentAuthorization.hasConversationPermission(organizationId, conversationId, {
+						participantData: ['read']
+					})
+				).resolves.toBe(false);
+				await expect(
+					currentAuthorization.hasConversationPermission(organizationId, conversationId, {
+						analysis: ['run'],
+						report: ['edit'],
+						flow: ['read']
+					})
+				).resolves.toBe(false);
+				await transaction
+					.update(organizationSources)
+					.set({ status: 'disabled' })
+					.where(eq(organizationSources.id, accepted.sourceId));
+				await expect(discovery.listAssignedConversationSummaries(organizationId)).resolves.toEqual(
+					expectedDiscovery
+				);
+				await expect(
+					discovery.getAssignedOverview(organizationId, conversationId)
+				).resolves.toMatchObject({ source: { status: 'disabled' } });
+				await transaction
+					.update(organizationSources)
+					.set({ status: 'active' })
+					.where(eq(organizationSources.id, accepted.sourceId));
+
 				await adminRepository.revokeAssignment(
 					organizationId,
 					conversationId,
@@ -230,6 +332,9 @@ describe.skipIf(!database)('ambassador overview metrics', () => {
 					.from(organizationSources)
 					.where(eq(organizationSources.id, accepted.sourceId));
 				expect(source.status).toBe('active');
+				await expect(discovery.listAssignedConversationSummaries(organizationId)).resolves.toEqual(
+					[]
+				);
 
 				throw rollback;
 			})

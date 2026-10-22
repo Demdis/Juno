@@ -55,5 +55,9 @@
 	"conversation_ambassador_status_active": "Aktywny",
 	"conversation_ambassador_status_revoked": "Odwołany",
 	"conversation_ambassador_update_error": "Nie udało się zaktualizować zaproszenia dla ambasadora.",
-	"conversation_ambassador_view_report": "Zobacz publiczny raport"
+	"conversation_ambassador_view_report": "Zobacz publiczny raport",
+	"conversation_ambassador_distribution_title": "Twój link do udostępniania",
+	"conversation_ambassador_distribution_channel_hint": "Dla każdego miejsca, w którym udostępniasz rozmowę, możesz wybrać kanał. Kanały to etykiety w linkach, a nie osobne źródła ani zaproszenia do roli ambasadora.",
+	"conversation_ambassador_distribution_source_disabled": "Twoje źródło jest wyłączone. Nowe wizyty przez jego linki nie będą przypisywane do Twojego źródła. Poproś administratora organizacji o jego włączenie.",
+	"conversation_ambassador_distribution_overall_report": "Zobacz ogólny raport rozmowy"
 }

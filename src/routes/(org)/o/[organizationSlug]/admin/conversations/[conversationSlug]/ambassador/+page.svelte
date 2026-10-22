@@ -17,8 +17,16 @@
 			(data.conversation.status === 'open' || data.conversation.status === 'closed')
 	);
 	const groups = $derived([
-		{ title: m.conversation_ambassador_overview_overall(), metrics: data.metrics.overall },
-		{ title: m.conversation_ambassador_overview_my_source(), metrics: data.metrics.source }
+		{
+			title: m.conversation_ambassador_overview_overall(),
+			metrics: data.metrics.overall,
+			own: false
+		},
+		{
+			title: m.conversation_ambassador_overview_my_source(),
+			metrics: data.metrics.source,
+			own: true
+		}
 	]);
 </script>
 
@@ -48,6 +56,9 @@
 			<Card.Root>
 				<Card.Header>
 					<Card.Title>{group.title}</Card.Title>
+					{#if group.own}
+						<Card.Description>{data.source.name}</Card.Description>
+					{/if}
 				</Card.Header>
 				<Card.Content class="grid grid-cols-3 gap-3">
 					<div>
@@ -79,19 +90,28 @@
 
 	<Card.Root>
 		<Card.Header>
-			<Card.Title>{m.conversation_ambassador_link_title()}</Card.Title>
+			<Card.Title>{m.conversation_ambassador_distribution_title()}</Card.Title>
 			<Card.Description>
 				{m.conversation_ambassador_link_description({ name: data.source.name })}
 			</Card.Description>
 		</Card.Header>
 		<Card.Content>
-			<ConversationLinkBuilder
-				basePath={conversationParticipantPath}
-				mode={{ kind: 'fixed', source: data.source }}
-			/>
+			{#if data.source.status === 'active'}
+				<p class="mb-4 text-sm text-muted-foreground">
+					{m.conversation_ambassador_distribution_channel_hint()}
+				</p>
+				<ConversationLinkBuilder
+					basePath={conversationParticipantPath}
+					mode={{ kind: 'fixed', source: data.source }}
+				/>
+			{:else}
+				<p class="text-sm text-muted-foreground" role="status">
+					{m.conversation_ambassador_distribution_source_disabled()}
+				</p>
+			{/if}
 			{#if publicReportAvailable}
 				<Button class="mt-4" href={`${conversationParticipantPath}/report`} variant="outline">
-					{m.conversation_ambassador_view_report()}
+					{m.conversation_ambassador_distribution_overall_report()}
 					<ExternalLinkIcon data-icon="inline-end" />
 				</Button>
 			{/if}

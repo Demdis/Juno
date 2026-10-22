@@ -55,5 +55,9 @@
 	"conversation_ambassador_status_active": "Aktív",
 	"conversation_ambassador_status_revoked": "Visszavonva",
 	"conversation_ambassador_update_error": "A nagyköveti meghívót nem sikerült frissíteni.",
-	"conversation_ambassador_view_report": "Nyilvános jelentés megtekintése"
+	"conversation_ambassador_view_report": "Nyilvános jelentés megtekintése",
+	"conversation_ambassador_distribution_title": "Az Ön terjesztési hivatkozása",
+	"conversation_ambassador_distribution_channel_hint": "Minden megosztási helyhez megadhat egy opcionális csatornát. A csatornák a hivatkozások címkéi, nem külön források vagy nagyköveti meghívók.",
+	"conversation_ambassador_distribution_source_disabled": "Az Ön forrása le van tiltva. A hivatkozásain keresztüli új látogatások nem lesznek ehhez a forráshoz rendelve. Az engedélyezéshez forduljon a szervezet rendszergazdájához.",
+	"conversation_ambassador_distribution_overall_report": "A beszélgetés összesített jelentésének megtekintése"
 }

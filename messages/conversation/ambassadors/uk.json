@@ -55,5 +55,9 @@
 	"conversation_ambassador_status_active": "Активний",
 	"conversation_ambassador_status_revoked": "Відкликано",
 	"conversation_ambassador_update_error": "Не вдалося оновити запрошення для амбасадора.",
-	"conversation_ambassador_view_report": "Переглянути публічний звіт"
+	"conversation_ambassador_view_report": "Переглянути публічний звіт",
+	"conversation_ambassador_distribution_title": "Ваше посилання для поширення",
+	"conversation_ambassador_distribution_channel_hint": "Для кожного місця, де ви поширюєте це обговорення, можна вибрати канал. Канали — це мітки у ваших посиланнях, а не окремі джерела чи запрошення стати амбасадором.",
+	"conversation_ambassador_distribution_source_disabled": "Ваше джерело вимкнено. Нові відвідування за його посиланнями не будуть пов’язані з вашим джерелом. Щоб увімкнути його, зверніться до адміністратора організації.",
+	"conversation_ambassador_distribution_overall_report": "Переглянути загальний звіт обговорення"
 }

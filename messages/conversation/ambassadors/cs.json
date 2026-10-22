@@ -55,5 +55,9 @@
 	"conversation_ambassador_status_active": "Aktivní",
 	"conversation_ambassador_status_revoked": "Zrušený",
 	"conversation_ambassador_update_error": "Pozvánku pro ambasadora se nepodařilo upravit.",
-	"conversation_ambassador_view_report": "Zobrazit veřejnou zprávu"
+	"conversation_ambassador_view_report": "Zobrazit veřejnou zprávu",
+	"conversation_ambassador_distribution_title": "Váš odkaz ke sdílení",
+	"conversation_ambassador_distribution_channel_hint": "Pro každé místo, kde konverzaci sdílíte, můžete zvolit kanál. Kanály jsou štítky v odkazech, nikoli samostatné zdroje ani pozvánky pro nové ambasadory.",
+	"conversation_ambassador_distribution_source_disabled": "Váš zdroj je deaktivován. Nové návštěvy přes jeho odkazy se vašemu zdroji nepřiřadí. O aktivaci požádejte správce organizace.",
+	"conversation_ambassador_distribution_overall_report": "Zobrazit celkovou zprávu konverzace"
 }

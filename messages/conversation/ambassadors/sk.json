@@ -35,7 +35,7 @@
 	"conversation_ambassador_manage_forbidden": "Nemáte oprávnenie spravovať ambasádorov.",
 	"conversation_ambassador_manage_title": "Pozvať ambasádorov",
 	"conversation_ambassador_metric_participants": "Účastníci",
-	"conversation_ambassador_metric_statements": "Výroky",
+	"conversation_ambassador_metric_statements": "Názory",
 	"conversation_ambassador_metric_votes": "Platné hlasy",
 	"conversation_ambassador_nav_manage": "Ambasádori",
 	"conversation_ambassador_nav_overview": "Ambasádor",
@@ -55,5 +55,9 @@
 	"conversation_ambassador_status_active": "Aktívny",
 	"conversation_ambassador_status_revoked": "Zrušený",
 	"conversation_ambassador_update_error": "Pozvánku pre ambasádora sa nepodarilo upraviť.",
-	"conversation_ambassador_view_report": "Zobraziť verejnú správu"
+	"conversation_ambassador_view_report": "Zobraziť verejnú správu",
+	"conversation_ambassador_distribution_title": "Váš odkaz na zdieľanie",
+	"conversation_ambassador_distribution_channel_hint": "Pre každé miesto, kde diskusiu zdieľate, môžete zvoliť kanál. Kanály sú označenia v odkazoch, nie samostatné zdroje ani pozvánky pre nových ambasádorov.",
+	"conversation_ambassador_distribution_source_disabled": "Váš zdroj je deaktivovaný. Nové návštevy cez jeho odkazy sa vášmu zdroju nepriradia. O aktiváciu požiadajte správcu organizácie.",
+	"conversation_ambassador_distribution_overall_report": "Zobraziť celkovú správu diskusie"
 }

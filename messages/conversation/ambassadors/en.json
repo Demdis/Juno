@@ -55,5 +55,9 @@
 	"conversation_ambassador_status_active": "Active",
 	"conversation_ambassador_status_revoked": "Revoked",
 	"conversation_ambassador_update_error": "The ambassador invitation could not be updated.",
-	"conversation_ambassador_view_report": "View public report"
+	"conversation_ambassador_view_report": "View public report",
+	"conversation_ambassador_distribution_title": "Your distribution link",
+	"conversation_ambassador_distribution_channel_hint": "Choose an optional channel for each place you share this conversation. Channels are labels on your links, not separate sources or invitations to become an ambassador.",
+	"conversation_ambassador_distribution_source_disabled": "Your source is disabled. New visits through its links will not be attributed to your source. Contact an organization administrator to enable it.",
+	"conversation_ambassador_distribution_overall_report": "View overall conversation report"
 }
