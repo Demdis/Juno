@@ -1,11 +1,29 @@
 # Analysis and clustering persistence
 
-**Status:** Local Hatchet + Python worker implemented against organization Postgres
-**Last updated:** 2026-08-20
+**Status:** Local worker and core cross-layer workflow implemented; full workflow acceptance pending
+**Last updated:** 2026-10-21
 
 This document is the clustering runbook for the current local implementation: how a vote becomes a
-stored result, what Python owns, and which Postgres tables to inspect. Cohort analysis remains
-future work; see [cohort-analysis.md](./cohort-analysis.md).
+stored result, what Python owns, and which Postgres tables to inspect. Source/cohort selection,
+card-answer filters, and statement weights have local implemented paths; see
+[cohort-analysis.md](./cohort-analysis.md) for design background, not a future-work status.
+
+## Current scope and verification
+
+[Conversation reports](./conversation-reports.md) and the final
+[review decisions](./reviews/2026-10-17/DECISIONS.md) distinguish Analysis (configure → explicitly run →
+inspect → save the server-resolved input configuration as a named report) from the separate compact
+Reports list. Card-answer filters select inputs; per-report card outputs are independent, opt-in,
+and excluded by default, including newly added cards. Name, visibility, and output-selection edits
+retain stable report links and do not queue numerical reruns.
+
+These paths are implemented on `main` but not yet released, and the fresh-run/save/publication journey
+was verified locally on 2026-10-22; see the [review ledger](./reviews/2026-10-17/LEDGER.md).
+
+Saved-report snapshot/freshness/regeneration and changed-but-not-rerun input behavior remain open
+product decisions, as do nonvoter/missing-answer treatment, cards without answers, and unclustered
+opinions. Frozen worker cutoffs and current inclusion/sparse-filter behavior describe mechanisms,
+not final answers to those questions.
 
 ## How a run works
 
@@ -115,9 +133,11 @@ The execution foundation supports isolated purposes:
 
 - **canonical** analysis is conversation-wide, uses the five-second coalesced request, and may advance
   `conversation_analysis_publication`; and
-- **report** analysis evaluates a frozen saved-report revision, runs immediately after configuration
-  changes or on an approximately one-minute dirty-input window, and may advance only that report's
-  `conversation_report_publication` pointer.
+- **report** analysis evaluates a frozen saved-report input revision. Existing scheduling mechanisms
+  request runs after input-configuration changes or on an approximately one-minute dirty-input
+  window, and may advance only that report's `conversation_report_publication` pointer. These
+  mechanisms do not establish the unresolved product freshness/regeneration policy; presentation-only
+  name, visibility, and output-selection edits do not queue a numerical rerun.
 
 - **exploratory** analysis evaluates an immutable administrator-requested configuration at frozen
   input/vote cutoffs, stores a transient result behind a private run attachment, and advances no
@@ -131,7 +151,7 @@ not send canonical live-publication notifications.
 
 ## Cohort input selection and statement weights
 
-The shared numerical pipeline supports a future source-filtered cohort without changing canonical
+The shared numerical pipeline implements source-filtered cohorts without changing canonical
 participant results. Source selection is evaluated before sparse-input filtering:
 
 1. Resolve participant merge chains to canonical identities.
@@ -162,6 +182,13 @@ points = points * participantVoteCountScaling
 The components are not refitted or renormalized. K-means therefore uses the weighted coordinates,
 while raw vote counts, percentages, consensus, polarization, sparse filtering, and imputation remain
 unweighted. Canonical runs omit source selection and weights and retain their existing behavior.
+
+Card-answer conditions are also implemented in the shared frozen-snapshot path and intersect with
+source selection before numerical processing. Conditions match selected values within a card and
+require all selected card conditions across merged participant aliases. No cohort filters means the
+whole eligible, authorized conversation dataset, not an empty cohort. Selecting report output cards
+is separate from these input conditions and must not change the analyzed cohort or expose identities.
+These paths do not settle the open product questions about nonvoters and missing answers.
 
 The local Themis importer preserves active and historically referenced sources, statement provenance,
 per-vote submission provenance, and participant first-entry attribution. Exercise the shared snapshot

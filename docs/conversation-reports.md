@@ -1,13 +1,31 @@
 # Conversation analysis and report variants
 
-**Status:** Saved configurable reports and temporary exploratory analyses implemented
-**Last updated:** 2026-08-24
+**Status:** Workflow implemented on `main` (not yet released); verified locally end to end
+**Last updated:** 2026-10-22
 
 This document defines the conversation reporting surfaces, managed report variants, and private
 on-demand exploratory runs. It extends the canonical analysis described in
 [analysis-clustering.md](./analysis-clustering.md).
 Authorization follows [access-control.md](./access-control.md), and conversation administration
 continues to follow [conversation-administration.md](./conversation-administration.md).
+
+## Current scope and verification
+
+The current direction follows [DECISIONS](./reviews/2026-10-17/DECISIONS.md) and tickets
+[07](./reviews/2026-10-17/tickets/07-analysis-configure-run-save.md),
+[09](./reviews/2026-10-17/tickets/09-named-report-management.md), and
+[10](./reviews/2026-10-17/tickets/10-opt-in-report-card-output.md). Core workspace, save, named-list,
+and opt-in output paths are implemented across UI, server, repository, and worker layers. A fresh
+configure → worker run → inspect → save → public/private access → rename → delete journey was
+verified locally on 2026-10-22; current evidence lives in the
+[review ledger](./reviews/2026-10-17/LEDGER.md). Release 0.1.21 contains only the schema for this
+workflow, not the workflow itself.
+
+Saved-report freshness/regeneration, changed-but-not-rerun inputs, and the exact scope of quick
+source/ambassador edits remain unresolved product questions. Existing frozen run cutoffs, immutable
+revisions, publication pointers, and worker refresh mechanisms below do not decide whether saved
+reports should freeze or refresh. Nonvoter/missing-answer treatment (including cards with no answers
+and unclustered opinions) also remains open; current worker behavior is not a settled product policy.
 
 ## Product model
 
@@ -17,48 +35,52 @@ Juno has three reporting concepts in this plan:
    `/o/[organizationSlug]/c/[conversationSlug]/report`. It follows the conversation's existing access
    and lifecycle rules, may personalize the cluster map for the current participant, and remains
    otherwise unchanged.
-2. **Analysis** is an organization-administration view of the latest canonical result at
+2. **Analysis** is the organization-administration configure/run/inspect workspace at
    `/o/[organizationSlug]/admin/conversations/[conversationSlug]/report`. It is authorized with
-   `report:read`, does not create or personalize a participant, and provides the richer internal
-   analysis surface: canonical statistics, source attribution and per-group source distribution,
+   `report:read` for reads and `report:edit` for runs and saving. It does not create or personalize a
+   participant. Configure source/cohort criteria, card-answer filters, and statement weights before
+   explicitly running; no filters means the whole eligible, authorized dataset. Inspect the result,
+   then save its server-resolved input configuration as a named report. The internal surface includes
+   canonical statistics, source attribution and per-group source distribution,
    the unpersonalized cluster map, group-defining and consensus statements, and statement-level
    vote breakdowns. Source analytics additionally require organization `source:read`.
 3. **Report variants** are stable, shareable views belonging to one conversation. A conversation can
-   have zero or more variants. Each variant has its own random URL and visibility but initially
-   renders the latest canonical result with the existing public-report UI.
+   have zero or more named variants, managed in a separate compact **Reports** list. Each has its
+   own stable random URL and visibility. Name, visibility, and output-selection edits are
+   presentation-only and do not queue a numerical rerun.
 
 An explanatory report is a separate future product and is outside this plan.
 
-## First-release scope
+## Current workflow scope
 
-The first release provides:
+The current local implementation includes:
 
 - a new **Reports** tab in conversation administration;
 - creation of any number of report variants for a conversation;
 - a stable random URL for each report;
 - public/private visibility, public by default;
-- an optional internal plain-text note;
-- list, copy-link, visibility, note-edit, and delete controls;
+- report names instead of a separate product-facing internal-note field;
+- compact list, open, copy-link, lightweight edit, and delete controls;
 - versioned JSONB configuration initialized to an empty object;
 - soft deletion with no restore operation;
 - unpersonalized rendering of the latest canonical publication for empty configurations;
 - source-touch participant filtering and per-statement PCA contribution weights;
 - immutable configuration revisions, report-specific runs, and isolated publication pointers;
-- immediate regeneration after configuration edits and approximately one-minute vote refreshes;
+- existing report-input scheduling and approximately one-minute dirty-input refresh mechanisms
+  (not a finalized saved-report freshness/regeneration policy);
 - retention of the last successful custom result while a replacement runs or fails;
 - a detailed Analysis tab with statistics (including rejected statements), source performance,
   group distribution, statement-level vote counts, and detailed sorting; and
 - authorization, repository, route, and UI tests.
 
-The first release explicitly does **not** provide:
+This scope does **not** establish a new history UI, a lifetime-frozen snapshot policy, or a final
+manual/automatic regeneration policy. It also does not provide:
 
-- report names or generated “untitled” names;
-- a separate manual regeneration button (saving changed configuration regenerates immediately);
 - participant creation or source attribution when a report is viewed;
 - a detailed identity-bearing participant view; or
 - explanatory reports.
 
-An empty configuration is a canonical alias and resolves
+In the existing publication mechanism, an empty configuration is a canonical alias and resolves
 `conversation_analysis_publication.active_result_id` at request time without duplicate computation.
 A non-empty configuration creates an immutable revision and a report-specific analysis request. Its
 result may advance only `conversation_report_publication`; it cannot affect participant voting or the
@@ -66,11 +88,12 @@ canonical publication.
 
 ## Report record
 
-A report belongs to exactly one trusted organization and conversation. It has no product-facing name.
-The administration list identifies it by its creation time, visibility, shortened locator, internal
-note, and actions.
+A report belongs to exactly one trusted organization and conversation. Its product-facing name
+identifies it in the compact list alongside visibility, readiness/revision information, and actions.
+Legacy internal notes are not a second user-facing field. Legacy-note migration and blank-name policy
+remain qualified by ticket 09.
 
-Proposed organization Postgres table:
+Original storage baseline (not an exhaustive current schema; retained for legacy-note context):
 
 ```text
 conversation_report
@@ -131,6 +154,9 @@ Configurations may also narrow participants by their answers to special flow car
 }
 ```
 
+Input filters are distinct from per-report output eligibility: filtering by a card does not publish
+its distribution. Outputs are opt-in and excluded by default, including cards added later.
+
 Within one card any listed value matches (`includeOther` matches any non-blank "Other" text, never
 the text itself); every card condition must match, and the result is intersected with the source
 filter. Single- and multiple-select, rating (integer values as strings), and agreement cards are
@@ -143,8 +169,9 @@ matching `metadata_answer`. Audit events record only the number of conditions.
 
 Source IDs and statement IDs are validated against the trusted organization/conversation. Weights are
 finite, greater than zero, and at most 10; weight 1 and empty arrays are omitted. `{}` is the sole
-canonical-alias representation. Every change creates an immutable `conversation_report_revision`
-with a canonical SHA-256 hash.
+canonical-alias representation. Input-configuration changes create an immutable
+`conversation_report_revision` with a canonical SHA-256 hash; presentation-only edits do not request
+numerical recomputation.
 
 ## Visibility and URL behavior
 
@@ -206,8 +233,9 @@ to `getPublishedPublicReport(...)`. The unpersonalized report:
 - does not alter the existing personalized canonical participant route.
 
 If the selected publication does not exist, Analysis and report variants show the existing simple
-report-preparation/empty state. Creating an empty report does not trigger duplicate analysis; saving a
-non-empty configuration requests report-specific analysis immediately.
+report-preparation/empty state. The existing empty-configuration canonical alias avoids duplicate
+analysis; report-purpose requests remain isolated. This mechanism does not settle saved-report
+freshness or the handling of changed-but-not-rerun workspace inputs.
 
 ## Authorization
 
@@ -240,14 +268,14 @@ Users with `report:read` can:
 - open the Analysis tab;
 - open the Reports tab;
 - list active report variants for the authorized conversation;
-- read internal notes;
+- read report names and list metadata;
 - open reports; and
 - copy report URLs.
 
 Users with `report:edit` can additionally:
 
 - create reports;
-- edit internal notes;
+- edit names and per-report output selection without numerical reruns;
 - change visibility; and
 - delete reports.
 
@@ -263,7 +291,8 @@ hidden controls are presentation only. Conversation grants continue to satisfy o
 Create a request-bound conversation-report repository within the organization administration
 boundary. Routes and remote functions must not query organization Postgres directly.
 
-Administration operations:
+Original administration operation baseline (current named-save and presentation-edit paths extend
+this same repository boundary, rather than adding route-level data access):
 
 ```text
 listReports                       report:read
@@ -334,7 +363,12 @@ personalized map.
 Keep the existing URL but rename its navigation label from **Report** to **Analysis**. The page:
 
 - requires `report:read`;
-- loads the latest canonical publication through the unpersonalized report reader;
+- provides input controls, an explicit Run action, and an identifiable result below the controls;
+- uses the unpersonalized canonical reader for the canonical baseline and a private run reader for
+  exploratory results;
+- offers Save Analysis as Report between controls and result; its focused dialog receives the
+  inspected run's server-resolved configuration and edits only name, visibility, and output cards;
+- shows selected special-card distributions above groups, independently of card-answer input filters;
 - renders analysis statistics separately from the participant-facing report;
 - shows source-attributed arrivals, voters, votes, submitted statements, clustered participants,
   and the participant count in every canonical group when the caller also has `source:read`;
@@ -362,18 +396,17 @@ contracts or report-variant responses.
 The tab is visible to callers with `report:read`. It lists active report variants and exposes controls
 according to `report:edit`.
 
-Creation is a small inline form containing:
+Create reports from a successfully inspected Analysis run, not an inline Reports input editor.
+The save dialog edits the report name, visibility (Public by default), and opt-in output-card
+selection; it does not reconfigure analysis inputs. The server resolves the inspected run's input
+configuration rather than accepting replacement configuration from the browser.
 
-- optional internal note;
-- visibility selector defaulting to Public; and
-- Create report button.
-
-After creation, show the generated URL and a copy action. There is no separate creation route or
-configuration wizard.
-
-Each list row shows creation time, visibility, shortened locator, internal note, open/copy actions,
-and editor-only visibility, note, and delete controls. Deletion requires confirmation and states that
-there is no restore operation.
+Each compact list row shows its name, useful visibility/readiness/revision metadata, open/copy
+links, and editor-only lightweight edit/delete controls. Name, visibility, and output-selection
+changes retain the stable URL and do not queue numerical analysis. Administrators may save multiple
+reports; no ambassador one-report limit applies. The ambiguous history/edit-dialog referent and exact
+quick source/ambassador edit scope remain unresolved, not authorization for a new history feature.
+Deletion requires confirmation and states that there is no restore operation.
 
 ### Report variant
 
@@ -392,16 +425,16 @@ last successful report publication and show preparation only before the first su
 The Reports tab must handle:
 
 - empty list for a read-only caller;
-- empty list with create controls for an editor;
+- empty list with an Analysis entry point for an editor;
 - populated reader and editor states;
 - pending create, update, and delete mutations without duplicate submission;
 - successful and failed clipboard copying with an accessible manual fallback;
 - stale optimistic-concurrency conflicts by reloading current state;
-- inline mutation errors while preserving entered note text; and
+- mutation errors while preserving entered name and output selections; and
 - confirmed final deletion.
 
-Analysis and report-variant pages share the existing simple preparation state when no canonical result
-is published.
+Analysis and report-variant pages use preparation/empty states when their selected result is not
+available; an exploratory result or configured report is not dependent on a canonical publication.
 
 ## Security invariants
 
@@ -422,6 +455,9 @@ is published.
 - Visibility and lifecycle of the conversation do not silently override report visibility.
 
 ## Verification
+
+The following are verification targets. Results of the latest verification are recorded in the
+[review ledger](./reviews/2026-10-17/LEDGER.md), not here.
 
 ### Schema and repository
 
@@ -458,8 +494,9 @@ is published.
 - Analysis source rows with zero valid votes are excluded and remaining rows are ordered by valid
   vote count descending.
 - Callers without `source:read` can use aggregate Analysis but receive no source rows.
-- Advancing the canonical pointer updates every variant without modifying report rows.
-- Two active variants render equivalent canonical results.
+- Under the existing empty-configuration alias mechanism, advancing the canonical pointer updates
+  alias variants without modifying report rows; two such variants render equivalent canonical
+  results. This is not a settled freshness policy for every saved report.
 - Unpersonalized output has no participant IDs and `map.me` is null.
 - The existing canonical report remains personalized and otherwise unchanged.
 - Configured reports create purpose-marked jobs, artifacts, results, and isolated report
@@ -470,12 +507,17 @@ is published.
 - Analysis and Reports are distinct conversation tabs with correct active states.
 - Reader/editor controls match server authorization.
 - Creation defaults to Public.
-- Internal notes render as plain text, never Markdown or HTML.
+- Names identify reports without a redundant internal-note editor.
+- Name, visibility, and output-selection edits retain URLs and queue no numerical rerun.
+- Output cards are opt-in per report, independent of input answer filters; new cards stay excluded.
 - Copy action uses the stable variant URL.
 - Empty, preparing, pending, stale, error, and deletion states are keyboard-accessible and announced
   appropriately.
 
-## Implementation sequence
+## Original implementation sequence (background)
+
+This sequence records the original storage/route baseline, not remaining work or a replacement for
+the current Analysis-save and named-list direction above.
 
 1. Replace `report:publish` with `report:edit` in the organization permission contract and role
    bundles; preserve `report:read` for organization and conversation readers.
@@ -520,7 +562,8 @@ Organization owners and administrators can open **Explore** from the canonical A
 /o/[organizationSlug]/admin/conversations/[conversationSlug]/report/explore
 ```
 
-The first implementation provides:
+The original Explore implementation provides the following execution foundation; the current
+workspace/save contract follows below:
 
 - the same validated source-touch filters and statement weights used by saved reports;
 - an immutable run that freezes the current analysis-input and vote-version cutoffs;
@@ -545,11 +588,17 @@ Starting runs requires `report:edit`; retained runs are visible with `report:rea
 no-store administrative pages and do not resolve or create conversation participants. Audit events
 store only the configuration hash and counts, never selected source or statement IDs.
 
-An empty configuration is rejected rather than duplicating the canonical analysis. The initial UI
-does not persist a separate mutable draft, compare result-local groups directly, or promote an
-exploratory result. Saving a successful configuration into a new or existing report revision remains
-a later convenience; it must copy the frozen configuration server-side and queue a fresh
-report-purpose run rather than republishing the exploratory result.
+The original Explore path and mechanisms above are implementation background, not the current
+workspace contract. The current Analysis workspace preserves configuration without auto-Run and
+allows an empty filter set for the whole eligible, authorized cohort. Saving a successful analysis
+is now part of the local workflow, not future convenience: the server resolves the inspected run's
+input configuration. Exploratory results remain isolated from publication pointers; that isolation
+does not decide the unresolved saved-report freshness/regeneration policy.
+
+Card-answer filters select analysis inputs; report output selection independently chooses which
+cohort-consistent special-card distributions readers may see. Outputs are excluded by default per
+report, including newly added cards, and opting in never grants access to respondent identities.
+Changing output eligibility does not change the cohort or queue numerical recomputation.
 
 ## Download all
 
