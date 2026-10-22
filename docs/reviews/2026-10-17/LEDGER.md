@@ -416,5 +416,16 @@ Daily participants (iframe/hosted tests, 0–1 votes) also exist.
 - Candidate's count-pinned Slovak terminology specs (replaced by a guard spec).
 - Historical `working/` reports were copied into this pack unchanged, not reconciled.
 
+## Final checks (branch head, 2026-10-22)
+
+- `pnpm check`: 0 errors, the same 4 baseline warnings.
+- Unit suite (servers stopped): 195 files, 1662 passed, 20 skipped; the skipped file is the opt-in
+  real-Postgres moderation suite, run separately against owned `juno_unit_*` databases: 30/30.
+- Python worker: 113 passed including opt-in real-Postgres card-output tests.
+- `pnpm build`: succeeds.
+- `pnpm lint`: fails only on pre-existing issues also present on `origin/main` `ac3cbd5` (Prettier on
+  drizzle-generated snapshots and `project.inlang` metadata; 8 ESLint errors in files this branch did
+  not change).
+
 Push state: nothing pushed from this branch. Deployment: production 0.1.21 per handoff (not
 rechecked); staging stopped; nothing deployed by this task.
