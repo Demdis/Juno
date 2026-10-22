@@ -1297,6 +1297,35 @@ export const createParticipantConversationRepository = (
 			);
 		const participantIds = participantRows.map(({ id }) => id);
 		if (!participantIds.includes(participantId)) participantIds.unshift(participantId);
+		const hasAcceptedReceipt = async () => {
+			const [receipt] = await database
+				.select({ id: conversationCardSubmissions.id })
+				.from(conversationCardSubmissions)
+				.where(
+					and(
+						eq(conversationCardSubmissions.organizationId, conversation.organizationId),
+						eq(conversationCardSubmissions.conversationId, conversation.id),
+						inArray(conversationCardSubmissions.participantId, participantIds),
+						eq(conversationCardSubmissions.id, submission.submissionId),
+						eq(
+							conversationCardSubmissions.subjectType,
+							submission.answer.kind === 'statement' ? 'statement' : 'flow-card'
+						),
+						eq(conversationCardSubmissions.subjectId, submission.cardInstanceId),
+						eq(conversationCardSubmissions.answerFingerprint, fingerprint)
+					)
+				)
+				.limit(1);
+			return !!receipt;
+		};
+		// A committed submission can already have advanced the state read above.
+		// Recognize its exact receipt before applying current-card eligibility checks.
+		if (await hasAcceptedReceipt()) {
+			return {
+				state: await this.getState(conversation, participantId, options),
+				disposition: 'replayed'
+			};
+		}
 		const stale = async () => {
 			const state = await this.getState(conversation, participantId, options);
 			return {
@@ -1483,18 +1512,7 @@ export const createParticipantConversationRepository = (
 				await receipt;
 			}
 		} catch (cause) {
-			const [acceptedReplay] = await database
-				.select({ answerFingerprint: conversationCardSubmissions.answerFingerprint })
-				.from(conversationCardSubmissions)
-				.where(
-					and(
-						eq(conversationCardSubmissions.organizationId, conversation.organizationId),
-						eq(conversationCardSubmissions.conversationId, conversation.id),
-						eq(conversationCardSubmissions.id, submission.submissionId)
-					)
-				)
-				.limit(1);
-			if (acceptedReplay?.answerFingerprint === fingerprint) {
+			if (await hasAcceptedReceipt()) {
 				return {
 					state: await this.getState(conversation, participantId, options),
 					disposition: 'replayed'

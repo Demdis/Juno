@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/server', () => ({
@@ -58,6 +58,13 @@ const flowParticipantId = `participant_flow_provenance_${suffix}`;
 const statementParticipantId = `participant_statement_provenance_${suffix}`;
 const publishedStatementId = `statement_vote_target_${suffix}`;
 const flowCardId = `flow_card_provenance_${suffix}`;
+const nextFlowCardId = `next_flow_card_provenance_${suffix}`;
+const replayParticipantId = `participant_replay_${suffix}`;
+const otherParticipantId = `participant_other_${suffix}`;
+const otherOrganizationId = `org_other_provenance_${suffix}`;
+const otherConversationId = `conversation_other_provenance_${suffix}`;
+const otherTenantParticipantId = `participant_other_tenant_${suffix}`;
+const otherFlowCardId = `flow_card_other_provenance_${suffix}`;
 
 const clean = async () => {
 	if (!database) return;
@@ -87,6 +94,20 @@ const clean = async () => {
 	await database
 		.delete(organizationState)
 		.where(eq(organizationState.organizationId, organizationId));
+	await database
+		.delete(metadataAnswers)
+		.where(eq(metadataAnswers.organizationId, otherOrganizationId));
+	await database
+		.delete(conversationCardSubmissions)
+		.where(eq(conversationCardSubmissions.organizationId, otherOrganizationId));
+	await database
+		.delete(conversationFlowCards)
+		.where(eq(conversationFlowCards.organizationId, otherOrganizationId));
+	await database.delete(conversations).where(eq(conversations.organizationId, otherOrganizationId));
+	await database.delete(participants).where(eq(participants.organizationId, otherOrganizationId));
+	await database
+		.delete(organizationState)
+		.where(eq(organizationState.organizationId, otherOrganizationId));
 };
 
 beforeAll(async () => {
@@ -94,7 +115,13 @@ beforeAll(async () => {
 	await clean();
 	await database.insert(organizationState).values({ organizationId });
 	await database.insert(participants).values(
-		[voteParticipantId, flowParticipantId, statementParticipantId].map((id) => ({
+		[
+			voteParticipantId,
+			flowParticipantId,
+			statementParticipantId,
+			replayParticipantId,
+			otherParticipantId
+		].map((id) => ({
 			id,
 			organizationId,
 			status: 'anonymous' as const
@@ -149,7 +176,45 @@ beforeAll(async () => {
 		config: { prompt: 'Do you agree?' }
 	});
 
+	await database.insert(conversationFlowCards).values({
+		id: nextFlowCardId,
+		organizationId,
+		conversationId: flowConversationId,
+		kind: 'agreement',
+		status: 'active',
+		position: 1,
+		config: { prompt: 'Another agreement?' }
+	});
+	await database.insert(organizationState).values({ organizationId: otherOrganizationId });
+	await database.insert(participants).values({
+		id: otherTenantParticipantId,
+		organizationId: otherOrganizationId,
+		status: 'anonymous'
+	});
+	await database.insert(conversations).values({
+		id: otherConversationId,
+		organizationId: otherOrganizationId,
+		slug: `other-provenance-${suffix}`,
+		title: 'Other tenant',
+		status: 'open'
+	});
+	await database.insert(conversationFlowCards).values({
+		id: otherFlowCardId,
+		organizationId: otherOrganizationId,
+		conversationId: otherConversationId,
+		kind: 'agreement',
+		status: 'active',
+		position: 0,
+		config: { prompt: 'Other tenant agreement?' }
+	});
+
 	const repository = createParticipantConversationRepository(database);
+	await repository.ensureConversationAttribution(
+		organizationId,
+		flowConversationId,
+		replayParticipantId,
+		{ sourceSlug, channel }
+	);
 	await Promise.all([
 		repository.ensureConversationAttribution(
 			organizationId,
@@ -193,6 +258,33 @@ describe.skipIf(!database)('participant submission provenance', () => {
 			})
 		: undefined;
 
+	const persistedResponses = async () => {
+		if (!database) throw new Error('Postgres required');
+		const organizations = [organizationId, otherOrganizationId];
+		return Promise.all([
+			database
+				.select()
+				.from(conversationCardSubmissions)
+				.where(inArray(conversationCardSubmissions.organizationId, organizations))
+				.orderBy(conversationCardSubmissions.id),
+			database
+				.select()
+				.from(votes)
+				.where(inArray(votes.organizationId, organizations))
+				.orderBy(votes.id),
+			database
+				.select()
+				.from(metadataAnswers)
+				.where(inArray(metadataAnswers.organizationId, organizations))
+				.orderBy(metadataAnswers.id),
+			database
+				.select()
+				.from(conversationParticipantAttributions)
+				.where(inArray(conversationParticipantAttributions.organizationId, organizations))
+				.orderBy(conversationParticipantAttributions.participantId)
+		]);
+	};
+
 	it('snapshots the immutable first touch on statement votes after the source is disabled', async () => {
 		if (!repository || !database) return;
 		const conversation = await repository.findConversation(
@@ -214,6 +306,15 @@ describe.skipIf(!database)('participant submission provenance', () => {
 			.from(conversationCardSubmissions)
 			.where(eq(conversationCardSubmissions.id, `vote_submission_${suffix}`));
 		expect(receipt).toEqual({ sourceId, channel });
+		const persisted = await persistedResponses();
+		const replay = await repository.submit(conversation!, voteParticipantId, {
+			submissionId: `vote_submission_${suffix}`,
+			cardInstanceId: publishedStatementId,
+			answer: { kind: 'statement', value: 'agree' }
+		});
+		expect(replay.disposition).toBe('replayed');
+		expect(replay.state).toEqual(await repository.getState(conversation!, voteParticipantId));
+		expect(await persistedResponses()).toEqual(persisted);
 	});
 
 	it('snapshots flow-card provenance and preserves it on an idempotent replay', async () => {
@@ -241,6 +342,100 @@ describe.skipIf(!database)('participant submission provenance', () => {
 			.from(conversationCardSubmissions)
 			.where(eq(conversationCardSubmissions.id, submission.submissionId));
 		expect(receipt).toEqual({ sourceId, channel });
+	});
+
+	it('replays a committed flow answer after advancement without changing any ledger or provenance', async () => {
+		if (!repository || !database) return;
+		const conversation = (await repository.findConversation(
+			organizationId,
+			`flow-provenance-${suffix}`
+		))!;
+		const submission = {
+			submissionId: `sequential_flow_${suffix}`,
+			cardInstanceId: flowCardId,
+			answer: { kind: 'agreement' as const, value: 'agree' as const }
+		};
+		const beforeCommit = await repository.getState(conversation, replayParticipantId);
+		const first = await repository.submit(conversation, replayParticipantId, submission);
+		expect(first.disposition).toBe('accepted');
+		expect(first.state.status).toBe('active');
+		if (first.state.status !== 'active') throw new Error('Expected the next card');
+		expect(first.state.card.cardInstanceId).toBe(nextFlowCardId);
+		const persisted = await persistedResponses();
+		const replay = await repository.submit(conversation, replayParticipantId, submission);
+		expect(replay.disposition).toBe('replayed');
+		expect(replay.state).toEqual(await repository.getState(conversation, replayParticipantId));
+		expect(await persistedResponses()).toEqual(persisted);
+
+		// Model a current-state read that raced the first commit. Replay must fetch again.
+		const getState = vi.spyOn(repository, 'getState').mockResolvedValueOnce(beforeCommit);
+		try {
+			const racedReplay = await repository.submit(conversation, replayParticipantId, submission);
+			expect(racedReplay.disposition).toBe('replayed');
+			expect(racedReplay.state).toEqual(first.state);
+			expect(getState).toHaveBeenCalledTimes(2);
+		} finally {
+			getState.mockRestore();
+		}
+
+		// A changed payload follows the existing stale-card path, not receipt replay.
+		const changed = await repository.submit(conversation, replayParticipantId, {
+			...submission,
+			answer: { kind: 'agreement', value: 'disagree' }
+		});
+		expect(changed.disposition).toBe('recovered');
+		const invalidKind = await repository.submit(conversation, replayParticipantId, {
+			...submission,
+			cardInstanceId: nextFlowCardId,
+			answer: { kind: 'statement', value: 'agree' }
+		});
+		expect(invalidKind.disposition).toBe('recovered');
+		expect(invalidKind.validationError?.code).toBe('answer-mismatch');
+		// Same answer and ID on a different *current* card reaches the unique-conflict path.
+		await expect(
+			repository.submit(conversation, replayParticipantId, {
+				...submission,
+				cardInstanceId: nextFlowCardId
+			})
+		).rejects.toThrow();
+		// Another participant still has the exact same card current; neither matcher may replay it.
+		await expect(repository.submit(conversation, otherParticipantId, submission)).rejects.toThrow();
+		const otherConversation = (await repository.findConversation(
+			organizationId,
+			`statement-provenance-${suffix}`
+		))!;
+		expect(
+			(await repository.submit(otherConversation, replayParticipantId, submission)).disposition
+		).toBe('recovered');
+		const otherTenant = (await repository.findConversation(
+			otherOrganizationId,
+			`other-provenance-${suffix}`
+		))!;
+		await expect(
+			repository.submit(otherTenant, otherTenantParticipantId, {
+				...submission,
+				cardInstanceId: otherFlowCardId
+			})
+		).rejects.toThrow();
+		expect(await persistedResponses()).toEqual(persisted);
+
+		// Canonical account linking retains replay ownership through allowed merged aliases.
+		const canonicalParticipantId = `participant_canonical_replay_${suffix}`;
+		await database.insert(participants).values({
+			id: canonicalParticipantId,
+			organizationId,
+			status: 'anonymous'
+		});
+		await database
+			.update(participants)
+			.set({ status: 'merged', mergedIntoId: canonicalParticipantId })
+			.where(eq(participants.id, replayParticipantId));
+		const aliasReplay = await repository.submit(conversation, canonicalParticipantId, submission);
+		expect(aliasReplay.disposition).toBe('replayed');
+		expect(aliasReplay.state).toEqual(
+			await repository.getState(conversation, canonicalParticipantId)
+		);
+		expect(await persistedResponses()).toEqual(persisted);
 	});
 
 	it('snapshots provenance on participant-created statements after the source is disabled', async () => {

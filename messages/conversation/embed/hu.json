@@ -87,5 +87,6 @@
 	"conversation_embed_create_placement_title": "Elhelyezés létrehozása",
 	"conversation_embed_placement_name_placeholder": "Fő webhely",
 	"conversation_embed_narrow_new_origins": "Originek szűkítése ennél az elhelyezésnél",
-	"conversation_embed_create_placement": "Elhelyezés létrehozása"
+	"conversation_embed_create_placement": "Elhelyezés létrehozása",
+	"conversation_embed_error_unavailable": "A beágyazott tartalom nem érhető el."
 }

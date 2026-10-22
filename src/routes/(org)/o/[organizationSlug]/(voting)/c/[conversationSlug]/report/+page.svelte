@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import {
+		conversationProvenanceFromUrl,
+		withConversationProvenance
+	} from '$lib/conversation-provenance';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import FileChartColumnIcon from '@lucide/svelte/icons/file-chart-column';
 	import HillsBackground from '$lib/components/hills-background.svelte';
@@ -21,8 +26,11 @@
 				: data.uiLanguage;
 		})
 	);
-	const conversationHref = $derived(
-		resolve(`/o/${data.organization.slug}/c/${data.conversation.slug}`)
+	const returnHref = $derived(
+		withConversationProvenance(
+			resolve(`/o/${data.organization.slug}/c/${data.conversation.slug}`),
+			conversationProvenanceFromUrl(page.url)
+		)
 	);
 	const aiSummaryUrl = $derived(
 		data.canGenerateAiSummary
@@ -65,13 +73,15 @@
 		class="relative z-10 mx-auto w-full max-w-[1180px] px-4 py-8 pb-[clamp(220px,24vw,380px)] sm:px-8 sm:py-12"
 	>
 		<div class="mb-5 flex flex-wrap items-center justify-between gap-2">
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- returnHref wraps resolve() with whitelisted provenance hints. -->
 			<a
-				href={conversationHref}
+				href={returnHref}
 				class="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-card/90 px-3 text-sm font-semibold backdrop-blur transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
 			>
 				<ArrowLeftIcon class="size-4" />
 				{m.conversation_report_back()}
 			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			<div class="flex flex-wrap items-center justify-end gap-2">
 				{#if data.report}
 					<DownloadReportBundle

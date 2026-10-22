@@ -1,3 +1,5 @@
+import * as m from '$lib/paraglide/messages';
+import { buildConversationLink } from '$lib/conversation-link';
 import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import { createParticipantContextRepository } from '$lib/server/repositories/participant-context';
 import { createParticipantConversationRepository } from '$lib/server/repositories/participant-conversation';
@@ -14,39 +16,39 @@ export const load: PageServerLoad = async ({ params, platform, setHeaders }) => 
 		'referrer-policy': 'no-referrer',
 		'x-robots-tag': 'noindex, nofollow, noarchive'
 	});
-	if (!platform) error(503, 'Embed unavailable.');
+	if (!platform) error(503, m.conversation_embed_error_unavailable());
 	const organization = await createParticipantContextRepository(
 		controlDbFromEnv(platform.env)
 	).findOrganizationBySlug(params.organizationSlug);
-	if (!organization) error(404, 'Embed unavailable.');
+	if (!organization) error(404, m.conversation_embed_error_unavailable());
 	const database = organizationDbFromEnv(platform.env);
 	const conversation = await createParticipantConversationRepository(database).findConversation(
 		organization.id,
 		params.conversationSlug
 	);
 	if (!conversation || conversation.status === 'draft' || conversation.status === 'archived') {
-		error(404, 'Embed unavailable.');
+		error(404, m.conversation_embed_error_unavailable());
 	}
-	const placement = await createParticipantConversationEmbedsRepository(database)
-		.resolveFramePolicy({
+	let placement;
+	try {
+		placement = await createParticipantConversationEmbedsRepository(database).resolveFramePolicy({
 			organizationId: organization.id,
 			conversationId: conversation.id,
 			locator: params.embedLocator
-		})
-		.catch((cause) => {
-			if (cause instanceof ParticipantConversationEmbedError) error(404, 'Embed unavailable.');
-			throw cause;
 		});
-	setHeaders({ 'content-security-policy': `frame-ancestors ${placement.frameAncestors}` });
-	// The canonical fallback keeps the iframe's attribution, never its locator or credentials.
-	const attribution = new URLSearchParams();
-	if (placement.sourceSlug) attribution.set('source', placement.sourceSlug);
-	if (placement.channel) attribution.set('channel', placement.channel);
-	const canonicalPath = `/o/${encodeURIComponent(organization.slug)}/c/${encodeURIComponent(conversation.slug)}`;
+		setHeaders({ 'content-security-policy': `frame-ancestors ${placement.frameAncestors}` });
+	} catch (cause) {
+		if (cause instanceof ParticipantConversationEmbedError)
+			error(404, m.conversation_embed_error_unavailable());
+		throw cause;
+	}
 	return {
 		organization: { slug: organization.slug },
 		conversation: { slug: conversation.slug, title: conversation.title },
 		embedLocator: params.embedLocator,
-		canonicalHref: attribution.size ? `${canonicalPath}?${attribution}` : canonicalPath
+		canonicalHref: buildConversationLink(
+			`/o/${encodeURIComponent(organization.slug)}/c/${encodeURIComponent(conversation.slug)}`,
+			{ sourceSlug: placement.sourceSlug, channel: placement.channel }
+		)
 	};
 };

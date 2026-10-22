@@ -1,18 +1,29 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import {
+		withConversationProvenance,
+		type ConversationProvenance
+	} from '$lib/conversation-provenance';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import * as m from '$lib/paraglide/messages';
 
 	let {
 		organizationSlug,
 		conversationSlug,
+		provenance,
 		accent = 'var(--color-primary)'
 	}: {
 		organizationSlug: string;
 		conversationSlug: string;
+		provenance?: ConversationProvenance;
 		accent?: string;
 	} = $props();
-	const href = $derived(resolve(`/o/${organizationSlug}/c/${conversationSlug}/report`));
+	const href = $derived(
+		withConversationProvenance(
+			resolve(`/o/${organizationSlug}/c/${conversationSlug}/report`),
+			provenance
+		)
+	);
 </script>
 
 <article
@@ -23,6 +34,7 @@
 	<p class="max-w-[290px] text-sm leading-5 font-medium" style:color={accent}>
 		{m.conversation_cluster_report_card_description()}
 	</p>
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- href wraps resolve() with whitelisted provenance hints. -->
 	<a
 		{href}
 		target="_blank"
@@ -33,4 +45,5 @@
 		{m.conversation_cluster_report_card_action()}
 		<ExternalLinkIcon class="size-4" />
 	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 </article>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import type { ConversationProvenance } from '$lib/conversation-provenance';
 	import * as m from '$lib/paraglide/messages';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
@@ -26,7 +27,11 @@
 		results: ConversationClusterStatementResults | null;
 		clusters: readonly Pick<ClusterMapCluster, 'id' | 'label'>[];
 		selectedLanguage: string;
-		report: { organizationSlug: string; conversationSlug: string } | null;
+		report: {
+			organizationSlug: string;
+			conversationSlug: string;
+			provenance?: ConversationProvenance;
+		} | null;
 		myClusterId?: string | null;
 	} = $props();
 

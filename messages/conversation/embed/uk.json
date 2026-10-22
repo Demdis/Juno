@@ -87,5 +87,6 @@
 	"conversation_embed_create_placement_title": "Створити розміщення",
 	"conversation_embed_placement_name_placeholder": "Основний вебсайт",
 	"conversation_embed_narrow_new_origins": "Звузити джерела (origin) для цього розміщення",
-	"conversation_embed_create_placement": "Створити розміщення"
+	"conversation_embed_create_placement": "Створити розміщення",
+	"conversation_embed_error_unavailable": "Вбудований вміст недоступний."
 }

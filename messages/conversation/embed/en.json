@@ -87,5 +87,6 @@
 	"conversation_embed_create_placement_title": "Create placement",
 	"conversation_embed_placement_name_placeholder": "Main website",
 	"conversation_embed_narrow_new_origins": "Narrow origins for this placement",
-	"conversation_embed_create_placement": "Create placement"
+	"conversation_embed_create_placement": "Create placement",
+	"conversation_embed_error_unavailable": "Embed unavailable."
 }
