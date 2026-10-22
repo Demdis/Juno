@@ -129,5 +129,6 @@
 	"platform_admin_error_disable_self": "Nie możesz wyłączyć własnego konta.",
 	"platform_admin_error_disable_root": "Administratora root nie można wyłączyć.",
 	"platform_admin_ban_reason": "Wyłączone przez administratora platformy.",
-	"platform_admin_error_update_account_access": "Nie można zaktualizować dostępu do konta."
+	"platform_admin_error_update_account_access": "Nie można zaktualizować dostępu do konta.",
+	"platform_admin_access_required": "Wymagany jest dostęp administratora platformy."
 }

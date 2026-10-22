@@ -5,7 +5,8 @@ import {
 	OrganizationRegistrationError,
 	submitOrganizationRegistration
 } from '$lib/server/organizations/registration';
-import { error, fail, redirect } from '@sveltejs/kit';
+import { requirePermanentAccountUser as requirePermanentUser } from '$lib/server/account-authorization';
+import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 const getGeneratedLogo = (formData: FormData) => {
@@ -20,10 +21,29 @@ const getGeneratedLogo = (formData: FormData) => {
 	}
 };
 
-const requirePermanentUser = (locals: App.Locals, pathname: string) => {
-	if (!locals.user) redirect(303, `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
-	if (locals.user.isAnonymous) error(403, 'A permanent account is required.');
-	return locals.user;
+type SubmitErrorCode =
+	| 'not_enabled'
+	| 'required'
+	| 'invalid_name'
+	| 'invalid_slug'
+	| 'slug_in_use'
+	| 'blocking'
+	| 'submit_failed';
+
+const submitErrorCode = (cause: unknown): SubmitErrorCode => {
+	if (!(cause instanceof OrganizationRegistrationError)) return 'submit_failed';
+	switch (cause.code) {
+		case 'invalid_name':
+			return 'invalid_name';
+		case 'invalid_slug':
+			return 'invalid_slug';
+		case 'organization_exists':
+			return 'slug_in_use';
+		case 'blocking_request_exists':
+			return 'blocking';
+		default:
+			return 'submit_failed';
+	}
 };
 
 export const load: PageServerLoad = async ({ locals, platform, url }) => {
@@ -51,7 +71,7 @@ export const actions: Actions = {
 				name: '',
 				slug: '',
 				message: '',
-				error: 'Organization applications are not enabled for your account.'
+				errorCode: 'not_enabled' as SubmitErrorCode
 			});
 		}
 
@@ -64,7 +84,7 @@ export const actions: Actions = {
 		const logo = getGeneratedLogo(formData);
 
 		if (!name || !slug) {
-			return fail(400, { name, slug, message, error: 'Enter a name and URL slug.' });
+			return fail(400, { name, slug, message, errorCode: 'required' as SubmitErrorCode });
 		}
 
 		try {
@@ -85,10 +105,7 @@ export const actions: Actions = {
 				name,
 				slug,
 				message,
-				error:
-					cause instanceof OrganizationRegistrationError
-						? cause.message
-						: 'Unable to submit the organization application.'
+				errorCode: submitErrorCode(cause)
 			});
 		}
 

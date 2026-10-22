@@ -129,5 +129,6 @@
 	"platform_admin_error_disable_self": "Nem tilthatja le saját fiókját.",
 	"platform_admin_error_disable_root": "A root rendszergazda nem tiltható le.",
 	"platform_admin_ban_reason": "A platform rendszergazdája letiltotta.",
-	"platform_admin_error_update_account_access": "Nem sikerült frissíteni a fiókhozzáférést."
+	"platform_admin_error_update_account_access": "Nem sikerült frissíteni a fiókhozzáférést.",
+	"platform_admin_access_required": "Platformadminisztrátori hozzáférés szükséges."
 }

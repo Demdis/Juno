@@ -27,6 +27,7 @@
 			"./messages/conversation/statements/{locale}.json",
 			"./messages/auth/{locale}.json",
 			"./messages/account/{locale}.json",
+			"./messages/account-organization-applications/{locale}.json",
 			"./messages/organization-admin/{locale}.json",
 			"./messages/organization-workspace/{locale}.json",
 			"./messages/organization-authorization/{locale}.json",

@@ -129,5 +129,6 @@
 	"platform_admin_error_disable_self": "You cannot disable your own account.",
 	"platform_admin_error_disable_root": "The root administrator cannot be disabled.",
 	"platform_admin_ban_reason": "Disabled by a platform administrator.",
-	"platform_admin_error_update_account_access": "Unable to update account access."
+	"platform_admin_error_update_account_access": "Unable to update account access.",
+	"platform_admin_access_required": "Platform administrator access is required."
 }

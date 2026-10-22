@@ -1,5 +1,6 @@
 <!-- Adapted from the official shadcn-svelte sidebar-07 block. -->
 <script lang="ts">
+	import * as m from '$lib/paraglide/messages';
 	import { resolve } from '$app/paths';
 	import SidebarUserMenu from '$lib/components/sidebar-user-menu.svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar';
@@ -29,24 +30,29 @@
 		organizations: Array<{ id: string; name: string; slug: string }>;
 	} = $props();
 
-	const navigation = [
-		{ href: '/account', label: 'Overview', icon: UserRoundIcon, exact: true },
-		{ href: '/account/settings', label: 'Settings', icon: SettingsIcon, exact: false },
+	const navigation = $derived([
+		{ href: '/account', label: m.account_overview_title(), icon: UserRoundIcon, exact: true },
+		{
+			href: '/account/settings',
+			label: m.account_nav_settings(),
+			icon: SettingsIcon,
+			exact: false
+		},
 		{
 			href: '/account/organizations/new',
-			label: 'Create organization',
+			label: m.account_nav_create_organization(),
 			icon: PlusCircleIcon,
 			exact: false,
 			requiresOrganizationApplicationCapability: true
 		},
 		{
 			href: '/account/organization-applications',
-			label: 'Applications',
+			label: m.account_nav_applications(),
 			icon: ClipboardListIcon,
 			exact: false,
 			requiresOrganizationApplicationCapability: true
 		}
-	] as const;
+	] as const);
 
 	const isActive = (item: (typeof navigation)[number]) =>
 		item.exact ? currentPath === item.href : currentPath.startsWith(item.href);
@@ -56,7 +62,7 @@
 	<Sidebar.Header>
 		<Sidebar.Menu>
 			<Sidebar.MenuItem>
-				<Sidebar.MenuButton size="lg" tooltipContent="Juno account">
+				<Sidebar.MenuButton size="lg" tooltipContent={m.account_sidebar_tooltip()}>
 					{#snippet child({ props })}
 						<a href={resolve('/account')} {...props}>
 							<span
@@ -66,7 +72,7 @@
 							</span>
 							<span class="grid flex-1 text-left text-sm leading-tight">
 								<span class="truncate font-semibold">Juno</span>
-								<span class="truncate text-xs">Account</span>
+								<span class="truncate text-xs">{m.account_sidebar_menu_account()}</span>
 							</span>
 						</a>
 					{/snippet}
@@ -77,7 +83,7 @@
 
 	<Sidebar.Content>
 		<Sidebar.Group>
-			<Sidebar.GroupLabel>Account</Sidebar.GroupLabel>
+			<Sidebar.GroupLabel>{m.account_sidebar_menu_account()}</Sidebar.GroupLabel>
 			<Sidebar.GroupContent>
 				<Sidebar.Menu>
 					{#each navigation as item (item.href)}
@@ -111,5 +117,5 @@
 			}))}
 		/>
 	</Sidebar.Footer>
-	<Sidebar.Rail />
+	<Sidebar.Rail aria-label={m.account_toggle_sidebar()} title={m.account_toggle_sidebar()} />
 </Sidebar.Root>

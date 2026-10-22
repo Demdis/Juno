@@ -1,3 +1,4 @@
+import * as m from '$lib/paraglide/messages';
 import { parsePlatformAdminUserIds } from '$lib/server/auth';
 import { error, redirect } from '@sveltejs/kit';
 
@@ -24,7 +25,7 @@ export const requirePlatformAdministrator = <CurrentUser extends PlatformUser>(
 	}
 
 	if (!isPlatformAdministrator(currentUser, environment)) {
-		error(403, 'Platform administrator access is required.');
+		error(403, m.platform_admin_access_required());
 	}
 
 	return currentUser as Exclude<CurrentUser, undefined>;

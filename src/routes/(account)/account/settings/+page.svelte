@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as m from '$lib/paraglide/messages';
 	import { resolveAvatarSeed } from '$lib/avatar/seed';
 	import UserAvatar from '$lib/components/user-avatar.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -15,17 +16,17 @@
 	const errorMessage = $derived.by(() => {
 		switch (form?.error) {
 			case 'name-required':
-				return 'Enter your name.';
+				return m.account_error_name_required();
 			case 'name-too-long':
-				return 'Name must be 100 characters or fewer.';
+				return m.account_error_name_too_long();
 			case 'avatar-required':
-				return 'Choose a picture to upload.';
+				return m.account_error_avatar_required();
 			case 'avatar-too-large':
-				return 'Pictures must be smaller than 2 MB.';
+				return m.account_error_avatar_too_large();
 			case 'avatar-type-invalid':
-				return 'Use a PNG, JPEG, or WebP picture.';
+				return m.account_error_avatar_type_invalid();
 			case 'avatar-action-invalid':
-				return 'That picture change could not be applied.';
+				return m.account_error_avatar_action_invalid();
 			default:
 				return null;
 		}
@@ -33,15 +34,15 @@
 </script>
 
 <svelte:head>
-	<title>Settings · Juno</title>
+	<title>{m.account_settings_meta_title()}</title>
 </svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
 	<header>
-		<p class="text-sm font-medium text-muted-foreground">Account</p>
-		<h1 class="mt-1 text-3xl font-semibold tracking-tight">Settings</h1>
+		<p class="text-sm font-medium text-muted-foreground">{m.account_sidebar_menu_account()}</p>
+		<h1 class="mt-1 text-3xl font-semibold tracking-tight">{m.account_nav_settings()}</h1>
 		<p class="mt-2 max-w-2xl text-sm text-muted-foreground">
-			Your name, picture, and the email you use to sign in.
+			{m.account_settings_description()}
 		</p>
 	</header>
 
@@ -57,7 +58,7 @@
 			class="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-900"
 			role="status"
 		>
-			Your profile has been saved.
+			{m.account_settings_saved()}
 		</p>
 	{/if}
 
@@ -70,12 +71,12 @@
 							seed={resolveAvatarSeed(data.currentUser)}
 							image={data.currentUser.image}
 							isModifiable
-							label="Profile picture"
+							label={m.account_profile_picture()}
 							class="size-20"
 						/>
 					{/key}
 					<p class="max-w-40 text-center text-xs text-muted-foreground">
-						Click to upload, regenerate, or remove your picture.
+						{m.account_profile_picture_help()}
 					</p>
 				</div>
 
@@ -88,7 +89,7 @@
 					</div>
 
 					<div class="grid gap-2">
-						<Label for="name">Name</Label>
+						<Label for="name">{m.account_name_label()}</Label>
 						<Input
 							id="name"
 							name="name"
@@ -97,11 +98,11 @@
 							required
 							autocomplete="name"
 						/>
-						<p class="text-xs text-muted-foreground">Shown on your account and in organizations.</p>
+						<p class="text-xs text-muted-foreground">{m.account_name_hint()}</p>
 					</div>
 
 					<div class="grid gap-2">
-						<Label for="email">Email</Label>
+						<Label for="email">{m.account_email_label()}</Label>
 						<Input
 							id="email"
 							value={data.currentUser.email}
@@ -110,14 +111,14 @@
 							class="bg-muted/50 text-muted-foreground"
 						/>
 						<p class="text-xs text-muted-foreground">
-							Used to sign in. Email cannot be changed yet.
+							{m.account_email_hint()}
 						</p>
 					</div>
 				</div>
 			</div>
 
 			<div class="mt-8 flex justify-end border-t pt-6">
-				<Button type="submit">Save changes</Button>
+				<Button type="submit">{m.account_save_changes()}</Button>
 			</div>
 		</section>
 	</form>

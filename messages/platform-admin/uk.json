@@ -129,5 +129,6 @@
 	"platform_admin_error_disable_self": "Ви не можете вимкнути власний обліковий запис.",
 	"platform_admin_error_disable_root": "Обліковий запис головного адміністратора не можна вимкнути.",
 	"platform_admin_ban_reason": "Вимкнено адміністратором платформи.",
-	"platform_admin_error_update_account_access": "Не вдалося оновити доступ до облікового запису."
+	"platform_admin_error_update_account_access": "Не вдалося оновити доступ до облікового запису.",
+	"platform_admin_access_required": "Потрібен доступ адміністратора платформи."
 }

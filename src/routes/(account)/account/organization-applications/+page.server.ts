@@ -4,14 +4,9 @@ import {
 	listOrganizationRegistrationsForApplicant,
 	OrganizationRegistrationError
 } from '$lib/server/organizations/registration';
-import { error, fail, redirect } from '@sveltejs/kit';
+import { requirePermanentAccountUser as requirePermanentUser } from '$lib/server/account-authorization';
+import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-
-const requirePermanentUser = (locals: App.Locals, pathname: string) => {
-	if (!locals.user) redirect(303, `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
-	if (locals.user.isAnonymous) error(403, 'A permanent account is required.');
-	return locals.user;
-};
 
 export const load: PageServerLoad = async ({ locals, platform, url }) => {
 	const currentUser = requirePermanentUser(locals, url.pathname);
@@ -27,7 +22,7 @@ export const actions: Actions = {
 	delete: async ({ locals, platform, request, url }) => {
 		const currentUser = requirePermanentUser(locals, url.pathname);
 		const requestId = String((await request.formData()).get('requestId') ?? '');
-		if (!requestId) return fail(400, { error: 'Application ID is required.' });
+		if (!requestId) return fail(400, { errorCode: 'missing_id' as const });
 
 		try {
 			await deleteOrganizationRegistrationForApplicant(
@@ -40,11 +35,15 @@ export const actions: Actions = {
 				outcome: { action: 'organization_registration_deleted' }
 			});
 		} catch (cause) {
+			// Codes are translated by the page; registration messages are developer text.
+			const code = cause instanceof OrganizationRegistrationError ? cause.code : null;
 			return fail(400, {
-				error:
-					cause instanceof OrganizationRegistrationError
-						? cause.message
-						: 'Unable to delete the application.'
+				errorCode:
+					code === 'forbidden'
+						? ('delete_forbidden' as const)
+						: code === 'request_not_pending'
+							? ('delete_not_pending' as const)
+							: ('delete_failed' as const)
 			});
 		}
 

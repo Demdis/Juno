@@ -129,5 +129,6 @@
 	"platform_admin_error_disable_self": "Nemůžete zakázat vlastní účet.",
 	"platform_admin_error_disable_root": "Účet hlavního správce nelze zakázat.",
 	"platform_admin_ban_reason": "Zakázáno správcem platformy.",
-	"platform_admin_error_update_account_access": "Přístup k účtu se nepodařilo změnit."
+	"platform_admin_error_update_account_access": "Přístup k účtu se nepodařilo změnit.",
+	"platform_admin_access_required": "Vyžaduje se přístup administrátora platformy."
 }
