@@ -37,31 +37,31 @@ Implemented, verified, committed, pushed, and deployed are tracked as separate f
 
 ## Tickets
 
-| #   | Ticket                            | Status       | Notes / evidence                                                                                                                                       | Commit               |
-| --- | --------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
-| 01  | Account organization discovery    | DONE         | Reconciled from candidate; verified for participant, observer, ambassador, non-member. See [01](#01)                                                   | `238aaf9`            |
-| 02  | Organization member invitations   | DONE         | Reconciled from candidate; full local link/registration/accept/decline/resend/revoke journey verified. 48 h expiry confirmed 2026-10-22. See [02](#02) | `238aaf9`            |
-| 03  | Role-aware organization overview  | DONE         | Reconciled; scoped overview verified; Open/Drafts tiles now filter the list. See [03](#03)                                                             | `238aaf9`, `e475daf` |
-| 04  | Interface localization            | NOT ASSESSED |                                                                                                                                                        |                      |
-| 05  | Overview action hierarchy         | DONE         | Carried over from main worktree; hierarchy, distribution dialog, queue, confirmations verified. See [05](#05)                                          | `8d8b3fc`            |
-| 06  | Slovak opinion terminology        | NOT ASSESSED |                                                                                                                                                        |                      |
-| 07  | Analysis configure → run → save   | DONE         | Fresh configure → worker run → inspect → save verified; saved config = run config. See [07](#07)                                                       | `9cf400f`, `49be528` |
-| 08  | Shareable isolated analysis state | DONE         | URL restore across analysts, back/forward, shared-history isolation verified. See [08](#08)                                                            | `9cf400f`            |
-| 09  | Named report management           | DONE         | Compact list; rename keeps link; soft delete; multiple reports. See [09](#09)                                                                          | `9cf400f`            |
-| 10  | Opt-in report card output         | DONE         | Per-report opt-in, default off, new card not exposed, public/private checked; default visibility now Private. See [10](#10)                            | `9cf400f`, `49be528` |
-| 11  | Cohort-consistent card results    | DONE         | Real worker + real-PG Python suite; source/answer/combined cohorts 16/13/8 match fixture. Denominator decided and labelled. See [11](#11)              | `9cf400f`, `49be528` |
-| 12  | Context-preserving drilldowns     | DONE         | Drilldowns are inline and cohort-scoped; return link keeps full configuration; report pages have no controls. See [12](#12)                            | `9cf400f`            |
-| 13  | Special-card inventory/results    | DONE         | Carried over; inventory → detail with results, Answers retired with redirects, archive preserves answers. See [13](#13)                                | `f3756ec`, `0013265` |
-| 14  | Opinion list layout/moderation    | DONE         | Carried over; list + detail moderation, published → denied, real-PG history suite 30/30; table fits 1280. See [14](#14)                                | `376aa33`            |
-| 15  | Repeated settings saves           | DONE         | Already implemented (0.1.21); verified, no code change. See [15](#15)                                                                                  | `b865449`            |
-| 16  | Iframe domain security            | DONE         | Implemented (0.1.21); iframe wording and wildcard error copy fixed. See [16](#16)                                                                      | `79fa450`, `e23cd13` |
-| 17  | Iframe source and description     | DONE         | Implemented (0.1.21); verified; blank-description label fixed. See [17](#17)                                                                           | `79fa450`, `e23cd13` |
-| 18  | Distribution provenance           | NOT ASSESSED |                                                                                                                                                        |                      |
-| 19  | Conversation observer access      | DONE         | Observer wording added; grant, read-only, moderation, scope and revocation verified. See [19](#19)                                                     | `238aaf9`, `87cdef4` |
-| 20  | Ambassador channel management     | DONE         | Existing own-source links verified; wording polish carried over; two channels attributed separately. See [20](#20)                                     | `03b88cb`            |
-| 21  | Ambassador own-source report      | DONE         | Implemented (rolling, decided 2026-10-22); one per assignment (DB index, migration 0023); live refresh verified 10 → 14. See [21](#21)                 | `5bab8ce`            |
-| 22  | Retire org-wide embed setup       | DONE         | Already implemented (0.1.21); verified, no code change. See [22](#22)                                                                                  | `79fa450`            |
-| 23  | External iframe mounting          | DONE         | Mounting verified on a local HTTPS publisher; repeated-snippet identity and fallback attribution fixed. See [23](#23)                                  | `10f3ab4`            |
+| #   | Ticket                            | Status       | Notes / evidence                                                                                                                                       | Commit                     |
+| --- | --------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| 01  | Account organization discovery    | DONE         | Reconciled from candidate; verified for participant, observer, ambassador, non-member. See [01](#01)                                                   | `238aaf9`                  |
+| 02  | Organization member invitations   | DONE         | Reconciled from candidate; full local link/registration/accept/decline/resend/revoke journey verified. 48 h expiry confirmed 2026-10-22. See [02](#02) | `238aaf9`                  |
+| 03  | Role-aware organization overview  | DONE         | Reconciled; scoped overview verified; Open/Drafts tiles now filter the list. See [03](#03)                                                             | `238aaf9`, `e475daf`       |
+| 04  | Interface localization            | NOT ASSESSED |                                                                                                                                                        |                            |
+| 05  | Overview action hierarchy         | DONE         | Carried over from main worktree; hierarchy, distribution dialog, queue, confirmations verified. See [05](#05)                                          | `8d8b3fc`                  |
+| 06  | Slovak opinion terminology        | NOT ASSESSED |                                                                                                                                                        |                            |
+| 07  | Analysis configure → run → save   | DONE         | Fresh configure → worker run → inspect → save verified; saved config = run config. See [07](#07)                                                       | `9cf400f`, `49be528`       |
+| 08  | Shareable isolated analysis state | DONE         | URL restore across analysts, back/forward, shared-history isolation verified. See [08](#08)                                                            | `9cf400f`                  |
+| 09  | Named report management           | DONE         | Compact list; rename keeps link; soft delete; multiple reports. See [09](#09)                                                                          | `9cf400f`                  |
+| 10  | Opt-in report card output         | DONE         | Per-report opt-in, default off, new card not exposed, public/private checked; default visibility now Private. See [10](#10)                            | `9cf400f`, `49be528`       |
+| 11  | Cohort-consistent card results    | DONE         | Real worker + real-PG Python suite; source/answer/combined cohorts 16/13/8 match fixture. Denominator decided and labelled. See [11](#11)              | `9cf400f`, `49be528`       |
+| 12  | Context-preserving drilldowns     | DONE         | Drilldowns are inline and cohort-scoped; return link keeps full configuration; report pages have no controls. See [12](#12)                            | `9cf400f`                  |
+| 13  | Special-card inventory/results    | DONE         | Carried over; inventory → detail with results, Answers retired with redirects, archive preserves answers. See [13](#13)                                | `f3756ec`, `0013265`       |
+| 14  | Opinion list layout/moderation    | DONE         | Carried over; list + detail moderation, published → denied, real-PG history suite 30/30; table fits 1280. See [14](#14)                                | `376aa33`                  |
+| 15  | Repeated settings saves           | DONE         | Already implemented (0.1.21); verified, no code change. See [15](#15)                                                                                  | `b865449`                  |
+| 16  | Iframe domain security            | DONE         | Implemented (0.1.21); iframe wording and wildcard error copy fixed. See [16](#16)                                                                      | `79fa450`, `e23cd13`       |
+| 17  | Iframe source and description     | DONE         | Implemented (0.1.21); verified; blank-description label fixed. See [17](#17)                                                                           | `79fa450`, `e23cd13`       |
+| 18  | Distribution provenance           | DONE         | Iframe + hosted same source, report round trip, channels, first touch verified. See [18](#18)                                                          | `b84902a` (with `10f3ab4`) |
+| 19  | Conversation observer access      | DONE         | Observer wording added; grant, read-only, moderation, scope and revocation verified. See [19](#19)                                                     | `238aaf9`, `87cdef4`       |
+| 20  | Ambassador channel management     | DONE         | Existing own-source links verified; wording polish carried over; two channels attributed separately. See [20](#20)                                     | `03b88cb`                  |
+| 21  | Ambassador own-source report      | DONE         | Implemented (rolling, decided 2026-10-22); one per assignment (DB index, migration 0023); live refresh verified 10 → 14. See [21](#21)                 | `5bab8ce`                  |
+| 22  | Retire org-wide embed setup       | DONE         | Already implemented (0.1.21); verified, no code change. See [22](#22)                                                                                  | `79fa450`                  |
+| 23  | External iframe mounting          | DONE         | Mounting verified on a local HTTPS publisher; repeated-snippet identity and fallback attribution fixed. See [23](#23)                                  | `10f3ab4`                  |
 
 ## Ticket details
 
@@ -174,6 +174,22 @@ Daily participants (iframe/hosted tests, 0–1 votes) also exist.
 - **Gaps:** no deep per-card filtered detail page exists (the ticket only governs drilldowns that are
   provided). Saved-report freshness for administrator reports still follows the existing refresh
   policy, which remains an open question.
+
+### 18
+
+- **Requirement:** one publisher source through iframe and hosted link keeps its attribution;
+  iframe/article → report → return → vote keeps the source; channels stay separate; useful for
+  source-filtered reports and ambassador stats; keep the documented assignment policy (first touch).
+- **State:** provenance helpers and return links carried over from the main worktree in `b84902a`,
+  which also replaced my inline iframe fallback (ticket 23, `10f3ab4`) with main's
+  `buildConversationLink` version and a localized message.
+- **Verified:** iframe votes and the iframe fallback's hosted vote both attributed to
+  `publisher-daily` (ticket 23); fresh visitor on `/report?source=partner-weekly&channel=Facebook` →
+  "Back" link kept both → vote attributed Partner Weekly / Facebook; the same visitor later arriving
+  via `?source=publisher-daily&channel=Email` and voting stayed Partner Weekly / Facebook (one
+  attribution row; vote snapshot unchanged) — first touch preserved. Ambassador channels
+  Instagram/Email stayed separate (ticket 20); source cohorts drive analysis (ticket 11).
+- **Gaps:** none.
 
 ### 21
 
@@ -342,7 +358,7 @@ Daily participants (iframe/hosted tests, 0–1 votes) also exist.
   participants. Denied origin: browser blocks both frames, no participant created. Disable → embed
   URL 404; re-enable → publisher works again, same participant. Fallback link →
   `/o/demo/c/media-and-democracy?source=publisher-daily`; the hosted vote is attributed to
-  `publisher-daily`. Loader unit tests cover the queue; 139 focused embed/distribution tests pass.
+  `publisher-daily`. (The fallback implementation was later unified with main's helper in `b84902a`.) Loader unit tests cover the queue; 139 focused embed/distribution tests pass.
 - **Gaps:** not exercised on the real Ghost article or production (requires deployment). Visitors with
   a cached v2 loader keep the old repeated-snippet behavior until cache expiry (documented).
 
