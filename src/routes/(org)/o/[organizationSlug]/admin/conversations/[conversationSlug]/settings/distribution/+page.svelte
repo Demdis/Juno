@@ -142,7 +142,9 @@
 						<Input
 							readonly
 							value={placement.markup}
-							aria-label={m.conversation_embed_loader_markup_aria({ placement: placement.name })}
+							aria-label={m.conversation_embed_loader_markup_aria({
+								placement: placement.name || m.conversation_admin_distribution_iframe()
+							})}
 							class="font-mono text-xs"
 						/><Button type="button" variant="outline" onclick={() => copy(placement.markup)}
 							>{m.conversation_embed_copy_loader()}</Button
