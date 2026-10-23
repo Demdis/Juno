@@ -6,19 +6,23 @@ the practical development loop.
 
 ## Prerequisites and initial setup
 
-Use Node.js 24 LTS or newer and Docker. Install Juno's pinned dependencies, start local Postgres and
-Hatchet Lite, initialize the application databases, and install the browsers used by Playwright and
-the CLI:
+Use Node.js 24 LTS or newer and Docker. Install Juno's pinned dependencies, start local Postgres,
+initialize the application databases, and install the browsers used by Playwright and the CLI:
 
 ```sh
 corepack enable
 pnpm install
 cp .dev.vars.example .dev.vars
-pnpm db:up
-pnpm db:migrate:local
+pnpm db:setup:local
 pnpm exec playwright install chromium
 pnpm exec agent-browser install
 ```
+
+`pnpm db:setup:local` starts only Postgres, applies both database migrations, and loads demo users and
+conversation fixtures. It is safe to rerun: it does not drop databases or delete votes, but it
+reapplies fixture-owned demo content. Use `pnpm db:up --postgres-only` to restart Postgres without
+migrating or reseeding, or `pnpm db:seed:local:conversation` to reload just the fixtures. Hatchet and
+the Python analysis worker are opt-in so ordinary UI and authentication work starts faster.
 
 `agent-browser` is a pinned development dependency and should be run through `./dev-cli`, not a
 separately installed global version. `.dev.vars` contains local Worker configuration and secrets and
@@ -32,6 +36,7 @@ when the value is empty. The Hatchet UI is at `http://localhost:8888` (`admin@ex
 clustering:
 
 ```sh
+pnpm db:up
 pnpm dev
 pnpm analysis:worker
 pnpm db:seed:local:conversation
@@ -102,6 +107,31 @@ In an Amp orb, use the supervised service instead:
 ```sh
 amp orb services ensure
 ```
+
+Fresh orbs run `.agents/setup` automatically: it installs dependencies and browsers, creates
+`.dev.vars` from the example with a random auth secret if missing, and runs `pnpm db:setup:local`.
+It also compiles generated translation modules so checks work before starting Vite.
+`.agents/resume` ensures Postgres is running after activation or wake without reinstalling,
+migrating, reseeding, or waiting for Hatchet. To repair an orb whose initial setup failed, run
+`.agents/setup` again, then
+`amp orb services ensure`. These hooks require a working Docker daemon with Compose, as provided by
+the Juno orb environment.
+
+The seeded public discussions work without an account:
+
+- `/o/demo/c/media-and-democracy`
+- `/o/demo/c/multilingual-public-life`
+- `/o/demo/c/complete-voting-showcase`
+
+The default setup seeds two verified users: `admin@juno.test` (platform admin and demo organization
+owner) and `participant@juno.test` (demo organization participant). Open `/__dev/users` and click
+**Sign in as user** on either account; no password or email delivery is needed. For agent-driven
+testing, use `./dev-cli auth login --email admin@juno.test`. Reseeding does not reset their roles or
+sessions. These accounts have no password credentials and must never be seeded into deployed data.
+
+Vote history and computed analysis are not seeded by default. Clustering additionally requires
+`pnpm db:up` and `pnpm analysis:worker`; load sample votes with `pnpm db:seed:local:analysis` only
+after starting that worker and the web server.
 
 The orb command prints the portal URL. `.agents/start-dev` records the assigned local port in
 `.dev/config.json`, enables local development routes, and starts Vite. The CLI reads that port

@@ -15,10 +15,11 @@ services:
       - juno_postgres:/var/lib/postgresql
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U juno -d postgres']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U juno -d postgres']
       interval: 2s
       timeout: 5s
       retries: 20
+      start_period: 30s
 
   hatchet:
     image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.103.2

@@ -26,6 +26,7 @@ node_modules
 docker/staging.env
 
 # Tooling and operating systems
+/.amp/portals/
 /.pi/*
 !/.pi/settings.json
 !/.pi/skills/

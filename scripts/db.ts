@@ -67,9 +67,11 @@ const env = loadDevVars();
 
 if (command === 'up') {
 	await run('docker', ['compose', 'up', '-d', '--wait', 'postgres'], env);
-	await ensureHatchetDatabase(env);
-	await run('docker', ['compose', 'up', '-d', '--wait'], env);
-	await run('pnpm', ['exec', 'tsx', 'scripts/hatchet.ts', 'token'], env);
+	if (!process.argv.includes('--postgres-only')) {
+		await ensureHatchetDatabase(env);
+		await run('docker', ['compose', 'up', '-d', '--wait'], env);
+		await run('pnpm', ['exec', 'tsx', 'scripts/hatchet.ts', 'token'], env);
+	}
 } else if (command === 'down') {
 	await run('docker', ['compose', 'down'], env);
 } else if (command === 'migrate') {
@@ -95,5 +97,5 @@ if (command === 'up') {
 		await organization.end();
 	}
 } else {
-	throw new Error('Usage: tsx scripts/db.ts <up|down|migrate|seed>');
+	throw new Error('Usage: tsx scripts/db.ts <up [--postgres-only]|down|migrate|seed>');
 }

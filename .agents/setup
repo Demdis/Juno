@@ -28,17 +28,26 @@ corepack enable --install-directory "$HOME/.local/bin"
 echo '[juno setup] installing pinned JavaScript dependencies'
 pnpm install --frozen-lockfile
 
+echo '[juno setup] generating UI translation modules for checks and tests'
+pnpm i18n:compile
+
 if [[ ! -f .dev.vars ]]; then
-	echo '[juno setup] creating local Better Auth configuration'
-	secret="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))")"
-	printf 'CONTROL_DATABASE_URL="postgres://juno:juno@127.0.0.1:5432/juno_control"\nORGANIZATION_DATABASE_URL="postgres://juno:juno@127.0.0.1:5432/juno_organization"\nBETTER_AUTH_SECRET="%s"\nBETTER_AUTH_URL="http://localhost:5173"\nDEV_ROUTES_ENABLED="true"\n' "$secret" > .dev.vars
+	echo '[juno setup] creating local configuration from .dev.vars.example'
+	node --input-type=module <<'NODE'
+import { randomBytes } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const template = readFileSync('.dev.vars.example', 'utf8');
+const contents = template.replace(
+	/^BETTER_AUTH_SECRET=.*$/m,
+	`BETTER_AUTH_SECRET="${randomBytes(32).toString('base64url')}"`
+);
+writeFileSync('.dev.vars', contents, { mode: 0o600, flag: 'wx' });
+NODE
 fi
 
-echo '[juno setup] starting local Postgres'
-pnpm db:up
-
-echo '[juno setup] applying local Postgres migrations'
-pnpm db:migrate:local
+echo '[juno setup] starting Postgres, migrating, and seeding demo users and conversations'
+pnpm db:setup:local
 
 echo '[juno setup] ensuring Playwright Chromium is available'
 pnpm exec playwright install chromium

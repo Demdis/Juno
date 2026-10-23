@@ -40,6 +40,7 @@
 		"auth:schema": "auth generate --config src/lib/server/auth.cli.ts --output src/lib/server/db/control/auth.schema.ts --yes",
 		"db:up": "tsx scripts/db.ts up",
 		"db:down": "tsx scripts/db.ts down",
+		"db:setup:local": "pnpm db:up --postgres-only && pnpm db:migrate:local && pnpm db:seed:local:conversation",
 		"db:generate:control": "drizzle-kit generate --config drizzle.control.config.ts",
 		"db:generate:organization": "drizzle-kit generate --config drizzle.organization.config.ts",
 		"db:generate": "pnpm db:generate:control && pnpm db:generate:organization",

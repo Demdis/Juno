@@ -2,8 +2,9 @@
 set -euo pipefail
 
 if [[ ! -f .dev.vars ]]; then
-	secret="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))")"
-	printf 'BETTER_AUTH_SECRET="%s"\nBETTER_AUTH_URL="http://localhost:5173"\n' "$secret" > .dev.vars
+	echo '[juno resume] missing .dev.vars; run .agents/setup first' >&2
+	exit 1
 fi
 
-echo '[juno resume] local configuration is ready'
+echo '[juno resume] ensuring Postgres is running (analysis is opt-in with pnpm db:up)'
+pnpm db:up --postgres-only
