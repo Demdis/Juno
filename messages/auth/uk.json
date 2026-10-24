@@ -4,6 +4,8 @@
 	"auth_password_label": "Пароль",
 	"auth_check_inbox": "Перевірте вхідні листи",
 	"auth_return_to_sign_in": "Повернутися до входу",
+	"auth_development_users": "Тестові користувачі (без пароля)",
+	"auth_sign_out_action": "Вийти",
 	"auth_error_email_required": "Введіть адресу електронної пошти.",
 	"auth_error_password_minimum": "Пароль має містити щонайменше 8 символів.",
 	"auth_error_password_mismatch": "Паролі не збігаються.",

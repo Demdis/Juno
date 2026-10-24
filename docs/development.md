@@ -118,7 +118,10 @@ regenerates the ignored output automatically; message imports and locale strateg
 Open `/__dev/users` to inspect local users. Each user entry shows its platform role, permanent or
 anonymous identity, verification and ban state, organization memberships, linked organization
 participant, and active sessions. The **Sign in as user** action creates a genuine Better Auth
-session without requiring or changing that user's password.
+session without requiring or changing that user's password, then opens `/account`. The sign-in page
+includes a **Development users (no password)** shortcut when development routes are enabled; it
+preserves the requested local destination through user selection. The shared account menu includes
+**Sign out**, which revokes the current session and returns to sign-in.
 
 Development-created sessions are tagged in session state and write a `development.session.created`
 control audit event. Cookies, session tokens, password hashes, and account credentials are not shown

@@ -40,7 +40,11 @@ test('sanitizes external authentication return URLs before rendering links', asy
 	);
 });
 
-test('inspects a user and creates an identifiable development session', async ({ page }) => {
+test('opens the app after development login and signs out from the account menu', async ({
+	page,
+	context,
+	request
+}) => {
 	const email = `development-${crypto.randomUUID()}@example.test`;
 
 	await page.goto('/auth/sign-up');
@@ -48,14 +52,20 @@ test('inspects a user and creates an identifiable development session', async ({
 	await page.getByLabel('Email').fill(email);
 	await page.getByLabel('Password', { exact: true }).fill('development-password');
 	await page.getByLabel('Confirm password').fill('development-password');
-	await page.getByRole('button', { name: 'Create account' }).click();
-	await expect(page).toHaveURL(/\/(admin|account(?:\/organizations\/new)?)$/);
+	await Promise.all([
+		page.waitForResponse(
+			(response) =>
+				new URL(response.url()).pathname === '/auth/sign-up' &&
+				response.request().method() === 'POST'
+		),
+		page.getByRole('button', { name: /^Create (administrator )?account$/ }).click()
+	]);
 
 	await page.goto('/__dev/users');
 	const userCard = page.locator('article').filter({ hasText: email });
 	await expect(userCard).toContainText('Development User');
 	await userCard.getByRole('button', { name: 'Sign in as user' }).click();
-	await expect(page).toHaveURL('/');
+	await expect(page).toHaveURL('/account');
 
 	const session = await page.evaluate(async () => {
 		const response = await fetch('/api/auth/get-session');
@@ -66,4 +76,28 @@ test('inspects a user and creates an identifiable development session', async ({
 	});
 	expect(session.user.email).toBe(email);
 	expect(session.session.userAgent).toBe('juno-development-login');
+
+	const previousCookies = (await context.cookies())
+		.map(({ name, value }) => `${name}=${value}`)
+		.join('; ');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('button', { name: `Development User ${email}` }).click();
+	await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+	await expect(page).toHaveURL('/auth/sign-in');
+	expect(await (await page.request.get('/api/auth/get-session')).json()).toBeNull();
+	expect(
+		await (
+			await request.get('/api/auth/get-session', { headers: { cookie: previousCookies } })
+		).json()
+	).toBeNull();
+
+	await page.goto('/auth/sign-in?redirectTo=%2Faccount%2Fsettings');
+	await page.getByRole('link', { name: 'Development users (no password)' }).click();
+	await expect(page).toHaveURL('/__dev/users?redirectTo=%2Faccount%2Fsettings');
+	await page
+		.locator('article')
+		.filter({ hasText: email })
+		.getByRole('button', { name: 'Sign in as user' })
+		.click();
+	await expect(page).toHaveURL('/account/settings');
 });

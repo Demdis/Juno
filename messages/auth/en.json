@@ -4,6 +4,8 @@
 	"auth_password_label": "Password",
 	"auth_check_inbox": "Check your inbox",
 	"auth_return_to_sign_in": "Return to sign in",
+	"auth_development_users": "Development users (no password)",
+	"auth_sign_out_action": "Sign out",
 	"auth_error_email_required": "Enter your email address.",
 	"auth_error_password_minimum": "Password must be at least 8 characters.",
 	"auth_error_password_mismatch": "Passwords do not match.",

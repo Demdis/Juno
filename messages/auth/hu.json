@@ -4,6 +4,8 @@
 	"auth_password_label": "Jelszó",
 	"auth_check_inbox": "Ellenőrizze a beérkezett üzeneteit",
 	"auth_return_to_sign_in": "Vissza a bejelentkezéshez",
+	"auth_development_users": "Fejlesztői felhasználók (jelszó nélkül)",
+	"auth_sign_out_action": "Kijelentkezés",
 	"auth_error_email_required": "Adja meg az e-mail-címét.",
 	"auth_error_password_minimum": "A jelszónak legalább 8 karakterből kell állnia.",
 	"auth_error_password_mismatch": "A jelszavak nem egyeznek.",

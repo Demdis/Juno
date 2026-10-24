@@ -4,6 +4,8 @@
 	"auth_password_label": "Hasło",
 	"auth_check_inbox": "Sprawdź swoją skrzynkę odbiorczą",
 	"auth_return_to_sign_in": "Wróć do logowania",
+	"auth_development_users": "Użytkownicy deweloperscy (bez hasła)",
+	"auth_sign_out_action": "Wyloguj się",
 	"auth_error_email_required": "Wpisz swój adres e-mail.",
 	"auth_error_password_minimum": "Hasło musi mieć co najmniej 8 znaków.",
 	"auth_error_password_mismatch": "Hasła nie są zgodne.",

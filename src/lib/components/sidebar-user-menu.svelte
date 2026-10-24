@@ -9,6 +9,7 @@
 	import Building2Icon from '@lucide/svelte/icons/building-2';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import GlobeIcon from '@lucide/svelte/icons/globe';
+	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
 	import UserRoundIcon from '@lucide/svelte/icons/user-round';
 
@@ -121,6 +122,17 @@
 						</DropdownMenu.Item>
 					{/each}
 				{/if}
+
+				<DropdownMenu.Separator />
+				<form method="POST" action={resolve('/auth/sign-out')}>
+					<DropdownMenu.Item class="w-full gap-2 p-2" closeOnSelect={false}>
+						{#snippet child({ props })}
+							<button {...props} type="submit">
+								<LogOutIcon />{m.auth_sign_out_action()}
+							</button>
+						{/snippet}
+					</DropdownMenu.Item>
+				</form>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	</Sidebar.MenuItem>

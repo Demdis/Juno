@@ -40,6 +40,7 @@
 
 					<form method="POST" action="?/login" use:enhance>
 						<input type="hidden" name="userId" value={user.id} />
+						<input type="hidden" name="redirectTo" value={data.redirectTo} />
 						<button
 							class="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
 							type="submit">Sign in as user</button

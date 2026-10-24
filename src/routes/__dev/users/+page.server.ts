@@ -2,12 +2,13 @@ import { timestampMsValue } from '$lib/server/db/columns';
 import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import { member, organization, session, user } from '$lib/server/db/control/schema';
 import { participants } from '$lib/server/db/organization/schema';
+import { safeLocalRedirect } from '$lib/server/auth-redirect';
 import { requireDevelopmentRoutes } from '$lib/server/development';
 import { asc, eq, gt } from 'drizzle-orm';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ platform }) => {
+export const load: PageServerLoad = async ({ platform, url }) => {
 	requireDevelopmentRoutes(platform?.env);
 
 	const controlDatabase = controlDbFromEnv(platform!.env);
@@ -64,6 +65,7 @@ export const load: PageServerLoad = async ({ platform }) => {
 	);
 
 	return {
+		redirectTo: safeLocalRedirect(url.searchParams.get('redirectTo'), '/account'),
 		users: users.map((currentUser) => ({
 			...currentUser,
 			memberships: memberships
@@ -88,7 +90,8 @@ export const actions: Actions = {
 	login: async ({ locals, platform, request }) => {
 		requireDevelopmentRoutes(platform?.env);
 
-		const userId = String((await request.formData()).get('userId') ?? '').trim();
+		const formData = await request.formData();
+		const userId = String(formData.get('userId') ?? '').trim();
 		if (!userId) return fail(400, { message: 'Choose a user.' });
 
 		try {
@@ -97,6 +100,6 @@ export const actions: Actions = {
 			return fail(400, { message: 'Unable to create the development session.' });
 		}
 
-		redirect(303, '/__dev/users');
+		redirect(303, safeLocalRedirect(String(formData.get('redirectTo') ?? ''), '/account'));
 	}
 };

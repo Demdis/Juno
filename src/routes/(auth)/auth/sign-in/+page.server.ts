@@ -1,9 +1,11 @@
 import * as m from '$lib/paraglide/messages';
 import { safeLocalRedirect } from '$lib/server/auth-redirect';
+import { developmentRoutesEnabled } from '$lib/server/development';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ url }) => ({
+export const load: PageServerLoad = ({ url, platform }) => ({
+	developmentLoginEnabled: developmentRoutesEnabled(platform?.env),
 	passwordReset: url.searchParams.get('passwordReset') === 'true',
 	redirectTo: safeLocalRedirect(url.searchParams.get('redirectTo'))
 });

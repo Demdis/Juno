@@ -4,6 +4,8 @@
 	"auth_password_label": "Heslo",
 	"auth_check_inbox": "Skontrolujte si doručenú poštu",
 	"auth_return_to_sign_in": "Späť na prihlásenie",
+	"auth_development_users": "Vývojoví používatelia (bez hesla)",
+	"auth_sign_out_action": "Odhlásiť sa",
 	"auth_error_email_required": "Zadajte svoju e-mailovú adresu.",
 	"auth_error_password_minimum": "Heslo musí mať aspoň 8 znakov.",
 	"auth_error_password_mismatch": "Heslá sa nezhodujú.",

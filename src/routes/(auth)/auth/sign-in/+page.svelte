@@ -15,6 +15,9 @@
 	const verifyEmailHref = $derived(
 		resolve(`/auth/verify-email?redirectTo=${encodeURIComponent(data.redirectTo)}`)
 	);
+	const developmentUsersHref = $derived(
+		resolve(`/__dev/users?redirectTo=${encodeURIComponent(data.redirectTo)}`)
+	);
 </script>
 
 <svelte:head>
@@ -83,5 +86,12 @@
 				>{m.auth_sign_in_request_verification()}</a
 			>
 		</p>
+		{#if data.developmentLoginEnabled}
+			<p class="border-t pt-4">
+				<a class="font-medium text-foreground underline" href={developmentUsersHref}
+					>{m.auth_development_users()}</a
+				>
+			</p>
+		{/if}
 	</div>
 </section>
