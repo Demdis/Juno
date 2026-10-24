@@ -31,6 +31,28 @@ only run one publisher at a time for a given version, and deploy by digest.
 Packages remain private; making the source repository public does not require
 publishing runtime credentials or changing package visibility.
 
+## Docker build caching
+
+Web images install dependencies in a separate stage, with a persistent pnpm store
+scoped to the target architecture. A changed lockfile downloads only packages not
+already in that local store. Keep using the same Docker builder to reuse it;
+pruning Docker build caches or switching builders requires a cold install.
+
+The runtime receives production dependencies only. Their image layer is independent
+of application source and release versions, so ordinary updates upload the changed
+application rather than another copy of development tools. Builds still target
+`linux/amd64` on Apple Silicon: dependencies and native packages are installed for
+the server architecture, and local macOS `node_modules` never enters the context.
+
+Measured locally with a `linux/amd64` web candidate: the runtime image decreased
+from 978 MB to 809 MB (17%). These are **uncompressed local image sizes**, not
+registry transfer sizes. The first full dependency install took 169 seconds; a
+second-version build with cached dependencies completed in 75 seconds. The large
+runtime dependency layer was identical across both versions, so GHCR can reuse it
+once uploaded. The first release using this layout still uploads that new layer;
+subsequent source-only releases upload their changed application layers. Network
+conditions, code changes and validation time affect total publishing time.
+
 ## Node runtime checks
 
 The Node build keeps Better Auth external so Node resolves its own nested validator

@@ -1,13 +1,26 @@
 # syntax=docker/dockerfile:1
 
-FROM node:24-bookworm-slim AS build
+FROM node:24-bookworm-slim AS dependencies
 WORKDIR /app
 ENV PNPM_HOME=/usr/local/share/pnpm
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY services/analysis-worker/pyproject.toml services/analysis-worker/pyproject.toml
-RUN pnpm install --frozen-lockfile
+ARG TARGETARCH
+RUN --mount=type=cache,id=juno-pnpm-${TARGETARCH},target=/pnpm/store,sharing=locked \
+	pnpm install --frozen-lockfile --store-dir=/pnpm/store
+
+# Keep runtime dependencies independent of application sources, versions and builds.
+# Preserve pnpm's nested dependency graph (including Better Auth's Zod).
+# The full install above already populated the store and verified lockfile policies.
+FROM dependencies AS production-dependencies
+# An in-place --prod install retains orphaned dev packages in the virtual store.
+RUN --mount=type=cache,id=juno-pnpm-${TARGETARCH},target=/pnpm/store,sharing=locked \
+	rm -rf node_modules && \
+	pnpm install --offline --prod --frozen-lockfile --ignore-scripts --store-dir=/pnpm/store
+
+FROM dependencies AS build
 COPY . .
 ARG SOURCE_COMMIT=unknown
 ARG RELEASE_VERSION=development
@@ -24,11 +37,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
-ENV PNPM_HOME=/usr/local/share/pnpm
-ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY --from=build /app/node_modules ./node_modules
+COPY package.json ./
+COPY --from=production-dependencies /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
 COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/drizzle.control.config.ts ./drizzle.control.config.ts
