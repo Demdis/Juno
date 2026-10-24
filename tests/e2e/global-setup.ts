@@ -17,6 +17,9 @@ export default async function globalSetup() {
 	const organization = postgres(organizationUrl, { prepare: false, max: 1 });
 	try {
 		await applyFile(control, 'fixtures/control/development-conversation.sql');
+		// Password-based OAuth fixtures must not become the permanent bootstrap administrator.
+		await control`insert into platform_bootstrap (id, root_user_id)
+			values ('root-administrator', 'user_demo_admin') on conflict do nothing`;
 		await applyFile(organization, 'fixtures/organization/development-conversation.sql');
 		await applyFile(organization, 'fixtures/organization/e2e-conversation-embeds.sql');
 		const allowedOrigin = process.env.JUNO_E2E_ALLOWED_ORIGIN ?? 'http://allowed.localhost:4174';

@@ -29,7 +29,9 @@ export default defineConfig({
 	webServer: [
 		{
 			command:
-				'node_modules/.bin/vite build && node_modules/.bin/wrangler dev --port 4173 --var BETTER_AUTH_SECRET:test-only-secret-at-least-32-characters --var BETTER_AUTH_URL:http://127.0.0.1:4173 --var DEV_ROUTES_ENABLED:true',
+				process.env.JUNO_E2E_RUNTIME === 'node'
+					? 'JUNO_ADAPTER=node node_modules/.bin/vite build && PORT=4173 ORIGIN=http://127.0.0.1:4173 BETTER_AUTH_URL=http://127.0.0.1:4173 BETTER_AUTH_SECRET=test-only-secret-at-least-32-characters DEV_ROUTES_ENABLED=true CONTROL_DATABASE_URL=postgres://juno:juno@127.0.0.1:5432/juno_control ORGANIZATION_DATABASE_URL=postgres://juno:juno@127.0.0.1:5432/juno_organization node build'
+					: 'node_modules/.bin/vite build && node_modules/.bin/wrangler dev --port 4173 --var BETTER_AUTH_SECRET:test-only-secret-at-least-32-characters --var BETTER_AUTH_URL:http://127.0.0.1:4173 --var DEV_ROUTES_ENABLED:true',
 			url: 'http://127.0.0.1:4173',
 			reuseExistingServer: !process.env.CI,
 			timeout: 120_000

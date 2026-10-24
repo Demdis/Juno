@@ -2,7 +2,7 @@
 CONTROL_DATABASE_URL="postgres://juno:juno@127.0.0.1:5432/juno_control"
 ORGANIZATION_DATABASE_URL="postgres://juno:juno@127.0.0.1:5432/juno_organization"
 BETTER_AUTH_SECRET="replace-with-at-least-32-random-characters"
-# Optional. Better Auth infers the request origin when this is omitted, which is useful in Amp orbs.
+# Required canonical origin for browser authentication and Admin MCP OAuth discovery.
 BETTER_AUTH_URL="http://localhost:5173"
 # Optional in local development. Set both values to enable Resend-backed email verification and
 # password recovery. onboarding@resend.dev can only deliver to the Resend account owner's address;

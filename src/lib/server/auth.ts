@@ -8,12 +8,13 @@ import { createControlDb } from '$lib/server/db/control/client';
 import { platformBootstrap, user } from '$lib/server/db/control/schema';
 import { developmentAuth } from '$lib/server/development-auth';
 import { developmentRoutesEnabled } from '$lib/server/development';
+import { adminMcpOAuth } from '$lib/server/admin-mcp-oauth';
 import { platformAccessControl, platformRoles } from '$lib/server/platform-permissions';
 import { eq } from 'drizzle-orm';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { createAuthMiddleware } from 'better-auth/api';
 import { betterAuth } from 'better-auth/minimal';
-import { admin, anonymous, bearer, organization } from 'better-auth/plugins';
+import { admin, anonymous, organization } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 
 type AuthEnvironment = Pick<App.RuntimeEnv, 'BETTER_AUTH_SECRET' | 'BETTER_AUTH_URL'> &
@@ -69,6 +70,8 @@ export const createAuth = (
 	return betterAuth({
 		baseURL: env.BETTER_AUTH_URL,
 		secret: env.BETTER_AUTH_SECRET,
+		// Consent is submitted only by Juno's session-bound, CSRF-protected HTML form.
+		disabledPaths: ['/oauth2/consent'],
 		database: drizzleAdapter(controlDatabase, { provider: 'pg' }),
 		user: {
 			additionalFields: {
@@ -138,7 +141,7 @@ export const createAuth = (
 		},
 		plugins: [
 			developmentAuth(controlDatabase, developmentRoutesEnabled(env)),
-			bearer({ requireSignature: true }),
+			adminMcpOAuth(env),
 			admin({
 				ac: platformAccessControl,
 				roles: platformRoles,

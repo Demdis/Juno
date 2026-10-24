@@ -13,9 +13,7 @@ fi
 
 vars_file="$(mktemp)"
 grep -Ev '^(BETTER_AUTH_URL|DEV_ROUTES_ENABLED)=' .dev.vars > "$vars_file" || true
-if [[ -z "${PUBLIC_URL:-}" ]]; then
-	printf 'BETTER_AUTH_URL="http://localhost:%s"\n' "$port" >> "$vars_file"
-fi
+printf 'BETTER_AUTH_URL="%s"\n' "${PUBLIC_URL:-http://localhost:$port}" >> "$vars_file"
 printf 'DEV_ROUTES_ENABLED="true"\n' >> "$vars_file"
 mv "$vars_file" .dev.vars
 

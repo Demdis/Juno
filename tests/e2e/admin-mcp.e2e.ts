@@ -1,6 +1,13 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import {
+	expect,
+	test,
+	request as playwrightRequest,
+	type APIRequestContext
+} from '@playwright/test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { createHash, randomBytes } from 'node:crypto';
+import { Buffer } from 'node:buffer';
 import postgres from 'postgres';
 
 const endpoint = '/api/admin/mcp';
@@ -16,26 +23,91 @@ const organization = () =>
 		{ max: 1 }
 	);
 
-async function login(request: APIRequestContext, userId: string) {
-	const response = await request.post('/api/auth/development/login', { data: { userId } });
+async function login(
+	request: APIRequestContext,
+	userId: string,
+	clients: string[],
+	origin: string
+) {
+	const response = await request.post('/api/auth/development/login', {
+		data: { userId },
+		headers: { origin }
+	});
 	expect(response.status()).toBe(200);
-	const token = response.headers()['set-auth-token'];
-	expect(Boolean(token)).toBe(true);
-	return token;
+	const anonymous = await playwrightRequest.newContext({ baseURL: new URL(response.url()).origin });
+	const registration = await anonymous.post('/api/auth/oauth2/register', {
+		data: {
+			client_name: 'Juno inspection test',
+			redirect_uris: ['http://127.0.0.1:49151/callback'],
+			token_endpoint_auth_method: 'none',
+			grant_types: ['authorization_code', 'refresh_token']
+		}
+	});
+	expect(registration.status()).toBe(201);
+	const { client_id } = await registration.json();
+	clients.push(client_id);
+	await anonymous.dispose();
+	const verifier = Buffer.from(randomBytes(32)).toString('base64url');
+	const resource = new URL(endpoint, response.url()).href;
+	const query = new URLSearchParams({
+		client_id,
+		redirect_uri: 'http://127.0.0.1:49151/callback',
+		response_type: 'code',
+		scope: 'admin:inspect offline_access',
+		resource,
+		state: Buffer.from(randomBytes(16)).toString('hex'),
+		code_challenge_method: 'S256',
+		code_challenge: createHash('sha256').update(verifier).digest('base64url')
+	});
+	const authorization = await request.get(`/api/auth/oauth2/authorize?${query}`, {
+		maxRedirects: 0
+	});
+	expect(authorization.status()).toBe(302);
+	const consentUrl = new URL(authorization.headers().location, response.url()).href;
+	expect((await request.get(consentUrl)).status()).toBe(200);
+	const consent = await request.post(consentUrl, {
+		form: { decision: 'approve' },
+		headers: { origin: new URL(response.url()).origin, accept: 'text/html' },
+		maxRedirects: 0
+	});
+	expect(consent.status()).toBe(303);
+	const code = new URL(consent.headers().location).searchParams.get('code')!;
+	const exchange = await request.post('/api/auth/oauth2/token', {
+		headers: { origin: new URL(response.url()).origin },
+		form: {
+			client_id,
+			grant_type: 'authorization_code',
+			redirect_uri: 'http://127.0.0.1:49151/callback',
+			code,
+			code_verifier: verifier,
+			resource
+		}
+	});
+	expect(exchange.status()).toBe(200);
+	return (await exchange.json()).access_token as string;
 }
 
-test('MCP requires a current, non-impersonated platform administrator bearer session', async ({
-	request
+test('MCP requires scoped OAuth credentials and a current, non-impersonated platform administrator', async ({
+	request,
+	baseURL
 }) => {
 	const db = control();
 	const id = `mcp_auth_${crypto.randomUUID()}`;
+	const clients: string[] = [];
 	try {
 		await db`insert into "user" (id, name, email, email_verified, role) values (${id}, 'MCP test', ${id + '@example.test'}, true, 'platformAdmin')`;
 		expect((await request.get(endpoint)).status()).toBe(401);
-		const token = await login(request, id);
+		const token = await login(request, id, clients, baseURL!);
 		// request now has an admin browser cookie: cookie-only and bad bearer must still fail.
 		expect((await request.get(endpoint)).status()).toBe(401);
-		for (const invalid of ['invalid.signature', token.split('.')[0]]) {
+		const sessionCookie = (await request.storageState()).cookies.find((cookie) =>
+			cookie.name.endsWith('session_token')
+		)!;
+		for (const invalid of [
+			'invalid.signature',
+			token + 'tampered',
+			decodeURIComponent(sessionCookie.value)
+		]) {
 			expect(
 				(await request.get(endpoint, { headers: { authorization: `Bearer ${invalid}` } })).status()
 			).toBe(401);
@@ -56,20 +128,22 @@ test('MCP requires a current, non-impersonated platform administrator bearer ses
 		expect((await request.post(endpoint, { headers: auth, data: [] })).status()).toBe(400);
 		await db`insert into member (id, organization_id, user_id, role, created_at) values (${id}, 'org_demo', ${id}, 'owner', 1)`;
 		await db`update "user" set role = 'user' where id = ${id}`;
-		expect((await request.get(endpoint, { headers: auth })).status()).toBe(403);
+		// The provider treats credentials whose issuing-user policy no longer holds as invalid.
+		expect((await request.get(endpoint, { headers: auth })).status()).toBe(401);
 		await db`update "user" set role = 'platformAdmin', banned = true where id = ${id}`;
-		expect((await request.get(endpoint, { headers: auth })).status()).toBe(403);
+		expect((await request.get(endpoint, { headers: auth })).status()).toBe(401);
 		await db`update "user" set banned = false where id = ${id}`;
 		await db`update session set impersonated_by = 'user_demo_admin' where user_id = ${id}`;
 		expect((await request.get(endpoint, { headers: auth })).status()).toBe(403);
 		await db`update session set impersonated_by = null, expires_at = 1 where user_id = ${id}`;
 		expect((await request.get(endpoint, { headers: auth })).status()).toBe(401);
-		const fresh = await login(request, id);
+		const fresh = await login(request, id, clients, baseURL!);
 		await db`delete from session where user_id = ${id}`;
 		expect(
 			(await request.get(endpoint, { headers: { authorization: `Bearer ${fresh}` } })).status()
 		).toBe(401);
 	} finally {
+		for (const client of clients) await db`delete from oauth_client where client_id = ${client}`;
 		await db`delete from "user" where id = ${id}`;
 		await db.end();
 	}
@@ -88,6 +162,7 @@ test('SDK inspection separates current valid voters, canonical clusters and null
 	const algorithm = id + '_algorithm';
 	const generation = Math.floor(Math.random() * 100000000) + 1000000000;
 	const client = new Client({ name: 'juno-mcp-e2e', version: '1.0.0' });
+	const clients: string[] = [];
 	try {
 		await cp`insert into organization (id, name, slug, created_at) values (${id}, 'MCP fixture', ${id}, 1)`;
 		await db`insert into organization_state (organization_id) values (${id})`;
@@ -137,7 +212,7 @@ test('SDK inspection separates current valid voters, canonical clusters and null
 			}
 		}
 		await db`insert into conversation_analysis_publication (organization_id, conversation_id, active_result_id, revision, published_at) values (${id}, ${conv}, ${id + 'result1'}, 1, 1)`;
-		const token = await login(request, 'user_demo_admin');
+		const token = await login(request, 'user_demo_admin', clients, baseURL!);
 		await client.connect(
 			new StreamableHTTPClientTransport(new URL(endpoint, baseURL), {
 				requestInit: { headers: { authorization: `Bearer ${token}` } }
@@ -282,7 +357,7 @@ test('SDK inspection separates current valid voters, canonical clusters and null
 		expect(response.headers()['cache-control']).toBe('no-store');
 		expect(response.headers()['set-cookie']).toBeUndefined();
 		await request.post('/api/auth/sign-out', {
-			headers: { authorization: `Bearer ${token}`, origin: new URL(baseURL!).origin },
+			headers: { origin: new URL(baseURL!).origin },
 			data: {}
 		});
 		expect(
@@ -290,6 +365,8 @@ test('SDK inspection separates current valid voters, canonical clusters and null
 		).toBe(401);
 	} finally {
 		await client.close();
+		for (const clientId of clients)
+			await cp`delete from oauth_client where client_id = ${clientId}`;
 		await db`delete from conversation_analysis_publication where organization_id = ${id}`;
 		await db`delete from analysis_result where organization_id = ${id}`;
 		await db`delete from analysis_job where organization_id = ${id}`;

@@ -59,6 +59,7 @@ vi.mock('better-auth/plugins', () => ({
 }));
 vi.mock('better-auth/svelte-kit', () => ({ sveltekitCookies: vi.fn() }));
 vi.mock('$lib/server/development-auth', () => ({ developmentAuth: vi.fn() }));
+vi.mock('$lib/server/admin-mcp-oauth', () => ({ adminMcpOAuth: vi.fn() }));
 vi.mock('$lib/server/auth-email', () => ({ createAuthEmailService: doubles.createEmail }));
 vi.mock('$lib/server/auth-organization-invitation-access', () => ({
 	organizationInvitationAccess: doubles.access

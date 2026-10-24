@@ -3,20 +3,22 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { readRequestBody } from '@modelcontextprotocol/sdk/server/requestBody.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
-import { isPlatformAdministrator } from '$lib/server/platform-authorization';
+import { isAPIError } from 'better-auth/api';
+import { createResourceServerChallenge } from '@better-auth/oauth-provider';
+import { adminMcpResource, adminMcpScope } from './admin-mcp-oauth';
 import {
 	createPlatformInspectionRepository,
 	inspectionInput
 } from '$lib/server/repositories/platform-inspection';
 
-const failure = (status: number, code: string) =>
+const failure = (status: number, code: string, challenge?: string) =>
 	Response.json(
 		{ error: code },
 		{
 			status,
 			headers: {
 				'cache-control': 'no-store',
-				...(status === 401 ? { 'www-authenticate': 'Bearer realm="Juno Admin MCP"' } : {})
+				...(challenge ? { 'www-authenticate': challenge } : {})
 			}
 		}
 	);
@@ -30,24 +32,29 @@ export const handleAdminMcp = async (
 	const origin = request.headers.get('origin');
 	if (origin && origin !== new URL(platform.env.BETTER_AUTH_URL ?? event.url.origin).origin)
 		return failure(403, 'origin_not_allowed');
-	const authorization = request.headers.get('authorization');
-	if (!authorization?.match(/^Bearer \S+$/i)) return failure(401, 'authentication_required');
-	// Never fall back to browser cookies, refresh the session, or trust a cached role.
-	let session;
+	const resource = adminMcpResource(platform.env.BETTER_AUTH_URL!);
+	// OAuth credentials only. Browser cookies and full admin sessions never authorize MCP.
 	try {
-		session = await event.locals.auth.api.getSession({
-			headers: new Headers({ authorization }),
-			query: { disableCookieCache: true, disableRefresh: true }
+		await event.locals.auth.api.getAdminMcpIdentity({
+			headers: request.headers,
+			body: { method: request.method, url: resource }
 		});
-	} catch {
+	} catch (error) {
+		if (isAPIError(error)) {
+			const challenge = createResourceServerChallenge(error, resource, {
+				// Recommend renewable credentials on initial connection; only inspection is required below.
+				challengeScopes: [adminMcpScope, 'offline_access']
+			});
+			if (challenge)
+				return failure(
+					challenge.statusCode,
+					challenge.body?.error ?? 'invalid_token',
+					new Headers(challenge.headers).get('www-authenticate') ?? undefined
+				);
+			if (error.statusCode === 403) return failure(403, 'platform_administrator_required');
+		}
 		return failure(503, 'authentication_unavailable');
 	}
-	if (!session) return failure(401, 'invalid_session');
-	const allowed = () =>
-		!session.user.banned &&
-		!session.session.impersonatedBy &&
-		isPlatformAdministrator(session.user, platform.env);
-	if (!allowed()) return failure(403, 'platform_administrator_required');
 	if (request.method !== 'POST') return failure(405, 'method_not_allowed');
 	// Bound bytes before JSON parsing, including chunked requests without Content-Length.
 	let body: unknown;
@@ -63,9 +70,7 @@ export const handleAdminMcp = async (
 	const repository = createPlatformInspectionRepository(
 		controlDbFromEnv(platform.env),
 		organizationDbFromEnv(platform.env),
-		() => {
-			if (!allowed()) throw new Error('Forbidden');
-		}
+		() => {} // The request-bound OAuth policy above has authorized this inspection.
 	);
 	const server = new McpServer({ name: 'juno-admin', version: '1.0.0' });
 	server.registerTool(

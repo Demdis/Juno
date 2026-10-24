@@ -47,6 +47,9 @@ export default defineConfig(({ command }) => ({
 		sveltekit({
 			adapter: process.env.JUNO_ADAPTER === 'node' ? node() : cloudflare(),
 			paths: { relative: false },
+			// OAuth token clients send form bodies without a browser Origin. The hook
+			// retains same-origin form protection everywhere except those protocol endpoints.
+			csrf: { trustedOrigins: ['*'] },
 			version: {
 				pollInterval: 30_000,
 				...(process.env.JUNO_RELEASE_VERSION ? { name: process.env.JUNO_RELEASE_VERSION } : {})

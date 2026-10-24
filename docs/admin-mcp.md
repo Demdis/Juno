@@ -1,78 +1,76 @@
 # Admin MCP (read-only)
 
-Juno serves a stateless Streamable HTTP MCP at **`/api/admin/mcp`**. It uses the official
-MCP SDK and Better Auth's signed bearer-session support. No MCP database, OAuth client
-registration, consent UI, shared admin key, or additional service is needed.
-
-This is an operator integration for clients that support a custom Authorization header,
-not an OAuth-discoverable public MCP. OAuth-only clients cannot connect to this version.
+Juno serves a stateless Streamable HTTP MCP at **`/api/admin/mcp`**. The official MCP SDK
+owns the inspection transport; Better Auth's supported MCP/OAuth 2.1 provider owns browser
+authorization, client registration, PKCE and credentials. No separate authorization service
+or shared administrator key is needed. Deployment targets Node/Compose.
 
 ## Connect
 
-1. Deploy the application changes through the normal release process (not done by this change).
-   Use HTTPS, set `BETTER_AUTH_URL` to the real public URL, and keep development routes disabled.
-2. Sign in as an existing **platform administrator**, not merely an organization owner/admin.
-   Obtain the signed token from the sign-in response's **`set-auth-token` header**. The JSON
-   `token` field is unsigned and is deliberately not accepted. Do not paste tokens, passwords,
-   session cookies, or sign-in responses into chats, terminal output, screenshots, or Git.
-3. Configure a remote Streamable HTTP server in the client's **private** settings:
+1. Add a remote Streamable HTTP MCP server in your client's settings, using the URL:
+   `https://YOUR-JUNO-HOST/api/admin/mcp`. Do not configure an Authorization header.
+2. Choose the client's connect/authorize action. It discovers Juno's authorization server and
+   opens Juno in your browser. Sign in if needed as an existing **platform administrator**;
+   organization ownership or administration alone is insufficient.
+3. Review the dedicated **Authorize debugging access?** page. It shows the self-reported client
+   name, client ID, registered return address, requested permissions, lifetime and privacy limits.
+   Only approve a client whose connection you initiated. The client name is not a verified identity.
+4. Choose **Approve access** to return to the validated client callback. The client exchanges
+   the one-time code using its PKCE verifier, stores credentials privately and manages renewal.
+   **Deny** returns `access_denied` with the original state and creates no credentials.
+
+An illustrative configuration (use your client's own remote-server format):
 
 ```json
 {
 	"mcpServers": {
 		"juno-admin": {
-			"url": "https://YOUR-JUNO-HOST/api/admin/mcp",
-			"headers": { "Authorization": "Bearer YOUR-SIGNED-SESSION-TOKEN" }
+			"url": "https://YOUR-JUNO-HOST/api/admin/mcp"
 		}
 	}
 }
 ```
 
-This is an illustrative shape; use the client's remote-server configuration format.
-For Amp, add a remote MCP server in Settings and enter the header privately; do not add it
-to the repository's `.mcp.json`. Prefer the client's credential store or secret-backed header.
+For Amp, add the URL in Settings → remote MCP servers and complete browser authorization.
+Keep credentials in the client's credential store, never in Git or chat. Remove any old manual
+session-token header and revoke that old Juno session. Full browser sessions are no longer accepted
+as MCP credentials, and MCP tokens cannot authenticate Juno account/admin APIs.
 
-For email/password accounts, this local Python snippet signs in with a hidden password prompt and
-writes the illustrative config to a new owner-only file without displaying any credentials. Run it
-on your own machine, not in a shared transcript. Move the config into your client's private settings
-and delete the temporary file when no longer needed. It refuses redirects and non-HTTPS deployments
-(except loopback development).
+## Credentials and discovery
 
-```python
-import getpass, json, os, pathlib, urllib.parse, urllib.request
+- `admin:inspect` grants only the existing bounded, read-only `juno_inspect` surface.
+  Optional `offline_access` permits rotating refresh credentials, not additional data or writes.
+- Opaque access tokens expire after **15 minutes**; refresh tokens after **seven days**. Authorization
+  codes and signed consent requests expire after **five minutes**. Access and refresh tokens are hashed
+  at rest; confidential-client secrets use the provider's encrypted storage.
+- Every inspection performs local provider introspection, checks audience, issuer, required scope,
+  active authorizing session and current platform-admin role, bans and impersonation. MCP does not
+  extend the browser session. Session deletion cascades to delegated credentials. Client disabling,
+  token revocation and expiry take effect without waiting for a JWT cache.
+- Revoke through the client's OAuth revocation/disconnect control or sign out/revoke the authorizing
+  Juno session. Merely deleting a local client configuration may not call revocation: sign out if in
+  doubt. Deleting consent prevents future silent approvals but does not itself revoke existing tokens.
+- The provider enforces S256 PKCE, one-use codes, refresh rotation/replay detection and registered
+  redirect matching (native loopback ports follow RFC 8252). Consent also requires the current
+  session binding, a short-lived HttpOnly SameSite cookie and Juno's same-origin form submission.
+  Raw provider consent submission is disabled; the server calls its API after these checks.
+- RFC 9728 metadata is served at `/.well-known/oauth-protected-resource/api/admin/mcp` (also the
+  root fallback); the 401 challenge recommends inspection plus renewable credentials. Only
+  `admin:inspect` is required to query MCP. RFC 8414 authorization-server
+  metadata is served at `/.well-known/oauth-authorization-server/api/auth` and the provider's
+  `/api/auth/.well-known/oauth-authorization-server` alias.
+- Open RFC 7591 registration is enabled for interoperability with existing MCP clients. Registration
+  alone grants no access. Better Auth validates callbacks, disallows client-controlled trusted flags,
+  rate-limits registration in production, and permits only authorization-code/refresh grants. Client
+  management and resource administration APIs are disabled by Juno policy. Omitted application type
+  is safely inferred for older native clients. No client metadata URLs or logos are fetched by Juno's
+  consent UI. CIMD is not enabled; URL-only connection requires a DCR-capable client.
 
-base = input("Juno URL: ").strip().rstrip("/")
-url = urllib.parse.urlsplit(base)
-assert url.scheme == "https" or (url.scheme == "http" and url.hostname in {"localhost", "127.0.0.1", "::1"})
-assert not url.username and not url.password and not url.query and not url.fragment and url.path in {"", "/"}
-email = input("Administrator email: ").strip()
-password = getpass.getpass("Password: ")
-
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-request = urllib.request.Request(base + "/api/auth/sign-in/email",
-    data=json.dumps({"email": email, "password": password, "rememberMe": False}).encode(),
-    headers={"Content-Type": "application/json", "Origin": base})
-with urllib.request.build_opener(NoRedirect).open(request, timeout=30) as response:
-    token = response.headers.get("set-auth-token")
-assert token, "Sign-in did not issue a signed session token"
-path = pathlib.Path.home() / "juno-admin-mcp.private.json"
-config = {"mcpServers": {"juno-admin": {"url": base + "/api/admin/mcp",
-    "headers": {"Authorization": "Bearer " + token}}}}
-with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as file:
-    json.dump(config, file)
-print("Private config created. Import it into your MCP client's private settings.")
-```
-
-**The credential is a full Better Auth session, not a read-only API key.** The MCP surface is
-read-only, but the same session can exercise the account's other permissions. Use a dedicated
-session, only give it to a trusted client, and revoke it through Better Auth sign-out or session
-revocation when finished. Expiry, revocation, bans, impersonation, and current platform role are
-checked on each MCP request; MCP reads never extend the session lifetime. After expiry, sign in
-again and replace the private header. A bad or revoked token returns 401; a non-platform-admin,
-banned user, or impersonated session returns 403. Browser cookies alone are never accepted.
+A missing/invalid/expired/revoked credential returns 401 with discovery metadata; the provider also
+invalidates credentials when the authorizing user loses platform-admin access or is banned.
+Insufficient scope or an impersonated authorizing session returns 403. Non-platform-admin browser
+authorization is forbidden (403). Browser cookies alone never authorize MCP. A client must preserve
+and verify OAuth state and issuer at its callback.
 
 ## Use `juno_inspect`
 
@@ -138,20 +136,31 @@ which conversation or diagnosis those screenshots imply.
 
 ## Upgrade and verification
 
-Better Auth and its CLI are pinned together at **1.7.12** (previously 1.6.27); the MCP SDK is pinned
-at **1.32.1**, compatible with existing Streamable HTTP clients. Juno uses email/password, anonymous,
-admin and organization plugins, without teams, SSO, OAuth-provider or MCP-provider tables. The
-1.7.12 generated schema has the same required fields as Juno's existing custom epoch-millisecond
-schema. Do not replace its custom timestamp columns with generator defaults. No schema migration
-or new deployment secret is required for this integration. Before a deployed upgrade, check for
-duplicate `(provider_id, account_id)` pairs as required by the
-[Better Auth upgrade guide](https://www.better-auth.com/docs/guides/1-7-upgrade-guide).
+Better Auth, its CLI and `@better-auth/mcp` / `@better-auth/oauth-provider` are pinned at **1.7.12**;
+the MCP SDK remains **1.32.1**. The additive control migration `0001_huge_gargoyle.sql` adds provider
+clients, resource links, consent, tokens and assertion replay storage. Existing auth timestamps
+remain epoch milliseconds. New token session foreign keys deliberately cascade on deletion instead
+of detaching credentials. Apply the migration through the normal reviewed release procedure before
+starting this version. No new deployment secret is required.
 
-Run `pnpm check`, `pnpm test`, and the existing verification workflow. The API E2E coverage in
-`tests/e2e/admin-mcp.e2e.ts` uses genuine Better Auth sessions and the SDK client; it does not require
-an interactive browser login or stored production credentials.
+Set `BETTER_AUTH_URL` to the canonical public HTTPS origin (required), retain a stable
+`BETTER_AUTH_SECRET`, keep development routes disabled, and configure Node's `ORIGIN` consistently
+for same-origin form protection. The server hook retains SvelteKit's same-origin form policy except
+for the exact OAuth token, revocation and introspection endpoints, whose protocol credentials are
+validated by Better Auth. SvelteKit independently protects remote-function requests.
+Proxy the auth, discovery and MCP paths without rewriting their
+public origins or caching credentials. Publishing this change does not authorize deployment.
 
-Deployment targets Juno's Node/Compose runtime. Verification against the production Node build and
-real PostgreSQL passed all six MCP/auth E2E tests, including SDK discovery and inspection calls,
-canonical-versus-current voter counts, nullable attribution, and authorization/privacy checks.
-An additional email/password sign-in check verified signed bearer issuance and sign-out revocation.
+Run `pnpm check`, `pnpm test`, and the existing verification workflow. For production-shaped
+OAuth/MCP and existing authentication checks with local PostgreSQL:
+
+```sh
+pnpm db:migrate:local
+JUNO_E2E_RUNTIME=node pnpm exec playwright test admin-mcp auth.e2e.ts
+```
+
+`admin-mcp-oauth.e2e.ts` starts from the MCP URL with the real SDK's OAuth provider, signs in through
+the browser, approves consent, checks the callback, then exchanges credentials and queries the actual
+inspection repository. It also exercises denial and credential-security boundaries. The existing
+inspection fixtures continue checking canonical-versus-current counts, nullable attribution, bounds
+and privacy. These tests use only disposable local accounts and data, never production credentials.

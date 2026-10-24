@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"auth_mcp_meta_title": "Hibakeresési hozzáférés engedélyezése · Juno",
+	"auth_mcp_title": "Engedélyezi a hibakeresési hozzáférést?",
+	"auth_mcp_client_request": "A(z) {client} kliens az Ön nevében szeretne csatlakozni a Junóhoz.",
+	"auth_mcp_unverified": "A nevet a kliens adta meg, a Juno nem ellenőrizte. Csak olyan klienst engedélyezzen, amelyet felismer, és amelynek csatlakozását Ön kezdeményezte.",
+	"auth_mcp_client_id": "Kliensazonosító",
+	"auth_mcp_callback": "Visszatérési cím",
+	"auth_mcp_read": "Korlátozott platformdiagnosztikai adatok olvasása: szervezetek, felhasználói azonosítók és állapotok, tagságok, beszélgetések, források, nagykövetek, összesített szavazatok, kanonikus csoportok és elemzési diagnosztika.",
+	"auth_mcp_offline": "Kapcsolat automatikusan megújuló hitelesítő adatokkal legfeljebb hét napig, amíg a Juno-munkamenet és a platformadminisztrátori hozzáférés érvényes.",
+	"auth_mcp_limits": "Nem engedélyez módosítást, tetszőleges SQL-lekérdezést, jelszavak, elérhetőségek vagy egyéni szavazási válaszok megtekintését. A Juno bejelentkezési munkamenete nem kerül megosztásra.",
+	"auth_mcp_expiry": "A hozzáférési tokenek 15 perc után lejárnak. Vonja vissza a hozzáférést az MCP-kliens leválasztási vagy visszavonási funkciójával, vagy jelentkezzen ki ebből a Juno-munkamenetből.",
+	"auth_mcp_deny": "Elutasítás",
+	"auth_mcp_approve": "Hozzáférés engedélyezése",
+	"auth_mcp_invalid_request": "Érvénytelen vagy lejárt engedélyezési kérés. Csatlakozzon újra az MCP-kliensből.",
+	"auth_mcp_admin_required": "Csak platformadminisztrátorok engedélyezhetnek csak olvasható hibakeresési hozzáférést.",
+	"auth_mcp_session_changed": "A bejelentkezése megváltozott. Csatlakozzon újra az MCP-kliensből.",
+	"auth_mcp_invalid_permissions": "Érvénytelen hozzáférési jogosultságok.",
+	"auth_mcp_request_changed": "Az engedélyezési kérés megváltozott vagy lejárt. Csatlakozzon újra az MCP-kliensből.",
+	"auth_mcp_invalid_decision": "Érvénytelen engedélyezési döntés."
+}

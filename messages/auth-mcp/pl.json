@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"auth_mcp_meta_title": "Zezwól na dostęp diagnostyczny · Juno",
+	"auth_mcp_title": "Zezwolić na dostęp diagnostyczny?",
+	"auth_mcp_client_request": "Klient {client} chce połączyć się z Juno w Twoim imieniu.",
+	"auth_mcp_unverified": "Nazwa została podana przez klienta i nie jest zweryfikowana przez Juno. Zatwierdź tylko klienta, którego rozpoznajesz i którego połączenie zostało przez Ciebie zainicjowane.",
+	"auth_mcp_client_id": "ID klienta",
+	"auth_mcp_callback": "Adres powrotu",
+	"auth_mcp_read": "Odczyt ograniczonych danych diagnostycznych platformy: organizacje, identyfikatory i status użytkowników, członkostwa, dyskusje, źródła, ambasadorzy, zagregowane głosy, kanoniczne grupy i diagnostyka analiz.",
+	"auth_mcp_offline": "Połączenie z automatycznie odnawianymi danymi uwierzytelniającymi przez maksymalnie siedem dni, dopóki sesja Juno i uprawnienia administratora platformy pozostają ważne.",
+	"auth_mcp_limits": "Bez zmian, dowolnych zapytań SQL, haseł, danych kontaktowych ani indywidualnych odpowiedzi w głosowaniu. Sesja logowania do Juno nie jest udostępniana.",
+	"auth_mcp_expiry": "Tokeny dostępu wygasają po 15 minutach. Cofnij dostęp za pomocą funkcji rozłączenia lub cofnięcia dostępu w kliencie MCP albo wyloguj się z tej sesji Juno.",
+	"auth_mcp_deny": "Odmów",
+	"auth_mcp_approve": "Zezwól na dostęp",
+	"auth_mcp_invalid_request": "Nieprawidłowe lub wygasłe żądanie autoryzacji. Połącz się ponownie z klienta MCP.",
+	"auth_mcp_admin_required": "Tylko administratorzy platformy mogą zezwolić na dostęp diagnostyczny tylko do odczytu.",
+	"auth_mcp_session_changed": "Twoje logowanie uległo zmianie. Połącz się ponownie z klienta MCP.",
+	"auth_mcp_invalid_permissions": "Nieprawidłowe uprawnienia autoryzacji.",
+	"auth_mcp_request_changed": "Żądanie autoryzacji zmieniło się lub wygasło. Połącz się ponownie z klienta MCP.",
+	"auth_mcp_invalid_decision": "Nieprawidłowa decyzja autoryzacji."
+}

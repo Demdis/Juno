@@ -41,6 +41,28 @@ initLogger({
 
 const evlogHooks = createEvlogHooks();
 
+const formOriginHandle: Handle = ({ event, resolve }) => {
+	const contentType = event.request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+	const isProtocolEndpoint = /^\/api\/auth\/oauth2\/(token|revoke|introspect)$/.test(
+		event.url.pathname
+	);
+	if (
+		!isProtocolEndpoint &&
+		['POST', 'PUT', 'PATCH', 'DELETE'].includes(event.request.method) &&
+		contentType &&
+		[
+			'application/x-www-form-urlencoded',
+			'multipart/form-data',
+			'text/plain',
+			'application/x-sveltekit-formdata'
+		].includes(contentType) &&
+		event.request.headers.get('origin') !== event.url.origin
+	) {
+		return new Response('Cross-site form submissions are forbidden', { status: 403 });
+	}
+	return resolve(event);
+};
+
 const nodePlatformHandle: Handle = async ({ event, resolve }) => {
 	if (!event.platform?.env) {
 		const { createNodePlatform } = await import('$lib/server/node-platform');
@@ -113,13 +135,18 @@ const paraglideHandle: Handle = ({ event, resolve }) =>
 
 const authenticationHandle: Handle = async ({ event, resolve }) => {
 	const isAdminMcp = event.route.id === '/api/admin/mcp';
+	const isOAuth =
+		event.url.pathname.startsWith('/auth/mcp/') ||
+		event.url.pathname.startsWith('/api/auth/oauth2/') ||
+		(event.url.pathname.startsWith('/auth/') &&
+			event.url.searchParams.get('redirectTo')?.startsWith('/auth/mcp/'));
 	event.locals.log.set({
 		source: 'server',
 		route: event.route.id ?? 'unmatched',
 		path: redactConversationReportLocatorPath(
 			redactAmbassadorInvitationPath(
 				redactOrganizationInvitationPath(
-					`${event.url.pathname}${isAdminMcp ? '' : event.url.search}`
+					`${event.url.pathname}${isAdminMcp || isOAuth ? '' : event.url.search}`
 				)
 			)
 		),
@@ -151,6 +178,8 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 	const routeId = event.route.id ?? '';
 	const isNonParticipatingRoute =
 		isAdminMcp ||
+		isOAuth ||
+		event.url.pathname.startsWith('/.well-known/') ||
 		routeId.includes('/(reporting)/') ||
 		routeId.includes('/(embed)/') ||
 		routeId.includes('/admin/conversations/[conversationSlug]/report');
@@ -201,6 +230,7 @@ export const init: ServerInit = async () => {
 };
 
 export const handle = sequence(
+	formOriginHandle,
 	nodePlatformHandle,
 	applicationServicesHandle,
 	streamingResponseHandle,

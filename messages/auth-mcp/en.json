@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"auth_mcp_meta_title": "Authorize debugging access · Juno",
+	"auth_mcp_title": "Authorize debugging access?",
+	"auth_mcp_client_request": "{client} wants to connect to Juno on your behalf.",
+	"auth_mcp_unverified": "The client name is self-reported, not verified by Juno. Approve only a client you recognize and initiated.",
+	"auth_mcp_client_id": "Client ID",
+	"auth_mcp_callback": "Return address",
+	"auth_mcp_read": "Read bounded platform debugging data: organizations, user IDs and status, memberships, conversations, sources, ambassadors, aggregate votes, canonical clusters and analysis diagnostics.",
+	"auth_mcp_offline": "Stay connected with automatically renewed credentials for up to seven days, while your Juno session and platform-admin access remain valid.",
+	"auth_mcp_limits": "No changes, arbitrary SQL, passwords, contact details or individual voting answers. This does not share your Juno sign-in session.",
+	"auth_mcp_expiry": "Access tokens expire after 15 minutes. Revoke access through your MCP client's disconnect/revoke control or sign out of this Juno session.",
+	"auth_mcp_deny": "Deny",
+	"auth_mcp_approve": "Approve access",
+	"auth_mcp_invalid_request": "Invalid or expired authorization request. Reconnect from your MCP client.",
+	"auth_mcp_admin_required": "Only platform administrators can authorize read-only debugging access.",
+	"auth_mcp_session_changed": "Your sign-in changed. Reconnect from your MCP client.",
+	"auth_mcp_invalid_permissions": "Invalid authorization permissions.",
+	"auth_mcp_request_changed": "Your authorization request changed or expired. Reconnect from your MCP client.",
+	"auth_mcp_invalid_decision": "Invalid authorization decision."
+}

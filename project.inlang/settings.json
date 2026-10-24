@@ -26,6 +26,7 @@
 			"./messages/conversation/results/{locale}.json",
 			"./messages/conversation/statements/{locale}.json",
 			"./messages/auth/{locale}.json",
+			"./messages/auth-mcp/{locale}.json",
 			"./messages/account/{locale}.json",
 			"./messages/account-organization-applications/{locale}.json",
 			"./messages/organization-admin/{locale}.json",

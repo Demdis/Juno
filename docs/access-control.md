@@ -54,7 +54,8 @@ Shared checks belong in a narrowly named server module, such as
 should not parse role strings to make authorization decisions.
 
 The [read-only Admin MCP](./admin-mcp.md) is a platform-administrator debugging surface, not an
-organization-admin endpoint. It checks a current signed Better Auth bearer session and uses bounded,
+organization-admin endpoint. It checks a resource-bound, read-only OAuth credential and the current
+authorizing session and platform role, and uses bounded,
 privacy-restricted platform inspection projections. Organization ownership alone never grants MCP
 access. Future ordinary-user MCP tools must use the existing organization and participant boundaries,
 not widen this platform inspection repository.
