@@ -4,9 +4,10 @@ import { load } from './+layout.server';
 
 type Event = Parameters<typeof load>[0];
 const invitation = '/account/invitations/opaque';
-const event = (user: object | null, target?: string) =>
+const event = (user: object | null, target?: string, routeId = '/(auth)/auth/sign-in') =>
 	({
 		locals: { user },
+		route: { id: routeId },
 		url: new URL(
 			'/auth/sign-in' +
 				(target === undefined ? '' : '?' + new URLSearchParams({ redirectTo: target })),
@@ -15,6 +16,19 @@ const event = (user: object | null, target?: string) =>
 	}) as Event;
 
 describe('auth group invitation return', () => {
+	it.each(['/(auth)/auth/mcp/login', '/(auth)/auth/mcp/consent'])(
+		'lets the OAuth route handle an already signed-in user at %s',
+		(routeId) => {
+			expect(load(event({ isAnonymous: false }, undefined, routeId))).toBeUndefined();
+		}
+	);
+
+	it('keeps an OAuth authorization return available to an already signed-in user', () => {
+		expect(
+			load(event({ isAnonymous: false }, '/auth/mcp/login?client_id=fixture'))
+		).toBeUndefined();
+	});
+
 	it.each([null, { isAnonymous: true }])(
 		'allows signed-out and anonymous entries without dependencies',
 		(user) => {
