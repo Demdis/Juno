@@ -1,5 +1,5 @@
 {
 	"migrationCompatibility": "compatible",
-	"migrationFingerprint": "2d2a1e73b71633b7460bff318c7fee16be6430ef04f00b780075c4b0ff893562",
-	"reviewNotes": "Existing deployed migration set; no new schema changes introduced by deployment tooling. Review compatibility against the active release before each new migration."
+	"migrationFingerprint": "df9d83089730d84d0e78d98b6d3e68694dbe99859472925545ff489efb8b2465",
+	"reviewNotes": "Reviewed control migration 0001_huge_gargoyle: creates new OAuth provider tables, indexes and foreign keys; does not rename, remove or change existing columns. Existing web and worker schemas remain valid during overlap; no browser remote-function contracts change. Foreign-key setup briefly locks referenced auth tables under the migration runner timeouts. Admin MCP clients must reconnect using the new browser OAuth flow."
 }
