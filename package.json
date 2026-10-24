@@ -138,7 +138,7 @@
 		"prosemirror-schema-list": "1.5.1",
 		"prosemirror-state": "1.4.4",
 		"prosemirror-tables": "1.8.5",
-		"prosemirror-view": "1.42.2",
+		"prosemirror-view": "1.42.3",
 		"runed": "^0.37.1",
 		"tailwind-merge": "3.6.0",
 		"tailwind-variants": "3.3.0",
