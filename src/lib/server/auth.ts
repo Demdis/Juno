@@ -13,7 +13,7 @@ import { eq } from 'drizzle-orm';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { createAuthMiddleware } from 'better-auth/api';
 import { betterAuth } from 'better-auth/minimal';
-import { admin, anonymous, organization } from 'better-auth/plugins';
+import { admin, anonymous, bearer, organization } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 
 type AuthEnvironment = Pick<App.RuntimeEnv, 'BETTER_AUTH_SECRET' | 'BETTER_AUTH_URL'> &
@@ -138,6 +138,7 @@ export const createAuth = (
 		},
 		plugins: [
 			developmentAuth(controlDatabase, developmentRoutesEnabled(env)),
+			bearer({ requireSignature: true }),
 			admin({
 				ac: platformAccessControl,
 				roles: platformRoles,

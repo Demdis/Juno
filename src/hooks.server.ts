@@ -111,12 +111,15 @@ const paraglideHandle: Handle = ({ event, resolve }) =>
 	});
 
 const authenticationHandle: Handle = async ({ event, resolve }) => {
+	const isAdminMcp = event.route.id === '/api/admin/mcp';
 	event.locals.log.set({
 		source: 'server',
 		route: event.route.id ?? 'unmatched',
 		path: redactConversationReportLocatorPath(
 			redactAmbassadorInvitationPath(
-				redactOrganizationInvitationPath(`${event.url.pathname}${event.url.search}`)
+				redactOrganizationInvitationPath(
+					`${event.url.pathname}${isAdminMcp ? '' : event.url.search}`
+				)
 			)
 		),
 		...(event.params.organizationSlug
@@ -143,6 +146,7 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 	}
 	const routeId = event.route.id ?? '';
 	const isNonParticipatingRoute =
+		isAdminMcp ||
 		routeId.includes('/(reporting)/') ||
 		routeId.includes('/(embed)/') ||
 		routeId.includes('/admin/conversations/[conversationSlug]/report');
@@ -151,7 +155,7 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 	return withRequestPostgres(async () => {
 		event.locals.auth = createAuth(databaseUrls.control, env, event.platform?.ctx);
 		let currentSession: Awaited<ReturnType<Auth['api']['getSession']>> = null;
-		if (getSessionCookie(event.request)) {
+		if (!isAdminMcp && getSessionCookie(event.request)) {
 			try {
 				currentSession = await event.locals.auth.api.getSession({
 					headers: event.request.headers

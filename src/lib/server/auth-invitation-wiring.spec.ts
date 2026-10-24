@@ -54,6 +54,7 @@ vi.mock('better-auth/api', () => ({ createAuthMiddleware: (callback: unknown) =>
 vi.mock('better-auth/plugins', () => ({
 	organization: doubles.organization,
 	admin: vi.fn(),
+	bearer: vi.fn(),
 	anonymous: vi.fn()
 }));
 vi.mock('better-auth/svelte-kit', () => ({ sveltekitCookies: vi.fn() }));
