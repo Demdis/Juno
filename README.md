@@ -1,8 +1,9 @@
 # Juno
 
 Juno is the new participant voting platform described in [ARCHITECTURE.md](./ARCHITECTURE.md).
-This repository contains the web/runtime foundation plus the initial database, authentication, and
-UI-library integration. Product schemas and screens will be added deliberately in later stages.
+This public repository contains the application, database migrations, analysis worker and image
+publisher. Server inventory, production configuration, backup operations and deployment live in the
+separate `juno-deployment` repository.
 
 ## Project documentation
 
@@ -15,6 +16,12 @@ UI-library integration. Product schemas and screens will be added deliberately i
   and remaining work.
 - [Development setup](./docs/development.md) covers the local application, development users,
   `./dev-cli`, and authenticated `agent-browser` workflow.
+- [Publishing releases](./docs/publishing.md) explains independent web/worker images, semantic
+  versions, migration compatibility and the public release contract.
+- [Deployment boundary](./docs/deploy.md) explains how published images reach an operator-managed
+  environment and where infrastructure documentation belongs.
+- [Web instance overlap](./docs/web-instance-overlap.md) covers readiness, shared live updates,
+  browser reconnection and compatibility across application versions.
 - [Post-deployment checklist](./docs/post-deployment-checklist.md) records the security and smoke
   checks that must be performed against each deployed environment.
 - [Svelte and SvelteKit conventions](./docs/frontend-conventions.md) records the server-first,
@@ -23,7 +30,7 @@ UI-library integration. Product schemas and screens will be added deliberately i
 ## Foundation
 
 - Latest stable SvelteKit and Svelte with TypeScript and runes mode
-- Cloudflare Workers with Workers Static Assets via `@sveltejs/adapter-cloudflare`
+- SvelteKit Node adapter for container deployment; optional Cloudflare Workers compatibility target
 - Experimental SvelteKit remote functions, exercised by the home-page smoke test
 - Vitest unit tests and browser-mode Svelte component tests
 - Cloudflare's Vitest integration for tests that must execute in `workerd`
@@ -88,7 +95,8 @@ cp docker/staging.env.example docker/staging.env
 docker compose -f compose.staging.yaml --env-file docker/staging.env up -d --build
 ```
 
-See [docs/staging-compose.md](./docs/staging-compose.md). To publish a new image tag, roll it out to staging, and promote it to production, see
+See [docs/staging-compose.md](./docs/staging-compose.md) for the reusable staging stack. Publish
+images with `./publish`; deployment is a separate action in `juno-deployment`. Start with
 [docs/deploy.md](./docs/deploy.md).
 
 ## Amp orbs
@@ -145,10 +153,12 @@ pnpm db:generate
 pnpm db:migrate:local
 ```
 
-Drizzle Kit defines schemas and applies SQL to Postgres. Local development uses Compose Postgres.
-Live staging is the Coolify Node stack: `juno_control` and `juno_organization` on that Compose
-Postgres instance. Production (https://juno.demdis.sk) is a second, isolated Coolify application from
-the same compose file with its own Postgres. The web container applies pending migrations on boot.
+Drizzle defines schemas and migrations for local and deployed PostgreSQL. Published containers
+start the application without migrating. The deployment controller runs the locked `/migrate.sh`
+command once before replacing processes; staging can explicitly opt into startup migrations with
+`JUNO_MIGRATE_ON_START=1`. Review [migration compatibility](./docs/publishing.md#migration-review)
+before publishing schema changes. Site-specific topology and backup recovery belong in
+`juno-deployment`.
 
 Better Auth is created per request from the control-plane Postgres connection; runtime code must use
 `event.locals.auth`. The static instance in `auth.cli.ts` exists only for schema generation.
@@ -215,9 +225,11 @@ Generate types after changing bindings in `wrangler.jsonc`:
 pnpm cf-typegen
 ```
 
-Live staging and production are Coolify (Node adapter + Compose Postgres). Publish images with
-`./deploy.py`, promote to production with `./deploy.py promote`, and follow
-[deploy.md](./docs/deploy.md). That stack does not use Cloudflare Workers or Hyperdrive.
+The container deployment uses the Node adapter and direct PostgreSQL connections. Cloudflare can
+provide public HTTPS through an outbound tunnel to an internal reverse proxy. This does not require
+Cloudflare Workers, Hyperdrive or a visitor Access login. Host routing, firewall policy and tunnel
+configuration are maintained in `juno-deployment`; follow [deploy.md](./docs/deploy.md) for the
+publishing/deployment boundary.
 
 `pnpm deploy:staging` deploys the Cloudflare Worker compatibility target only. It is not the live
 staging site and must not be pointed at a hosted database. Configure Worker secrets before the
@@ -233,9 +245,10 @@ pnpm deploy:staging
 The `ORGANIZATION_ASSETS` R2 binding stores organization logos. Local clustering requires the
 Compose Hatchet Lite service and `pnpm analysis:worker`.
 
-The `workers.dev` hostname is not the Coolify staging site. Production has no deployment command
-yet, so it cannot be targeted by mistake. Wrangler will request Cloudflare authentication when
-needed. Do not commit `.dev.vars`, `.env` files, or secrets.
+The `workers.dev` compatibility target is separate from the container deployment. `./publish`
+builds images; the infrastructure repository owns `./deploy`. Retired Coolify production commands
+are blocked. Wrangler requests Cloudflare authentication when needed. Do not commit `.dev.vars`,
+`.env` files, database exports, credentials or private operational records.
 
 Cloudflare Access verification remains available as an optional defense-in-depth boundary. Configure
 both `CLOUDFLARE_ACCESS_AUD` and `CLOUDFLARE_ACCESS_TEAM_DOMAIN` to enable Worker-side JWT

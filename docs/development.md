@@ -145,8 +145,8 @@ provenance, and the latest clustering snapshot per conversation), restore it int
 `themis_old` database and ingest:
 
 ```sh
-# default dump path: /Users/beowulf/Desktop/themis-old-backup.dump
-pnpm db:ingest:themis restore
+# Supply your own private dump; never commit it. This command replaces the local legacy DB.
+THEMIS_DUMP=/path/to/private-export.dump pnpm db:ingest:themis restore
 pnpm db:ingest:themis ingest
 ```
 

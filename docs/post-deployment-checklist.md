@@ -12,6 +12,23 @@ living checklist: add representative checks as new user-facing or operational ca
 - [ ] No unexpected error spike appears in the deployment logs or Sentry (filtered to the
       deployed environment).
 
+## Compatible application replacement
+
+For the Node deployment, verify through the configured reverse proxy, not just directly on the
+container. Keep site-specific endpoints and results in the operator's deployment record.
+
+- [ ] Candidate `/readyz` checks both databases and the configured shared update transport.
+- [ ] `/api/auth/ok` and sign-in respond successfully with forwarded IPv4 and IPv6 headers.
+- [ ] An existing browser session remains usable; an open form is not unexpectedly reloaded.
+- [ ] Live queries recover from clean stream closure and temporary connection failures.
+- [ ] Existing frontend assets remain available after the traffic switch.
+- [ ] A failed candidate leaves the previous compatible version serving traffic.
+- [ ] Worker replacement drains current work and confirms replacement registration/heartbeat.
+
+Database restoration, backup freshness, maintenance failures and infrastructure access checks belong
+to the `juno-deployment` runbooks. Do not create test accounts or send test mail to real users without
+an operator-approved smoke-test identity and destination.
+
 ## Security boundaries
 
 - [ ] `GET /__dev`, `GET /__dev/users`, `GET /__dev/components`, `GET /__dev/sentry`, and

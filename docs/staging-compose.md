@@ -37,18 +37,11 @@ Stop with:
 docker compose -f compose.staging.yaml --env-file docker/staging.env down
 ```
 
-## Production
+## Production boundary
 
-Production moved to the standalone Compose/Tunnel setup described in
-`PRODUCTION.md` in the separate `juno-deployment` repository. The former Coolify resource below is
-stopped and retained for recovery; this section records its original topology.
-
-Production (https://juno.demdis.sk) runs this same compose file as a second Coolify application
-(`Juno Production`). Coolify prefixes containers and volumes with each application's UUID, so the two
-stacks share nothing except the host. Production sets `SENTRY_ENVIRONMENT=production`,
-`JUNO_S3_BUCKET=juno-production` with a bucket-scoped R2 key, and its own Postgres, Better Auth,
-analysis-worker, and Hatchet secrets. The Resend, Google AI, and Typesafe keys are shared with staging.
-Its database was seeded once from a staging copy on 2026-10-13.
+This file is a reusable staging definition. Production service definitions, current topology, access
+and recovery procedures are maintained separately in `juno-deployment`. Do not copy production
+runtime environments or data into this repository to reproduce an operator's installation.
 
 ## Publishing release images
 
@@ -57,11 +50,12 @@ Staging and production pull immutable GHCR tags. To cut a new version, follow [d
 ## Coolify / VPS
 
 Point Coolify at `compose.staging.yaml` and configure the values from `docker/staging.env.example` in Coolify's environment-variable UI. Keep **exactly one** `web` replica and
-do not run Node through cluster mode or a multi-worker process manager. The process-local live-update
-bus requires every live-query connection and invalidation request to reach that process; Postgres is
-still authoritative across reconnects and restarts. Each web start applies pending Drizzle migrations,
-then serves. `hatchet-token` writes a client token on first boot and then stays up so Coolify can treat
-it as a normal service. The web container waits for that file, migrates, then serves.
+do not run Node through cluster mode or a multi-worker process manager while using this stack's
+default process-local live-update bus. Postgres remains authoritative. Multiple web instances require
+the shared transport and compatibility rules in [web-instance-overlap.md](web-instance-overlap.md).
+This staging definition explicitly sets `JUNO_MIGRATE_ON_START=1`; production invokes migrations as a
+separate locked step. `hatchet-token` writes a client token on first boot and then stays up so Coolify can treat
+it as a normal service. The web container waits for that file and serves after its explicitly enabled startup migration.
 
 1. Set `ORIGIN` and `BETTER_AUTH_URL` to the public URL Coolify assigns (`https://…`).
 2. Set `JUNO_IMAGE_TAG` to the published GHCR version, for example `0.1.0`.

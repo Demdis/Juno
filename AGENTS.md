@@ -90,3 +90,12 @@
 - Never print or commit `.dev.vars`, `.dev/auth.json`, or `.dev/agent-browser-state.json`.
 - Do not reset, clean, overwrite, or reformat unrelated work in the shared worktree. Coordinate with
   the owner of concurrent schema and migration work rather than regenerating or deleting it.
+
+## Release documentation boundary
+
+- This repository is public. Keep application build instructions, migration review and browser/runtime
+  compatibility here; start with [publishing.md](./docs/publishing.md) and [deploy.md](./docs/deploy.md).
+- Keep host inventories, operator access, live configuration, backup/recovery procedures and incident
+  evidence in the separate `juno-deployment` repository or private operator records as appropriate.
+- Never copy runtime secrets, recovery keys, database exports or private infrastructure identifiers
+  into docs, examples, issues or build contexts. Publishing an image does not authorize deployment.

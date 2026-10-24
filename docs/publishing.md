@@ -87,3 +87,19 @@ Use the separate `juno-deployment` repository to select and deploy a published
 component. Publishing does not restart production or staging. Legacy
 `deploy.py` Coolify production commands are blocked because that source stack is
 retired. Its staging commands remain available until staging is moved separately.
+
+## Public repository boundary
+
+The source repository is public; package visibility and deployment credentials are separate. Source
+and release metadata may identify the public project, component, version, commit and migration
+fingerprint. Keep actual host inventories, customer/account identifiers, tailnet access, runtime
+variable values, incident logs, database snapshots, tokens and encryption/recovery keys outside this
+repository. Use sanitized variable names and placeholders in examples. Private operational evidence
+must not enter build contexts, release notes, issues or pull requests.
+
+Before publication, review the source diff and migration policy; ensure there are no credential or
+data files in the staged changes, run the selected checks, and verify the resulting image digest.
+The Docker build context excludes local environments, authentication state and review archives;
+maintain those exclusions when introducing new local tooling. This is not a substitute for reviewing
+new files or for revoking an accidentally exposed credential. Deleting a value in a later commit does
+not remove it from Git history.
