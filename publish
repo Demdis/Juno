@@ -1,0 +1,35 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["click"]
+# ///
+"""Build selected components locally and publish immutable GHCR versions."""
+
+import runpy
+from pathlib import Path
+
+import click
+
+module = runpy.run_path(str(Path(__file__).with_name("deploy.py")))
+Publisher = module["Publisher"]
+
+
+@click.command()
+@click.option(
+    "--component",
+    type=click.Choice(["web", "worker", "both"]),
+    prompt="Build which component?",
+)
+@click.option("--version", prompt="Semantic version (for the selected components)")
+@click.option("--platform", default="linux/amd64", show_default=True)
+def main(component, version, platform):
+    """Publish web, worker or both. Deploy separately from juno-deployment."""
+    publisher = Publisher(platform)
+    images = [publisher.web] if component == "web" else [publisher.worker]
+    if component == "both":
+        images = [publisher.web, publisher.worker]
+    publisher.publish(version, images, skip_checks=False)
+
+
+if __name__ == "__main__":
+    main()

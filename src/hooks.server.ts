@@ -5,7 +5,8 @@ import { sentryEnabled, sentryInitOptions } from '$lib/sentry';
 import { createAuth, type Auth } from '$lib/server/auth';
 import {
 	getApplicationServices,
-	initializeApplicationServices
+	initializeApplicationServices,
+	initializeSharedLiveUpdates
 } from '$lib/server/application-services';
 import { resolveDatabaseUrls } from '$lib/server/db/env';
 import { withRequestPostgres } from '$lib/server/db/postgres';
@@ -132,6 +133,9 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 	}
 
 	if (building) return resolve(event);
+	// Infrastructure readiness is intentionally anonymous and contains no application data.
+	// Skip auth/session/cookie side effects so an unhealthy auth dependency cannot hide a 503.
+	if (event.route.id === '/readyz') return resolve(event);
 
 	const env = event.platform?.env;
 	if (!env) {
@@ -181,14 +185,19 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 const handleErrorImpl: HandleServerError = (input) => {
 	const normalized = input.error instanceof Error ? input.error : new Error(String(input.error));
 	const handled = evlogHooks.handleError(input);
-	if (input.event.platform?.env.SENTRY_ENVIRONMENT === 'staging') {
+	if (input.event.platform?.env?.SENTRY_ENVIRONMENT === 'staging') {
 		return { message: normalized.message };
 	}
 	return handled;
 };
 
-export const init: ServerInit = () => {
+export const init: ServerInit = async () => {
 	initializeApplicationServices();
+	if (!building && typeof process !== 'undefined' && process.env.JUNO_LIVE_UPDATES === 'postgres') {
+		const url = process.env.ORGANIZATION_DATABASE_URL;
+		if (!url) throw new Error('Shared live updates require ORGANIZATION_DATABASE_URL.');
+		await initializeSharedLiveUpdates(url);
+	}
 };
 
 export const handle = sequence(

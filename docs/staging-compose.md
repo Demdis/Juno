@@ -39,6 +39,10 @@ docker compose -f compose.staging.yaml --env-file docker/staging.env down
 
 ## Production
 
+Production moved to the standalone Compose/Tunnel setup described in
+`PRODUCTION.md` in the separate `juno-deployment` repository. The former Coolify resource below is
+stopped and retained for recovery; this section records its original topology.
+
 Production (https://juno.demdis.sk) runs this same compose file as a second Coolify application
 (`Juno Production`). Coolify prefixes containers and volumes with each application's UUID, so the two
 stacks share nothing except the host. Production sets `SENTRY_ENVIRONMENT=production`,

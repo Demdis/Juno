@@ -13,6 +13,7 @@ ARG SOURCE_COMMIT=unknown
 ARG RELEASE_VERSION=development
 ARG SENTRY_UPLOAD_ENABLED=0
 ENV JUNO_ADAPTER=node
+ENV JUNO_RELEASE_VERSION=$RELEASE_VERSION
 RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
 	SENTRY_RELEASE="$RELEASE_VERSION" pnpm build && \
 	find /app/build -type f -name '*.map' -delete && \
@@ -34,8 +35,15 @@ COPY --from=build /app/drizzle.control.config.ts ./drizzle.control.config.ts
 COPY --from=build /app/drizzle.organization.config.ts ./drizzle.organization.config.ts
 COPY --from=build /app/scripts ./scripts
 COPY --from=build /app/src/lib/server/db ./src/lib/server/db
+COPY docker/migrations /app/docker/migrations
 COPY docker/web/start.sh /start.sh
 COPY docker/web/migrate.sh /migrate.sh
-RUN chmod +x /start.sh /migrate.sh
+ARG SOURCE_COMMIT=unknown
+ARG RELEASE_VERSION=development
+ARG RELEASE_COMPONENT=web
+ARG MIGRATION_COMPATIBILITY
+ARG MIGRATION_FINGERPRINT
+COPY docker/release-manifest.mjs /release-manifest.mjs
+RUN node /release-manifest.mjs && chmod +x /start.sh /migrate.sh
 EXPOSE 3000
 CMD ["/start.sh"]

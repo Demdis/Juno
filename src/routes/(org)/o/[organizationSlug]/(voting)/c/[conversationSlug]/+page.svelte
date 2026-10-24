@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { maintainLiveQuery } from '$lib/live-query/maintain.svelte';
 	import { getLocale, isLocale, setLocale } from '$lib/paraglide/runtime';
 	import * as m from '$lib/paraglide/messages';
 	import ButterflyFlight from '$lib/components/butterfly-flight.svelte';
@@ -55,12 +56,14 @@
 	const votingStateQuery = getConversationVotingState(locator);
 	const liveStateQuery = getConversationLiveState(locator);
 	const eligibilityUpdates = getConversationEligibilityUpdates(locator);
+	maintainLiveQuery(liveStateQuery);
+	maintainLiveQuery(eligibilityUpdates);
 	let handledEligibilityToken = $state('');
 	let eligibilityRefreshToken = $state('');
 	let eligibilityRetryToken = $state('');
 	let eligibilityRetryTimer: number | undefined;
 	let eligibilityRetryAttempt = 0;
-	let butterflyFlight: { moveTo: (anchor: string) => boolean };
+	let butterflyFlight = $state<{ moveTo: (anchor: string) => boolean }>();
 	let butterflyIntentTimer: number | undefined;
 	const butterflyIntentDelayMs = 5_000;
 	const butterflyEnabled = $derived(data.conversation.butterflyEnabled);

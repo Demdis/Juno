@@ -1,7 +1,9 @@
 <script lang="ts">
 	import '@fontsource-variable/geist';
 	import '@fontsource-variable/vollkorn';
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, onNavigate } from '$app/navigation';
+	import { updated } from '$app/state';
+	import { shouldLoadNewVersion } from '$lib/live-query/version-navigation';
 	import { onMount, type Component } from 'svelte';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import { redactAmbassadorInvitationPath } from '$lib/ambassador-invitation';
@@ -16,6 +18,24 @@
 			DevAgentation = (await import('$lib/dev/agentation.svelte')).default;
 		});
 	}
+
+	// Run after beforeNavigate guards. Polling never interrupts an open form or a live session.
+	onNavigate(({ from, to, type }) => {
+		if (!to) return;
+		if (
+			!shouldLoadNewVersion({
+				updated: updated.current,
+				from: from?.url ?? null,
+				to: to.url,
+				type,
+				shallow: false
+			})
+		)
+			return;
+		window.location.assign(to.url.href);
+		// Keep the old page intact until the browser performs the requested full navigation.
+		return new Promise<void>(() => {});
+	});
 
 	afterNavigate(({ to, type }) => {
 		log.info({

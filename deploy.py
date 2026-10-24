@@ -9,18 +9,22 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 import click
@@ -28,7 +32,7 @@ import click
 ROOT = Path(__file__).resolve().parent
 SEMVER_TAG_RE = re.compile(
     r"^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
-    r"(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
+    r"(?:-(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*)?$"
 )
 DEFAULT_WEB_IMAGE = "ghcr.io/demdis/juno-web"
 DEFAULT_WORKER_IMAGE = "ghcr.io/demdis/juno-analysis-worker"
@@ -68,6 +72,11 @@ class ReleaseImage:
 
 class CoolifyDeployer:
     def __init__(self, environment: str = "staging") -> None:
+        if environment == "production":
+            raise click.ClickException(
+                "Coolify production is retired. Use ../juno-deployment/deploy; "
+                "the old production stack must remain stopped."
+            )
         target = ENVIRONMENTS[environment]
         prefix = f"JUNO_{environment.upper()}"
         self.environment = environment
@@ -299,6 +308,11 @@ class Publisher:
         )
         if check and result.returncode != 0:
             detail = (result.stderr or result.stdout or "").strip()
+            for key, value in (env or {}).items():
+                if key.endswith("_DATABASE_URL") and value:
+                    detail = detail.replace(value, "<database URL>")
+                    if password := urlsplit(value).password:
+                        detail = detail.replace(password, "<redacted>")
             message = f"Command failed ({result.returncode}): {' '.join(command)}"
             if detail:
                 message += f"\n{detail}"
@@ -475,11 +489,172 @@ class Publisher:
                 )
         return commit
 
-    def checks(self) -> None:
+    @staticmethod
+    def migration_fingerprint() -> str:
+        digest = hashlib.sha256()
+        for path in sorted((ROOT / "drizzle").rglob("*")):
+            if path.is_file() and (
+                path.suffix == ".sql" or path.name == "_journal.json"
+            ):
+                digest.update(path.relative_to(ROOT).as_posix().encode() + b"\0")
+                digest.update(path.read_bytes() + b"\0")
+        return digest.hexdigest()
+
+    def release_policy(self) -> dict[str, str]:
+        policy = json.loads((ROOT / "release-policy.json").read_text())
+        allowed = {"none", "compatible", "breaks-web", "breaks-worker", "breaks-both"}
+        if policy.get("migrationCompatibility") not in allowed:
+            raise click.ClickException(
+                "release-policy.json needs a reviewed migration compatibility"
+            )
+        if policy.get("migrationFingerprint") != self.migration_fingerprint():
+            raise click.ClickException(
+                "Migration files changed. Review release-policy.json compatibility and fingerprint "
+                "before publishing (see docs/publishing.md)."
+            )
+        return policy
+
+    @contextmanager
+    def test_database(self) -> Iterator[dict[str, str]]:
+        """Always isolate integration tests from configured development/production data."""
+        container = "juno-publish-test-" + secrets.token_hex(6)
+        password = secrets.token_urlsafe(24)
+        with tempfile.TemporaryDirectory(prefix="juno-publish-") as directory:
+            env_file = Path(directory) / "postgres.env"
+            env_file.write_text("POSTGRES_PASSWORD=" + password + "\n")
+            env_file.chmod(0o600)
+            try:
+                self.run(
+                    [
+                        "docker",
+                        "run",
+                        "--detach",
+                        "--name",
+                        container,
+                        "--tmpfs",
+                        "/var/lib/postgresql:rw,size=1g",
+                        "--publish",
+                        "127.0.0.1::5432",
+                        "--env-file",
+                        str(env_file),
+                        "--env",
+                        "POSTGRES_USER=juno",
+                        "--env",
+                        "POSTGRES_DB=postgres",
+                        "postgres:18",
+                        "-c",
+                        "max_connections=300",
+                    ],
+                    capture=True,
+                    timeout=300,
+                )
+                for attempt in range(90):
+                    ready = self.run(
+                        [
+                            "docker",
+                            "exec",
+                            container,
+                            "pg_isready",
+                            "-h",
+                            "127.0.0.1",
+                            "-U",
+                            "juno",
+                        ],
+                        capture=True,
+                        check=False,
+                        timeout=10,
+                    )
+                    if ready.returncode == 0:
+                        break
+                    if attempt == 89:
+                        raise click.ClickException(
+                            "Disposable test PostgreSQL did not become ready"
+                        )
+                    time.sleep(1)
+                port = self.run(
+                    [
+                        "docker",
+                        "inspect",
+                        "--format",
+                        '{{(index (index .NetworkSettings.Ports "5432/tcp") 0).HostPort}}',
+                        container,
+                    ],
+                    capture=True,
+                    timeout=15,
+                ).stdout.strip()
+                if not port.isdigit():
+                    raise click.ClickException(
+                        "Could not determine disposable PostgreSQL port"
+                    )
+                environment = {
+                    "CONTROL_DATABASE_URL": f"postgres://juno:{password}@127.0.0.1:{port}/juno_control",
+                    "ORGANIZATION_DATABASE_URL": f"postgres://juno:{password}@127.0.0.1:{port}/juno_organization",
+                }
+                for name in ("control", "organization"):
+                    self.run(
+                        [
+                            "docker",
+                            "exec",
+                            container,
+                            "createdb",
+                            "-U",
+                            "juno",
+                            "juno_" + name,
+                        ],
+                        capture=True,
+                        timeout=15,
+                    )
+                    self.run(
+                        [
+                            "pnpm",
+                            "exec",
+                            "drizzle-kit",
+                            "migrate",
+                            "--config",
+                            f"drizzle.{name}.config.ts",
+                        ],
+                        env=environment,
+                        capture=True,
+                        timeout=180,
+                    )
+                yield environment
+            finally:
+                self.run(
+                    ["docker", "rm", "--force", "--volumes", container],
+                    capture=True,
+                    check=False,
+                    timeout=30,
+                )
+
+    def checks(self, images: list[ReleaseImage] | None = None) -> None:
         click.echo("\nRunning release checks...")
+        self.run(
+            [
+                "uv",
+                "run",
+                "--with",
+                "click",
+                "python",
+                "-m",
+                "unittest",
+                "discover",
+                "-s",
+                "tests/deployment",
+            ]
+        )
+        images = images or [self.web, self.worker]
+        if self.web not in images:
+            self.worker_checks()
+            return
         self.run(["pnpm", "i18n:compile"])
         self.run(["pnpm", "check"])
-        self.run(["pnpm", "test"])
+        with self.test_database() as environment:
+            self.run(["pnpm", "test", "--maxWorkers", "4"], env=environment)
+        if self.worker not in images:
+            return
+        self.worker_checks()
+
+    def worker_checks(self) -> None:
         self.run(
             [
                 "uv",
@@ -505,6 +680,7 @@ class Publisher:
 
     def build(self, image: ReleaseImage, version: str, commit: str) -> None:
         image_ref = image.ref(version)
+        policy = self.release_policy()
         command = [
             "docker",
             "buildx",
@@ -530,6 +706,23 @@ class Publisher:
             f"org.opencontainers.image.version={version}",
             "--load",
         ]
+        component = "web" if image == self.web else "worker"
+        metadata = {
+            "schemaVersion": "1",
+            "component": component,
+            "version": version,
+            "sourceCommit": commit,
+            "migrationCompatibility": policy["migrationCompatibility"],
+            "migrationFingerprint": policy["migrationFingerprint"],
+        }
+        for key, value in metadata.items():
+            command.extend(["--label", f"io.juno.release.{key}={value}"])
+        for key, value in {
+            "RELEASE_COMPONENT": component,
+            "MIGRATION_COMPATIBILITY": policy["migrationCompatibility"],
+            "MIGRATION_FINGERPRINT": policy["migrationFingerprint"],
+        }.items():
+            command.extend(["--build-arg", f"{key}={value}"])
         if image.sentry_source_maps:
             if os.getenv("SENTRY_AUTH_TOKEN", "").strip():
                 command.extend(
@@ -646,11 +839,16 @@ class Publisher:
         for image in images:
             click.echo(f"  {image.name}: {image.ref(version)}")
 
+        self.release_policy()
         commit = self.preflight(images, version)
         click.echo(f"  Commit:   {commit}")
         if not skip_checks:
-            self.checks()
+            self.checks(images)
 
+        if self.require_clean_checkout() != commit:
+            raise click.ClickException(
+                "Source commit changed while checking; publish again"
+            )
         for image in images:
             self.build(image, version, commit)
         pushed_digests: dict[str, str] = {}
@@ -665,7 +863,9 @@ class Publisher:
 
         click.echo("\nPublished immutable release images:")
         for image in images:
-            click.echo(f"  {image.ref(version)}")
+            click.echo(
+                f"  {image.repository}@{pushed_digests[image.repository]} ({version})"
+            )
 
 
 @click.group()
@@ -752,6 +952,7 @@ def deploy_version(
 )
 def promote(version: str, timeout: int) -> None:
     """Deploy VERSION to production after confirming staging already runs it."""
+    CoolifyDeployer("production")
     version = Publisher.validate_version(version)
     staging = CoolifyDeployer("staging")
     if not staging.expected_images(version) <= staging.deployed_images():

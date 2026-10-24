@@ -20,6 +20,10 @@ export default defineConfig(({ command }) => ({
 		exclude: ['phosphor-svelte']
 	},
 	ssr: {
+		// Keep Better Auth's nested dependency versions under Node resolution.
+		// adapter-node otherwise externalizes root Zod while bundling Better Auth,
+		// which can bind its newer validator API to our older application Zod.
+		external: process.env.JUNO_ADAPTER === 'node' ? ['better-auth'] : [],
 		noExternal: ['phosphor-svelte']
 	},
 	plugins: [
@@ -43,6 +47,10 @@ export default defineConfig(({ command }) => ({
 		sveltekit({
 			adapter: process.env.JUNO_ADAPTER === 'node' ? node() : cloudflare(),
 			paths: { relative: false },
+			version: {
+				pollInterval: 30_000,
+				...(process.env.JUNO_RELEASE_VERSION ? { name: process.env.JUNO_RELEASE_VERSION } : {})
+			},
 			compilerOptions: {
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true,

@@ -90,6 +90,7 @@ services:
     expose:
       - '3000'
     environment:
+      JUNO_MIGRATE_ON_START: '1'
       ORIGIN: ${ORIGIN:-http://localhost:3000}
       HOST: 0.0.0.0
       PORT: '3000'

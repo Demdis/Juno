@@ -16,3 +16,5 @@ docker/staging.env
 !.env.example
 .dev.vars
 .dev.vars.*
+# Review archives are not runtime inputs and may contain large private artifacts.
+docs

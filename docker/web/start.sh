@@ -1,24 +1,11 @@
 #!/bin/sh
 set -eu
 
-wait_for() {
-	message="$1"
-	shift
-	i=0
-	until "$@"; do
-		i=$((i + 1))
-		if [ "$i" -ge 30 ]; then
-			echo "$message" >&2
-			exit 1
-		fi
-		sleep 2
-	done
-}
-
-wait_for "control database migrate timed out" \
-	pnpm exec drizzle-kit migrate --config drizzle.control.config.ts
-wait_for "organization database migrate timed out" \
-	pnpm exec drizzle-kit migrate --config drizzle.organization.config.ts
+# Production deploys run /migrate.sh once before starting candidates.
+# Legacy staging can explicitly opt in until it adopts the deploy controller.
+if [ "${JUNO_MIGRATE_ON_START:-0}" = 1 ]; then
+	/migrate.sh
+fi
 
 i=0
 until [ -s /run/hatchet/HATCHET_CLIENT_TOKEN ]; do

@@ -20,6 +20,13 @@ export class LiveUpdateBus {
 	#subscribers = new Set<Subscriber>();
 	#revision = 0;
 	#disposed = false;
+	#invalidationListeners = new Set<() => void>();
+
+	/** Observe local writes only; remote refreshes must never be broadcast again. */
+	onInvalidate(listener: () => void): () => void {
+		this.#invalidationListeners.add(listener);
+		return () => this.#invalidationListeners.delete(listener);
+	}
 
 	invalidate(...topics: readonly LiveUpdateTopic[]): void {
 		if (this.#disposed || topics.length === 0) return;
@@ -28,6 +35,20 @@ export class LiveUpdateBus {
 			for (const topic of topics) {
 				if (subscriber.topics.has(topic)) subscriber.pending.add(topic);
 			}
+			if (subscriber.pending.size > 0) {
+				subscriber.wake?.();
+				subscriber.wake = null;
+			}
+		}
+		for (const listener of this.#invalidationListeners) listener();
+	}
+
+	/** Reload only topics already authorized by each local subscription. */
+	invalidateAll(): void {
+		if (this.#disposed) return;
+		this.#revision += 1;
+		for (const subscriber of this.#subscribers) {
+			for (const topic of subscriber.topics) subscriber.pending.add(topic);
 			if (subscriber.pending.size > 0) {
 				subscriber.wake?.();
 				subscriber.wake = null;
@@ -84,6 +105,7 @@ export class LiveUpdateBus {
 			subscriber.wake = null;
 		}
 		this.#subscribers.clear();
+		this.#invalidationListeners.clear();
 	}
 
 	subscriberCount(topic?: LiveUpdateTopic): number {

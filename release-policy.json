@@ -1,0 +1,5 @@
+{
+	"migrationCompatibility": "compatible",
+	"migrationFingerprint": "2d2a1e73b71633b7460bff318c7fee16be6430ef04f00b780075c4b0ff893562",
+	"reviewNotes": "Existing deployed migration set; no new schema changes introduced by deployment tooling. Review compatibility against the active release before each new migration."
+}

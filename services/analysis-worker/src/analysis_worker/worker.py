@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import threading
 import time
 from datetime import timedelta
 from pathlib import Path
@@ -8,6 +9,11 @@ from pathlib import Path
 from hatchet_sdk import Context, Hatchet
 from pydantic import BaseModel, ConfigDict, Field
 
+from analysis_worker.lifecycle import (
+    drain_reconciliation_on_shutdown,
+    finish_reconciliation,
+    run_reconciliation,
+)
 from analysis_worker.persist import (
     cleanup_expired_exploratory_runs,
     list_eligible_exploratory_runs,
@@ -112,8 +118,11 @@ def process_conversation_exploratory_run(
     )
 
 
-def reconcile_once() -> None:
+def reconcile_once(stop: threading.Event | None = None) -> None:
+    stop = stop or threading.Event()
     for pending in list_eligible_windows():
+        if stop.is_set():
+            return
         if not pending.get("window_id"):
             continue
         result = process_window(
@@ -124,6 +133,8 @@ def reconcile_once() -> None:
         )
         print(f"reconciled {pending['window_id']}: {result.get('status')}")
     for pending in list_eligible_report_windows():
+        if stop.is_set():
+            return
         if not pending.get("window_id"):
             continue
         result = process_report_window(
@@ -135,6 +146,8 @@ def reconcile_once() -> None:
         )
         print(f"reconciled report {pending['window_id']}: {result.get('status')}")
     for pending in list_eligible_exploratory_runs():
+        if stop.is_set():
+            return
         result = process_exploratory_run(
             run_id=pending["run_id"],
             hatchet_run_id=pending.get("hatchet_run_id"),
@@ -149,24 +162,20 @@ def main() -> None:
     )
     print("Python analysis worker listening for conversation analysis workflows")
 
-    def _reconcile() -> None:
-        cleanup_due_at = 0.0
-        while True:
-            try:
-                reconcile_once()
-                if time.monotonic() >= cleanup_due_at:
-                    deleted = cleanup_expired_exploratory_runs()
-                    if deleted:
-                        print(f"cleaned up {deleted} expired exploratory analysis runs")
-                    cleanup_due_at = time.monotonic() + 60
-            except Exception as error:  # noqa: BLE001
-                print(f"analysis reconciliation failed: {error}")
-            time.sleep(1)
-
-    import threading
-
-    threading.Thread(target=_reconcile, name="analysis-reconcile", daemon=True).start()
-    worker.start()
+    stop = threading.Event()
+    reconciliation = threading.Thread(
+        target=run_reconciliation,
+        args=(stop, reconcile_once, cleanup_expired_exploratory_runs),
+        kwargs={"monotonic": time.monotonic},
+        name="analysis-reconcile",
+        daemon=False,
+    )
+    with drain_reconciliation_on_shutdown(stop):
+        reconciliation.start()
+        try:
+            worker.start()
+        finally:
+            finish_reconciliation(stop, reconciliation)
 
 
 if __name__ == "__main__":

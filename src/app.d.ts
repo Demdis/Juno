@@ -22,6 +22,7 @@ declare global {
 			CLOUDFLARE_ACCESS_TEAM_DOMAIN?: string;
 			CONTROL_DATABASE_URL?: string;
 			ORGANIZATION_DATABASE_URL?: string;
+			JUNO_LIVE_UPDATES?: 'local' | 'postgres';
 			HATCHET_CLIENT_TOKEN?: string;
 			HATCHET_SERVER_URL?: string;
 			HATCHET_CLIENT_HOST_PORT?: string;
