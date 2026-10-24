@@ -33,3 +33,13 @@ TYPESAFE_API_KEY=""
 # Optional overrides; defaults are https://api.typesafe.ai and jev-latest.
 TYPESAFE_API_URL=""
 TYPESAFE_MODEL=""
+# `pnpm db:setup`: auto prefers internal when R2 credentials are configured; otherwise demo.
+# Use internal to require private data, or demo to opt out. Setup saves its resolved choice here.
+JUNO_DEV_DATASET="auto"
+# Private development dataset download (also available explicitly with `pnpm db:setup:internal`).
+# Use the account S3 API endpoint for the bucket's jurisdiction, without a bucket/object path.
+# Object: s3://juno-dev-datasets/juno-internal-dataset-v3.tar.gz
+# Prefer Amp project secrets. Only Object Read access to this bucket is required.
+R2_URL=""
+R2_ACCESS_KEY_ID=""
+R2_SECRET_ACCESS_KEY=""

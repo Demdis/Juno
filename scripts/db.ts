@@ -1,7 +1,13 @@
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
+import {
+	downloadInternalDataset,
+	resolveDevelopmentDataset,
+	setupInternalDataset
+} from './db-internal';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -74,6 +80,65 @@ if (command === 'up') {
 	}
 } else if (command === 'down') {
 	await run('docker', ['compose', 'down'], env);
+} else if (command === 'setup' || command === 'setup-internal') {
+	const args = process.argv.slice(3);
+	if (
+		args.length &&
+		(command !== 'setup-internal' || args.length !== 2 || args[0] !== '--dataset')
+	) {
+		throw new Error('Usage: pnpm db:setup:internal [--dataset <archive.tar.gz|directory>]');
+	}
+	const selected = resolveDevelopmentDataset(
+		command === 'setup-internal' ? { ...env, JUNO_DEV_DATASET: 'internal' } : env
+	);
+	const databaseEnv = {
+		...env,
+		CONTROL_DATABASE_URL: selected.controlUrl,
+		ORGANIZATION_DATABASE_URL: selected.organizationUrl
+	};
+	console.log(`[juno setup] using ${selected.mode} dataset`);
+	if (selected.mode === 'internal') {
+		// Download before touching databases. An unavailable private export must not fall back to demo.
+		const datasetPath =
+			args[1] ??
+			(await downloadInternalDataset({
+				env,
+				path: resolve(root, '.dev/datasets/internal.tar.gz'),
+				bucket: 'juno-dev-datasets',
+				key: 'juno-internal-dataset-v3.tar.gz',
+				expectedSha256: 'e6c064c75ee94995ef01c35d39c14b53150f70f70de47570045851b3aee2dfc6'
+			}));
+		await run('docker', ['compose', 'up', '-d', '--wait', 'postgres'], databaseEnv);
+		await setupInternalDataset({ datasetPath, ...selected });
+	} else {
+		await run('docker', ['compose', 'up', '-d', '--wait', 'postgres'], databaseEnv);
+		await run('pnpm', ['exec', 'tsx', 'scripts/db.ts', 'migrate'], databaseEnv);
+		await run('pnpm', ['exec', 'tsx', 'scripts/db.ts', 'seed'], databaseEnv);
+	}
+	// Save only after success. Re-read to preserve other settings edited during setup.
+	const configPath = resolve(root, '.dev.vars');
+	let config = existsSync(configPath) ? readFileSync(configPath, 'utf8') : '';
+	for (const [key, value] of Object.entries({
+		CONTROL_DATABASE_URL: selected.controlUrl,
+		ORGANIZATION_DATABASE_URL: selected.organizationUrl,
+		JUNO_DEV_DATASET: selected.mode
+	})) {
+		const line = `${key}=${JSON.stringify(value)}`;
+		const pattern = new RegExp(`^${key}\\s*=.*$`, 'gm');
+		config = pattern.test(config)
+			? config.replace(pattern, () => line)
+			: `${config.trimEnd()}\n${line}\n`;
+	}
+	const temporaryPath = `${configPath}.${randomUUID()}.tmp`;
+	try {
+		writeFileSync(temporaryPath, config, { mode: 0o600, flag: 'wx' });
+		renameSync(temporaryPath, configPath);
+	} finally {
+		rmSync(temporaryPath, { force: true });
+	}
+	console.log(
+		`[juno setup] saved ${selected.mode} database selection in .dev.vars; restart the app if running`
+	);
 } else if (command === 'migrate') {
 	const controlUrl = requireUrl(env, 'CONTROL_DATABASE_URL');
 	const organizationUrl = requireUrl(env, 'ORGANIZATION_DATABASE_URL');
@@ -97,5 +162,7 @@ if (command === 'up') {
 		await organization.end();
 	}
 } else {
-	throw new Error('Usage: tsx scripts/db.ts <up [--postgres-only]|down|migrate|seed>');
+	throw new Error(
+		'Usage: tsx scripts/db.ts <up [--postgres-only]|down|migrate|seed|setup|setup-internal [--dataset <path>]>'
+	);
 }

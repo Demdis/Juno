@@ -13,16 +13,113 @@ initialize the application databases, and install the browsers used by Playwrigh
 corepack enable
 pnpm install
 cp .dev.vars.example .dev.vars
-pnpm db:setup:local
+pnpm db:setup
 pnpm exec playwright install chromium
 pnpm exec agent-browser install
 ```
 
-`pnpm db:setup:local` starts only Postgres, applies both database migrations, and loads demo users and
-conversation fixtures. It is safe to rerun: it does not drop databases or delete votes, but it
-reapplies fixture-owned demo content. Use `pnpm db:up --postgres-only` to restart Postgres without
-migrating or reseeding, or `pnpm db:seed:local:conversation` to reload just the fixtures. Hatchet and
-the Python analysis worker are opt-in so ordinary UI and authentication work starts faster.
+`pnpm db:setup` starts only Postgres and prepares the selected development dataset:
+
+- The default `JUNO_DEV_DATASET=auto` prefers **internal data** when R2 credentials are configured.
+  Public contributors without credentials get synthetic **demo data** instead.
+- Set `JUNO_DEV_DATASET=internal` or `demo` to choose explicitly. Partial credentials and failed
+  internal downloads are errors, never a reason to silently fall back to demo.
+- Successful setup saves the selected mode and database URLs in ignored `.dev.vars` so the app
+  uses the same databases. It remembers internal mode even when credentials are later unavailable.
+- `pnpm db:setup:internal` forces internal; `pnpm db:setup:local` explicitly selects demo. With
+  standard database names, the two modes use separate pairs and switching never overwrites them.
+  Custom database names are preserved; configure separate custom pairs when switching modes.
+
+Internal reruns migrate only; demo reruns reapply fixture-owned content without dropping databases
+or deleting votes. Use `pnpm db:up --postgres-only` to restart Postgres without migrating or
+reseeding, or `pnpm db:seed:local:conversation` to reload fixtures **only on demo databases**.
+Hatchet and the Python analysis worker are opt-in so ordinary UI and authentication work starts faster.
+
+### Private internal dataset
+
+`pnpm db:setup:internal` downloads a pinned private export from R2, restores it into local Postgres,
+and applies this checkout's migrations. It reads this private S3 object:
+
+- Bucket: `juno-dev-datasets`
+- Object: `juno-internal-dataset-v3.tar.gz`
+- SHA-256: `e6c064c75ee94995ef01c35d39c14b53150f70f70de47570045851b3aee2dfc6`
+
+Provide these values through Amp project secrets or your ignored `.dev.vars`; process environment
+values take precedence:
+
+- `R2_URL`: the account's S3 API endpoint, without a bucket or object path. Use the endpoint for the
+  bucket's jurisdiction, for example `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com` for EU buckets.
+- `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`: S3 credentials with **Object Read** access to this
+  bucket. No upload, delete, or bucket-listing permission is needed. Keep the bucket private.
+
+The command caches the verified archive under ignored `.dev/datasets/internal.tar.gz` with
+owner-only permissions. Repeat runs reuse a matching cache without network access or credentials.
+A missing, outdated, or corrupt cache triggers a download; the old file is replaced atomically only
+after the new bytes match the pinned checksum. Failed downloads leave the database and existing
+cache untouched. `--dataset <archive-or-directory>` bypasses R2 for an already-downloaded export;
+its manifest checksums and migration history are still validated. Never commit archives, extracted
+rows, or credentials.
+
+The bucket, object key, and checksum are pinned in `scripts/db.ts`. For a new dataset version, upload
+under a new versioned object key and update those values together. Do not silently replace v3 with
+different contents. HTTP 403 means access was denied: check credential scope, account, endpoint
+jurisdiction, and the bucket/object location before retrying. SDK credential metadata and response
+bodies are intentionally omitted from errors.
+
+Internal setup automatically selects these databases when starting from the example's demo URLs,
+leaving existing demo data intact, and saves the new URLs in `.dev.vars` after success:
+
+```dotenv
+CONTROL_DATABASE_URL="postgres://juno:juno@127.0.0.1:5432/juno_internal_control"
+ORGANIZATION_DATABASE_URL="postgres://juno:juno@127.0.0.1:5432/juno_internal_organization"
+```
+
+```sh
+pnpm db:setup:internal
+# Or use a download stored elsewhere:
+pnpm db:setup:internal --dataset /path/to/internal.tar.gz
+```
+
+The command starts only local Compose Postgres and creates the target databases if missing. The
+local database role must be able to create databases and own the imported tables. It refuses remote
+URLs, URL query parameters, system databases, and populated targets without a matching import
+receipt. It never resets databases or merges a fresh restore into existing data; normal migration
+SQL still runs. Restart the web service after changing database URLs. Imported users have no
+password credentials; use `/__dev/users` to sign in.
+
+Start the app with `pnpm dev` (or the orb's supervised service). The dev launcher passes the selected
+URLs to Wrangler's local Hyperdrive bindings, which otherwise take precedence over the URLs in
+`.dev.vars` and still point at demo databases. Explicit
+`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING>` environment overrides remain authoritative.
+
+**Migration order matters:** the export contains JSONL data and migration hashes, not a SQL dump.
+The importer verifies file checksums and checks that each exported migration history is an exact
+prefix of the checked-in history. It rebuilds that historical schema using repository migrations,
+loads the data, revalidates foreign keys and logical cross-database references, then runs all
+remaining migrations through Drizzle. Exported schema metadata and extraction scripts are never
+executed. An export newer than the checkout, or a rewritten historical migration, is rejected.
+
+After pulling new code, rerun `pnpm db:setup:internal`: matching import receipts mean **migrate only**,
+so local edits and sessions survive. `pnpm db:migrate:local` also applies pending migrations without
+reading the archive. Keep historical migrations immutable and append new migrations normally;
+there is no need to refresh the dataset for every schema change or migrate a shared remote copy.
+For a different dataset, choose a new empty database pair. If an initial restore fails after schema
+creation, use another empty pair rather than merging into the partial restore. The two databases
+are not one atomic transaction; a failed later migration can be fixed and retried normally.
+
+The export omits credentials, analysis outputs, and queued work. The importer allows only the
+selected non-authentication tables and does not seed public demo data or dispatch analysis. Sparse
+vote/input versions, participant versions, and display-number high-water marks are retained rather
+than treated as row counts. Existing votes remain usable; analysis must be explicitly recomputed
+locally when needed. Private conversation data and real identities remain private.
+
+The migration regression tests use synthetic data and disposable databases. Run them against local
+Postgres with:
+
+```sh
+JUNO_INTERNAL_TEST_POSTGRES_URL=postgres://juno:juno@127.0.0.1:5432/postgres \
+  pnpm test --project server scripts/db-internal.spec.ts
+```
 
 `agent-browser` is a pinned development dependency and should be run through `./dev-cli`, not a
 separately installed global version. `.dev.vars` contains local Worker configuration and secrets and
@@ -109,7 +206,11 @@ amp orb services ensure
 ```
 
 Fresh orbs run `.agents/setup` automatically: it installs dependencies and browsers, creates
-`.dev.vars` from the example with a random auth secret if missing, and runs `pnpm db:setup:local`.
+`.dev.vars` from the example with a random auth secret if missing, and runs `pnpm db:setup`.
+Our credentialed Amp setup therefore uses internal conversations, organizations, users, and votes;
+public checkouts without credentials use demo fixtures. Internal project snapshots can contain the
+private archive and restored databases: restrict access to trusted project members, and never
+publish or share those snapshots as public demo environments.
 It also compiles generated translation modules so checks work before starting Vite.
 `.agents/resume` ensures Postgres is running after activation or wake without reinstalling,
 migrating, reseeding, or waiting for Hatchet. To repair an orb whose initial setup failed, run
@@ -117,19 +218,20 @@ migrating, reseeding, or waiting for Hatchet. To repair an orb whose initial set
 `amp orb services ensure`. These hooks require a working Docker daemon with Compose, as provided by
 the Juno orb environment.
 
-The seeded public discussions work without an account:
+In demo mode, these seeded public discussions work without an account:
 
 - `/o/demo/c/media-and-democracy`
 - `/o/demo/c/multilingual-public-life`
 - `/o/demo/c/complete-voting-showcase`
 
-The default setup seeds two verified users: `admin@juno.test` (platform admin and demo organization
+Demo setup seeds two verified users: `admin@juno.test` (platform admin and demo organization
 owner) and `participant@juno.test` (demo organization participant). Open `/__dev/users` and click
 **Sign in as user** on either account; no password or email delivery is needed. For agent-driven
 testing, use `./dev-cli auth login --email admin@juno.test`. Reseeding does not reset their roles or
 sessions. These accounts have no password credentials and must never be seeded into deployed data.
 
-Vote history and computed analysis are not seeded by default. Clustering additionally requires
+Demo vote history and computed analysis are not seeded by default. Internal mode retains exported
+votes but does not restore computed analysis. Clustering additionally requires
 `pnpm db:up` and `pnpm analysis:worker`; load sample votes with `pnpm db:seed:local:analysis` only
 after starting that worker and the web server.
 

@@ -46,8 +46,8 @@ writeFileSync('.dev.vars', contents, { mode: 0o600, flag: 'wx' });
 NODE
 fi
 
-echo '[juno setup] starting Postgres, migrating, and seeding demo users and conversations'
-pnpm db:setup:local
+echo '[juno setup] starting Postgres and preparing the selected development dataset'
+pnpm db:setup
 
 echo '[juno setup] ensuring Playwright Chromium is available'
 pnpm exec playwright install chromium

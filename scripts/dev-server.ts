@@ -1,6 +1,15 @@
 import { spawn } from 'node:child_process';
-import { appendFileSync, chmodSync, existsSync, mkdirSync, renameSync, statSync } from 'node:fs';
+import {
+	appendFileSync,
+	chmodSync,
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	renameSync,
+	statSync
+} from 'node:fs';
 import { join, resolve } from 'node:path';
+import { parseEnv } from 'node:util';
 
 const rootDir = resolve(import.meta.dirname, '..');
 const devDir = join(rootDir, '.dev');
@@ -63,9 +72,18 @@ function capture(
 const viteArgs = process.argv.slice(2);
 if (viteArgs[0] === '--') viteArgs.shift();
 
+// Wrangler's Hyperdrive bindings otherwise override DATABASE_URL with hardcoded demo targets.
+const varsPath = join(rootDir, '.dev.vars');
+const devVars = existsSync(varsPath) ? parseEnv(readFileSync(varsPath, 'utf8')) : {};
+const env = { ...process.env };
+for (const kind of ['CONTROL', 'ORGANIZATION']) {
+	const url = env[`${kind}_DATABASE_URL`] ?? devVars[`${kind}_DATABASE_URL`];
+	if (url) env[`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_${kind}_HYPERDRIVE`] ??= url;
+}
+
 const child = spawn('pnpm', ['exec', 'vite', 'dev', ...viteArgs], {
 	cwd: rootDir,
-	env: process.env,
+	env,
 	stdio: ['inherit', 'pipe', 'pipe']
 });
 
