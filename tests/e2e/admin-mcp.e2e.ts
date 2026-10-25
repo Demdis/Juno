@@ -314,6 +314,23 @@ test('SDK inspection separates current valid voters, canonical clusters and null
 				currently_unclustered_voters: 1
 			}
 		]);
+		// A two-step alias contributes another valid vote but not another voter or source.
+		await db`insert into participant (id, organization_id, status, merged_into_id) values (${id + 'middle'}, ${id}, 'merged', ${id + 'b'})`;
+		await db`insert into participant (id, organization_id, status, merged_into_id) values (${id + 'alias'}, ${id}, 'merged', ${id + 'middle'})`;
+		await db`insert into conversation_participant_attribution (organization_id, conversation_id, participant_id, source_id) values (${id}, ${conv}, ${id + 'alias'}, null)`;
+		await db`insert into vote (id, organization_id, conversation_id, participant_id, statement_id, value, vote_version, idempotency_key) values (${id + 'v7'}, ${id}, ${conv}, ${id + 'alias'}, ${id + 's2'}, 'skip', 7, ${id + 'v7'})`;
+		const merged = await inspect({
+			resource: 'diagnostics',
+			organizationSlug: id,
+			conversationSlug: 'fixture'
+		});
+		expect(merged.current).toMatchObject({
+			ledger_votes: 7,
+			valid_votes: 6,
+			invalidated_votes: 1,
+			valid_voters: 4
+		});
+		expect(merged.firstTouch.rows).toEqual(result.firstTouch.rows);
 		expect(
 			await inspect({ resource: 'diagnostics', organizationSlug: id, conversationSlug: 'missing' })
 		).toEqual({ code: 'conversation_not_found' });

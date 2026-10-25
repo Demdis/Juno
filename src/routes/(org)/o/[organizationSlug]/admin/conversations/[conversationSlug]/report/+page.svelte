@@ -44,7 +44,7 @@
 	const clusteredBySource = $derived(
 		new Map(
 			data.sourceClusterSummary.map((row) => [
-				`${row.sourceId}:${row.clusterId}`,
+				JSON.stringify([row.sourceId, row.clusterId]),
 				row.participantCount
 			])
 		)
@@ -62,9 +62,9 @@
 		);
 	const clusterLabel = (cluster: { id: string; label: string }) =>
 		formatClusterLabel(cluster, (id) => m.conversation_cluster_group_label({ id }));
-	const sourceClusterCount = (sourceId: string, clusterId: string) =>
-		clusteredBySource.get(`${sourceId}:${clusterId}`) ?? 0;
-	const sourceClusteredTotal = (sourceId: string) =>
+	const sourceClusterCount = (sourceId: string | null, clusterId: string) =>
+		clusteredBySource.get(JSON.stringify([sourceId, clusterId])) ?? 0;
+	const sourceClusteredTotal = (sourceId: string | null) =>
 		data.report?.clusters.reduce(
 			(total, cluster) => total + sourceClusterCount(sourceId, cluster.id),
 			0
@@ -138,17 +138,17 @@
 			>
 				<Card.Root>
 					<Card.Header class="pb-2">
-						<Card.Description>{m.conversation_admin_analysis_participants()}</Card.Description>
+						<Card.Description>{m.conversation_admin_analysis_current_voters()}</Card.Description>
 					</Card.Header>
 					<Card.Content>
 						<p class="text-3xl font-semibold tabular-nums">
-							{formatNumber(data.report.summary.participantCount)}
+							{formatNumber(data.conversation.participantCount)}
 						</p>
 					</Card.Content>
 				</Card.Root>
 				<Card.Root>
 					<Card.Header class="pb-2">
-						<Card.Description>{m.conversation_admin_analysis_clustered()}</Card.Description>
+						<Card.Description>{m.conversation_admin_analysis_included()}</Card.Description>
 					</Card.Header>
 					<Card.Content>
 						<p class="text-3xl font-semibold tabular-nums">
@@ -178,7 +178,7 @@
 				</Card.Root>
 				<Card.Root>
 					<Card.Header class="pb-2">
-						<Card.Description>{m.conversation_admin_analysis_votes()}</Card.Description>
+						<Card.Description>{m.conversation_admin_analysis_analyzed_votes()}</Card.Description>
 					</Card.Header>
 					<Card.Content>
 						<p class="text-3xl font-semibold tabular-nums">
@@ -209,6 +209,9 @@
 					</Card.Content>
 				</Card.Root>
 			</section>
+			<p class="mt-3 max-w-3xl text-sm text-muted-foreground">
+				{m.conversation_admin_analysis_population_help()}
+			</p>
 
 			<Card.Root class="mt-6">
 				<Card.Header>
@@ -245,7 +248,7 @@
 											>{m.conversation_admin_analysis_statements()}</Table.Head
 										>
 										<Table.Head class="text-right"
-											>{m.conversation_admin_analysis_clustered()}</Table.Head
+											>{m.conversation_admin_analysis_included()}</Table.Head
 										>
 										{#each data.report.clusters as cluster (cluster.id)}
 											<Table.Head class="whitespace-nowrap text-right"
@@ -260,14 +263,22 @@
 											<Table.Cell>
 												<div class="flex min-w-44 items-center gap-2">
 													<div>
-														<p class="font-medium">{source.name}</p>
-														<code class="text-xs text-muted-foreground">{source.slug}</code>
+														<p class="font-medium">
+															{source.sourceId === null
+																? m.conversation_admin_analysis_without_source()
+																: source.name}
+														</p>
+														{#if source.sourceId !== null}
+															<code class="text-xs text-muted-foreground">{source.slug}</code>
+														{/if}
 													</div>
-													<Badge variant={source.status === 'active' ? 'default' : 'secondary'}>
-														{source.status === 'active'
-															? m.organization_sources_active()
-															: m.organization_sources_disabled()}
-													</Badge>
+													{#if source.sourceId !== null}
+														<Badge variant={source.status === 'active' ? 'default' : 'secondary'}>
+															{source.status === 'active'
+																? m.organization_sources_active()
+																: m.organization_sources_disabled()}
+														</Badge>
+													{/if}
 												</div>
 											</Table.Cell>
 											<Table.Cell class="text-right tabular-nums"

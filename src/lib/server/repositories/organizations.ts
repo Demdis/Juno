@@ -25,23 +25,21 @@ import {
 import type { ControlDb } from '$lib/server/db/control/client';
 import { member, organization, user } from '$lib/server/db/control/schema';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
+import { conversationParticipationCtes } from './conversation-participation';
 import type {
 	OrganizationEventRetentionClass,
 	OrganizationEventType,
 	OrganizationEventVisibility
 } from '$lib/server/db/organization/events.schema';
 import {
-	clusterResultParticipants,
 	conversationAccessGrants,
 	conversationAnalysisPublications,
 	conversationCardSubmissions,
 	conversationFlowCards,
-	conversationParticipantAttributions,
 	metadataAnswers,
 	conversationSurfaceContent,
 	conversations,
 	organizationEvents,
-	organizationSources,
 	participants,
 	statements,
 	statementModerationAssessments,
@@ -703,19 +701,10 @@ export const createOrganizationsRepository = (
 							isNull(voteInvalidations.voteId)
 						)
 					),
-				organizationDatabase
-					.select({
-						total: sql<number>`count(distinct ${votes.participantId})`
-					})
-					.from(votes)
-					.leftJoin(voteInvalidations, eq(voteInvalidations.voteId, votes.id))
-					.where(
-						and(
-							eq(votes.organizationId, organizationId),
-							eq(votes.conversationId, conversation.id),
-							isNull(voteInvalidations.voteId)
-						)
-					),
+				organizationDatabase.execute<{ total: number }>(sql`
+					${conversationParticipationCtes(organizationId, conversation.id)}
+					select count(distinct canonical_id)::int as total from valid_votes
+				`),
 				organizationDatabase
 					.select({
 						surface: conversationSurfaceContent.surface,
@@ -762,23 +751,7 @@ export const createOrganizationsRepository = (
 		await authorization.requireConversationPermission(organizationId, conversationId, {
 			analysis: ['read']
 		});
-		// Clustering membership comes from the active published analysis result. A participant
-		// without a row in that result is "unclustered"; the flag is applied to the whole history.
-		const activePublication = and(
-			eq(conversationAnalysisPublications.organizationId, votes.organizationId),
-			eq(conversationAnalysisPublications.conversationId, votes.conversationId)
-		);
-		const activeClusterMembership = and(
-			eq(clusterResultParticipants.organizationId, votes.organizationId),
-			eq(clusterResultParticipants.conversationId, votes.conversationId),
-			eq(clusterResultParticipants.resultId, conversationAnalysisPublications.activeResultId),
-			eq(clusterResultParticipants.participantId, votes.participantId)
-		);
-		const validConversationVotes = and(
-			eq(votes.organizationId, organizationId),
-			eq(votes.conversationId, conversationId),
-			isNull(voteInvalidations.voteId)
-		);
+		const participation = conversationParticipationCtes(organizationId, conversationId);
 		const [statementRows, voteRows, participantRows, publicationRows] = await Promise.all([
 			organizationDatabase
 				.select({ createdAt: statements.createdAt })
@@ -790,29 +763,19 @@ export const createOrganizationsRepository = (
 					)
 				)
 				.orderBy(asc(statements.createdAt), asc(statements.id)),
-			organizationDatabase
-				.select({
-					castAt: votes.castAt,
-					clustered: sql<boolean>`${clusterResultParticipants.participantId} is not null`
-				})
-				.from(votes)
-				.leftJoin(voteInvalidations, eq(voteInvalidations.voteId, votes.id))
-				.leftJoin(conversationAnalysisPublications, activePublication)
-				.leftJoin(clusterResultParticipants, activeClusterMembership)
-				.where(validConversationVotes)
-				.orderBy(asc(votes.castAt), asc(votes.id)),
-			organizationDatabase
-				.select({
-					firstSubmittedAt: sql<number>`min(${votes.castAt})`,
-					clustered: sql<boolean>`bool_or(${clusterResultParticipants.participantId} is not null)`
-				})
-				.from(votes)
-				.leftJoin(voteInvalidations, eq(voteInvalidations.voteId, votes.id))
-				.leftJoin(conversationAnalysisPublications, activePublication)
-				.leftJoin(clusterResultParticipants, activeClusterMembership)
-				.where(validConversationVotes)
-				.groupBy(votes.participantId)
-				.orderBy(sql`min(${votes.castAt})`),
+			organizationDatabase.execute<{ castAt: number; clustered: boolean }>(sql`
+				${participation}
+				select v.cast_at as "castAt", exists (
+					select 1 from published_participants c where c.canonical_id = v.canonical_id
+				) as clustered from valid_votes v order by v.cast_at, v.id
+			`),
+			organizationDatabase.execute<{ firstSubmittedAt: number; clustered: boolean }>(sql`
+				${participation}
+				select min(v.cast_at) as "firstSubmittedAt", exists (
+					select 1 from published_participants c where c.canonical_id = v.canonical_id
+				) as clustered from valid_votes v
+				group by v.canonical_id order by min(v.cast_at)
+			`),
 			organizationDatabase
 				.select({ activeResultId: conversationAnalysisPublications.activeResultId })
 				.from(conversationAnalysisPublications)
@@ -828,7 +791,10 @@ export const createOrganizationsRepository = (
 		return {
 			clusteringPublished: publicationRows.length > 0,
 			statementCreatedAt: statementRows.map((statement) => statement.createdAt),
-			votes: voteRows.map((vote) => ({ castAt: vote.castAt, clustered: Boolean(vote.clustered) })),
+			votes: voteRows.map((vote) => ({
+				castAt: new Date(Number(vote.castAt)),
+				clustered: Boolean(vote.clustered)
+			})),
 			participants: participantRows.map((participant) => ({
 				firstSubmittedAt: new Date(Number(participant.firstSubmittedAt)),
 				clustered: Boolean(participant.clustered)
@@ -836,152 +802,70 @@ export const createOrganizationsRepository = (
 		};
 	},
 
-	async listConversationSourceSummary(organizationId: string, conversationId: string) {
+	async listConversationSourceSummary(
+		organizationId: string,
+		conversationId: string,
+		resultId?: string
+	) {
 		await Promise.all([
 			authorization.require(organizationId, { source: ['read'] }),
 			authorization.requireConversationPermission(organizationId, conversationId, {
 				analysis: ['read']
 			})
 		]);
-		return organizationDatabase
-			.select({
-				sourceId: organizationSources.id,
-				name: organizationSources.name,
-				slug: organizationSources.slug,
-				status: organizationSources.status,
-				arrivedParticipants: sql<number>`count(distinct coalesce(${participants.mergedIntoId}, ${participants.id}))::int`,
-				newParticipants: sql<number>`count(distinct coalesce(${participants.mergedIntoId}, ${participants.id})) filter (where ${conversationParticipantAttributions.participantCreated})::int`,
-				votingParticipants: sql<number>`count(distinct coalesce(${participants.mergedIntoId}, ${participants.id})) filter (where ${votes.id} is not null and ${voteInvalidations.voteId} is null)::int`,
-				validVotes: sql<number>`count(distinct ${votes.id}) filter (where ${voteInvalidations.voteId} is null)::int`,
-				submittedStatements: sql<number>`count(distinct ${statements.id})::int`
-			})
-			.from(conversationParticipantAttributions)
-			.innerJoin(
-				organizationSources,
-				and(
-					eq(
-						organizationSources.organizationId,
-						conversationParticipantAttributions.organizationId
-					),
-					eq(organizationSources.id, conversationParticipantAttributions.sourceId)
-				)
-			)
-			.innerJoin(
-				participants,
-				and(
-					eq(participants.organizationId, conversationParticipantAttributions.organizationId),
-					eq(participants.id, conversationParticipantAttributions.participantId)
-				)
-			)
-			.leftJoin(
-				votes,
-				and(
-					eq(votes.organizationId, conversationParticipantAttributions.organizationId),
-					eq(votes.conversationId, conversationParticipantAttributions.conversationId),
-					eq(votes.participantId, conversationParticipantAttributions.participantId)
-				)
-			)
-			.leftJoin(
-				voteInvalidations,
-				and(
-					eq(voteInvalidations.organizationId, votes.organizationId),
-					eq(voteInvalidations.conversationId, votes.conversationId),
-					eq(voteInvalidations.voteId, votes.id)
-				)
-			)
-			.leftJoin(
-				statements,
-				and(
-					eq(statements.organizationId, conversationParticipantAttributions.organizationId),
-					eq(statements.conversationId, conversationParticipantAttributions.conversationId),
-					eq(statements.sourceId, conversationParticipantAttributions.sourceId)
-				)
-			)
-			.where(
-				and(
-					eq(conversationParticipantAttributions.organizationId, organizationId),
-					eq(conversationParticipantAttributions.conversationId, conversationId)
-				)
-			)
-			.groupBy(
-				organizationSources.id,
-				organizationSources.name,
-				organizationSources.slug,
-				organizationSources.status
-			)
-			.having(
-				sql`count(distinct ${votes.id}) filter (where ${voteInvalidations.voteId} is null) > 0`
-			)
-			.orderBy(
-				desc(sql`count(distinct ${votes.id}) filter (where ${voteInvalidations.voteId} is null)`),
-				asc(organizationSources.name),
-				asc(organizationSources.id)
-			);
+		return organizationDatabase.execute<{
+			sourceId: string | null;
+			name: string | null;
+			slug: string | null;
+			status: 'active' | 'disabled' | null;
+			arrivedParticipants: number;
+			newParticipants: number;
+			votingParticipants: number;
+			validVotes: number;
+			submittedStatements: number;
+		}>(sql`
+			${conversationParticipationCtes(organizationId, conversationId, resultId)}
+			select a.source_id as "sourceId", s.name, s.slug, s.status,
+				count(distinct people.canonical_id)::int as "arrivedParticipants",
+				count(distinct people.canonical_id) filter (where a.participant_created)::int as "newParticipants",
+				count(distinct v.canonical_id)::int as "votingParticipants",
+				count(distinct v.id)::int as "validVotes",
+				(select count(*)::int from statement st
+				 where st.organization_id = ${organizationId} and st.conversation_id = ${conversationId}
+					and st.source_id is not distinct from a.source_id) as "submittedStatements"
+			from conversation_people people
+			left join first_touch a on a.canonical_id = people.canonical_id
+			left join organization_source s on s.organization_id = ${organizationId} and s.id = a.source_id
+			left join valid_votes v on v.canonical_id = people.canonical_id
+			left join published_participants c on c.canonical_id = people.canonical_id
+			group by a.source_id, s.name, s.slug, s.status
+			having count(v.id) > 0 or count(c.participant_id) > 0
+			order by count(distinct v.id) desc, s.name, a.source_id
+		`);
 	},
 
-	async listConversationSourceClusterSummary(organizationId: string, conversationId: string) {
+	async listConversationSourceClusterSummary(
+		organizationId: string,
+		conversationId: string,
+		resultId?: string
+	) {
 		await Promise.all([
 			authorization.require(organizationId, { source: ['read'] }),
 			authorization.requireConversationPermission(organizationId, conversationId, {
 				analysis: ['read']
 			})
 		]);
-		return organizationDatabase
-			.select({
-				sourceId: organizationSources.id,
-				clusterId: clusterResultParticipants.clusterId,
-				participantCount: sql<number>`count(distinct ${clusterResultParticipants.participantId})::int`
-			})
-			.from(conversationParticipantAttributions)
-			.innerJoin(
-				organizationSources,
-				and(
-					eq(
-						organizationSources.organizationId,
-						conversationParticipantAttributions.organizationId
-					),
-					eq(organizationSources.id, conversationParticipantAttributions.sourceId)
-				)
-			)
-			.innerJoin(
-				conversationAnalysisPublications,
-				and(
-					eq(
-						conversationAnalysisPublications.organizationId,
-						conversationParticipantAttributions.organizationId
-					),
-					eq(
-						conversationAnalysisPublications.conversationId,
-						conversationParticipantAttributions.conversationId
-					)
-				)
-			)
-			.innerJoin(
-				clusterResultParticipants,
-				and(
-					eq(
-						clusterResultParticipants.organizationId,
-						conversationParticipantAttributions.organizationId
-					),
-					eq(
-						clusterResultParticipants.conversationId,
-						conversationParticipantAttributions.conversationId
-					),
-					eq(clusterResultParticipants.resultId, conversationAnalysisPublications.activeResultId),
-					eq(
-						clusterResultParticipants.participantId,
-						conversationParticipantAttributions.participantId
-					)
-				)
-			)
-			.where(
-				and(
-					eq(conversationParticipantAttributions.organizationId, organizationId),
-					eq(conversationParticipantAttributions.conversationId, conversationId)
-				)
-			)
-			.groupBy(organizationSources.id, clusterResultParticipants.clusterId)
-			.orderBy(asc(organizationSources.id), asc(clusterResultParticipants.clusterId));
+		return organizationDatabase.execute<{
+			sourceId: string | null;
+			clusterId: string;
+			participantCount: number;
+		}>(sql`
+			${conversationParticipationCtes(organizationId, conversationId, resultId)}
+			select a.source_id as "sourceId", c.cluster_id as "clusterId",
+				count(distinct c.participant_id)::int as "participantCount"
+			from published_participants c left join first_touch a on a.canonical_id = c.canonical_id
+			group by a.source_id, c.cluster_id order by a.source_id, c.cluster_id
+		`);
 	},
 
 	async listConversationFlowCards(organizationId: string, conversationId: string) {
