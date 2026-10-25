@@ -113,8 +113,9 @@ not cached, and database errors return a fixed code rather than SQL or connectio
 
 ### Reconciling voter discrepancies
 
-- `current.valid_voters` counts distinct vote participant IDs with at least one **currently valid**
-  vote, including skips. Invalidated votes remain in `ledger_votes` but not `valid_votes`.
+- `current.valid_voters` counts canonical participants with at least one **currently valid**
+  vote, including skips, after resolving full merge chains. Invalidated votes remain in
+  `ledger_votes` but not `valid_votes`.
 - `canonicalPublication` follows only `conversation_analysis_publication.active_result_id`, not the
   newest job/result and not an exploratory or saved-report result. Its counts describe a frozen
   input. Compare its `analysis_input_version` and `source_vote_version` to the conversation's
@@ -123,8 +124,10 @@ not cached, and database errors return a fixed code rather than SQL or connectio
   nullable first-entry source. `published_members` includes people who no longer have a valid vote;
   `currently_clustered_voters` is the intersection, not a synonym. A null source with
   `has_first_touch: true` is an unattributed first entry; `false` means no attribution row. Do not
-  silently assign either group to a named source. Voter counts use distinct vote participant IDs
-  like the conversation overview, not the merge-resolved identities used by some source/cohort reads.
+  silently assign either group to a named source. Administration and diagnostics share the same
+  canonical participant and first-touch projection: the surviving account's attribution wins,
+  including an explicit null source; aliases only fill a missing attribution. Frozen publication
+  member counts are preserved even if identities merge after publication.
 - A source's current voters can outnumber its currently clustered voters. Publication populations
   can also lag current voters because of freshness or sparse-input filtering. These numbers alone
   do not establish a bug. First-touch attribution is not the broader provenance union used to

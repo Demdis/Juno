@@ -377,7 +377,7 @@
 	aria-label={m.organization_admin_conversation_summary()}
 >
 	<dl class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-		{#each [{ label: m.organization_admin_table_statements(), value: data.conversation.statementCount }, { label: m.organization_admin_pending_review(), value: data.conversation.pendingStatementCount }, { label: m.organization_admin_votes(), value: data.conversation.voteCount }, { label: m.organization_admin_activity_metric_participants(), value: data.conversation.participantCount }] as counter (counter.label)}
+		{#each [{ label: m.organization_admin_table_statements(), value: data.conversation.statementCount }, { label: m.organization_admin_pending_review(), value: data.conversation.pendingStatementCount }, { label: m.organization_admin_votes(), value: data.conversation.voteCount }, { label: m.conversation_admin_analysis_current_voters(), value: data.conversation.participantCount }] as counter (counter.label)}
 			<div>
 				<dt class="text-xs text-muted-foreground">{counter.label}</dt>
 				<dd class="mt-1 text-xl font-semibold tabular-nums">{formatNumber(counter.value)}</dd>
@@ -813,14 +813,22 @@
 									<Table.Cell>
 										<div class="flex items-center gap-2">
 											<div>
-												<p class="font-medium">{source.name}</p>
-												<code class="text-xs text-muted-foreground">{source.slug}</code>
+												<p class="font-medium">
+													{source.sourceId === null
+														? m.conversation_admin_analysis_without_source()
+														: source.name}
+												</p>
+												{#if source.sourceId !== null}
+													<code class="text-xs text-muted-foreground">{source.slug}</code>
+												{/if}
 											</div>
-											<Badge variant={source.status === 'active' ? 'default' : 'secondary'}>
-												{source.status === 'active'
-													? m.organization_sources_active()
-													: m.organization_sources_disabled()}
-											</Badge>
+											{#if source.sourceId !== null}
+												<Badge variant={source.status === 'active' ? 'default' : 'secondary'}>
+													{source.status === 'active'
+														? m.organization_sources_active()
+														: m.organization_sources_disabled()}
+												</Badge>
+											{/if}
 										</div>
 									</Table.Cell>
 									<Table.Cell class="text-right tabular-nums"

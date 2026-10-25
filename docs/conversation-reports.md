@@ -392,7 +392,11 @@ Keep the existing URL but rename its navigation label from **Report** to **Analy
 - renders analysis statistics separately from the participant-facing report;
 - shows source-attributed arrivals, voters, votes, submitted statements, clustered participants,
   and the participant count in every canonical group when the caller also has `source:read`;
-- omits source rows with no valid votes and orders the remaining rows by valid vote count descending;
+- shows current canonical voters separately from participants and votes included in the latest
+  analysis, explaining that the published map uses that filtered snapshot;
+- includes a "Without recorded source" row for unattributed and legacy missing-attribution
+  participants; omits rows with neither valid votes nor published members and orders the remaining
+  rows by valid vote count descending;
 - renders the unpersonalized participant map, group-defining opinions, consensus, and complete
   statement-level agree/disagree/skip percentages and counts. Each statement row and each
   group/consensus card detail face has its own percentages/vote-counts switch; Analysis starts in
@@ -511,8 +515,11 @@ The following are verification targets. Results of the latest verification are r
   canonical data.
 - Analysis source totals use first-touch attribution and its group columns use only participant
   projections from the same active canonical result.
-- Analysis source rows with zero valid votes are excluded and remaining rows are ordered by valid
-  vote count descending.
+- Overview, activity, source totals and platform diagnostics resolve complete participant merge
+  chains. The surviving account's first touch, including a null source, takes precedence over aliases.
+  Published group cardinalities remain frozen, including members without currently valid votes.
+- Analysis source rows with neither valid votes nor published members are excluded; remaining rows
+  include the no-source population and are ordered by valid vote count descending.
 - Callers without `source:read` can use aggregate Analysis but receive no source rows.
 - Under the existing empty-configuration alias mechanism, advancing the canonical pointer updates
   alias variants without modifying report rows; two such variants render equivalent canonical

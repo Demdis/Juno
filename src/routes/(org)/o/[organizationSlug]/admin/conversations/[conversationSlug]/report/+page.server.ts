@@ -10,13 +10,22 @@ export const load: PageServerLoad = async (event) => {
 		report: ['read']
 	});
 	const configuredLanguages = [conversation.defaultLanguage, ...conversation.additionalLanguages];
-	const [report, sourceSummary, sourceClusterSummary] = await Promise.all([
-		loadPublishedUnpersonalizedPublicReport(event.platform!.env, organization.id, conversation.id),
+	const report = await loadPublishedUnpersonalizedPublicReport(
+		event.platform!.env,
+		organization.id,
+		conversation.id
+	);
+	// Pin source membership to the report we loaded, even if a new result publishes mid-request.
+	const [sourceSummary, sourceClusterSummary] = await Promise.all([
 		permissions.canReadSources
-			? repository.listConversationSourceSummary(organization.id, conversation.id)
+			? repository.listConversationSourceSummary(organization.id, conversation.id, report?.resultId)
 			: Promise.resolve([]),
 		permissions.canReadSources
-			? repository.listConversationSourceClusterSummary(organization.id, conversation.id)
+			? repository.listConversationSourceClusterSummary(
+					organization.id,
+					conversation.id,
+					report?.resultId
+				)
 			: Promise.resolve([])
 	]);
 	return {

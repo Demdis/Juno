@@ -10,6 +10,7 @@ import {
 } from '$lib/server/db/organization/schema';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { conversationParticipationCtes } from './conversation-participation';
 
 export const inspectionInput = z
 	.object({
@@ -268,36 +269,26 @@ export const createPlatformInspectionRepository = (
 				where p.organization_id = ${organizationId} and p.conversation_id = ${conversationId}
 			`);
 				const [current] = await db.execute(sql`
+				${conversationParticipationCtes(organizationId, conversationId)}
 				select count(*)::int as ledger_votes,
-					count(*) filter (where i.vote_id is null)::int as valid_votes,
-					count(*) filter (where i.vote_id is not null)::int as invalidated_votes,
-					count(distinct v.participant_id) filter (where i.vote_id is null)::int as valid_voters,
-					max(v.cast_at) filter (where i.vote_id is null) as last_valid_vote_at
-				from vote v left join vote_invalidation i on i.vote_id = v.id
-				where v.organization_id = ${organizationId} and v.conversation_id = ${conversationId}
+					count(*) filter (where not invalidated)::int as valid_votes,
+					count(*) filter (where invalidated)::int as invalidated_votes,
+					(select count(distinct canonical_id)::int from valid_votes) as valid_voters,
+					max(cast_at) filter (where not invalidated) as last_valid_vote_at
+				from conversation_votes
 			`);
 				const attribution = await db.execute(sql`
-				with voters as (
-					select distinct v.participant_id from vote v left join vote_invalidation i on i.vote_id = v.id
-					where v.organization_id = ${organizationId} and v.conversation_id = ${conversationId} and i.vote_id is null
-				), published as (
-					select c.participant_id from cluster_result_participant c
-					join conversation_analysis_publication p on p.organization_id = c.organization_id
-						and p.conversation_id = c.conversation_id and p.active_result_id = c.result_id
-					where c.organization_id = ${organizationId} and c.conversation_id = ${conversationId}
-				), population as (
-					select participant_id from voters union select participant_id from published
-				)
+				${conversationParticipationCtes(organizationId, conversationId)}
 				select a.source_id, (a.participant_id is not null) as has_first_touch,
-					count(v.participant_id)::int as valid_voters,
-					count(c.participant_id)::int as published_members,
-					count(*) filter (where v.participant_id is not null and c.participant_id is not null)::int as currently_clustered_voters,
-					count(*) filter (where v.participant_id is not null and c.participant_id is null)::int as currently_unclustered_voters
-				from population people
-				left join voters v on v.participant_id = people.participant_id
-				left join published c on c.participant_id = people.participant_id
-				left join conversation_participant_attribution a on a.organization_id = ${organizationId}
-					and a.conversation_id = ${conversationId} and a.participant_id = people.participant_id
+					count(distinct v.canonical_id)::int as valid_voters,
+					count(distinct c.participant_id)::int as published_members,
+					count(distinct v.canonical_id) filter (where c.participant_id is not null)::int as currently_clustered_voters,
+					count(distinct v.canonical_id) filter (where c.participant_id is null)::int as currently_unclustered_voters
+				from conversation_people people
+				left join valid_votes v on v.canonical_id = people.canonical_id
+				left join published_participants c on c.canonical_id = people.canonical_id
+				left join first_touch a on a.canonical_id = people.canonical_id
+				where v.id is not null or c.participant_id is not null
 				group by a.source_id, (a.participant_id is not null)
 				order by a.source_id nulls first, has_first_touch limit ${limit} offset ${offset}
 			`);
@@ -319,7 +310,7 @@ export const createPlatformInspectionRepository = (
 					firstTouch: page(attribution),
 					notes: [
 						'Current voters have at least one non-invalidated vote, including skip. Canonical publication counts describe its frozen input, not current votes.',
-						'Published members include people without current valid votes; currently clustered voters are the intersection of those populations. Voter counts use distinct vote participant IDs, not merge-resolved cohort identities.',
+						'Current voters resolve full participant merge chains, using the same canonical identities and surviving-account first-touch attribution as administration. Published members retain frozen publication cardinality; currently clustered voters count distinct current canonical identities in that publication.',
 						'Cluster membership uses only the active canonical result. Null source with has_first_touch=true means unattributed first entry; false means no attribution row.',
 						'First touch is not all source provenance. Saved reports and exploratory analyses have separate publications and cohorts.'
 					]
