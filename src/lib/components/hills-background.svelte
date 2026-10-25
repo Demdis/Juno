@@ -11,7 +11,7 @@
 		<source srcset={asset('/landscapes/meadow-hills-wide.avif')} type="image/avif" />
 		<source srcset={asset('/landscapes/meadow-hills-wide.webp')} type="image/webp" />
 		<img
-			class="absolute inset-0 h-full w-full object-cover object-center"
+			class="absolute inset-0 h-full w-full object-cover object-center dark:brightness-60 dark:saturate-75"
 			src={asset('/landscapes/meadow-hills-wide.webp')}
 			alt=""
 		/>

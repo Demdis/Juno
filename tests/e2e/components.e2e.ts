@@ -92,3 +92,54 @@ test('question titles stay compact and capped selection instructions fit on mobi
 		).toBeLessThan(1.1);
 	}
 });
+
+test('voting actions keep readable text contrast in light and dark themes', async ({ page }) => {
+	for (const theme of ['light', 'dark']) {
+		await page.goto(
+			`/__dev/components?scenario=voting-buttons&state=default&section=actions&theme=${theme}`
+		);
+		await expect(page.locator('[data-dev-scenario-ready="true"]')).toBeVisible();
+		for (const name of ['Continue', 'Agree', 'Skip', 'Disagree']) {
+			const button = page.getByRole('button', { name, exact: true });
+			for (const hovered of [false, true]) {
+				if (hovered) await button.hover();
+				await expect
+					.poll(async () =>
+						button.evaluate((element) => {
+							const canvas = document.createElement('canvas');
+							canvas.width = 2;
+							canvas.height = 1;
+							const context = canvas.getContext('2d')!;
+							context.fillStyle = 'white';
+							context.fillRect(0, 0, 2, 1);
+							const ancestors: Element[] = [];
+							for (let node: Element | null = element; node; node = node.parentElement) {
+								ancestors.unshift(node);
+							}
+							for (const ancestor of ancestors) {
+								context.fillStyle = getComputedStyle(ancestor).backgroundColor;
+								context.fillRect(0, 0, 1, 1);
+							}
+							context.fillStyle = getComputedStyle(element).color;
+							context.fillRect(1, 0, 1, 1);
+							const pixels = context.getImageData(0, 0, 2, 1).data;
+							function luminance(offset: number) {
+								const channels = [0, 1, 2].map((index) => {
+									const value = pixels[offset + index] / 255;
+									return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+								});
+								return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+							}
+							const background = luminance(0);
+							const foreground = luminance(4);
+							return (
+								(Math.max(background, foreground) + 0.05) /
+								(Math.min(background, foreground) + 0.05)
+							);
+						})
+					)
+					.toBeGreaterThanOrEqual(4.5);
+			}
+		}
+	}
+});
