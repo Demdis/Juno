@@ -28,4 +28,28 @@ describe('component playground CLI helpers', () => {
 			'/repo/.dev/screenshots/button-disabled-phone.png'
 		);
 	});
+
+	it('uses the same declared section and framing for still and motion previews', () => {
+		const selection = {
+			scenario: 'voting-cards',
+			state: 'single-other',
+			section: 'card',
+			theme: 'dark',
+			width: '640',
+			height: '720'
+		};
+		const still = new URL(componentPlaygroundPath({ ...selection, capture: true }), 'http://local');
+		const motion = new URL(
+			componentPlaygroundPath({ ...selection, presentation: true }),
+			'http://local'
+		);
+		still.searchParams.delete('capture');
+		motion.searchParams.delete('presentation');
+		expect(still.href).toBe(motion.href);
+		expect(still.searchParams.get('section')).toBe('card');
+		expect(() => componentPlaygroundPath({ ...selection, section: 'avatar' })).toThrow(
+			'Unknown section'
+		);
+		expect(() => componentPlaygroundPath({ section: 'card' })).toThrow('--section requires');
+	});
 });

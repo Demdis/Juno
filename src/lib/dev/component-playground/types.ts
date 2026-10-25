@@ -12,6 +12,7 @@ export interface ScenarioDefinition {
 	group: string;
 	description?: string;
 	states: readonly ScenarioState[];
+	sections: readonly string[];
 }
 
 export type ScenarioRenderer = Component<{ state: string }>;

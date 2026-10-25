@@ -5,7 +5,7 @@
 	"conversation_form_agreement": "Agreement",
 	"conversation_form_select_one": "Select one",
 	"conversation_form_select_all": "Select all that apply",
-	"conversation_form_select_all_limit": "Select all that apply · up to {count}",
+	"conversation_form_select_all_limit": "Select up to {count}",
 	"conversation_form_short_answer": "Short answer",
 	"conversation_form_long_answer": "Long answer",
 	"conversation_form_email": "Email address",

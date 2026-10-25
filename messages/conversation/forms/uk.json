@@ -5,7 +5,7 @@
 	"conversation_form_agreement": "Згода з твердженням",
 	"conversation_form_select_one": "Виберіть один варіант",
 	"conversation_form_select_all": "Виберіть усі відповідні варіанти",
-	"conversation_form_select_all_limit": "Виберіть усі відповідні варіанти · не більше {count}",
+	"conversation_form_select_all_limit": "Виберіть до {count}",
 	"conversation_form_short_answer": "Коротка відповідь",
 	"conversation_form_long_answer": "Розгорнута відповідь",
 	"conversation_form_email": "Адреса електронної пошти",

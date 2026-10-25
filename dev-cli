@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-exec pnpm exec tsx scripts/dev-cli.ts "$@"
+ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+export PATH="$ROOT_DIR/node_modules/.bin:$PATH"
+exec node "$ROOT_DIR/node_modules/tsx/dist/cli.mjs" "$ROOT_DIR/scripts/dev-cli.ts" "$@"

@@ -1,17 +1,7 @@
 <script module lang="ts">
-	import type { ScenarioDefinition } from '../types';
+	import { getScenarioDefinition } from '../catalog';
 
-	export const scenario = {
-		id: 'markdown',
-		title: 'Markdown',
-		group: 'Forms',
-		description: 'Formatted Markdown rendering and rich Markdown editing states.',
-		states: [
-			{ id: 'editor', label: 'Editor' },
-			{ id: 'renderer', label: 'Renderer' },
-			{ id: 'disabled', label: 'Disabled editor' }
-		]
-	} satisfies ScenarioDefinition;
+	export const scenario = getScenarioDefinition('markdown');
 
 	const example = [
 		'# Public conversation',
@@ -32,17 +22,20 @@
 
 <script lang="ts">
 	import { MarkdownEditor, MarkdownRenderer } from '$lib/components/markdown';
+	import PreviewSection from '../preview-section.svelte';
 
 	let { state: selectedState }: { state: string } = $props();
 	let markdown = $state(example);
 </script>
 
-<div class="h-full overflow-auto p-8">
-	<div class="mx-auto max-w-3xl rounded-xl border bg-background p-6 shadow-sm">
-		{#if selectedState === 'renderer'}
-			<MarkdownRenderer {markdown} />
-		{:else}
-			<MarkdownEditor bind:value={markdown} disabled={selectedState === 'disabled'} />
-		{/if}
+<PreviewSection id="markdown">
+	<div class="h-full overflow-auto p-8">
+		<div class="mx-auto max-w-3xl rounded-xl border bg-background p-6 shadow-sm">
+			{#if selectedState === 'renderer'}
+				<MarkdownRenderer {markdown} />
+			{:else}
+				<MarkdownEditor bind:value={markdown} disabled={selectedState === 'disabled'} />
+			{/if}
+		</div>
 	</div>
-</div>
+</PreviewSection>

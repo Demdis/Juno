@@ -1,28 +1,13 @@
 <script module lang="ts">
-	import type { ScenarioDefinition } from '../types';
+	import { getScenarioDefinition } from '../catalog';
 
-	export const scenario = {
-		id: 'conversation-flow',
-		title: 'Conversation flow',
-		group: 'Voting',
-		description:
-			'Server-driven conversation states with deterministic local remote-function fixtures.',
-		states: [
-			{ id: 'active', label: 'Active flow' },
-			{ id: 'information', label: 'Information' },
-			{ id: 'sign-in', label: 'Sign in' },
-			{ id: 'cluster-processing', label: 'Cluster result · processing' },
-			{ id: 'cluster-ready', label: 'Cluster result · ready' },
-			{ id: 'completed', label: 'Completed' },
-			{ id: 'rate-limited', label: 'Rate limited' },
-			{ id: 'spam-protection', label: 'Spam protection' }
-		]
-	} satisfies ScenarioDefinition;
+	export const scenario = getScenarioDefinition('conversation-flow');
 </script>
 
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { ConversationVotingShell } from '$lib/components/voting';
+	import PreviewSection from '../preview-section.svelte';
 	import type {
 		CardSubmission,
 		ConversationVotingState,
@@ -237,13 +222,15 @@
 	}
 </script>
 
-<div
-	class="flex h-full w-full items-start justify-center overflow-auto bg-muted p-4 sm:items-center sm:p-12"
->
-	<ConversationVotingShell
-		bind:state={conversationState}
-		onsubmit={submit}
-		onrefresh={refresh}
-		onexit={() => {}}
-	/>
-</div>
+<PreviewSection id="flow">
+	<div
+		class="flex h-full w-full items-start justify-center overflow-auto bg-muted p-4 sm:items-center sm:p-12"
+	>
+		<ConversationVotingShell
+			bind:state={conversationState}
+			onsubmit={submit}
+			onrefresh={refresh}
+			onexit={() => {}}
+		/>
+	</div>
+</PreviewSection>

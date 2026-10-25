@@ -21,5 +21,28 @@ export const load: PageLoad = ({ url }) => {
 	const captureValue = url.searchParams.get('capture');
 	if (captureValue !== null && captureValue !== '1') error(404, 'Unknown capture mode.');
 
-	return { scenarioId, stateId, aspectId, capture: captureValue === '1' };
+	const section = url.searchParams.get('section');
+	if (section && !scenario.sections?.includes(section)) error(404, 'Unknown preview section.');
+	const theme = url.searchParams.get('theme') ?? 'light';
+	if (!['light', 'dark'].includes(theme)) error(404, 'Unknown preview theme.');
+	const preset = playgroundAspects.find((aspect) => aspect.id === aspectId)!;
+	function dimension(key: 'width' | 'height') {
+		const value = url.searchParams.get(key);
+		if (value === null) return preset[key];
+		const parsed = Number(value);
+		if (!Number.isInteger(parsed) || parsed < 100 || parsed > 4096)
+			error(400, 'Preview dimensions must be between 100 and 4096.');
+		return parsed;
+	}
+	return {
+		scenarioId,
+		stateId,
+		aspectId,
+		capture: captureValue === '1',
+		presentation: url.searchParams.get('presentation') === '1' || Boolean(section),
+		section,
+		theme,
+		width: dimension('width'),
+		height: dimension('height')
+	};
 };

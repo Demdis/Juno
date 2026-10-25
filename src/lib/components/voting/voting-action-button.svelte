@@ -129,7 +129,7 @@
 <Button
 	variant={displayedVariant}
 	size="lg"
-	class={`group h-14 justify-start gap-0 rounded-full border-2 pr-[18px] sm:justify-center sm:gap-2 ${displayedIcon ? 'pl-2' : 'pl-[18px]'} text-sm font-bold shadow-none transition-colors duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none ${shellClass}`}
+	class={`group h-14 justify-start gap-2 rounded-full border-2 pr-[18px] sm:justify-center ${displayedIcon ? 'pl-2' : 'pl-[18px]'} text-sm font-bold shadow-none transition-colors duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none ${shellClass}`}
 	{disabled}
 	{href}
 	{onclick}

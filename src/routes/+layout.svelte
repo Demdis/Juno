@@ -2,7 +2,7 @@
 	import '@fontsource-variable/geist';
 	import '@fontsource-variable/vollkorn';
 	import { afterNavigate, onNavigate } from '$app/navigation';
-	import { updated } from '$app/state';
+	import { page, updated } from '$app/state';
 	import { shouldLoadNewVersion } from '$lib/live-query/version-navigation';
 	import { onMount, type Component } from 'svelte';
 	import { Toaster } from '$lib/components/ui/sonner';
@@ -12,6 +12,15 @@
 
 	let { children } = $props();
 	let DevAgentation = $state<Component>();
+	const cleanPreview = $derived(
+		page.url.pathname.startsWith('/__dev/components') &&
+			['capture', 'presentation', 'section'].some((key) => page.url.searchParams.has(key))
+	);
+
+	onMount(() => {
+		document.documentElement.dataset.hydrated = 'true';
+		return () => delete document.documentElement.dataset.hydrated;
+	});
 
 	if (import.meta.env.DEV) {
 		onMount(async () => {
@@ -52,6 +61,6 @@
 
 {@render children()}
 <Toaster />
-{#if DevAgentation}
+{#if DevAgentation && !cleanPreview}
 	<DevAgentation />
 {/if}

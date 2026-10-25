@@ -20,6 +20,13 @@ function validateScenario(path: string, module: ScenarioModule): RegisteredScena
 	if (definition.states.length === 0) {
 		throw new Error(`Scenario ${definition.id} must define at least one state.`);
 	}
+	if (
+		!definition.sections.length ||
+		definition.sections.some((section) => !idPattern.test(section)) ||
+		new Set(definition.sections).size !== definition.sections.length
+	) {
+		throw new Error(`Scenario ${definition.id} must define unique URL-safe preview sections.`);
+	}
 	const stateIds = new Set<string>();
 	for (const state of definition.states) {
 		if (!idPattern.test(state.id)) {

@@ -1,25 +1,13 @@
 <script module lang="ts">
-	import type { ScenarioDefinition } from '../types';
+	import { getScenarioDefinition } from '../catalog';
 
-	export const scenario = {
-		id: 'report-cluster-analysis',
-		title: 'Report cluster analysis',
-		group: 'Public report',
-		description: 'Public map, defining group statements, convergence, and shared ground.',
-		states: [
-			{ id: 'four-groups', label: 'Four groups' },
-			{ id: 'empty-group', label: 'Empty group' },
-			{ id: 'skip-defined-group', label: 'Skip-defined group' },
-			{ id: 'three-groups', label: 'Three groups' },
-			{ id: 'two-consensus', label: 'Two consensus' },
-			{ id: 'one-consensus', label: 'One consensus' }
-		]
-	} satisfies ScenarioDefinition;
+	export const scenario = getScenarioDefinition('report-cluster-analysis');
 </script>
 
 <script lang="ts">
 	import ReportClusterAnalysis from '$lib/components/public-report/report-cluster-analysis.svelte';
 	import { publicReportFixture } from '../fixtures/public-report';
+	import PreviewSection from '../preview-section.svelte';
 
 	let { state }: { state: string } = $props();
 
@@ -112,10 +100,12 @@
 	});
 </script>
 
-<div class="h-full overflow-auto bg-background p-5">
-	<div
-		class="mx-auto max-w-5xl overflow-hidden rounded-[28px] border border-border bg-card shadow-sm"
-	>
-		<ReportClusterAnalysis {report} />
+<PreviewSection id="analysis">
+	<div class="h-full overflow-auto bg-background p-5">
+		<div
+			class="mx-auto max-w-5xl overflow-hidden rounded-[28px] border border-border bg-card shadow-sm"
+		>
+			<ReportClusterAnalysis {report} />
+		</div>
 	</div>
-</div>
+</PreviewSection>

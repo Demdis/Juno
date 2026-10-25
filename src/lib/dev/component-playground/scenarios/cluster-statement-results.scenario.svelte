@@ -1,22 +1,12 @@
 <script module lang="ts">
-	import type { ScenarioDefinition } from '../types';
+	import { getScenarioDefinition } from '../catalog';
 
-	export const scenario = {
-		id: 'cluster-statement-results',
-		title: 'Cluster statements',
-		group: 'Voting',
-		description: 'Consensus and group-defining statements under the cluster map.',
-		states: [
-			{ id: 'your-group', label: 'Your group' },
-			{ id: 'consensus', label: 'Consensus' },
-			{ id: 'group-b', label: 'Group B' },
-			{ id: 'empty-group', label: 'Empty group' }
-		]
-	} satisfies ScenarioDefinition;
+	export const scenario = getScenarioDefinition('cluster-statement-results');
 </script>
 
 <script lang="ts">
 	import ClusterStatementResults from '$lib/components/voting/cluster-statement-results.svelte';
+	import PreviewSection from '../preview-section.svelte';
 	import type { ConversationClusterStatementResults } from '$lib/conversation-voting/contracts';
 
 	let { state }: { state: string } = $props();
@@ -146,14 +136,16 @@
 	);
 </script>
 
-<div class="mx-auto w-full max-w-[640px] p-6">
-	{#key state}
-		<ClusterStatementResults
-			results={shown}
-			clusters={results.clusters}
-			{myClusterId}
-			selectedLanguage="sk"
-			report={{ organizationSlug: 'demo', conversationSlug: 'preview' }}
-		/>
-	{/key}
-</div>
+<PreviewSection id="statements">
+	<div class="mx-auto w-full max-w-[640px] p-6">
+		{#key state}
+			<ClusterStatementResults
+				results={shown}
+				clusters={results.clusters}
+				{myClusterId}
+				selectedLanguage="sk"
+				report={{ organizationSlug: 'demo', conversationSlug: 'preview' }}
+			/>
+		{/key}
+	</div>
+</PreviewSection>

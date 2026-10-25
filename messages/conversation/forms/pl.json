@@ -5,7 +5,7 @@
 	"conversation_form_agreement": "Zgoda lub sprzeciw",
 	"conversation_form_select_one": "Wybierz jedną opcję",
 	"conversation_form_select_all": "Wybierz wszystkie pasujące opcje",
-	"conversation_form_select_all_limit": "Wybierz wszystkie pasujące opcje · maksymalnie {count}",
+	"conversation_form_select_all_limit": "Wybierz do {count}",
 	"conversation_form_short_answer": "Krótka odpowiedź",
 	"conversation_form_long_answer": "Długa odpowiedź",
 	"conversation_form_email": "Adres e-mail",

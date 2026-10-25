@@ -1,31 +1,13 @@
 <script module lang="ts">
-	import type { ScenarioDefinition } from '../types';
+	import { getScenarioDefinition } from '../catalog';
 
-	export const scenario = {
-		id: 'butterfly',
-		title: 'Butterfly mascot',
-		group: 'Brand',
-		description: 'The selected four-segment Juno butterfly silhouette.',
-		states: [
-			{ id: 'still', label: 'Still', description: 'The final wing silhouette without motion.' },
-			{ id: 'flapping', label: 'Flapping', description: 'Fast continuous flight cadence.' },
-			{
-				id: 'perched',
-				label: 'Perched',
-				description: 'Mostly still with an occasional double-flap.'
-			},
-			{
-				id: 'ui-scale',
-				label: 'UI scale',
-				description: 'The selected butterfly at interface scale.'
-			}
-		]
-	} satisfies ScenarioDefinition;
+	export const scenario = getScenarioDefinition('butterfly');
 </script>
 
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Butterfly from '$lib/components/butterfly.svelte';
+	import PreviewSection from '../preview-section.svelte';
 
 	let { state }: { state: string } = $props();
 	const motion = $derived(
@@ -34,7 +16,9 @@
 </script>
 
 <div class="stage">
-	<Butterfly size={state === 'ui-scale' ? 112 : 250} {motion} />
+	<PreviewSection id="butterfly" center>
+		<Butterfly size={state === 'ui-scale' ? 112 : 250} {motion} />
+	</PreviewSection>
 	<a href={resolve('/__dev/components/butterfly')}>Open flight lab →</a>
 </div>
 

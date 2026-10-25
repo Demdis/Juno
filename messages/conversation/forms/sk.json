@@ -5,7 +5,7 @@
 	"conversation_form_agreement": "Súhlas alebo nesúhlas",
 	"conversation_form_select_one": "Vyberte jednu možnosť",
 	"conversation_form_select_all": "Vyberte všetky platné možnosti",
-	"conversation_form_select_all_limit": "Vyberte všetky platné možnosti · najviac {count}",
+	"conversation_form_select_all_limit": "Vyberte najviac {count}",
 	"conversation_form_short_answer": "Krátka odpoveď",
 	"conversation_form_long_answer": "Dlhá odpoveď",
 	"conversation_form_email": "E-mailová adresa",

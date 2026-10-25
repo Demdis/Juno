@@ -1,22 +1,12 @@
 <script module lang="ts">
-	import type { ScenarioDefinition } from '../types';
+	import { getScenarioDefinition } from '../catalog';
 
-	export const scenario = {
-		id: 'auth-email',
-		title: 'Auth email',
-		group: 'Auth',
-		description: 'Transactional verification and password-reset emails in light and dark clients.',
-		states: [
-			{ id: 'verify-light', label: 'Verify · light' },
-			{ id: 'verify-dark', label: 'Verify · dark' },
-			{ id: 'reset-light', label: 'Reset · light' },
-			{ id: 'reset-dark', label: 'Reset · dark' }
-		]
-	} satisfies ScenarioDefinition;
+	export const scenario = getScenarioDefinition('auth-email');
 </script>
 
 <script lang="ts">
 	import { renderAuthEmailHtml } from '$lib/auth-email-template';
+	import PreviewSection from '../preview-section.svelte';
 
 	let { state }: { state: string } = $props();
 
@@ -41,9 +31,11 @@
 	const html = $derived(renderAuthEmailHtml(copy, colorScheme));
 </script>
 
-<iframe
-	title="Authentication email preview"
-	class="h-full w-full border-0"
-	sandbox="allow-same-origin"
-	srcdoc={html}
-></iframe>
+<PreviewSection id="email">
+	<iframe
+		title="Authentication email preview"
+		class="h-full w-full border-0"
+		sandbox="allow-same-origin"
+		srcdoc={html}
+	></iframe>
+</PreviewSection>

@@ -78,7 +78,7 @@
 		"@types/markdown-it": "14.1.2",
 		"@types/node": "^24",
 		"@vitest/browser-playwright": "^4.1.10",
-		"agent-browser": "^0.34.0",
+		"agent-browser": "0.39.1",
 		"auth": "1.7.12",
 		"bits-ui": "^2.18.1",
 		"citty": "^0.2.2",

@@ -5,7 +5,7 @@
 	"conversation_form_agreement": "Egyetértés vagy ellenvélemény",
 	"conversation_form_select_one": "Válasszon egyet",
 	"conversation_form_select_all": "Válassza ki az összes megfelelőt",
-	"conversation_form_select_all_limit": "Válassza ki az összes megfelelőt · legfeljebb {count}",
+	"conversation_form_select_all_limit": "Legfeljebb {count}",
 	"conversation_form_short_answer": "Rövid válasz",
 	"conversation_form_long_answer": "Hosszú válasz",
 	"conversation_form_email": "E-mail-cím",

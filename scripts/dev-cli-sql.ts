@@ -1,17 +1,21 @@
 import { spawn, spawnSync, type SpawnSyncOptions } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { stdin as stdinStream, stdout as stdoutStream } from 'node:process';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import postgres from 'postgres';
 
 export type SqlDatabase = 'control' | 'organization';
 export type SqlTarget = 'local' | 'staging';
+export type SqlFormat = 'table' | 'json' | 'csv';
 
 export interface SqlCommandOptions {
 	database: SqlDatabase;
 	target: SqlTarget;
 	json: boolean;
+	format?: string;
+	output?: string;
+	maxRows?: string;
 	file?: string;
 	query?: string;
 	sshHost?: string;
@@ -20,6 +24,36 @@ export interface SqlCommandOptions {
 
 export const defaultStagingSshHost = 'larrisa';
 export const defaultReadonlyRole = 'juno_readonly';
+export const defaultSqlMaxRows = 1000;
+
+export interface SqlOutputResult {
+	rowCount: number;
+	totalRows: number;
+	truncated: boolean;
+	output?: string;
+}
+
+export const resolveSqlOutputOptions = (
+	options: Pick<SqlCommandOptions, 'json' | 'format' | 'maxRows'>
+): { format: SqlFormat; maxRows: number } => {
+	const format = options.format ?? (options.json ? 'json' : 'table');
+	if (format !== 'table' && format !== 'json' && format !== 'csv') {
+		throw new Error('--format must be table, json, or csv.');
+	}
+	if (options.json && format !== 'json') {
+		throw new Error('--json cannot be combined with a non-JSON --format.');
+	}
+	const maxRows = options.maxRows === undefined ? defaultSqlMaxRows : Number(options.maxRows);
+	if (
+		(options.maxRows !== undefined && !/^\d+$/.test(options.maxRows)) ||
+		!Number.isSafeInteger(maxRows) ||
+		maxRows < 1
+	) {
+		throw new Error('--max-rows must be a positive safe integer.');
+	}
+	return { format, maxRows };
+};
+
 export const stagingPostgresFilters = [
 	'label=coolify.resourceName=juno',
 	'label=com.docker.compose.service=postgres'
@@ -125,7 +159,7 @@ export const formatSqlRows = (rows: Record<string, unknown>[]): string => {
 	const columns = Object.keys(rows[0]);
 	const cells = rows.map((row) => columns.map((column) => stringifyCell(row[column])));
 	const widths = columns.map((column, index) =>
-		Math.max(column.length, ...cells.map((row) => row[index].length))
+		cells.reduce((width, row) => Math.max(width, row[index].length), column.length)
 	);
 	const line = (values: string[]) =>
 		values.map((value, index) => value.padEnd(widths[index])).join('  ');
@@ -144,7 +178,7 @@ export const serializeSqlValue = (value: unknown): unknown => {
 };
 
 export const parsePsqlCsv = (text: string): Record<string, unknown>[] => {
-	const rows = parseCsv(text.trimEnd());
+	const rows = parseCsv(text.replace(/\r?\n$/, ''));
 	if (rows.length <= 1) return [];
 	const [header, ...body] = rows;
 	return body.map((row) => {
@@ -187,20 +221,53 @@ const parseCsv = (text: string): string[][] => {
 	return rows;
 };
 
-const printRows = (rows: Record<string, unknown>[], json: boolean): void => {
-	if (json) {
-		console.log(
-			JSON.stringify(
-				rows.map((row) => {
-					const encoded: Record<string, unknown> = {};
-					for (const [key, value] of Object.entries(row)) encoded[key] = serializeSqlValue(value);
-					return encoded;
-				})
-			)
-		);
-		return;
+export const formatSqlCsv = (rows: Record<string, unknown>[]): string => {
+	if (rows.length === 0) return '';
+	const columns = Object.keys(rows[0]);
+	const escape = (value: unknown): string => {
+		const cell = stringifyCell(value);
+		return /[",\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
+	};
+	return [
+		columns.map(escape).join(','),
+		...rows.map((row) => columns.map((key) => escape(row[key])).join(','))
+	].join('\n');
+};
+
+// This bounds output only. Execute the original SQL unchanged, including local writes.
+// Callers needing a database-side bound should put an appropriate LIMIT in their SQL.
+export const outputSqlRows = (
+	rows: Record<string, unknown>[],
+	options: Pick<SqlCommandOptions, 'json' | 'format' | 'maxRows' | 'output'>,
+	rootDir: string
+): SqlOutputResult => {
+	const { format, maxRows } = resolveSqlOutputOptions(options);
+	const visible = rows.slice(0, maxRows);
+	const result: SqlOutputResult = {
+		rowCount: visible.length,
+		totalRows: rows.length,
+		truncated: rows.length > maxRows
+	};
+	const text =
+		format === 'json'
+			? JSON.stringify(visible, (_key, value) => serializeSqlValue(value))
+			: format === 'csv'
+				? formatSqlCsv(visible)
+				: formatSqlRows(visible);
+	if (options.output) {
+		result.output = resolve(rootDir, options.output);
+		mkdirSync(dirname(result.output), { recursive: true });
+		writeFileSync(result.output, `${text}\n`, { mode: 0o600 });
+		console.error(`Wrote ${result.rowCount} rows to ${result.output}.`);
+	} else {
+		console.log(text);
 	}
-	console.log(formatSqlRows(rows));
+	if (result.truncated) {
+		console.error(
+			`Truncated output: showing ${result.rowCount} of ${result.totalRows} rows (--max-rows ${maxRows}). SQL was executed unchanged; increase --max-rows or add a SQL LIMIT to the query.`
+		);
+	}
+	return result;
 };
 
 const readStdin = async (): Promise<string> => {
@@ -225,7 +292,7 @@ const loadQuery = async (
 	if (!stdinStream.isTTY) return readStdin();
 };
 
-const ssh = (args: string[], options: SpawnSyncOptions = {}) =>
+const ssh = (args: string[], options: Omit<SpawnSyncOptions, 'encoding'> = {}) =>
 	spawnSync('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', ...args], {
 		encoding: 'utf8',
 		...options
@@ -317,15 +384,16 @@ const connectLocal = (url: string) =>
 const runLocalStatement = async (
 	sql: postgres.Sql,
 	query: string,
-	json: boolean
-): Promise<void> => {
+	options: SqlCommandOptions,
+	rootDir: string
+): Promise<SqlOutputResult | void> => {
 	const result = await sql.unsafe(query);
 	if (Array.isArray(result)) {
-		printRows(result as Record<string, unknown>[], json);
-		return;
+		return outputSqlRows(result as Record<string, unknown>[], options, rootDir);
 	}
 	const count = (result as { count?: number }).count;
-	if (json) console.log(JSON.stringify({ ok: true, count: count ?? null }));
+	if (resolveSqlOutputOptions(options).format === 'json')
+		console.log(JSON.stringify({ ok: true, count: count ?? null }));
 	else console.log(typeof count === 'number' ? `OK (${count})` : 'OK');
 };
 
@@ -362,7 +430,8 @@ export const runSqlCommand = async (
 	options: SqlCommandOptions,
 	rootDir: string,
 	env: NodeJS.ProcessEnv = process.env
-): Promise<void> => {
+): Promise<SqlOutputResult | void> => {
+	resolveSqlOutputOptions(options);
 	if (options.installReadonlyRole && options.target !== 'staging') {
 		throw new Error('--install-readonly-role requires --staging.');
 	}
@@ -382,18 +451,19 @@ export const runSqlCommand = async (
 		const query = await loadQuery(options, rootDir);
 		if (query) {
 			try {
-				printRows(
+				return outputSqlRows(
 					parsePsqlCsv(remotePsql({ host, container, user: role, database, script: query })),
-					options.json
+					options,
+					rootDir
 				);
 			} catch (error) {
 				throw sanitizeSqlError(error);
 			}
-			return;
 		}
 		if (!stdinStream.isTTY) {
 			throw new Error('Provide a SQL statement, --file, or pipe SQL on stdin.');
 		}
+		if (options.output) throw new Error('--output requires a SQL statement, --file, or piped SQL.');
 		await attachStagingPsql({ host, container, user: role, database });
 		return;
 	}
@@ -405,15 +475,15 @@ export const runSqlCommand = async (
 	try {
 		if (query) {
 			try {
-				await runLocalStatement(sql, query, options.json);
+				return await runLocalStatement(sql, query, options, rootDir);
 			} catch (error) {
 				throw sanitizeSqlError(error);
 			}
-			return;
 		}
 		if (!stdinStream.isTTY) {
 			throw new Error('Provide a SQL statement, --file, or pipe SQL on stdin.');
 		}
+		if (options.output) throw new Error('--output requires a SQL statement, --file, or piped SQL.');
 		const rl = createInterface({ input: stdinStream, output: stdoutStream });
 		try {
 			console.error('Enter SQL, end with `;`. Ctrl-D to exit.');
@@ -426,7 +496,7 @@ export const runSqlCommand = async (
 				buffer = '';
 				if (statement === ';') continue;
 				try {
-					await runLocalStatement(sql, statement, options.json);
+					await runLocalStatement(sql, statement, options, rootDir);
 				} catch (error) {
 					console.error(sanitizeSqlError(error).message);
 				}

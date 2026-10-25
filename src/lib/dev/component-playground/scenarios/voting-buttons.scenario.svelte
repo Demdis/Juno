@@ -1,22 +1,11 @@
 <script module lang="ts">
-	import type { ScenarioDefinition } from '../types';
+	import { getScenarioDefinition } from '../catalog';
 
-	export const scenario = {
-		id: 'voting-buttons',
-		title: 'Voting buttons',
-		group: 'Voting',
-		description: 'Voting actions across their default, selected, disabled, and customized states.',
-		states: [
-			{ id: 'default', label: 'Default' },
-			{ id: 'selected', label: 'Selected' },
-			{ id: 'disabled', label: 'Disabled' },
-			{ id: 'custom-labels', label: 'Custom labels' },
-			{ id: 'without-icons', label: 'Without icons' }
-		]
-	} satisfies ScenarioDefinition;
+	export const scenario = getScenarioDefinition('voting-buttons');
 </script>
 
 <script lang="ts">
+	import PreviewSection from '../preview-section.svelte';
 	import VotingActionButton, {
 		type VotingAction,
 		type VotingActionColor
@@ -39,17 +28,19 @@
 	};
 </script>
 
-<div class="flex h-full w-full items-center justify-center overflow-auto bg-muted/30 p-8">
-	<div class="flex max-w-3xl flex-wrap items-center justify-center gap-4">
-		{#each actions as action (action)}
-			<VotingActionButton
-				{action}
-				color={colors[action]}
-				selected={state === 'selected' && action !== 'continue'}
-				disabled={state === 'disabled'}
-				label={state === 'custom-labels' ? customLabels[action] : undefined}
-				icon={state === 'without-icons' ? null : undefined}
-			/>
-		{/each}
+<PreviewSection id="actions">
+	<div class="flex h-full w-full items-center justify-center overflow-auto bg-muted/30 p-8">
+		<div class="flex max-w-3xl flex-wrap items-center justify-center gap-4">
+			{#each actions as action (action)}
+				<VotingActionButton
+					{action}
+					color={colors[action]}
+					selected={state === 'selected' && action !== 'continue'}
+					disabled={state === 'disabled'}
+					label={state === 'custom-labels' ? customLabels[action] : undefined}
+					icon={state === 'without-icons' ? null : undefined}
+				/>
+			{/each}
+		</div>
 	</div>
-</div>
+</PreviewSection>

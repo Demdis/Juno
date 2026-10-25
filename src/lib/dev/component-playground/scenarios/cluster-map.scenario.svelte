@@ -1,28 +1,12 @@
 <script module lang="ts">
-	import type { ScenarioDefinition } from '../types';
+	import { getScenarioDefinition } from '../catalog';
 
-	export const scenario = {
-		id: 'cluster-map',
-		title: 'Cluster map',
-		group: 'Voting',
-		description: 'Participant scatter map at realistic densities.',
-		states: [
-			{ id: 'misinformation', label: 'Misinformation · 913 people' },
-			{ id: '10-two', label: '10 · 2 groups' },
-			{ id: '10-three', label: '10 · 3 groups' },
-			{ id: '10-three-you', label: '10 · 3 groups · you' },
-			{ id: '100-two', label: '100 · 2 groups' },
-			{ id: '100-three', label: '100 · 3 groups' },
-			{ id: '100-three-you', label: '100 · 3 groups · you' },
-			{ id: '5000-two', label: '5,000 · 2 groups' },
-			{ id: '5000-three', label: '5,000 · 3 groups' },
-			{ id: '5000-three-you', label: '5,000 · 3 groups · you' }
-		]
-	} satisfies ScenarioDefinition;
+	export const scenario = getScenarioDefinition('cluster-map');
 </script>
 
 <script lang="ts">
 	import ClusterMap from '$lib/components/voting/cluster-map.svelte';
+	import PreviewSection from '../preview-section.svelte';
 	import type {
 		ClusterMapCluster,
 		ClusterMapData,
@@ -122,6 +106,8 @@
 	});
 </script>
 
-<div class="flex h-full items-center justify-center p-6">
-	<ClusterMap clusters={map.clusters} points={map.points} me={map.me} />
-</div>
+<PreviewSection id="map">
+	<div class="flex h-full items-center justify-center p-6">
+		<ClusterMap clusters={map.clusters} points={map.points} me={map.me} />
+	</div>
+</PreviewSection>

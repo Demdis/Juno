@@ -269,58 +269,22 @@ page is development-only. Unexpected application errors are reported automatical
 
 ## Development CLI
 
-Run `./dev-cli` from the repository root. It owns one authenticated identity and one
-worktree-scoped `agent-browser` session.
-
-Select a local user by email or ID:
-
-```sh
-./dev-cli auth login --email user@example.test
-./dev-cli auth login --user-id <better-auth-user-id>
-```
-
-The command calls the local development login endpoint, verifies the returned session against Better
-Auth, and saves cookie state under `.dev/`. It revokes the previously saved session before replacing
-it. State files are written atomically with owner-only permissions and are ignored by Git. Treat them
-as credentials: do not print, share, or copy them into artifacts.
-
-Inspect or clear the saved identity with:
+Run `./dev-cli` from the repository root. See the [Dev CLI workflow guide](./dev-cli.md) for the
+complete command surface, authentication, task-owned browser sessions, recordings, component batch
+captures, diagnostics, logs/traces, and SQL exports.
 
 ```sh
-./dev-cli auth status
-./dev-cli auth clear
-```
-
-`status` verifies the live server session rather than trusting the local file. `clear` revokes the
-session and removes both CLI and browser state. Login changes and clearing also reset the scoped
-browser so storage from one user cannot leak into another user's run.
-
-Pass `agent-browser` commands through the CLI:
-
-```sh
+./dev-cli doctor
+./dev-cli auth login --email admin@juno.test
 ./dev-cli browser open /__dev/users
 ./dev-cli browser snapshot -i
-./dev-cli browser open /o/example/admin
 ```
 
-Relative paths are resolved against the current Juno server. On `open`, the CLI injects the saved
-authentication state and always selects a stable worktree-scoped browser session. All arguments
-after `browser` otherwise pass through unchanged, so use `pnpm exec agent-browser --help` for its
-full command surface.
-
-Record a browser flow as an ignored WebM verification artifact with the same authenticated session:
-
-```sh
-mkdir -p .dev/recordings
-./dev-cli browser open /o/example/admin
-./dev-cli browser set viewport 1280 720
-./dev-cli browser record start .dev/recordings/admin-flow.webm
-# Run browser interactions, with short waits when the video is for human review.
-./dev-cli browser record stop
-```
-
-Always run `record stop` so the video is flushed to disk. For detailed recording guidance, run
-`pnpm exec agent-browser skills get core --full`.
+The CLI saves one authentication bootstrap identity, but browser work can use the default
+worktree-scoped session or explicit named sessions. Saved auth is imported only when opening a fresh
+browser, not on every navigation: active tabs, history, viewport, theme, and in-progress recording
+state are preserved. Auth login/clear resets the default browser; named sessions are separately owned
+and must be closed by their caller. Treat all saved state as credentials.
 
 ### Conversation fixture
 
@@ -361,13 +325,21 @@ Open `/__dev/components` to render UI components against deterministic local fix
 creating matching application or database state. Like every `/__dev` route, the playground returns
 `404` unless `DEV_ROUTES_ENABLED` is explicitly enabled.
 
-Playground entries are discovered from
-`src/lib/dev/component-playground/scenarios/*.scenario.svelte`. Each file exports `scenario`
-metadata from its module script and accepts a `state` prop in its renderer. Add named states for
+Playground metadata lives in `src/lib/dev/component-playground/catalog.ts`; renderers live in
+`src/lib/dev/component-playground/scenarios/*.scenario.svelte` and are connected by the registry.
+Each renderer accepts a `state` prop. Add named states for
 meaningful visual conditions such as empty, populated, disabled, or error. Fixtures must be fixed,
 local, and free of credentials, current timestamps, random initial values, and application API
 requests. A state represents a reproducible initial render; use component or end-to-end tests for
 multi-step behavior.
+
+Every scenario declares at least one `sections` ID in the catalog and wraps that subtree with
+`PreviewSection` from `../preview-section.svelte`. Keep it available in every state. The wrapper
+does not change the ordinary gallery layout; selecting it removes surrounding fixture controls and
+provides the same fixed-size surface for screenshots and interactive video. Use `center` for small
+standalone controls. The gallery exposes **Preview section** links for human use. Follow the
+[quick proof workflow](./dev-cli.md#quick-proof-workflow) when asked to verify or change a component;
+reuse existing fixtures before writing one-off browser scripts or touching the database.
 
 The URL captures the complete selection:
 
@@ -375,8 +347,8 @@ The URL captures the complete selection:
 /__dev/components?scenario=avatar-upload&state=empty&aspect=desktop
 ```
 
-The supported aspect presets are `phone`, `square`, and `desktop`. Open a selection or capture its
-exact canvas through the worktree-scoped browser:
+The supported aspect presets are `phone`, `square`, and `desktop`. Open an interactive selection or
+capture its exact canvas in an independent browser:
 
 ```sh
 ./dev-cli components open --scenario avatar-upload --state empty --aspect desktop
@@ -385,8 +357,11 @@ exact canvas through the worktree-scoped browser:
 ```
 
 Screenshots default to `.dev/screenshots/`, which is ignored. The capture command waits for the
-playground readiness marker and captures only the fixed-size component canvas; it does not use an
-arbitrary delay. Commit screenshots only when they are intentional review or test artifacts.
+playground readiness marker and captures only the fixed-size component canvas (or declared section);
+it does not require an arbitrary delay. `components screenshot` is an alias of `components capture`.
+See [component workflows](./dev-cli.md#component-playground) for batches, sections, themes, and the
+distinction between deterministic capture and motion-preserving presentation. Commit screenshots only
+when they are intentional review or test artifacts.
 
 ### UI annotations
 
@@ -403,31 +378,12 @@ runtime output in one ignored, worktree-local log. Read the latest entries with:
 ./dev-cli logs --route /auth --expand
 ```
 
-Filters are available for service, source, minimum level, request, user, organization, route, and
-time. Use `./dev-cli logs --help` for the full list and `--json` for NDJSON output. Captured events
-are automatically size-limited and redact credential-like fields; application code must still never
-log secrets, cookies, credentials, or raw request bodies.
-
-Inspect Postgres through the CLI. Local Compose is the default. `--staging` SSHs to `larrisa` and
-runs as the `juno_readonly` role against Coolify Juno Postgres (`juno_control` and
-`juno_organization`). There is no production target yet.
-
-```sh
-./dev-cli sql 'select slug, status from conversation limit 10'
-./dev-cli sql --db control 'select id, email from "user" limit 5'
-./dev-cli sql --staging --db organization 'select count(*) from vote'
-./dev-cli sql --staging --json 'select count(*) from conversation'
-./dev-cli sql --staging --install-readonly-role
-```
-
-Staging is always read-only. Override the SSH host with `--ssh-host` or `JUNO_STAGING_SSH_HOST`.
-Connection strings and passwords are never printed. Piped SQL and `--file` work; with no statement
-and a TTY, local opens a small REPL and staging attaches to `psql`. Prefer this for inspection; do
-not use it to bypass application authorization.
-
-The CLI will grow with application-owned auth-state and database inspection commands. Those
-commands should call stable application or platform interfaces; they must not duplicate business
-logic or bypass authorization outside the explicitly local development boundary.
+The [Dev CLI guide](./dev-cli.md#logs-marks-discovery-and-traces) covers marks, nested filters,
+discovery, follow mode, and partially instrumented request traces. Captured events are automatically
+size-limited and redact credential-like fields; application code must still never log secrets,
+cookies, credentials, or raw request bodies. For Postgres inspection and bounded output files, see
+[SQL inspection and exports](./dev-cli.md#sql-inspection-and-exports). CLI requests and SQL inspection
+do not replace testing actual user interactions or application authorization boundaries.
 
 ## Paper MCP in Pi
 

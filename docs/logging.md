@@ -101,7 +101,83 @@ Use the application CLI rather than reading that file directly:
 ```
 
 Run `./dev-cli logs --help` for all filters. `--level` is a minimum severity. `--expand` prints the
-complete structured event.
+complete redacted structured event; `--json` emits one event per line. Existing source, service,
+request, user, organization, route, time, and limit filters also apply to discovery and following.
+
+### Reproduction windows and following
+
+```sh
+./dev-cli logs mark
+# Reproduce the behavior, then inspect just that window:
+./dev-cli logs --since mark --expand
+./dev-cli logs mark --show
+./dev-cli logs --since 15m --until 5m --json
+./dev-cli logs --request <request-id> --follow
+```
+
+The marker is a worktree-local timestamp, not a snapshot or a server action. Both time boundaries
+are inclusive and accept ISO timestamps, relative durations (`ms`, `s`, `m`, `h`, `d`), or `mark`.
+Relative boundaries are resolved once when the command starts. `--follow` (`-f`) prints the latest
+matching entries, then polls for complete appended NDJSON records until Ctrl-C. It tolerates a
+missing file while waiting for development startup and detects file replacement or observed
+truncation. It is not a durable log subscription: events written and rotated away between polls can
+be missed, as can a truncate-and-regrow on the same inode between polls. Reads and trace inspection
+use the current `.dev/logs.ndjson`, not rotated archives.
+
+### Structured filters and discovery
+
+```sh
+./dev-cli logs --field status=500 --has error --grep 'timeout|failed'
+./dev-cli logs --field outcome.operation=publish --field outcome.ok=true
+./dev-cli logs --list fields
+./dev-cli logs --list events --source client
+./dev-cli logs --list sources
+./dev-cli logs --list levels
+./dev-cli logs --values organization.slug --since 1h --json
+```
+
+Repeat `--field dot.path=value` and `--has dot.path` to combine conditions with AND. Field values
+are parsed as JSON when valid (numbers, booleans, null, arrays, and objects); otherwise they are
+exact strings. Quote a numeric string as JSON to distinguish it from a number, for example
+`--field 'status="500"'`. `--has` checks existence, including null and false. `--grep` is a
+case-insensitive regular expression over the redacted event, not raw log bytes. `--event` matches
+the first available event name, client event/action, or message exactly.
+
+Discovery supports `fields`, `events`, `sources`, `levels`, and `services`. It counts all matching
+events before applying `--limit` to the resulting rows (default 100). Fields include nested paths,
+counts, and observed types; `--values` reports counted values for any nested path. Discovery and
+following cannot be combined. All output modes, value counts, and filters operate on recursively
+redacted data, including credential-like keys, body fields, and known invitation/report capability
+paths. This cannot identify arbitrary secrets or participant content embedded in otherwise safe
+message strings; the logging prohibition above still applies.
+
+### Request timeline
+
+```sh
+./dev-cli trace <request-id>
+./dev-cli trace <request-id> --json
+```
+
+Trace selects request-correlated events and reports their recorded timestamps, method, path/route,
+status, source, level, service, and evlog `durationMs`, when present (also accepting legacy numeric
+`duration`). Rounded string durations such as `1.23s` remain labels, never inferred precise timings.
+It deliberately omits arbitrary messages and domain payloads.
+
+Development request instrumentation adds `localTrace` to the request-wide event. Its `durationMs`
+measures the local request scope; its spans record existing `traced()` scopes with code-owned names,
+operations, IDs, optional parent IDs, status, and measured wall-clock offsets/durations. `startMs`
+is relative to the local request scope start. Trace prints those measured spans ordered by offset,
+retaining `id`/`parentId` nesting and an `eventIndex` identifying their event in the request timeline. It
+validates the envelope and span fields, drops invalid spans (including duplicate IDs, missing
+parents, and cycles), and reports the rejected count. Extra properties are not included.
+
+This is **partial instrumentation**, not a profiler for every database query. Concurrent or nested
+spans can overlap: do not sum their durations. Uninstrumented work is not assumed to be database
+time, and the command does not invent child-exclusive or unattributed timings. Juno's local log
+is not Praktik's Sentry span sink; development measurements do not require Sentry initialization.
+If the event has no local spans field, trace explicitly reports span instrumentation as
+`unavailable`; a valid empty spans array means instrumentation is present but captured no completed
+scopes. A request-wide event may be the only timeline entry. An absent duration is unknown, not zero.
 
 ## Enforcement and review
 

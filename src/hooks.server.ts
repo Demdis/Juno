@@ -10,6 +10,7 @@ import {
 } from '$lib/server/application-services';
 import { resolveDatabaseUrls } from '$lib/server/db/env';
 import { withRequestPostgres } from '$lib/server/db/postgres';
+import { withDevelopmentTrace } from '$lib/server/tracing';
 import { redactAmbassadorInvitationPath } from '$lib/ambassador-invitation';
 import { redactConversationReportLocatorPath } from '$lib/conversation-report';
 import { redactOrganizationInvitationPath } from '$lib/organization-invitation';
@@ -40,6 +41,9 @@ initLogger({
 });
 
 const evlogHooks = createEvlogHooks();
+
+const developmentTraceHandle: Handle = ({ event, resolve }) =>
+	withDevelopmentTrace(event.locals.log, async () => resolve(event));
 
 const formOriginHandle: Handle = ({ event, resolve }) => {
 	const contentType = event.request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
@@ -238,6 +242,7 @@ export const handle = sequence(
 	...(sentryEnabled ? [sentryCloudflareHandle, sentryHandle()] : []),
 	paraglideHandle,
 	evlogHooks.handle,
+	developmentTraceHandle,
 	authenticationHandle
 );
 export const handleError = sentryEnabled ? handleErrorWithSentry(handleErrorImpl) : handleErrorImpl;

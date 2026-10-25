@@ -35,7 +35,7 @@
 			<div role="heading" aria-level="2">
 				<MarkdownRenderer
 					markdown={prompt}
-					class="font-serif text-[26px] leading-[34px] font-semibold tracking-[-0.008em] break-words text-foreground"
+					class="font-serif text-[26px] leading-[32px]! font-semibold tracking-[-0.008em] break-words text-foreground"
 				/>
 			</div>
 		</header>

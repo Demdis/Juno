@@ -6,12 +6,14 @@
 		renderer: Renderer,
 		state: scenarioState,
 		aspect,
-		capture = false
+		capture = false,
+		section = null
 	}: {
 		renderer: ScenarioRenderer;
 		state: string;
 		aspect: AspectDefinition;
 		capture?: boolean;
+		section?: string | null;
 	} = $props();
 
 	let canvas: HTMLElement;
@@ -47,7 +49,8 @@
 <section
 	bind:this={canvas}
 	class:capturing={capture}
-	class="box-border overflow-hidden bg-muted/30 p-6"
+	class:section-mode={Boolean(section)}
+	class="box-border bg-background p-6 text-foreground"
 	style:width={`${aspect.width}px`}
 	style:height={`${aspect.height}px`}
 	data-dev-scenario-canvas
@@ -58,6 +61,20 @@
 </section>
 
 <style>
+	.section-mode :global(:has([data-preview-selected])) {
+		display: contents !important;
+	}
+	.section-mode:has(:global([data-preview-selected]))
+		:global(
+			*:not([data-preview-selected]):not([data-preview-selected] *):not(
+					:has([data-preview-selected])
+				)
+		) {
+		display: none !important;
+	}
+	.section-mode {
+		padding: 0;
+	}
 	.capturing :global(*) {
 		animation: none !important;
 		caret-color: transparent !important;
