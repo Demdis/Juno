@@ -1,5 +1,5 @@
 {
-	"migrationCompatibility": "compatible",
-	"migrationFingerprint": "df9d83089730d84d0e78d98b6d3e68694dbe99859472925545ff489efb8b2465",
-	"reviewNotes": "Reviewed control migration 0001_huge_gargoyle: creates new OAuth provider tables, indexes and foreign keys; does not rename, remove or change existing columns. Existing web and worker schemas remain valid during overlap; no browser remote-function contracts change. Foreign-key setup briefly locks referenced auth tables under the migration runner timeouts. Admin MCP clients must reconnect using the new browser OAuth flow."
+	"migrationCompatibility": "breaks-web",
+	"migrationFingerprint": "01fa82a033e38de0d012ebc5f615fa4c174786458bbc527374fc3326983c27d4",
+	"reviewNotes": "Reviewed organization migration 0024_async_vote_sequencing: makes vote.vote_version nullable and adds the partial vote_unsequenced_idx index (non-concurrent, briefly blocks vote writes while it builds). New web inserts votes unnumbered and numbers them in its vote sequencer; older web computes vote_version + 1 itself and can collide or deadlock with that sequencer, so stop old web before migrating and do not overlap old and new web. The analysis worker is unchanged and compatible: its vote_version <= cutoff filter ignores unnumbered votes. Rolling web back below this release leaves votes accepted after the cutover unnumbered and outside analysis; number them first by running the new web briefly (its startup sweep does it) or with the sequencer SQL in src/lib/server/vote-sequencer.ts."
 }

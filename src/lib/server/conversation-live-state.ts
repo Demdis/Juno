@@ -111,6 +111,25 @@ function processingResult(state: NonNullable<CachedClusterState>): ParticipantCl
 	};
 }
 
+const activeCountTtlMs = 1_000;
+const activeCounts = new Map<string, { expiresAt: number; count: Promise<number> }>();
+
+/** Every live subscriber refreshes together; share one count query per conversation per second. */
+export function countActiveParticipantsShared(
+	repository: ParticipantConversationRepository,
+	organizationId: string,
+	conversationId: string
+): Promise<number> {
+	const key = `${organizationId}:${conversationId}`;
+	const now = Date.now();
+	const cached = activeCounts.get(key);
+	if (cached && cached.expiresAt > now) return cached.count;
+	const count = repository.countActiveParticipants(organizationId, conversationId);
+	activeCounts.set(key, { expiresAt: now + activeCountTtlMs, count });
+	count.catch(() => activeCounts.delete(key));
+	return count;
+}
+
 export async function getConversationLiveSnapshot(
 	cache: CloudflareCache,
 	repository: ParticipantConversationRepository,
@@ -126,7 +145,7 @@ export async function getConversationLiveSnapshot(
 	const [clusterState, activeParticipantCount] = await Promise.all([
 		getCachedClusterState(cache, repository, conversation, allowDatabase),
 		allowDatabase
-			? repository.countActiveParticipants(conversation.organizationId, conversation.id)
+			? countActiveParticipantsShared(repository, conversation.organizationId, conversation.id)
 			: Promise.resolve(0)
 	]);
 

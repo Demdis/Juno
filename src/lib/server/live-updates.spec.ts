@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LiveUpdateBus, liveFromInvalidations, liveUpdateTopic } from './live-updates';
 
 const topicA = liveUpdateTopic('test', 'a');
@@ -71,6 +71,28 @@ describe('live update bus', () => {
 		await expect(stream.next()).resolves.toEqual({ done: false, value: 2 });
 		await stream.return(undefined);
 		expect(bus.subscriberCount()).toBe(0);
+	});
+
+	it('throttles a busy topic to one immediate and one trailing invalidation per interval', async () => {
+		vi.useFakeTimers();
+		try {
+			const bus = new LiveUpdateBus();
+			let invalidations = 0;
+			bus.onInvalidate(() => (invalidations += 1));
+			for (let vote = 0; vote < 5; vote += 1) bus.invalidateThrottled(topicA, 2_000);
+			expect(invalidations).toBe(1);
+			await vi.advanceTimersByTimeAsync(1_999);
+			expect(invalidations).toBe(1);
+			await vi.advanceTimersByTimeAsync(1);
+			expect(invalidations).toBe(2);
+			await vi.advanceTimersByTimeAsync(4_000);
+			expect(invalidations).toBe(2);
+			bus.invalidateThrottled(topicA, 2_000);
+			expect(invalidations).toBe(3);
+			bus.dispose();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('uses collision-safe topic encoding', () => {

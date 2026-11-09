@@ -41,6 +41,8 @@ export class SharedLiveUpdates {
 	#retry: ReturnType<typeof setTimeout> | undefined;
 	#broadcast: ReturnType<typeof setTimeout> | undefined;
 	#publishing = false;
+	/** PostgreSQL delivers NOTIFY to the sending session too; skip that many `refresh` echoes. */
+	#ownRefreshes = 0;
 	#resync: ReturnType<typeof setInterval>;
 	#unsubscribe: () => void;
 	#probes = new Map<string, (ready: boolean) => void>();
@@ -54,9 +56,11 @@ export class SharedLiveUpdates {
 				this.#broadcast = undefined;
 				// Keep at most one publication queued during a database/network outage.
 				this.#publishing = true;
+				this.#ownRefreshes += 1;
 				void this.#transport
 					.notify('refresh')
 					.catch(() => {
+						this.#ownRefreshes = Math.max(0, this.#ownRefreshes - 1);
 						// Periodic resync catches missed hints. Never fail an already committed write.
 					})
 					.finally(() => {
@@ -76,12 +80,18 @@ export class SharedLiveUpdates {
 			await this.#transport.listen(
 				(message) => {
 					if (this.#disposed) return;
-					if (message === 'refresh') this.#bus.invalidateAll();
-					else this.#probes.get(message)?.(true);
+					if (message === 'refresh') {
+						// Local subscribers already saw this instance's own write. Skipping an echo
+						// can at worst swap it with a concurrent remote hint, which the echo then covers.
+						if (this.#ownRefreshes > 0) this.#ownRefreshes -= 1;
+						else this.#bus.invalidateAll();
+					} else this.#probes.get(message)?.(true);
 				},
 				() => {
 					if (this.#disposed) return;
 					this.#listening = true;
+					// Echoes sent while disconnected never arrive; the full resync below covers them.
+					this.#ownRefreshes = 0;
 					// postgres.js re-establishes LISTEN automatically after a disconnect.
 					this.#bus.invalidateAll();
 				}

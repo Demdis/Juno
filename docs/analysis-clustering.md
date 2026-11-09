@@ -70,7 +70,8 @@ Code:
 
 ## Version model
 
-`conversation.vote_version` advances for every accepted vote. `conversation.analysis_input_version`
+`conversation.vote_version` advances for every accepted vote once the vote sequencer numbers it,
+usually within a second; unnumbered votes have a null `vote_version` and stay outside every cutoff. `conversation.analysis_input_version`
 advances for every mutation that changes effective clustering input, including accepted votes,
 invalidations, and eventually participant-merge resolution.
 

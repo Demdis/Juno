@@ -1,7 +1,7 @@
 import { dev } from '$app/environment';
 import type { CardSubmission } from '$lib/conversation-voting/contracts';
 import { parseAcceptLanguage } from '$lib/language-preference';
-import { conversationLiveTopics } from '$lib/server/conversation-live';
+import { recordAcceptedVote } from '$lib/server/conversation-live';
 import { controlDbFromEnv, organizationDbFromEnv } from '$lib/server/db/env';
 import { createParticipantContextRepository } from '$lib/server/repositories/participant-context';
 import { createParticipantConversationRepository } from '$lib/server/repositories/participant-conversation';
@@ -224,9 +224,7 @@ export async function submitConversationEmbedCard(
 		{ permanentUser: false }
 	);
 	if (input.submission.answer.kind === 'statement' && result.disposition === 'accepted') {
-		event.locals.services.liveUpdates.invalidate(
-			conversationLiveTopics(runtime.organization.id, runtime.conversation.id).activity
-		);
+		recordAcceptedVote(event, runtime.organization.id, runtime.conversation.id);
 	}
 	return result;
 }

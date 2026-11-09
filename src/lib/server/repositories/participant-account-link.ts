@@ -1,5 +1,8 @@
 import { finalizeConversationAnalysisRequest } from '$lib/server/analysis/dispatch';
-import { requestConversationAnalysis } from '$lib/server/conversation-analysis-request';
+import {
+	lockConversationVersions,
+	requestConversationAnalysis
+} from '$lib/server/conversation-analysis-request';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import {
 	conversationCardSubmissions,
@@ -202,6 +205,12 @@ export const createParticipantAccountLinkRepository = (database: OrganizationDb)
 
 		try {
 			await database.batch([
+				// Sorted lock order keeps concurrent merges touching the same conversations deadlock-free.
+				...[...affectedConversationIds]
+					.sort()
+					.map((conversationId) =>
+						lockConversationVersions(database, input.organizationId, conversationId)
+					),
 				database.insert(participantMerges).values({
 					id: mergeId,
 					organizationId: input.organizationId,

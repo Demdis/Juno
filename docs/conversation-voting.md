@@ -15,7 +15,7 @@ The participant sees one sequence of cards, but there are two different data dom
 Statement cards collect `agree`, `disagree`, or `skip` votes. Their responses:
 
 - are stored in the immutable `vote` ledger;
-- increment `conversation.voteVersion`;
+- receive a `conversation.voteVersion` from the conversation's vote sequencer within about a second;
 - feed clustering and other post-processing; and
 - are selected from eligible published statements by a replaceable selection algorithm.
 
@@ -188,7 +188,9 @@ are never sent.
 A single application-wide live-update bus carries only invalidation topics and no domain payloads.
 Each live query derives its topics after authorization and reloads authoritative, participant-specific
 state from Postgres when one is invalidated. Accepted statement votes invalidate the conversation's
-activity topic after the activity lease commits. Newly eligible statements invalidate a separate
+activity topic after the activity lease commits, at most once every 2 seconds per process. Activity-only
+refreshes reuse the previous snapshot with a shared per-second participant count and reauthorize at
+most every 30 seconds. Newly eligible statements invalidate a separate
 eligibility topic. Active participants keep their current card and normal server-owned sequence;
 only participants in a completed state refresh their voting state and resume when an unanswered card
 is now available. A completed participant also performs this narrow refresh when the eligibility live
@@ -399,8 +401,15 @@ before production collection is enabled.
 ### Existing `vote`
 
 Keep the immutable vote table and its participant/statement uniqueness, idempotency key, vote version,
-and generalized invalidation records. A statement submission transaction creates the generic
-submission receipt, inserts the vote, and increments `conversation.voteVersion`. The vote idempotency
+and generalized invalidation records. A single SQL statement creates the generic
+submission receipt and inserts the vote with a null `vote_version`, touching no conversation-wide row,
+so concurrent voters never queue behind each other. The vote sequencer
+(`src/lib/server/vote-sequencer.ts`) runs about once per second per conversation after accepted
+votes, and a 10-second sweep covers crashes and redeploys. In one locked transaction it numbers the
+committed unnumbered votes consecutively, advances `conversation.voteVersion` and
+`analysisInputVersion` by that count, and upserts the analysis request once. It locks the
+conversation row `FOR NO KEY UPDATE`, which serializes it with the other counter writers but does not
+conflict with the key-share lock vote inserts take through their foreign keys. The vote idempotency
 key is the submission ID. Account-merge and rapid-voting invalidations retain the original ledger
 rows while excluding them from clustering and result aggregation.
 

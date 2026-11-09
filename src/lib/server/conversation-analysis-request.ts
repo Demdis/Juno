@@ -1,6 +1,6 @@
 import type { AnalysisEnvironment } from '$lib/server/analysis/config';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
-import { conversationAnalysisRequests } from '$lib/server/db/organization/schema';
+import { conversationAnalysisRequests, conversations } from '$lib/server/db/organization/schema';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { useLogger } from 'evlog/sveltekit';
 
@@ -27,6 +27,28 @@ export interface ConversationAnalysisRequestInput {
 	publicationGeneration?: number;
 	requestedAt?: Date;
 }
+
+/**
+ * Locks the conversation row against other counter writers so a batch's
+ * `(select vote_version + 1 ...)` and `analysis_input_version + 1` subqueries see the latest
+ * committed counters. Put it first in the batch. `FOR NO KEY UPDATE` does not conflict with the
+ * key-share lock every vote insert takes through its foreign key, so voters never wait on it.
+ */
+export const lockConversationVersions = (
+	database: Pick<OrganizationDb, 'select'>,
+	organizationId: string,
+	conversationId: string
+) =>
+	database
+		.select({
+			voteVersion: conversations.voteVersion,
+			analysisInputVersion: conversations.analysisInputVersion
+		})
+		.from(conversations)
+		.where(
+			and(eq(conversations.organizationId, organizationId), eq(conversations.id, conversationId))
+		)
+		.for('no key update');
 
 /**
  * Builds the one durable clustering request mutation for any analysis-relevant domain change.

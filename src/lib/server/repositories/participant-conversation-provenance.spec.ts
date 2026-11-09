@@ -30,6 +30,8 @@ import {
 	votes
 } from '$lib/server/db/organization/schema';
 import { createParticipantConversationRepository } from './participant-conversation';
+import { sequenceConversationVotes } from '$lib/server/vote-sequencer';
+import { lockConversationVersions } from '$lib/server/conversation-analysis-request';
 
 const connectionStringFromDevVars = () => {
 	try {
@@ -456,5 +458,138 @@ describe.skipIf(!database)('participant submission provenance', () => {
 			.from(statements)
 			.where(eq(statements.id, created!.id));
 		expect(statement).toEqual({ sourceId, channel });
+	});
+
+	it('commits concurrent votes in one conversation with consecutive distinct vote versions', async () => {
+		if (!repository || !database) return;
+		const conversation = (await repository.findConversation(
+			organizationId,
+			`vote-provenance-${suffix}`
+		))!;
+		const voterIds = Array.from(
+			{ length: 8 },
+			(_, index) => `participant_concurrent_${index}_${suffix}`
+		);
+		await database
+			.insert(participants)
+			.values(voterIds.map((id) => ({ id, organizationId, status: 'anonymous' as const })));
+		const versionOf = async () =>
+			(
+				await database
+					.select({ voteVersion: conversations.voteVersion })
+					.from(conversations)
+					.where(eq(conversations.id, voteConversationId))
+			)[0].voteVersion;
+		// Earlier tests leave their own votes unnumbered in this conversation.
+		await sequenceConversationVotes(database, {
+			organizationId,
+			conversationId: voteConversationId
+		});
+		const before = await versionOf();
+
+		const results = await Promise.all(
+			voterIds.map((participantId, index) =>
+				repository.submit(conversation, participantId, {
+					submissionId: crypto.randomUUID(),
+					cardInstanceId: publishedStatementId,
+					answer: { kind: 'statement', value: index % 2 ? 'agree' : 'disagree' }
+				})
+			)
+		);
+
+		expect(results.map(({ disposition }) => disposition)).toEqual(voterIds.map(() => 'accepted'));
+		const storedVersions = async () =>
+			(
+				await database
+					.select({ voteVersion: votes.voteVersion })
+					.from(votes)
+					.where(inArray(votes.participantId, voterIds))
+			).map(({ voteVersion }) => voteVersion);
+		// Voting never touches the shared conversation counter; the sequencer numbers votes later.
+		expect(await storedVersions()).toEqual(voterIds.map(() => null));
+		expect(await versionOf()).toBe(before);
+
+		expect(
+			await sequenceConversationVotes(database, {
+				organizationId,
+				conversationId: voteConversationId
+			})
+		).toBe(voterIds.length);
+		const versions = (await storedVersions()).map(Number).sort((a, b) => a - b);
+		expect(versions).toEqual(voterIds.map((_, index) => before + index + 1));
+		expect(await versionOf()).toBe(before + voterIds.length);
+		const [request] = await database
+			.select({ targetVoteVersion: conversationAnalysisRequests.targetVoteVersion })
+			.from(conversationAnalysisRequests)
+			.where(eq(conversationAnalysisRequests.conversationId, voteConversationId));
+		expect(request.targetVoteVersion).toBe(before + voterIds.length);
+	});
+
+	const insertParticipantVote = async (participantId: string, voteVersion: number | null) => {
+		if (!database) throw new Error('Postgres required');
+		await database
+			.insert(participants)
+			.values({ id: participantId, organizationId, status: 'anonymous' });
+		await database.insert(votes).values({
+			id: crypto.randomUUID(),
+			organizationId,
+			conversationId: voteConversationId,
+			participantId,
+			statementId: publishedStatementId,
+			value: 'agree',
+			voteVersion,
+			idempotencyKey: crypto.randomUUID()
+		});
+	};
+
+	it('never makes a vote insert wait for the conversation version lock', async () => {
+		if (!database) return;
+		let releaseLock = () => {};
+		let lockHeld = () => {};
+		const held = new Promise<void>((resolve) => (lockHeld = resolve));
+		const locking = database.transaction(async (tx) => {
+			await lockConversationVersions(tx, organizationId, voteConversationId);
+			lockHeld();
+			await new Promise<void>((resolve) => (releaseLock = resolve));
+		});
+		await held;
+		const insert = insertParticipantVote(`participant_during_lock_${suffix}`, null).then(
+			() => 'inserted'
+		);
+		const timeout = new Promise((resolve) => setTimeout(() => resolve('blocked'), 1_000));
+		try {
+			expect(await Promise.race([insert, timeout])).toBe('inserted');
+		} finally {
+			releaseLock();
+			await locking;
+			await insert;
+		}
+	});
+
+	it('keeps sequencing when the counter trails a stored vote version', async () => {
+		if (!database) return;
+		await sequenceConversationVotes(database, {
+			organizationId,
+			conversationId: voteConversationId
+		});
+		const [{ voteVersion: counter }] = await database
+			.select({ voteVersion: conversations.voteVersion })
+			.from(conversations)
+			.where(eq(conversations.id, voteConversationId));
+		// A direct writer stored counter + 1 without advancing the counter.
+		await insertParticipantVote(`participant_ahead_${suffix}`, counter + 1);
+		await insertParticipantVote(`participant_after_gap_${suffix}`, null);
+
+		expect(
+			await sequenceConversationVotes(database, {
+				organizationId,
+				conversationId: voteConversationId
+			})
+		).toBe(1);
+		const [numbered] = await database
+			.select({ voteVersion: votes.voteVersion })
+			.from(votes)
+			.where(eq(votes.participantId, `participant_after_gap_${suffix}`));
+		expect(numbered.voteVersion).toBe(counter + 2);
 	});
 });

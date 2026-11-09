@@ -1,7 +1,9 @@
 import { LiveUpdateBus } from './live-updates';
+import { VoteSequencer } from './vote-sequencer';
 
 export interface ApplicationServices {
 	liveUpdates: LiveUpdateBus;
+	voteSequencer: VoteSequencer;
 	sharedLiveUpdates?: {
 		ready: () => Promise<boolean>;
 		dispose: () => Promise<void>;
@@ -19,7 +21,7 @@ if (import.meta.hot) {
 }
 
 export function initializeApplicationServices(): ApplicationServices {
-	services ??= { liveUpdates: new LiveUpdateBus() };
+	services ??= { liveUpdates: new LiveUpdateBus(), voteSequencer: new VoteSequencer() };
 	return services;
 }
 
@@ -40,4 +42,18 @@ export async function initializeSharedLiveUpdates(databaseUrl: string): Promise<
 	process.once('sveltekit:shutdown', () => {
 		void current.sharedLiveUpdates?.dispose();
 	});
+}
+
+const voteSweepIntervalMs = 10_000;
+
+/** Long-lived Node processes number votes left unsequenced by a crash, redeploy or failed run. */
+export async function initializeVoteSequencingSweep(databaseUrl: string): Promise<void> {
+	const { voteSequencer } = initializeApplicationServices();
+	const { createOrganizationDb } = await import('./db/organization/client');
+	const database = createOrganizationDb(databaseUrl);
+	const sweep = () => voteSequencer.sweep(database);
+	void sweep();
+	const interval = setInterval(sweep, voteSweepIntervalMs);
+	interval.unref?.();
+	process.once('sveltekit:shutdown', () => clearInterval(interval));
 }

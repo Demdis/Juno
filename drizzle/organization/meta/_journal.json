@@ -169,6 +169,13 @@
       "when": 1792659332017,
       "tag": "0023_ambassador_own_report",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794237359652,
+      "tag": "0024_async_vote_sequencing",
+      "breakpoints": true
     }
   ]
 }

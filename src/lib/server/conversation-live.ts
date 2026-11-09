@@ -15,6 +15,30 @@ export type StoredClusterMap = Omit<ConversationClusterMap, 'points' | 'me'> & {
 	points: StoredClusterMapPoint[];
 };
 
+const activityRefreshIntervalMs = 2_000;
+
+/**
+ * After an accepted statement vote: refresh participant counts at most every 2 s and schedule the
+ * conversation's vote sequencer, which numbers the vote and requests analysis.
+ */
+export function recordAcceptedVote(
+	event: { locals: App.Locals; platform?: App.Platform },
+	organizationId: string,
+	conversationId: string
+) {
+	const { liveUpdates, voteSequencer } = event.locals.services;
+	liveUpdates.invalidateThrottled(
+		conversationLiveTopics(organizationId, conversationId).activity,
+		activityRefreshIntervalMs
+	);
+	if (!event.platform) return;
+	const sequencing = voteSequencer.schedule(organizationDbFromEnv(event.platform.env), {
+		organizationId,
+		conversationId
+	});
+	event.platform.ctx?.waitUntil(sequencing);
+}
+
 export function conversationLiveTopics(organizationId: string, conversationId: string) {
 	return {
 		activity: liveUpdateTopic('conversation', organizationId, conversationId, 'activity'),

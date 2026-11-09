@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { VoteSequencer } from './vote-sequencer';
 import { LiveUpdateBus } from './live-updates';
 import { applicationReady } from './readiness';
 
@@ -6,7 +7,7 @@ const env = {
 	CONTROL_DATABASE_URL: 'postgres://control.test/control',
 	ORGANIZATION_DATABASE_URL: 'postgres://organization.test/organization'
 } as App.RuntimeEnv;
-const services = () => ({ liveUpdates: new LiveUpdateBus() });
+const services = () => ({ liveUpdates: new LiveUpdateBus(), voteSequencer: new VoteSequencer() });
 
 describe('application readiness', () => {
 	it('checks both application databases', async () => {

@@ -21,6 +21,10 @@ export class LiveUpdateBus {
 	#revision = 0;
 	#disposed = false;
 	#invalidationListeners = new Set<() => void>();
+	#throttled = new Map<
+		LiveUpdateTopic,
+		{ pending: boolean; timer: ReturnType<typeof setTimeout> }
+	>();
 
 	/** Observe local writes only; remote refreshes must never be broadcast again. */
 	onInvalidate(listener: () => void): () => void {
@@ -41,6 +45,28 @@ export class LiveUpdateBus {
 			}
 		}
 		for (const listener of this.#invalidationListeners) listener();
+	}
+
+	/**
+	 * Invalidate now, then at most once per interval while more invalidations arrive. Use for
+	 * high-frequency topics where every subscriber reloading on every write would scale with
+	 * writes × subscribers.
+	 */
+	invalidateThrottled(topic: LiveUpdateTopic, intervalMs: number): void {
+		if (this.#disposed) return;
+		const window = this.#throttled.get(topic);
+		if (window) {
+			window.pending = true;
+			return;
+		}
+		this.invalidate(topic);
+		const timer = setTimeout(() => {
+			const pending = this.#throttled.get(topic)?.pending;
+			this.#throttled.delete(topic);
+			if (pending) this.invalidateThrottled(topic, intervalMs);
+		}, intervalMs);
+		timer.unref?.();
+		this.#throttled.set(topic, { pending: false, timer });
 	}
 
 	/** Reload only topics already authorized by each local subscription. */
@@ -99,6 +125,8 @@ export class LiveUpdateBus {
 	dispose(): void {
 		if (this.#disposed) return;
 		this.#disposed = true;
+		for (const { timer } of this.#throttled.values()) clearTimeout(timer);
+		this.#throttled.clear();
 		for (const subscriber of this.#subscribers) {
 			subscriber.closed = true;
 			subscriber.wake?.();

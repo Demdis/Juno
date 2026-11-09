@@ -15,7 +15,10 @@ import {
 	selectPreferredLanguage
 } from '$lib/language-preference';
 import { finalizeConversationAnalysisRequest } from '$lib/server/analysis/dispatch';
-import { requestConversationAnalysis } from '$lib/server/conversation-analysis-request';
+import {
+	lockConversationVersions,
+	requestConversationAnalysis
+} from '$lib/server/conversation-analysis-request';
 import { validateFlowCardAnswer } from '$lib/server/conversation-flow-answer';
 import {
 	isRapidVotingWindow,
@@ -474,6 +477,7 @@ export const createParticipantConversationRepository = (
 			occurredAt
 		});
 		await database.batch([
+			lockConversationVersions(database, conversation.organizationId, conversation.id),
 			statementInsert,
 			eventInsert,
 			database.insert(votes).values({
@@ -496,9 +500,10 @@ export const createParticipantConversationRepository = (
 				})
 				.where(
 					and(
+						// No status filter: the vote above is inserted regardless, so the counter must
+						// advance with it even if the conversation closed since the status check.
 						eq(conversations.organizationId, conversation.organizationId),
-						eq(conversations.id, conversation.id),
-						eq(conversations.status, 'open')
+						eq(conversations.id, conversation.id)
 					)
 				),
 			database
@@ -1216,6 +1221,7 @@ export const createParticipantConversationRepository = (
 
 		try {
 			await database.batch([
+				lockConversationVersions(database, conversation.organizationId, conversation.id),
 				incidentInsert,
 				...invalidationInserts,
 				analysisRequest.mutation,
@@ -1396,78 +1402,43 @@ export const createParticipantConversationRepository = (
 			if (current.card.kind === 'statement' && submission.answer.kind === 'statement') {
 				const votedAt = new Date();
 				const expiresAt = new Date(votedAt.getTime() + 5 * 60 * 1000);
-				const nextVoteVersion = sql<number>`(
-					select ${conversations.voteVersion} + 1
-					from ${conversations}
-					where ${conversations.organizationId} = ${conversation.organizationId}
-						and ${conversations.id} = ${conversation.id}
-				)`;
-				const nextAnalysisInputVersion = sql<number>`(
-					select ${conversations.analysisInputVersion} + 1
-					from ${conversations}
-					where ${conversations.organizationId} = ${conversation.organizationId}
-						and ${conversations.id} = ${conversation.id}
-				)`;
-				const analysisRequest = requestConversationAnalysis(database, {
+				// Votes are plain inserts that never touch a shared row, so concurrent voters commit in
+				// parallel and wait only for their own durable write. The conversation's vote sequencer
+				// assigns consecutive vote versions and requests analysis about once per second.
+				const voteInsert = database.insert(votes).values({
+					id: crypto.randomUUID(),
 					organizationId: conversation.organizationId,
 					conversationId: conversation.id,
-					targetInputVersion: nextAnalysisInputVersion,
-					targetVoteVersion: nextVoteVersion,
-					reason: 'vote-window',
-					requestedAt: votedAt
+					participantId,
+					statementId: submission.cardInstanceId,
+					value: submission.answer.value,
+					idempotencyKey: submission.submissionId
 				});
-				await database.batch([
-					receipt,
-					database.insert(votes).values({
-						id: crypto.randomUUID(),
+				const activityUpsert = database
+					.insert(conversationParticipantActivity)
+					.values({
 						organizationId: conversation.organizationId,
 						conversationId: conversation.id,
 						participantId,
-						statementId: submission.cardInstanceId,
-						value: submission.answer.value,
-						voteVersion: nextVoteVersion,
-						idempotencyKey: submission.submissionId
-					}),
-					analysisRequest.mutation,
-					database
-						.update(conversations)
-						.set({
-							voteVersion: sql`${conversations.voteVersion} + 1`,
-							analysisInputVersion: sql`${conversations.analysisInputVersion} + 1`
-						})
-						.where(
-							and(
-								eq(conversations.organizationId, conversation.organizationId),
-								eq(conversations.id, conversation.id),
-								eq(conversations.status, 'open')
-							)
-						),
-					database
-						.insert(conversationParticipantActivity)
-						.values({
-							organizationId: conversation.organizationId,
-							conversationId: conversation.id,
-							participantId,
-							lastVotedAt: votedAt,
-							expiresAt
-						})
-						.onConflictDoUpdate({
-							target: [
-								conversationParticipantActivity.organizationId,
-								conversationParticipantActivity.conversationId,
-								conversationParticipantActivity.participantId
-							],
-							set: { lastVotedAt: votedAt, expiresAt }
-						})
-				]);
-				await finalizeConversationAnalysisRequest(
-					database,
-					analysisRequest,
-					{
-						organizationId: conversation.organizationId,
-						conversationId: conversation.id
-					},
-					getRequestEvent().platform?.env
+						lastVotedAt: votedAt,
+						expiresAt
+					})
+					.onConflictDoUpdate({
+						target: [
+							conversationParticipantActivity.organizationId,
+							conversationParticipantActivity.conversationId,
+							conversationParticipantActivity.participantId
+						],
+						set: { lastVotedAt: votedAt, expiresAt }
+					});
+				// One statement keeps the receipt, vote and activity atomic in a single round trip.
+				await traced('db.vote', 'db', () =>
+					database.execute(sql`
+						with vote_receipt as (${receipt.getSQL()}),
+							vote_row as (${voteInsert.getSQL()}),
+							participant_activity as (${activityUpsert.getSQL()})
+						select 1
+					`)
 				);
 			} else if (flowValidation?.metadata) {
 				await database.batch([

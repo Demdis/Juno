@@ -1,0 +1,2 @@
+ALTER TABLE "vote" ALTER COLUMN "vote_version" DROP NOT NULL;--> statement-breakpoint
+CREATE INDEX "vote_unsequenced_idx" ON "vote" USING btree ("organization_id","conversation_id","cast_at","id") WHERE "vote"."vote_version" is null;

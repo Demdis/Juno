@@ -6,7 +6,8 @@ import { createAuth, type Auth } from '$lib/server/auth';
 import {
 	getApplicationServices,
 	initializeApplicationServices,
-	initializeSharedLiveUpdates
+	initializeSharedLiveUpdates,
+	initializeVoteSequencingSweep
 } from '$lib/server/application-services';
 import { resolveDatabaseUrls } from '$lib/server/db/env';
 import { withRequestPostgres } from '$lib/server/db/postgres';
@@ -41,6 +42,23 @@ initLogger({
 });
 
 const evlogHooks = createEvlogHooks();
+
+// Building Better Auth constructs every endpoint and plugin schema. Node shares one env and
+// execution context per process, so reuse the instance; Cloudflare's per-request ctx still
+// gets its own instance so background tasks reach that request's waitUntil.
+const authInstances = new WeakMap<object, Map<string, Auth>>();
+const requestAuth = (
+	database: string,
+	env: App.RuntimeEnv,
+	ctx: App.Platform['ctx'] | undefined
+): Auth => {
+	const owner = ctx ?? env;
+	let byDatabase = authInstances.get(owner);
+	if (!byDatabase) authInstances.set(owner, (byDatabase = new Map()));
+	let auth = byDatabase.get(database);
+	if (!auth) byDatabase.set(database, (auth = createAuth(database, env, ctx)));
+	return auth;
+};
 
 const developmentTraceHandle: Handle = ({ event, resolve }) =>
 	withDevelopmentTrace(event.locals.log, async () => resolve(event));
@@ -190,7 +208,7 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 	if (!isNonParticipatingRoute) ensureAnonymousParticipantCookie(event.cookies);
 
 	return withRequestPostgres(async () => {
-		event.locals.auth = createAuth(databaseUrls.control, env, event.platform?.ctx);
+		event.locals.auth = requestAuth(databaseUrls.control, env, event.platform?.ctx);
 		let currentSession: Awaited<ReturnType<Auth['api']['getSession']>> = null;
 		if (!isAdminMcp && getSessionCookie(event.request)) {
 			try {
@@ -226,6 +244,9 @@ const handleErrorImpl: HandleServerError = (input) => {
 
 export const init: ServerInit = async () => {
 	initializeApplicationServices();
+	if (!building && typeof process !== 'undefined' && process.env.ORGANIZATION_DATABASE_URL) {
+		await initializeVoteSequencingSweep(process.env.ORGANIZATION_DATABASE_URL);
+	}
 	if (!building && typeof process !== 'undefined' && process.env.JUNO_LIVE_UPDATES === 'postgres') {
 		const url = process.env.ORGANIZATION_DATABASE_URL;
 		if (!url) throw new Error('Shared live updates require ORGANIZATION_DATABASE_URL.');
@@ -239,7 +260,10 @@ export const handle = sequence(
 	applicationServicesHandle,
 	streamingResponseHandle,
 	frameSecurityHandle,
-	...(sentryEnabled ? [sentryCloudflareHandle, sentryHandle()] : []),
+	// Local stress runs of production builds set JUNO_SENTRY=off so they never report to Sentry.
+	...(sentryEnabled && (typeof process === 'undefined' || process.env.JUNO_SENTRY !== 'off')
+		? [sentryCloudflareHandle, sentryHandle()]
+		: []),
 	paraglideHandle,
 	evlogHooks.handle,
 	developmentTraceHandle,

@@ -10,7 +10,9 @@ const postgresClients = ((
 
 const createPostgresClient = (connectionString: string) =>
 	postgres(connectionString, {
-		max: 5,
+		// Per process and database. Size it so all instances stay under Postgres max_connections;
+		// more connections let concurrent votes share each WAL flush instead of queueing.
+		max: Number((typeof process !== 'undefined' && process.env.JUNO_DATABASE_POOL_MAX) || 5),
 		// Hyperdrive caches named prepared statements. prepare:false adds extra round-trips.
 		prepare: true,
 		fetch_types: false,

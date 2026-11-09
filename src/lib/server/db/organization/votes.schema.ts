@@ -13,7 +13,9 @@ export const votes = pgTable(
 		participantId: text('participant_id').notNull(),
 		statementId: text('statement_id').notNull(),
 		value: text('value', { enum: ['agree', 'disagree', 'skip'] }).notNull(),
-		voteVersion: integer('vote_version').notNull(),
+		// Null until the conversation's vote sequencer numbers the vote (about once per second);
+		// votes insert without touching a shared row so concurrent voters never queue.
+		voteVersion: integer('vote_version'),
 		idempotencyKey: text('idempotency_key').notNull(),
 		castAt: timestampMs('cast_at').default(timestampMsDefault).notNull()
 	},
@@ -40,6 +42,9 @@ export const votes = pgTable(
 			table.idempotencyKey
 		),
 		index('vote_participant_cast_idx').on(table.organizationId, table.participantId, table.castAt),
+		index('vote_unsequenced_idx')
+			.on(table.organizationId, table.conversationId, table.castAt, table.id)
+			.where(sql`${table.voteVersion} is null`),
 		foreignKey({
 			name: 'vote_conversation_fk',
 			columns: [table.organizationId, table.conversationId],

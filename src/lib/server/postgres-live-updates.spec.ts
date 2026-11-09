@@ -51,6 +51,36 @@ describe('shared PostgreSQL live updates', () => {
 		await Promise.all([sharedA.dispose(), sharedB.dispose()]);
 	});
 
+	it('does not refresh the sending instance again when its own notification echoes back', async () => {
+		vi.useFakeTimers();
+		const peers = new Set<(message: string) => void>();
+		const a = fakeTransport(peers);
+		const b = fakeTransport(peers);
+		const busA = new LiveUpdateBus();
+		const busB = new LiveUpdateBus();
+		const sharedA = new SharedLiveUpdates(busA, a.transport);
+		const sharedB = new SharedLiveUpdates(busB, b.transport);
+		const other = liveUpdateTopic('private', 'organization-id', 'other-conversation');
+		const local = busA.subscribe([other]);
+		const localNext = local.next();
+		busA.invalidate(topic);
+		await vi.advanceTimersByTimeAsync(25);
+		expect(a.transport.notify).toHaveBeenCalledExactlyOnceWith('refresh');
+		// A has an unrelated subscriber: a refresh of all topics would wake it, its own write must not.
+		let woke = false;
+		void localNext.then(() => (woke = true));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(woke).toBe(false);
+		// A genuine remote hint still refreshes A.
+		const remote = busB.subscribe([topic]);
+		void remote.next();
+		busB.invalidate(topic);
+		await vi.advanceTimersByTimeAsync(25);
+		await expect(localNext).resolves.toMatchObject({ done: false });
+		await Promise.all([local.return(undefined), remote.return(undefined)]);
+		await Promise.all([sharedA.dispose(), sharedB.dispose()]);
+	});
+
 	it('resyncs subscribers on reconnect and periodically when notifications were missed', async () => {
 		vi.useFakeTimers();
 		const fake = fakeTransport(new Set());

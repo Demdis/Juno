@@ -5,21 +5,28 @@ import {
 	participantStatementInputSchema,
 	submitConversationCardInputSchema
 } from '$lib/conversation-voting/schemas';
+import type { ConversationLiveSnapshot } from '$lib/conversation-voting/contracts';
 import { applyConversationLiveSnapshot } from '$lib/conversation-voting/live-state';
 import * as m from '$lib/paraglide/messages';
 import {
 	conversationLiveTopics,
 	loadPersonalizedClusterMap,
-	loadPublishedClusterStatementResults
+	loadPublishedClusterStatementResults,
+	recordAcceptedVote
 } from '$lib/server/conversation-live';
-import { liveFromInvalidations } from '$lib/server/live-updates';
-import { getConversationLiveSnapshot } from '$lib/server/conversation-live-state';
+import { liveFromInvalidations, type LiveInvalidation } from '$lib/server/live-updates';
+import {
+	countActiveParticipantsShared,
+	getConversationLiveSnapshot
+} from '$lib/server/conversation-live-state';
 import {
 	resolveConversationParticipation,
 	setLanguagePreference
 } from '$lib/server/conversation-participation';
 import { traced } from '$lib/server/tracing';
 import { error } from '@sveltejs/kit';
+
+const reauthorizeCountRefreshesMs = 30_000;
 
 export const getConversationVotingState = query(conversationLocatorSchema, async (locator) => {
 	const event = getRequestEvent();
@@ -54,10 +61,34 @@ export const getConversationLiveState = query.live(
 			participation.conversation.organizationId,
 			participation.conversation.id
 		);
-		const loadSnapshot = async (invalidation: unknown) => {
+		let previous: ConversationLiveSnapshot | undefined;
+		let authorizedAt = Date.now();
+		const loadSnapshot = async (invalidation: LiveInvalidation | null) => {
+			// Activity invalidations reach every open tab and only change the participant count, so
+			// they reuse the previous snapshot and the last authorization for up to 30 s.
+			if (
+				previous &&
+				invalidation !== null &&
+				Date.now() - authorizedAt < reauthorizeCountRefreshesMs &&
+				[...invalidation.topics].every((topic) => topic === topics.activity)
+			) {
+				const activeParticipantCount = await countActiveParticipantsShared(
+					participation.repository,
+					participation.conversation.organizationId,
+					participation.conversation.id
+				);
+				// An unchanged snapshot is not re-sent to the browser.
+				if (activeParticipantCount !== previous.activeParticipantCount) {
+					previous = { ...previous, activeParticipantCount, asOf: new Date().toISOString() };
+				}
+				return previous;
+			}
 			// A live connection can outlast a session or membership change. Reauthorize and
-			// refresh conversation metadata before sending every invalidated snapshot.
-			if (invalidation) participation = await resolveConversationParticipation(event, locator);
+			// refresh conversation metadata before sending other invalidated snapshots.
+			if (invalidation) {
+				participation = await resolveConversationParticipation(event, locator);
+				authorizedAt = Date.now();
+			}
 			const [clusterMap, clusterStatementResults] = await Promise.all([
 				loadPersonalizedClusterMap(
 					event.platform!.env,
@@ -86,6 +117,7 @@ export const getConversationLiveState = query.live(
 				},
 				outcome: { activeParticipantCount: snapshot.activeParticipantCount }
 			});
+			previous = snapshot;
 			return snapshot;
 		};
 
@@ -193,11 +225,11 @@ export const submitConversationCard = command(
 			)
 		);
 		if (submission.answer.kind === 'statement' && result.disposition === 'accepted') {
-			const { activity } = conversationLiveTopics(
+			recordAcceptedVote(
+				event,
 				participation.conversation.organizationId,
 				participation.conversation.id
 			);
-			event.locals.services.liveUpdates.invalidate(activity);
 		}
 		event.locals.log.set({
 			conversation: {
