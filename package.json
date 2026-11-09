@@ -60,7 +60,8 @@
 		"publish:version": "./deploy.py publish-version",
 		"staging:up": "docker compose -f compose.staging.yaml --env-file docker/staging.env up -d --build",
 		"staging:down": "docker compose -f compose.staging.yaml --env-file docker/staging.env down",
-		"staging:logs": "docker compose -f compose.staging.yaml --env-file docker/staging.env logs -f"
+		"staging:logs": "docker compose -f compose.staging.yaml --env-file docker/staging.env logs -f",
+		"stress:voting": "tsx scripts/stress-voting.ts"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.21.3",
@@ -82,6 +83,7 @@
 		"auth": "1.7.12",
 		"bits-ui": "^2.18.1",
 		"citty": "^0.2.2",
+		"devalue": "^5.9.0",
 		"drizzle-kit": "0.31.10",
 		"eslint": "^10.4.1",
 		"eslint-config-prettier": "^10.1.8",

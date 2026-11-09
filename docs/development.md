@@ -421,6 +421,26 @@ The default command measures both anonymous and authenticated cold-browser loads
 Demdis report. Use `--path`, `--base-url`, or `--mode` to target another report or one access path.
 A comparison fails if the rendered report text or markup differs, independently of generated asset filenames.
 
+Stress participant voting against a production build. Each virtual participant loads the
+conversation page, holds both live streams open like a browser tab, then votes with 1.5–3.5 s think
+time (the abuse guard blocks faster voting). `--serve` starts `build/` on port 3100 with the shared
+PostgreSQL live transport and Sentry disabled, and records server memory:
+
+```sh
+JUNO_ADAPTER=node pnpm build
+pnpm stress:voting -- --serve --users 10,100,1000 --label baseline
+pnpm stress:voting -- --serve --users 10,100,1000 --label candidate --compare .dev/benchmarks/<baseline>.json
+```
+
+The terminal prints page, initial-state, vote-submit and first-live-snapshot latency percentiles,
+votes per second, errors, live-message counts and server RSS per scenario; the JSON is saved under
+`.dev/benchmarks/`. Use `--base-url` to target a running server (never production), `--org` and
+`--conversation` for another conversation, and `--votes`, `--think-ms 1500-3500` and `--ramp-ms`
+to shape the load. The demo conversation has 16 statements, so keep `--votes` at or below 15.
+`JUNO_DATABASE_POOL_MAX` (default 5) sets the per-process connection pool for both databases; set
+it on the command to compare pool sizes. Results depend on the database disk's fsync rate, so
+measure it with `pg_test_fsync` before comparing machines.
+
 Use focused checks while working and the complete suite before handing off runtime or routing work:
 
 ```sh
