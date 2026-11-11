@@ -34,7 +34,7 @@
 					<p class="text-xs font-semibold tracking-[0.14em] text-destructive uppercase">
 						Local development only
 					</p>
-					<h1 class="font-serif text-xl">Voting entry lab</h1>
+					<h1 class="font-heading text-xl">Voting entry lab</h1>
 				</div>
 			</div>
 
@@ -65,7 +65,7 @@
 		<p class="mb-3 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
 			Entry path preview
 		</p>
-		<h2 class="mb-10 text-center font-serif text-4xl">How should our city grow?</h2>
+		<h2 class="mb-10 text-center font-heading text-4xl">How should our city grow?</h2>
 
 		<div class="w-full max-w-[600px]" data-butterfly-anchor="voting-entry-card">
 			{#if cardState === 'active'}
@@ -75,7 +75,7 @@
 					<p class="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
 						Information
 					</p>
-					<h3 class="mt-4 font-serif text-3xl">Help shape the future of our city</h3>
+					<h3 class="mt-4 font-heading text-3xl">Help shape the future of our city</h3>
 					<p class="mt-5 max-w-lg leading-7 text-muted-foreground">
 						You will respond to community statements and a few short questions. There are no right
 						or wrong answers.
@@ -93,7 +93,7 @@
 					<p class="mt-5 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
 						How should our city grow?
 					</p>
-					<h3 class="mt-2 font-serif text-3xl">You’re up to date</h3>
+					<h3 class="mt-2 font-heading text-3xl">You’re up to date</h3>
 					<p class="mx-auto mt-4 max-w-md leading-7 text-muted-foreground">
 						You have responded to everything currently available. New statements may appear later.
 					</p>
@@ -102,8 +102,8 @@
 		</div>
 
 		<div class="mt-10 rounded-xl border bg-card/80 px-4 py-3 text-sm text-muted-foreground">
-			<span class="font-semibold text-[var(--brand-sage)]">Green</span> is the off-screen start.
-			<span class="font-semibold text-[var(--brand-terracotta)]">Orange</span> is the card perch.
+			<span class="font-semibold text-[var(--institut-teal)]">Teal</span> is the off-screen start.
+			<span class="font-semibold text-[var(--forum-orange)]">Orange</span> is the card perch.
 		</div>
 	</main>
 </div>

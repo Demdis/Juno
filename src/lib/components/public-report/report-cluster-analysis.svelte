@@ -120,7 +120,7 @@
 			)}
 			{@const expanded = expandedGroups.has(group.clusterId)}
 			<section class="flex min-w-0 flex-col" aria-label={label}>
-				<h2 class="font-serif text-3xl leading-tight" style:color={reportAccent(group.clusterId)}>
+				<h2 class="font-heading text-3xl leading-tight" style:color={reportAccent(group.clusterId)}>
 					{label}
 				</h2>
 				<div class="mt-5 flex flex-col gap-4">
@@ -216,7 +216,7 @@
 
 	<section class="mt-14 lg:mt-8" aria-labelledby="report-consensus-heading">
 		<div class="text-center">
-			<h2 id="report-consensus-heading" class="font-serif text-4xl text-balance sm:text-5xl">
+			<h2 id="report-consensus-heading" class="font-heading text-4xl text-balance sm:text-5xl">
 				{m.conversation_report_shared_ground_title()}
 			</h2>
 			<p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground">

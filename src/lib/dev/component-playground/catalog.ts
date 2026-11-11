@@ -29,6 +29,19 @@ export const componentCatalog = [
 		]
 	},
 	{
+		id: 'brand-foundation',
+		title: 'Brand foundation',
+		group: 'Brand',
+		sections: ['foundation'],
+		description: 'DEMDIS colours, typography, bubbles, brackets, and logo used by Juno.',
+		states: [
+			{ id: 'colors', label: 'Colours' },
+			{ id: 'typography', label: 'Typography' },
+			{ id: 'bubbles', label: 'Bubbles' },
+			{ id: 'elements', label: 'Brackets and logo' }
+		]
+	},
+	{
 		id: 'butterfly',
 		title: 'Butterfly mascot',
 		group: 'Brand',

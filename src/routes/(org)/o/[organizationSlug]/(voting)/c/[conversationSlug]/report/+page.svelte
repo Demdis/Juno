@@ -125,7 +125,7 @@
 				>
 					<FileChartColumnIcon class="size-6" />
 				</div>
-				<h1 class="mx-auto mt-6 max-w-2xl font-serif text-4xl text-balance sm:text-5xl">
+				<h1 class="mx-auto mt-6 max-w-2xl font-heading text-4xl text-balance sm:text-5xl">
 					{data.conversation.title}
 				</h1>
 				<h2 class="mt-10 text-xl font-normal">

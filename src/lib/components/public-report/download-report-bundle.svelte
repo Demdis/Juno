@@ -349,7 +349,7 @@
 			{@const label = formatClusterLabel({ id: group.clusterId, label: group.label }, groupLabel)}
 			<div data-bundle-chart={`group:${group.clusterId}`} class={[surface, 'grid gap-4 p-6']}>
 				{#if options.showTitle}
-					<h2 class="font-serif text-3xl leading-tight" style:color={accent(group.clusterId)}>
+					<h2 class="font-heading text-3xl leading-tight" style:color={accent(group.clusterId)}>
 						{label}
 					</h2>
 				{/if}
@@ -376,7 +376,7 @@
 			<div data-bundle-chart="consensus" class={[surface, 'grid gap-4 p-6']}>
 				{#if options.showTitle}
 					<div class="text-center">
-						<h2 class="font-serif text-4xl text-balance">
+						<h2 class="font-heading text-4xl text-balance">
 							{m.conversation_report_shared_ground_title({}, { locale })}
 						</h2>
 						<p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground">

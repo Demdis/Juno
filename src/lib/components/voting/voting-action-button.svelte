@@ -90,7 +90,7 @@
 			: displayedColor === 'red'
 				? 'ring-destructive/20'
 				: displayedColor === 'blue'
-					? 'ring-juno-blue-strong/25'
+					? 'ring-juno-purple-ink/25'
 					: 'ring-muted-foreground/20'
 	);
 	const shellClass = $derived(
@@ -107,7 +107,7 @@
 						: displayedColor === 'red'
 							? `border-destructive/30 bg-destructive/10 text-destructive hover:border-destructive/50 hover:bg-destructive/20 hover:text-destructive ${selected ? 'ring-2 ring-destructive/20' : ''}`
 							: displayedColor === 'blue'
-								? `border-juno-blue-strong/70 bg-juno-blue-soft text-juno-blue-strong hover:border-juno-blue-strong-hover hover:bg-juno-blue-soft-hover hover:text-juno-blue-strong-hover ${selected ? 'ring-2 ring-juno-blue-strong/25' : ''}`
+								? `border-juno-purple bg-juno-purple-light text-foreground hover:border-juno-purple-ink hover:bg-juno-purple-light/80 ${selected ? 'ring-2 ring-juno-purple-ink/25' : ''}`
 								: `border-border bg-muted text-foreground hover:border-muted-foreground/40 hover:bg-muted/80 ${selected ? 'ring-2 ring-muted-foreground/20' : ''}`
 	);
 
@@ -121,7 +121,7 @@
 					: displayedColor === 'red'
 						? 'bg-destructive text-destructive-foreground group-hover:bg-destructive/90'
 						: displayedColor === 'blue'
-							? 'bg-juno-blue-strong text-white group-hover:bg-juno-blue-strong-hover'
+							? 'bg-juno-purple text-primary-foreground group-hover:bg-juno-purple/90'
 							: 'bg-background text-foreground'
 	);
 </script>

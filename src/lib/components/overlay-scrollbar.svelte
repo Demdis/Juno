@@ -40,7 +40,7 @@
 {#if visible}
 	<div class="pointer-events-none fixed inset-y-0 right-0 z-50 w-3" aria-hidden="true">
 		<div
-			class="absolute right-1 w-1.5 rounded-full bg-brand-river/80"
+			class="absolute right-1 w-1.5 rounded-full bg-juno-purple/80"
 			style:top="{top}px"
 			style:height="{height}px"
 		></div>

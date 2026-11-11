@@ -11,7 +11,7 @@
 		aria-label={m.conversation_report_card_output_title()}
 		class="mt-6 space-y-5 rounded-[28px] border border-border bg-card p-6 sm:p-8"
 	>
-		<h2 class="font-serif text-2xl">{m.conversation_report_card_output_title()}</h2>
+		<h2 class="font-heading text-2xl">{m.conversation_report_card_output_title()}</h2>
 		<p class="text-sm text-muted-foreground">
 			{m.conversation_report_card_output_description()}
 		</p>

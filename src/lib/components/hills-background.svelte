@@ -3,7 +3,7 @@
 </script>
 
 <div
-	class="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[clamp(240px,28vw,440px)] overflow-hidden bg-brand-forest"
+	class="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[clamp(240px,28vw,440px)] overflow-hidden bg-juno-purple"
 	aria-hidden="true"
 >
 	<div class="absolute inset-0 bg-background"></div>
@@ -21,6 +21,6 @@
 
 <style>
 	.hills-wash {
-		background: linear-gradient(to bottom, transparent 20%, var(--brand-forest) 90%);
+		background: linear-gradient(to bottom, transparent 20%, var(--juno-purple) 90%);
 	}
 </style>

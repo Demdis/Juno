@@ -293,29 +293,29 @@
 	}
 
 	.wing-plane {
-		stroke: var(--brand-forest, #183a2a);
+		stroke: var(--demdis-black, #000000);
 		stroke-linejoin: round;
 		stroke-width: 8;
 	}
 
 	.wing-plane--upper-left {
-		fill: var(--brand-terracotta, #c6551b);
+		fill: var(--forum-orange, #ff5c3f);
 	}
 
 	.wing-plane--upper-right {
-		fill: var(--brand-ochre, #d19b33);
+		fill: var(--demdis-yellow, #ffda24);
 	}
 
 	.wing-plane--lower-left {
-		fill: var(--brand-sky, #c8dce9);
+		fill: var(--juno-purple-light, #c1caff);
 	}
 
 	.wing-plane--lower-right {
-		fill: var(--brand-sage, #7b8a4d);
+		fill: var(--institut-teal, #569fa9);
 	}
 
 	.body-shape {
-		fill: var(--brand-forest, #183a2a);
+		fill: var(--demdis-black, #000000);
 		transform: scaleX(1.25);
 		transform-origin: center;
 	}

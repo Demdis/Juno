@@ -5,6 +5,12 @@ Audience: product designers and coding agents
 Scope: brand behavior, color system, interface styling, component behavior, visualization, imagery, accessibility, and shadcn integration  
 Out of scope: final logo artwork, logo construction rules, and final font files/families. Those will be supplied separately.
 
+> **Superseded in part (November 2026).** The DEMDIS Brand Guidelines and the Juno Figma design
+> replace this brief's colours (sections 4 and 5), radius guidance (section 7), and fonts. The
+> implemented tokens live in `src/routes/layout.css`, and the playground scenario
+> `/__dev/components?scenario=brand-foundation` shows them. Where this brief and those sources
+> disagree, follow the manual and Figma.
+
 ## 1. Product and brand context
 
 Juno is an open-source platform for participatory democracy. People join conversations, respond to statements, vote, and explore opinion groups. The distinctive outcome is not simply showing disagreement; it is helping people understand where they belong, how groups differ, and what people across those groups still share.

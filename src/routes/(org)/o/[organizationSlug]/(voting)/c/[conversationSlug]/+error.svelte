@@ -46,7 +46,7 @@
 				class="w-full max-w-2xl py-8 text-center"
 				aria-labelledby="private-conversation-title"
 			>
-				<p class="mb-3 text-sm font-medium tracking-wide text-juno-blue-strong uppercase">
+				<p class="mb-3 text-sm font-medium tracking-wide text-juno-purple-ink uppercase">
 					{m.conversation_access_invitation_only()}
 				</p>
 				<h1

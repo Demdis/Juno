@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '@fontsource-variable/geist';
+	import '@fontsource-variable/sora';
 	import '@fontsource-variable/vollkorn';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { page, updated } from '$app/state';

@@ -116,8 +116,8 @@
 							<StarIcon class="size-10 text-muted-foreground" weight="regular" />
 							<StarIcon
 								class="pointer-events-none absolute inset-0 size-10 {isMuted
-									? 'text-brand-ochre/40'
-									: 'text-brand-ochre'}"
+									? 'text-demdis-yellow/40'
+									: 'text-demdis-yellow'}"
 								weight="fill"
 								style="opacity: {isFilled ? 1 : 0}; transform: scale({isFilled
 									? 1

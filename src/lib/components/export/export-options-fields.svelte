@@ -113,8 +113,8 @@
 						aria-hidden="true"
 						class={[
 							'size-3 rounded-full border border-foreground/20',
-							background.value === 'light' && 'bg-[#f7f9f8]',
-							background.value === 'dark' && 'bg-[#171810]',
+							background.value === 'light' && 'bg-[#dadfff]',
+							background.value === 'dark' && 'bg-[#0d0e14]',
 							background.value === 'transparent' &&
 								'bg-[conic-gradient(#d4d4d4_25%,#fff_0_50%,#d4d4d4_0_75%,#fff_0)] bg-[length:6px_6px]'
 						]}

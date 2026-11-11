@@ -123,7 +123,7 @@
 >
 	<div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
 		<div>
-			<h2 id="report-statements-heading" class="font-serif text-4xl sm:text-5xl">
+			<h2 id="report-statements-heading" class="font-heading text-4xl sm:text-5xl">
 				{m.conversation_report_statements_title()}
 			</h2>
 			<p class="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">

@@ -374,7 +374,7 @@
 
 	.path-preview polyline {
 		fill: none;
-		stroke: var(--brand-terracotta, #c6551b);
+		stroke: var(--forum-orange, #ff5c3f);
 		stroke-dasharray: 5 5;
 		stroke-linecap: round;
 		stroke-linejoin: round;
@@ -388,11 +388,11 @@
 	}
 
 	.path-start {
-		fill: var(--brand-sage, #7b8a4d);
+		fill: var(--institut-teal, #569fa9);
 	}
 
 	.path-end {
-		fill: var(--brand-terracotta, #c6551b);
+		fill: var(--forum-orange, #ff5c3f);
 	}
 
 	.flyer {

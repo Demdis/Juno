@@ -74,7 +74,7 @@
 					{m.conversation_result_heading()}
 				</p>
 				<h2
-					class="font-serif text-[26px] leading-[34px] font-semibold tracking-[-0.008em] text-foreground"
+					class="font-heading text-[26px] leading-[34px] font-semibold tracking-[-0.008em] text-foreground"
 				>
 					{title ?? m.conversation_result_fit_title()}
 				</h2>

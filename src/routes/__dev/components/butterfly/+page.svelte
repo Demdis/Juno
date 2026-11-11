@@ -46,7 +46,7 @@
 	>
 		<div data-butterfly-anchor="welcome" class="max-w-2xl">
 			<p class="text-sm font-semibold tracking-wide text-muted-foreground uppercase">Flight lab</p>
-			<h1 class="mt-4 font-serif text-5xl leading-[1.02] md:text-7xl">
+			<h1 class="mt-4 font-heading text-5xl leading-[1.02] md:text-7xl">
 				Four wings. Any destination.
 			</h1>
 			<p class="mt-6 max-w-xl text-lg leading-8 text-muted-foreground">
@@ -62,7 +62,7 @@
 			<p class="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
 				Current anchor
 			</p>
-			<p class="mt-3 font-serif text-3xl">{lastArrival}</p>
+			<p class="mt-3 font-heading text-3xl">{lastArrival}</p>
 			<p class="mt-2 text-sm text-muted-foreground">Last routine: {lastRoutine ?? 'none'}</p>
 			<div class="mt-6 flex flex-wrap gap-2">
 				<button
@@ -79,7 +79,7 @@
 				>
 			</div>
 			<div class="mt-8 h-2 overflow-hidden rounded-full bg-muted">
-				<div class="h-full w-2/3 rounded-full bg-[var(--brand-terracotta)]"></div>
+				<div class="h-full w-2/3 rounded-full bg-[var(--forum-orange)]"></div>
 			</div>
 		</div>
 	</section>
@@ -87,24 +87,24 @@
 	<section class="border-y bg-muted/40">
 		<div class="mx-auto grid max-w-6xl gap-6 px-6 py-24 md:grid-cols-3">
 			<article data-butterfly-anchor="listen" class="rounded-3xl border bg-card p-7">
-				<p class="text-sm font-semibold text-[var(--brand-terracotta)]">01</p>
-				<h2 class="mt-10 font-serif text-3xl">Listen</h2>
+				<p class="text-sm font-semibold text-[var(--forum-orange)]">01</p>
+				<h2 class="mt-10 font-heading text-3xl">Listen</h2>
 				<p class="mt-3 leading-7 text-muted-foreground">
 					Create space for people to share what matters.
 				</p>
 			</article>
 
 			<article data-butterfly-anchor="understand" class="rounded-3xl border bg-card p-7">
-				<p class="text-sm font-semibold text-[var(--brand-ochre)]">02</p>
-				<h2 class="mt-10 font-serif text-3xl">Understand</h2>
+				<p class="text-sm font-semibold text-[var(--demdis-yellow)]">02</p>
+				<h2 class="mt-10 font-heading text-3xl">Understand</h2>
 				<p class="mt-3 leading-7 text-muted-foreground">
 					Find the patterns that connect different perspectives.
 				</p>
 			</article>
 
 			<article data-butterfly-anchor="move" class="rounded-3xl border bg-card p-7">
-				<p class="text-sm font-semibold text-[var(--brand-sage)]">03</p>
-				<h2 class="mt-10 font-serif text-3xl">Move</h2>
+				<p class="text-sm font-semibold text-[var(--institut-teal)]">03</p>
+				<h2 class="mt-10 font-heading text-3xl">Move</h2>
 				<p class="mt-3 leading-7 text-muted-foreground">
 					Turn shared understanding into meaningful action.
 				</p>
@@ -114,7 +114,7 @@
 
 	<section class="mx-auto flex min-h-[30rem] max-w-6xl items-center justify-center px-6 py-24">
 		<div data-butterfly-anchor="finish" class="max-w-xl text-center">
-			<p class="font-serif text-4xl md:text-6xl">Tag it, and the butterfly can find it.</p>
+			<p class="font-heading text-4xl md:text-6xl">Tag it, and the butterfly can find it.</p>
 			<code class="mt-8 inline-block rounded-lg bg-muted px-4 py-2 text-sm"
 				>data-butterfly-anchor="finish"</code
 			>

@@ -42,7 +42,7 @@
 				{m.conversation_card_sign_in_eyebrow()}
 			</p>
 			<h2
-				class="font-serif text-[26px] leading-[34px] font-semibold tracking-[-0.008em] text-foreground"
+				class="font-heading text-[26px] leading-[34px] font-semibold tracking-[-0.008em] text-foreground"
 			>
 				{title}
 			</h2>

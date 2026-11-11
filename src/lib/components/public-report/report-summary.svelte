@@ -74,7 +74,7 @@
 
 <header data-slot="report-summary" class="px-6 pt-8 pb-10 sm:px-10 sm:pt-10 lg:px-12 lg:pt-12">
 	<h1
-		class="max-w-4xl font-serif text-3xl leading-[1.08] text-balance [overflow-wrap:anywhere] sm:text-5xl lg:text-[58px]"
+		class="max-w-4xl font-heading text-3xl leading-[1.08] text-balance [overflow-wrap:anywhere] sm:text-5xl lg:text-[58px]"
 	>
 		{title}
 	</h1>
