@@ -265,12 +265,12 @@ does not restart services, and does not probe remote databases. Missing auth is 
 checks cause a nonzero exit. `--no-render` skips rendering. Inspect logs before restarting anything;
 a passing doctor is a health check, not end-to-end feature proof.
 
-If `/api/auth/get-session` returns 404 while pages render, check `BETTER_AUTH_URL` before retrying
-login. Better Auth's route matcher must agree with the requested origin and use a base URL without a
-trailing slash. In orbs, `.agents/start-dev` normally takes the portal `PUBLIC_URL`, which can differ
-from the CLI's loopback target. For loopback-only verification, explicitly launch that service with
-`PUBLIC_URL=http://localhost:<port>` and the same assigned `PORT`; restart after configuration changes.
-This does not make portal and loopback authentication interchangeable.
+`auth login`, `auth status`, and `doctor` verify sessions through the development-only
+`GET /__dev/auth/session`, and `auth clear` revokes through the app's own `POST /auth/sign-out`. Both
+resolve cookies with server-side `auth.api` calls, as Juno's sign-in pages do, so they work on loopback
+even though orbs set `BETTER_AUTH_URL` to the portal origin. Better Auth's own `/api/auth/*` HTTP
+routes (OAuth, email links) match only that exact origin and protocol; under the Vite dev server they
+are not reachable through loopback or the portal's HTTPS proxy, so do not use them for CLI checks.
 
 ## Legacy one-shot diagnostics
 

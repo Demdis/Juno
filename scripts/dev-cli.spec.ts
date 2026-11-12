@@ -53,12 +53,12 @@ async function authStatus() {
 }
 
 describe('development CLI session verification', () => {
-	it('treats a null get-session payload as unauthenticated without dereferencing it', async () => {
+	it('treats a null session payload as unauthenticated without dereferencing it', async () => {
 		fetchMock.mockResolvedValue(Response.json(null));
 
 		await expect(authStatus()).rejects.toThrow('Not authenticated.');
 		expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-			'http://localhost:9999/api/auth/get-session',
+			'http://localhost:9999/__dev/auth/session',
 			expect.objectContaining({ headers: { cookie: '' } })
 		);
 		expect(console.log).not.toHaveBeenCalled();

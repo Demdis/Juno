@@ -74,7 +74,11 @@ function cookies(config: DiagnosticsConfig, url: URL): Cookie[] {
 			// Saved Juno cookies never grant authentication to a different host.
 			return (
 				cookie.domain.replace(/^\./, '') === url.hostname &&
-				(!cookie.secure || url.protocol === 'https:') &&
+				// Like browsers, treat loopback as a secure context: an HTTPS BETTER_AUTH_URL (orb portal)
+				// issues `__Secure-` cookies that the CLI still sends to its http://localhost target.
+				(!cookie.secure ||
+					url.protocol === 'https:' ||
+					['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) &&
 				(cookie.expires === undefined ||
 					cookie.expires === -1 ||
 					cookie.expires > Date.now() / 1000)
@@ -671,7 +675,7 @@ export function createDiagnosticsCommands(config: DiagnosticsConfig) {
 					await check(
 						'auth',
 						async () => {
-							const sessionUrl = target(config, '/api/auth/get-session');
+							const sessionUrl = target(config, '/__dev/auth/session');
 							const response = await fetch(sessionUrl, {
 								headers: headers(config, sessionUrl),
 								redirect: 'manual',
@@ -694,7 +698,7 @@ export function createDiagnosticsCommands(config: DiagnosticsConfig) {
 								throw new Error();
 							return 'Saved Better Auth session verified live (identity and cookies omitted).';
 						},
-						'Saved session could not be verified; check /api/auth/get-session and the BETTER_AUTH_URL origin/path before logging in again.'
+						'Saved session could not be verified; check /__dev/auth/session and DEV_ROUTES_ENABLED before logging in again.'
 					);
 				await check(
 					'logs',

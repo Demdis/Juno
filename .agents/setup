@@ -1,38 +1,52 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+export DEBIAN_FRONTEND=noninteractive
+
+warnings=()
+trap 'status=$?; for warning in "${warnings[@]}"; do printf "[juno setup] WARNING: %s\n" "$warning" >&2; done; printf "\n[juno setup] Total elapsed: %ss (exit %s)\n" "$SECONDS" "$status"' EXIT
+
+step() {
+	local label="$1"
+	shift
+	local start=$SECONDS
+	printf '\n[juno setup] %s\n' "$label"
+	"$@"
+	printf '[juno setup] %s finished in %ss\n' "$label" "$((SECONDS - start))"
+}
+
 node_version='24.19.0'
-node_prefix="$HOME/.local/share/node-v$node_version"
 
-if ! node -e "const major = Number(process.versions.node.split('.')[0]); process.exit(major >= 24 ? 0 : 1)" 2>/dev/null; then
-	echo "[juno setup] installing Node.js $node_version"
-	archive="$(mktemp --suffix=.tar.xz)"
-	trap 'rm -f "$archive"' EXIT
-	curl --fail --location --silent --show-error \
-		"https://nodejs.org/dist/v$node_version/node-v$node_version-linux-x64.tar.xz" \
-		--output "$archive"
-	rm -rf "$node_prefix"
-	mkdir -p "$node_prefix" "$HOME/.local/bin"
-	tar --extract --xz --file "$archive" --strip-components=1 --directory "$node_prefix"
-	for executable in node npm npx corepack; do
-		ln -sfn "$node_prefix/bin/$executable" "$HOME/.local/bin/$executable"
-	done
-	rm -f "$archive"
-	trap - EXIT
-fi
+node_runtime() {
+	local node_prefix="$HOME/.local/share/node-v$node_version" archive executable
+	mkdir -p "$HOME/.local/bin"
+	if ! node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 24 ? 0 : 1)" 2>/dev/null; then
+		archive="$(mktemp --suffix=.tar.xz)"
+		curl --fail --location --silent --show-error --retry 3 \
+			"https://nodejs.org/dist/v$node_version/node-v$node_version-linux-x64.tar.xz" \
+			--output "$archive"
+		rm -rf "$node_prefix"
+		mkdir -p "$node_prefix"
+		tar --extract --xz --file "$archive" --strip-components=1 --directory "$node_prefix"
+		for executable in node npm npx corepack; do
+			ln -sfn "$node_prefix/bin/$executable" "$HOME/.local/bin/$executable"
+		done
+		rm -f "$archive"
+	fi
+	corepack enable --install-directory "$HOME/.local/bin"
+}
 
-export PATH="$HOME/.local/bin:$PATH"
-mkdir -p "$HOME/.local/bin"
-corepack enable --install-directory "$HOME/.local/bin"
+# Agents reach for psql when inspecting the two local databases.
+system_packages() {
+	if ! command -v psql >/dev/null 2>&1; then
+		sudo apt-get update -qq
+		sudo apt-get install -y --no-install-recommends postgresql-client
+	fi
+}
 
-echo '[juno setup] installing pinned JavaScript dependencies'
-pnpm install --frozen-lockfile
-
-echo '[juno setup] generating UI translation modules for checks and tests'
-pnpm i18n:compile
-
-if [[ ! -f .dev.vars ]]; then
-	echo '[juno setup] creating local configuration from .dev.vars.example'
+local_config() {
+	[[ -f .dev.vars ]] && return
 	node --input-type=module <<'NODE'
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -44,15 +58,42 @@ const contents = template.replace(
 );
 writeFileSync('.dev.vars', contents, { mode: 0o600, flag: 'wx' });
 NODE
-fi
+}
 
-echo '[juno setup] starting Postgres and preparing the selected development dataset'
-pnpm db:setup
+# `agent-browser install` fetches the latest Stable version before checking its cache.
+agent_browser_chromium() {
+	local chrome
+	for chrome in "$HOME"/.agent-browser/browsers/chrome-*/chrome; do
+		if [[ -x "$chrome" ]]; then
+			printf '[juno setup] reusing %s\n' "$chrome"
+			return
+		fi
+	done
+	pnpm exec agent-browser install
+}
 
-echo '[juno setup] ensuring Playwright Chromium is available'
-pnpm exec playwright install chromium
+# A missing or unreadable private dataset must not leave the orb without a database. `pnpm db:setup`
+# itself never falls back (auto mode deliberately refuses to seed demo data when R2 credentials
+# exist), so the fallback lives here and is reported loudly. Demo setup saves JUNO_DEV_DATASET=demo.
+development_dataset() {
+	if pnpm db:setup; then
+		return
+	fi
+	warnings+=('Selected dataset setup failed (see above); seeded demo data instead. Retry private data with `pnpm db:setup:internal`.')
+	pnpm db:setup:local
+}
 
-echo '[juno setup] ensuring agent-browser Chrome is available'
-pnpm exec agent-browser install
+export PATH="$HOME/.local/bin:$PATH"
 
-echo '[juno setup] complete'
+step 'Node.js and pnpm' node_runtime
+step 'System packages' system_packages
+step 'Pinned JavaScript dependencies' pnpm install --frozen-lockfile --prefer-offline --config.confirm-modules-purge=false
+step 'UI translation modules' pnpm i18n:compile
+step 'Local configuration (.dev.vars)' local_config
+# Browsers come before the database so browser-mode tests and ./dev-cli work even if data setup fails.
+# The orb base image already provides Chromium's shared libraries, so skip --with-deps.
+step 'Playwright Chromium (browser-mode tests)' pnpm exec playwright install chromium
+step 'Agent-browser Chrome (./dev-cli browser)' agent_browser_chromium
+step 'Postgres and development dataset' development_dataset
+
+printf '\n[juno setup] Ready. Start the app with `amp orb services ensure`, then `./dev-cli doctor`.\n'

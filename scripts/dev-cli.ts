@@ -107,8 +107,10 @@ async function responseError(response: Response): Promise<Error> {
 	return new Error(`${response.status} ${detail}`);
 }
 
+// Juno routes browser auth through server-side `auth.api` calls. Better Auth's `/api/auth/*`
+// routes only match BETTER_AUTH_URL's exact origin, which is the portal (not loopback) in orbs.
 async function verifySession(cookies: AuthCookie[]) {
-	const response = await fetch(`${serverUrl()}/api/auth/get-session`, {
+	const response = await fetch(`${serverUrl()}/__dev/auth/session`, {
 		headers: { cookie: cookieHeader(cookies) },
 		signal: AbortSignal.timeout(10_000)
 	});
@@ -131,17 +133,14 @@ async function verifySession(cookies: AuthCookie[]) {
 }
 
 async function revoke(cookies: AuthCookie[]): Promise<void> {
-	const response = await fetch(`${serverUrl()}/api/auth/sign-out`, {
+	// The application's own sign-out revokes the session and answers with a redirect.
+	const response = await fetch(`${serverUrl()}/auth/sign-out`, {
 		method: 'POST',
-		headers: {
-			'content-type': 'application/json',
-			cookie: cookieHeader(cookies),
-			origin: serverUrl()
-		},
-		body: '{}',
+		headers: { cookie: cookieHeader(cookies), origin: serverUrl() },
+		redirect: 'manual',
 		signal: AbortSignal.timeout(10_000)
 	});
-	if (!response.ok) throw await responseError(response);
+	if (!response.ok && response.status !== 303) throw await responseError(response);
 }
 
 function saveAuth(auth: AuthState): void {

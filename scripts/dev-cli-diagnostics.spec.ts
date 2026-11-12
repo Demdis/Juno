@@ -73,7 +73,7 @@ beforeEach(async () => {
 			res.end();
 			return;
 		}
-		if (req.url === '/api/auth/get-session') {
+		if (req.url === '/__dev/auth/session') {
 			res.setHeader('content-type', 'application/json');
 			res.end(
 				JSON.stringify(
@@ -214,20 +214,31 @@ describe('diagnostic command contracts', () => {
 		expect(requests).toHaveLength(1);
 	});
 
-	it('does not send expired, foreign-domain, secure-over-http or wrong-path cookies', async () => {
+	it('does not send expired, foreign-domain or wrong-path cookies', async () => {
 		writeFileSync(
 			config.authFile,
 			JSON.stringify({
 				cookies: [
 					{ name: 'expired', value: 'x', domain: '127.0.0.1', path: '/', expires: 1 },
 					{ name: 'foreign', value: 'x', domain: 'elsewhere.invalid', path: '/' },
-					{ name: 'secure', value: 'x', domain: '127.0.0.1', path: '/', secure: true },
 					{ name: 'path', value: 'x', domain: '127.0.0.1', path: '/private' }
 				]
 			})
 		);
 		await invoke('test-route', ['/echo']);
 		expect(requests[0].cookie).toBeUndefined();
+	});
+
+	it('sends secure cookies over http only to loopback, as browsers do', async () => {
+		// Orb portals give BETTER_AUTH_URL an https origin, so sessions arrive as __Secure- cookies.
+		writeFileSync(
+			config.authFile,
+			JSON.stringify({
+				cookies: [{ name: 'secure', value: 'x', domain: '127.0.0.1', path: '/', secure: true }]
+			})
+		);
+		await invoke('test-route', ['/echo']);
+		expect(requests[0].cookie).toBe('secure=x');
 	});
 
 	it('rejects invalid operations before starting a browser or HTTP request', async () => {

@@ -205,9 +205,14 @@ In an Amp orb, use the supervised service instead:
 amp orb services ensure
 ```
 
-Fresh orbs run `.agents/setup` automatically: it installs dependencies and browsers, creates
-`.dev.vars` from the example with a random auth secret if missing, and runs `pnpm db:setup`.
-Our credentialed Amp setup therefore uses internal conversations, organizations, users, and votes;
+Fresh orbs run `.agents/setup` automatically. It runs timed steps: Node and pnpm, `psql`,
+dependencies, translation modules, `.dev.vars` from the example with a random auth secret if
+missing, Playwright Chromium and agent-browser Chrome, and finally `pnpm db:setup`. Browsers are
+installed before data setup, so browser-mode tests and `./dev-cli` work even if data setup fails.
+If the selected dataset fails, for example because R2 credentials are missing or unauthorized
+(HTTP 403), setup seeds demo data with `pnpm db:setup:local` and repeats the warning at the end of
+the log. Retry private data with `pnpm db:setup:internal`. `pnpm db:setup` itself never falls back.
+With valid credentials, the Amp setup uses internal conversations, organizations, users, and votes;
 public checkouts without credentials use demo fixtures. Internal project snapshots can contain the
 private archive and restored databases: restrict access to trusted project members, and never
 publish or share those snapshots as public demo environments.
@@ -226,7 +231,12 @@ In demo mode, these seeded public discussions work without an account:
 
 Demo setup seeds two verified users: `admin@juno.test` (platform admin and demo organization
 owner) and `participant@juno.test` (demo organization participant). Open `/__dev/users` and click
-**Sign in as user** on either account; no password or email delivery is needed. For agent-driven
+**Sign in as user** on either account; no password or email delivery is needed. To sign in with one
+link, open `/__dev/log-me-in/<email>?returnTo=/path`; the orb's "Juno as admin" and "Juno as
+participant" portals use it. It only creates a session for a top-level navigation that you typed,
+that came from the same origin, or that came through the Amp portal as an authenticated
+collaborator. A link on another site gets 403, which prevents login CSRF. `returnTo` must be a local
+path. For agent-driven
 testing, use `./dev-cli auth login --email admin@juno.test`. Reseeding does not reset their roles or
 sessions. These accounts have no password credentials and must never be seeded into deployed data.
 
@@ -235,7 +245,8 @@ votes but does not restore computed analysis. Clustering additionally requires
 `pnpm db:up` and `pnpm analysis:worker`; load sample votes with `pnpm db:seed:local:analysis` only
 after starting that worker and the web server.
 
-The orb command prints the portal URL. `.agents/start-dev` records the assigned local port in
+The orb command prints two portals: the app and `/__dev/users` for switching accounts. It waits
+for the anonymous `/readyz` probe. `.agents/start-dev` records the assigned local port in
 `.dev/config.json`, enables local development routes, and starts Vite. The CLI reads that port
 automatically. Outside this setup, it defaults to `http://localhost:5173`; set `JUNO_URL` to override
 the target explicitly.

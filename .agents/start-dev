@@ -13,7 +13,9 @@ fi
 
 vars_file="$(mktemp)"
 grep -Ev '^(BETTER_AUTH_URL|DEV_ROUTES_ENABLED)=' .dev.vars > "$vars_file" || true
-printf 'BETTER_AUTH_URL="%s"\n' "${PUBLIC_URL:-http://localhost:$port}" >> "$vars_file"
+# Better Auth appends /api/auth to this origin; a trailing slash would make every auth route 404.
+public_url="${PUBLIC_URL:-http://localhost:$port}"
+printf 'BETTER_AUTH_URL="%s"\n' "${public_url%/}" >> "$vars_file"
 printf 'DEV_ROUTES_ENABLED="true"\n' >> "$vars_file"
 mv "$vars_file" .dev.vars
 
