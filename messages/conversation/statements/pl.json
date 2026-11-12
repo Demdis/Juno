@@ -22,5 +22,7 @@
 	"conversation_statement_max_length": "Maksymalnie {maxLength} znaków.",
 	"conversation_statement_submit_error": "Nie udało się przesłać wypowiedzi. Spróbuj ponownie.",
 	"conversation_statement_thanks": "Dziękujemy za podzielenie się perspektywą",
-	"conversation_statement_done": "Gotowe"
+	"conversation_statement_done": "Gotowe",
+	"conversation_statement_composer_hint": "W każdej wypowiedzi zapisz jedną myśl z własnego doświadczenia.",
+	"conversation_statement_share_short": "Udostępnij"
 }

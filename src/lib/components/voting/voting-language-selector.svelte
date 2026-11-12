@@ -51,7 +51,7 @@
 					variant="outline"
 					size="sm"
 					shape="pill"
-					class="bg-card/95 shadow-none backdrop-blur"
+					class="border-0 bg-juno-purple-light font-semibold shadow-none hover:bg-juno-purple"
 					disabled={disabled || pending}
 					aria-label={m.conversation_language_selector_label({ language: currentLabel })}
 				>

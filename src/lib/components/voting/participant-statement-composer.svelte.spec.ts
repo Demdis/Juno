@@ -9,7 +9,11 @@ describe('ParticipantStatementComposer', () => {
 		const onsubmit = vi.fn().mockResolvedValue(undefined);
 		await render(ParticipantStatementComposer, { onsubmit });
 
-		await expect.element(page.getByText('One idea per statement', { exact: true })).toBeVisible();
+		await expect
+			.element(
+				page.getByText('Write one idea per statement, from your own experience.', { exact: true })
+			)
+			.toBeVisible();
 		await expect.element(page.getByLabelText('Statement guidance')).not.toBeInTheDocument();
 		await expect
 			.element(page.getByText('Your contribution may be moderated before it appears.'))

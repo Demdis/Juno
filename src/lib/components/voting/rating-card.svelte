@@ -79,7 +79,7 @@
 <div
 	data-slot="rating-card"
 	data-rating-type={ratingType}
-	class="flex w-full max-w-[600px] flex-col items-center gap-7"
+	class="flex w-full flex-col gap-3 rounded-bubble rounded-bl-none bg-juno-purple p-2.5 sm:gap-4 sm:p-4"
 	aria-busy={pending}
 >
 	<QuestionCard kind={m.conversation_form_rating()} {prompt} {required}>
@@ -134,7 +134,7 @@
 		</div>
 	</QuestionCard>
 
-	<div class="flex flex-wrap items-center justify-center gap-3">
+	<div class="grid auto-cols-fr grid-flow-col gap-2 sm:gap-4 [&>*]:w-full [&>*]:px-3 sm:[&>*]:px-6">
 		{#if !required && onskip}
 			<VotingActionButton
 				action="skip"

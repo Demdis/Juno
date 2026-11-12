@@ -11,5 +11,6 @@
 	"common_sidebar_title": "Sidebar",
 	"common_sidebar_mobile_description": "Displays the mobile sidebar.",
 	"common_sidebar_toggle": "Toggle Sidebar",
-	"common_platform_description": "Juno participant voting platform"
+	"common_platform_description": "Juno participant voting platform",
+	"common_powered_by": "Powered by"
 }

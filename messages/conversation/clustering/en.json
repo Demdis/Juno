@@ -34,5 +34,7 @@
 	"conversation_public_report_title": "Preliminary conversation report",
 	"conversation_public_report_description": "The full public report is not available yet. This page will bring together the cluster map, opinion-group statements, and shared consensus.",
 	"conversation_public_report_back": "Back to conversation",
-	"conversation_public_report_not_found": "Public report not found."
+	"conversation_public_report_not_found": "Public report not found.",
+	"conversation_cluster_statements_participants_agree": "{percent}% of participants agree",
+	"conversation_cluster_statements_group_agrees": "{percent}% of group {group} agree"
 }

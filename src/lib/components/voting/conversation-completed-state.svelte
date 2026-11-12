@@ -29,7 +29,7 @@
 
 <section
 	data-slot="conversation-completed-state"
-	class="w-full max-w-[600px] rounded-[28px] border bg-white px-6 py-10 text-center shadow-[0_18px_45px_#00000014] sm:px-10"
+	class="w-full max-w-[1000px] rounded-bubble rounded-bl-none bg-card px-6 py-10 text-center sm:px-10"
 	aria-labelledby="conversation-completed-title"
 >
 	<div class="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-primary">

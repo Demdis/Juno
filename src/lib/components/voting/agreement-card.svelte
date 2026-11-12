@@ -31,7 +31,7 @@
 
 <div
 	data-slot="agreement-card"
-	class="flex w-full max-w-[600px] flex-col items-center gap-7"
+	class="flex w-full flex-col gap-3 rounded-bubble rounded-bl-none bg-juno-purple p-2.5 sm:gap-4 sm:p-4"
 	aria-busy={pending}
 >
 	<QuestionCard kind={m.conversation_form_agreement()} {prompt}>
@@ -39,37 +39,29 @@
 	</QuestionCard>
 
 	<div
-		class="grid w-full grid-cols-2 items-center gap-3 sm:flex sm:w-auto sm:justify-center sm:gap-10"
+		class="grid w-full grid-cols-3 gap-2 sm:gap-4 [&_button]:w-full [&_button]:px-2 sm:[&_button]:px-6"
 	>
-		<div class="min-w-0 [&>button]:w-full sm:[&>button]:w-auto">
-			<VotingActionButton
-				action="agree"
-				color="teal"
-				variant="outline"
-				selected={value === 'agree'}
-				disabled={blocked}
-				onclick={() => choose('agree')}
-			/>
-		</div>
-		<div class="order-3 col-span-2 justify-self-center sm:order-none sm:col-span-1">
-			<VotingActionButton
-				action="skip"
-				color="neutral"
-				variant="ghost"
-				selected={value === 'skip'}
-				disabled={blocked}
-				onclick={() => choose('skip')}
-			/>
-		</div>
-		<div class="min-w-0 [&>button]:w-full sm:[&>button]:w-auto">
-			<VotingActionButton
-				action="disagree"
-				color="red"
-				variant="outline"
-				selected={value === 'disagree'}
-				disabled={blocked}
-				onclick={() => choose('disagree')}
-			/>
-		</div>
+		<VotingActionButton
+			action="agree"
+			color="agree"
+			selected={value === 'agree'}
+			disabled={blocked}
+			onclick={() => choose('agree')}
+		/>
+		<VotingActionButton
+			action="skip"
+			color="pass"
+			variant="outline"
+			selected={value === 'skip'}
+			disabled={blocked}
+			onclick={() => choose('skip')}
+		/>
+		<VotingActionButton
+			action="disagree"
+			color="disagree"
+			selected={value === 'disagree'}
+			disabled={blocked}
+			onclick={() => choose('disagree')}
+		/>
 	</div>
 </div>

@@ -1,0 +1,32 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_voting_page_vote_heading": "Szavazzon arról, amit mások mondtak",
+	"conversation_voting_page_statements_available": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "{countText} állítás, amelyről szavazhat"
+			}
+		}
+	],
+	"conversation_voting_page_sign_in_required": "Bejelentkezés szükséges",
+	"conversation_voting_page_languages": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "{countText} nyelv"
+			}
+		}
+	],
+	"conversation_voting_page_go_to_voting": "Ugrás a szavazáshoz"
+}

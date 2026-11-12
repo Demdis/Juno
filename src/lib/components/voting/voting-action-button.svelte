@@ -4,7 +4,9 @@
 
 	export type VotingAction =
 		'agree' | 'disagree' | 'skip' | 'continue' | 'sign-in' | 'create-account';
-	export type VotingActionColor = 'teal' | 'red' | 'blue' | 'green' | 'neutral';
+	/** `agree`, `pass`, and `disagree` are the filled vote colours; `green` is the primary action. */
+	export type VotingActionColor =
+		'agree' | 'pass' | 'disagree' | 'teal' | 'red' | 'blue' | 'green' | 'neutral';
 	export type VotingActionVariant = Extract<ButtonVariant, 'outline' | 'ghost'>;
 </script>
 
@@ -67,69 +69,40 @@
 			? null
 			: (icon ??
 					(action === 'agree'
-						? 'thumbs-up'
+						? 'check'
 						: action === 'disagree'
-							? 'thumbs-down'
-							: action === 'sign-in'
-								? 'sign-in'
-								: action === 'create-account'
-									? 'user-plus'
-									: 'arrow-right'))
+							? 'x'
+							: action === 'skip'
+								? 'minus'
+								: action === 'sign-in'
+									? 'sign-in'
+									: action === 'create-account'
+										? 'user-plus'
+										: 'arrow-right'))
 	);
-	const displayedVariant = $derived(variant ?? (action === 'skip' ? 'ghost' : 'outline'));
-	const ghostColorClass = $derived(
-		displayedColor === 'teal'
-			? 'text-success'
-			: displayedColor === 'red'
-				? 'text-destructive'
-				: 'text-foreground'
-	);
-	const selectedRingClass = $derived(
-		displayedColor === 'teal' || displayedColor === 'green'
-			? 'ring-success/25'
-			: displayedColor === 'red'
-				? 'ring-destructive/20'
-				: displayedColor === 'blue'
-					? 'ring-juno-purple-ink/25'
-					: 'ring-muted-foreground/20'
-	);
+	const displayedVariant = $derived(variant ?? 'outline');
+	// Every colour keeps black text: white text fails contrast on the brand's light fills.
+	const fillClass: Record<VotingActionColor, string> = {
+		agree: 'bg-vote-agree hover:brightness-95',
+		pass: 'bg-vote-pass hover:brightness-95',
+		disagree: 'bg-vote-disagree hover:brightness-95',
+		teal: 'bg-white hover:bg-juno-purple-light',
+		red: 'bg-vote-disagree hover:brightness-95',
+		blue: 'bg-juno-purple-light hover:brightness-95',
+		green: 'bg-foreground text-background hover:bg-foreground/85',
+		neutral: 'bg-card hover:bg-juno-purple-light'
+	};
 	const shellClass = $derived(
-		disabled
-			? displayedVariant === 'ghost'
-				? 'border-transparent bg-transparent text-muted-foreground'
-				: 'border-border bg-muted text-muted-foreground'
-			: displayedVariant === 'ghost'
-				? `border-transparent bg-transparent hover:border-border hover:bg-transparent ${ghostColorClass} ${selected ? `ring-2 ${selectedRingClass}` : ''}`
-				: displayedColor === 'green'
-					? `border-primary bg-primary text-primary-foreground hover:border-success hover:bg-success hover:text-success-foreground ${selected ? 'ring-2 ring-success/25' : ''}`
-					: displayedColor === 'teal'
-						? `border-success/30 bg-success/10 text-success hover:border-success/50 hover:bg-success/20 hover:text-success ${selected ? 'ring-2 ring-success/25' : ''}`
-						: displayedColor === 'red'
-							? `border-destructive/30 bg-destructive/10 text-destructive hover:border-destructive/50 hover:bg-destructive/20 hover:text-destructive ${selected ? 'ring-2 ring-destructive/20' : ''}`
-							: displayedColor === 'blue'
-								? `border-juno-purple bg-juno-purple-light text-foreground hover:border-juno-purple-ink hover:bg-juno-purple-light/80 ${selected ? 'ring-2 ring-juno-purple-ink/25' : ''}`
-								: `border-border bg-muted text-foreground hover:border-muted-foreground/40 hover:bg-muted/80 ${selected ? 'ring-2 ring-muted-foreground/20' : ''}`
-	);
-
-	const iconClass = $derived(
-		disabled
-			? 'bg-muted text-muted-foreground'
-			: displayedColor === 'green'
-				? 'bg-background text-primary group-hover:bg-primary-foreground'
-				: displayedColor === 'teal'
-					? 'bg-success text-success-foreground group-hover:bg-success/90'
-					: displayedColor === 'red'
-						? 'bg-destructive text-destructive-foreground group-hover:bg-destructive/90'
-						: displayedColor === 'blue'
-							? 'bg-juno-purple text-primary-foreground group-hover:bg-juno-purple/90'
-							: 'bg-background text-foreground'
+		displayedVariant === 'ghost'
+			? 'bg-transparent hover:bg-card'
+			: `${fillClass[displayedColor]} ${selected ? 'ring-2 ring-foreground' : ''}`
 	);
 </script>
 
 <!-- The voting shell owns its colors; generic outline styles override them in dark mode. -->
 <Button
 	size="lg"
-	class={`group h-14 justify-start gap-2 rounded-full border-2 pr-[18px] sm:justify-center ${displayedIcon ? 'pl-2' : 'pl-[18px]'} text-sm font-bold shadow-none transition-colors duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none ${shellClass}`}
+	class={`group h-14 gap-2 rounded-full border-0 px-6 font-heading text-base font-bold text-foreground shadow-none transition-[background-color,color,filter] duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none sm:h-16 sm:text-lg ${shellClass}`}
 	{disabled}
 	{href}
 	{onclick}
@@ -141,12 +114,9 @@
 	style={transitionName ? `view-transition-name: ${transitionName}` : undefined}
 >
 	{#if displayedIcon}
-		<span
-			class={`flex size-10 items-center justify-center rounded-full transition-colors duration-150 ease-out motion-reduce:transition-none ${iconClass}`}
-			data-testid={`${action}-action-icon`}
-		>
-			<VotingButtonIcon icon={displayedIcon} class="size-5 stroke-[2.5]" />
+		<span class="hidden items-center sm:flex" data-testid={`${action}-action-icon`}>
+			<VotingButtonIcon icon={displayedIcon} class="size-5 stroke-[2.5] sm:size-6" />
 		</span>
 	{/if}
-	<span class="min-w-0 flex-1 text-center sm:flex-none">{displayedLabel}</span>
+	<span class="min-w-0 truncate">{displayedLabel}</span>
 </Button>

@@ -22,5 +22,7 @@
 	"conversation_statement_max_length": "Legfeljebb {maxLength} karakter.",
 	"conversation_statement_submit_error": "Az állítást nem sikerült elküldeni. Próbálja újra.",
 	"conversation_statement_thanks": "Köszönjük, hogy megosztotta nézőpontját",
-	"conversation_statement_done": "Kész"
+	"conversation_statement_done": "Kész",
+	"conversation_statement_composer_hint": "Állításonként egy gondolatot írjon, saját tapasztalata alapján.",
+	"conversation_statement_share_short": "Megosztás"
 }

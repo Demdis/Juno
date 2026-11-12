@@ -7,6 +7,7 @@ export const votingButtonIconIds = [
 	'x',
 	'arrow-right',
 	'check',
+	'minus',
 	'none'
 ] as const;
 
@@ -20,9 +21,9 @@ export interface VotingButtonConfiguration {
 }
 
 export const defaultVotingButtonIcons: VotingButtonIcons = {
-	disagree: 'thumbs-down',
-	skip: 'arrow-right',
-	agree: 'thumbs-up'
+	disagree: 'x',
+	skip: 'minus',
+	agree: 'check'
 };
 
 export const isVotingButtonIconId = (value: string): value is VotingButtonIconId =>

@@ -1,6 +1,7 @@
 import type { VotingButtonIconId } from '$lib/conversation-voting/voting-buttons';
 import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 import CheckIcon from '@lucide/svelte/icons/check';
+import MinusIcon from '@lucide/svelte/icons/minus';
 import XIcon from '@lucide/svelte/icons/x';
 import type { Component } from 'svelte';
 
@@ -15,13 +16,15 @@ export const votingButtonIconOptions: readonly VotingButtonIconId[] = [
 	'x',
 	'arrow-right',
 	'check',
+	'minus',
 	'none'
 ];
 
 const icons: Partial<Record<VotingButtonIconId, VotingButtonIconComponent>> = {
 	x: XIcon,
 	'arrow-right': ArrowRightIcon,
-	check: CheckIcon
+	check: CheckIcon,
+	minus: MinusIcon
 };
 
 export const resolveVotingButtonIcon = (

@@ -34,5 +34,7 @@
 	"conversation_public_report_title": "Předběžná zpráva z konverzace",
 	"conversation_public_report_description": "Úplná veřejná zpráva zatím není k dispozici. Tato stránka spojí mapu skupin, výroky názorových skupin a společný konsenzus.",
 	"conversation_public_report_back": "Zpět ke konverzaci",
-	"conversation_public_report_not_found": "Veřejná zpráva nebyla nalezena."
+	"conversation_public_report_not_found": "Veřejná zpráva nebyla nalezena.",
+	"conversation_cluster_statements_participants_agree": "Souhlasí {percent} % účastníků",
+	"conversation_cluster_statements_group_agrees": "Souhlasí {percent} % skupiny {group}"
 }

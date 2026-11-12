@@ -16,6 +16,7 @@
 	"conversation_admin_voting_buttons_icon_cross": "Хрестик",
 	"conversation_admin_voting_buttons_icon_arrow": "Стрілка праворуч",
 	"conversation_admin_voting_buttons_icon_check": "Галочка",
+	"conversation_admin_voting_buttons_icon_minus": "Мінус",
 	"conversation_admin_voting_buttons_icon_none": "Без значка",
 	"conversation_admin_voting_buttons_preview_title": "Попередній перегляд",
 	"conversation_admin_voting_buttons_preview_description": "Кнопки тверджень вибраною мовою.",

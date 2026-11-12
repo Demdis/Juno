@@ -87,9 +87,7 @@
 		};
 
 		return {
-			primary: center(
-				shellElement.querySelector<HTMLElement>('[data-primary-action]')
-			),
+			primary: center(shellElement.querySelector<HTMLElement>('[data-primary-action]')),
 			disagree: center(shellElement.querySelector<HTMLElement>('[data-action="disagree"]')),
 			agree: center(shellElement.querySelector<HTMLElement>('[data-action="agree"]'))
 		};
@@ -262,7 +260,7 @@
 	aria-busy={pending}
 >
 	<div
-		class="col-start-1 row-start-1 w-full max-w-[600px]"
+		class="col-start-1 row-start-1 w-full max-w-[1000px]"
 		data-butterfly-anchor="active-voting-card"
 	>
 		{#if conversationState.status === 'active'}

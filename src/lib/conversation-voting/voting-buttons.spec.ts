@@ -9,11 +9,11 @@ const statementCard = {
 };
 
 describe('statement voting button configuration', () => {
-	it('uses thumbs for the default agree and disagree actions', () => {
+	it('uses the brand check, minus, and cross icons by default', () => {
 		expect(defaultVotingButtonIcons).toEqual({
-			disagree: 'thumbs-down',
-			skip: 'arrow-right',
-			agree: 'thumbs-up'
+			disagree: 'x',
+			skip: 'minus',
+			agree: 'check'
 		});
 		expect(isVotingButtonIconId('thumbs-down')).toBe(true);
 		expect(isVotingButtonIconId('thumbs-up')).toBe(true);

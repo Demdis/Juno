@@ -4,7 +4,8 @@
 	import { getLocale, isLocale, setLocale } from '$lib/paraglide/runtime';
 	import * as m from '$lib/paraglide/messages';
 	import ButterflyFlight from '$lib/components/butterfly-flight.svelte';
-	import HillsBackground from '$lib/components/hills-background.svelte';
+	import { Bubble, HeroPattern, JunoLogo, SiteFooter } from '$lib/components/brand';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import OverlayScrollbar from '$lib/components/overlay-scrollbar.svelte';
 	import { MarkdownRenderer } from '$lib/components/markdown';
 	import { resolveConversationSurfaceContent } from '$lib/conversation-surface-content';
@@ -208,7 +209,7 @@
 
 <svelte:window onfocusin={handleButterflyIntent} onpointerdown={handleButterflyIntent} />
 
-<div class="relative isolate min-h-screen bg-background text-foreground">
+<div class="relative isolate flex min-h-screen flex-col bg-background text-foreground">
 	<OverlayScrollbar />
 	{#if butterflyEnabled}
 		<ButterflyFlight
@@ -220,63 +221,102 @@
 			actionLabel={m.conversation_action_butterfly_flutter()}
 		/>
 	{/if}
-	<HillsBackground />
-	<main
-		class="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center px-4 py-6 pb-[clamp(240px,28vw,440px)] sm:px-8 sm:pt-16"
+
+	<header
+		class="mx-auto flex w-full max-w-[1000px] items-center justify-between gap-4 px-4 py-5 sm:px-6 sm:py-8"
 	>
+		<JunoLogo class="h-9 sm:h-11" />
 		{#if data.conversation.languages.length > 1 || data.administrationHref}
-			<div
-				class="mb-6 flex w-full justify-end lg:fixed lg:top-6 lg:right-6 lg:z-40 lg:mb-0 lg:w-auto"
-			>
-				<VotingLanguageSelector
-					languages={data.conversation.languages}
-					currentLanguage={selectedLanguage}
-					administrationHref={data.administrationHref}
-					onchange={saveLanguagePreference}
-				/>
-			</div>
-		{/if}
-
-		<div class="mb-8 w-full max-w-[640px]">
-			{#if data.conversation.coverImage}
-				<img
-					src={data.conversation.coverImage}
-					alt=""
-					class="mb-6 aspect-[16/9] w-full rounded-2xl object-cover"
-				/>
-			{/if}
-			<h1 class="text-3xl font-normal tracking-tight sm:text-4xl">{data.conversation.title}</h1>
-			{#if votingContent.headerMarkdown}
-				<div class="mt-4">
-					<MarkdownRenderer markdown={votingContent.headerMarkdown} />
-				</div>
-			{/if}
-		</div>
-
-		{#key selectedLanguage}
-			<ConversationVotingShell
-				bind:state={conversationState}
-				onsubmit={submit}
-				onrefresh={refreshConversationState}
+			<VotingLanguageSelector
+				languages={data.conversation.languages}
+				currentLanguage={selectedLanguage}
+				administrationHref={data.administrationHref}
+				onchange={saveLanguagePreference}
 			/>
+		{/if}
+	</header>
 
-			{#if data.conversation.participantStatementsEnabled && (conversationState.status === 'active' || conversationState.status === 'completed')}
-				<div class="mt-8 flex w-full justify-center">
-					<div class="w-full max-w-[600px]">
-						<ParticipantStatementComposer onsubmit={submitStatement} />
+	<main
+		class="relative z-10 mx-auto flex w-full max-w-[1000px] flex-1 flex-col gap-12 px-4 pb-16 sm:gap-16 sm:px-6"
+	>
+		<section class="grid gap-x-16 gap-y-6 pt-4 sm:pt-8 lg:grid-cols-[minmax(0,1fr)_15rem] lg:pt-12">
+			<div class="flex flex-col gap-6 sm:gap-8">
+				{#if data.conversation.coverImage}
+					<img
+						src={data.conversation.coverImage}
+						alt=""
+						class="aspect-[16/9] w-full rounded-bubble rounded-bl-none object-cover"
+					/>
+				{/if}
+				<h1 class="text-display font-bold text-balance">{data.conversation.title}</h1>
+				{#if votingContent.headerMarkdown}
+					<div class="max-w-2xl text-lead">
+						<MarkdownRenderer markdown={votingContent.headerMarkdown} />
 					</div>
-				</div>
-			{/if}
-		{/key}
+				{/if}
+				<ul class="hidden flex-wrap gap-3 text-base font-semibold sm:flex">
+					{#if conversationState.progress.available > 0}
+						<li class="rounded-full bg-juno-purple-light px-4 py-2">
+							{m.conversation_voting_page_statements_available({
+								count: conversationState.progress.available
+							})}
+						</li>
+					{/if}
+					{#if data.conversation.authenticationRequired}
+						<li class="rounded-full bg-juno-purple-light px-4 py-2">
+							{m.conversation_voting_page_sign_in_required()}
+						</li>
+					{/if}
+					{#if data.conversation.languages.length > 1}
+						<li class="rounded-full bg-juno-purple-light px-4 py-2">
+							{m.conversation_voting_page_languages({ count: data.conversation.languages.length })}
+						</li>
+					{/if}
+				</ul>
+			</div>
+			<!-- The pattern shows as many whole rows as fit beside the text, and at least two (15rem). -->
+			<div class="relative hidden min-h-60 lg:block">
+				<HeroPattern seed={data.heroPatternSeed} class="absolute inset-y-0 right-0" />
+			</div>
+			<a
+				href="#vote"
+				class="hidden justify-self-center rounded-full sm:block p-2 text-juno-purple transition-transform outline-none hover:translate-y-1 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none lg:col-span-2"
+				aria-label={m.conversation_voting_page_go_to_voting()}
+			>
+				<ChevronDownIcon class="size-12" strokeWidth={2.5} />
+			</a>
+		</section>
+
+		<section id="vote" class="flex scroll-mt-6 flex-col gap-6">
+			<h2 class="text-headline font-bold">{m.conversation_voting_page_vote_heading()}</h2>
+			{#key selectedLanguage}
+				<ConversationVotingShell
+					bind:state={conversationState}
+					onsubmit={submit}
+					onrefresh={refreshConversationState}
+				/>
+
+				{#if data.conversation.participantStatementsEnabled && (conversationState.status === 'active' || conversationState.status === 'completed')}
+					<Bubble sharp="top-right" class="bg-card px-5 py-6 sm:px-10 sm:py-8">
+						<ParticipantStatementComposer onsubmit={submitStatement} />
+					</Bubble>
+				{/if}
+			{/key}
+		</section>
 
 		{#if clusterMap}
-			<div class="mt-8 flex w-full justify-center">
-				<ClusterMap clusters={clusterMap.clusters} points={clusterMap.points} me={clusterMap.me} />
+			<div class="flex w-full justify-center">
+				<ClusterMap
+					framed
+					clusters={clusterMap.clusters}
+					points={clusterMap.points}
+					me={clusterMap.me}
+				/>
 			</div>
 		{/if}
 
 		{#if clusterStatementResults}
-			<div class="mt-8 flex w-full justify-center">
+			<div class="flex w-full justify-center">
 				<ClusterStatementResults
 					results={clusterStatementResults}
 					clusters={clusterMap?.clusters ?? clusterStatementResults.clusters}
@@ -288,14 +328,15 @@
 							}
 						: null}
 					myClusterId={clusterMap?.me?.clusterId ?? null}
+					layout="list"
 				/>
 			</div>
 		{/if}
-
-		{#if votingContent.footerMarkdown}
-			<footer class="mt-8 w-full max-w-[600px] border-t pt-6 text-sm text-muted-foreground">
-				<MarkdownRenderer markdown={votingContent.footerMarkdown} />
-			</footer>
-		{/if}
 	</main>
+
+	<SiteFooter>
+		{#if votingContent.footerMarkdown}
+			<MarkdownRenderer markdown={votingContent.footerMarkdown} />
+		{/if}
+	</SiteFooter>
 </div>

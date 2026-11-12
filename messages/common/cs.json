@@ -11,5 +11,6 @@
 	"common_sidebar_title": "Postranní panel",
 	"common_sidebar_mobile_description": "Zobrazuje postranní panel na mobilu.",
 	"common_sidebar_toggle": "Přepnout postranní panel",
-	"common_platform_description": "Juno – platforma pro hlasování účastníků"
+	"common_platform_description": "Juno – platforma pro hlasování účastníků",
+	"common_powered_by": "Běží na"
 }

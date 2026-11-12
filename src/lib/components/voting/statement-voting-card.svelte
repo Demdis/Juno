@@ -3,6 +3,7 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as m from '$lib/paraglide/messages';
 	import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
+	import { Bubble } from '$lib/components/brand';
 	import { untrack } from 'svelte';
 	import { typeStatementCharacters } from './animations';
 	import VotingActionButton from './voting-action-button.svelte';
@@ -72,148 +73,141 @@
 	}
 </script>
 
-<div
+<Bubble
+	sharp="bottom-left"
 	data-slot="statement-voting-card"
-	class="flex w-full max-w-[600px] flex-col items-center gap-7"
+	class="flex w-full flex-col gap-3 bg-juno-purple p-2.5 sm:gap-4 sm:p-4"
 	aria-busy={pending}
 >
-	<article
+	<Bubble
+		as="article"
+		inner
+		sharp="bottom-left"
 		data-statement-card-surface
-		class="w-full rounded-[28px] border border-border bg-card shadow-[0_18px_45px_#00000014]"
+		class="flex min-h-64 flex-col gap-6 bg-card px-5 py-6 sm:min-h-72 sm:px-10 sm:py-9"
 	>
-		<div class="flex flex-col gap-[30px] px-5 py-[30px] sm:px-9">
-			<header class="flex items-start justify-between gap-4">
-				<div class="flex min-w-0 items-center gap-3">
-					{#if avatarUrl}
-						<Avatar.Root class="size-10 shrink-0 overflow-hidden rounded-[10px]">
-							<Avatar.Image src={avatarUrl} alt="" class="rounded-[10px]" />
-						</Avatar.Root>
-					{/if}
-					<p class="min-w-0 truncate text-base leading-[22px] font-normal text-muted-foreground">
-						{m.conversation_statement_attribution({ name: displayedAttribution })}
-					</p>
-				</div>
-				{#if liveCount !== undefined && liveCount >= 2}
-					<span
-						class="flex shrink-0 items-center gap-2 rounded-full bg-success/10 px-2.5 py-[7px] text-xs leading-3 font-medium text-success"
-					>
-						<span class="size-2 rounded-full bg-success"></span>
-						{m.conversation_statement_live({ count: liveCount })}
-					</span>
+		<header class="flex items-start justify-between gap-4">
+			<div class="flex min-w-0 items-center gap-3">
+				{#if avatarUrl}
+					<Avatar.Root class="size-10 shrink-0 overflow-hidden rounded-[10px]">
+						<Avatar.Image src={avatarUrl} alt="" class="rounded-[10px]" />
+					</Avatar.Root>
 				{/if}
-			</header>
-
-			{#key displayedStatement}
-				<p
-					class="py-1.5 text-2xl leading-[42px] font-normal tracking-[-0.012em] sm:text-[32px]"
-					use:typeStatementCharacters
-				>
-					{#each statementWords as word, wordIndex (wordIndex)}
-						<span class="inline-block whitespace-nowrap">
-							{#each Array.from(word) as character, characterIndex (`${wordIndex}-${characterIndex}`)}
-								<span data-statement-character>{character}</span>
-							{/each}
-						</span>{wordIndex < statementWords.length - 1 ? ' ' : ''}
-					{/each}
+				<p class="min-w-0 truncate font-serif text-lg text-muted-foreground">
+					{m.conversation_statement_attribution({ name: displayedAttribution })}
 				</p>
-			{/key}
-
-			{#if translation || showProgress}
-				<div
-					class="flex flex-col gap-[9px]"
-					style:view-transition-name={showProgress ? 'conversation-progress-block' : undefined}
+			</div>
+			{#if liveCount !== undefined && liveCount >= 2}
+				<span
+					class="flex shrink-0 items-center gap-2 rounded-full bg-vote-agree px-3 py-1.5 text-xs font-semibold"
 				>
-					<div
-						class={`flex items-center gap-4 text-xs leading-[18px] text-muted-foreground ${translation ? 'justify-between' : 'justify-end'}`}
-					>
-						{#if translation}
-							<DropdownMenu.Root>
-								<DropdownMenu.Trigger>
-									{#snippet child({ props })}
-										<button
-											{...props}
-											type="button"
-											class="flex cursor-pointer items-center gap-1 font-medium underline-offset-2 hover:underline disabled:pointer-events-none"
-											disabled={disabled || pending}
-										>
-											{languageControlLabel}
-										</button>
-									{/snippet}
-								</DropdownMenu.Trigger>
-								<DropdownMenu.Content align="start" class="min-w-48">
-									<DropdownMenu.Label>{m.conversation_statement_language()}</DropdownMenu.Label>
-									<DropdownMenu.Separator />
-									<DropdownMenu.RadioGroup bind:value={selectedLanguage}>
-										{#each translation.languages as language (language.language)}
-											<DropdownMenu.RadioItem value={language.language}>
-												{language.isOriginal
-													? m.conversation_statement_original_language({ language: language.label })
-													: language.label}
-											</DropdownMenu.RadioItem>
-										{/each}
-									</DropdownMenu.RadioGroup>
-								</DropdownMenu.Content>
-							</DropdownMenu.Root>
-						{/if}
-						{#if showProgress}
-							<span>{safeCurrent}/{safeTotal}</span>
-						{/if}
-					</div>
-					{#if showProgress}
+					<span class="size-2 rounded-full bg-success"></span>
+					{m.conversation_statement_live({ count: liveCount })}
+				</span>
+			{/if}
+		</header>
+
+		{#key displayedStatement}
+			<p
+				class="font-heading text-[1.625rem] leading-[1.15] font-bold tracking-[-0.015em] text-balance sm:text-headline"
+				use:typeStatementCharacters
+			>
+				{#each statementWords as word, wordIndex (wordIndex)}
+					<span class="inline-block whitespace-nowrap">
+						{#each Array.from(word) as character, characterIndex (`${wordIndex}-${characterIndex}`)}
+							<span data-statement-character>{character}</span>
+						{/each}
+					</span>{wordIndex < statementWords.length - 1 ? ' ' : ''}
+				{/each}
+			</p>
+		{/key}
+
+		{#if translation || showProgress}
+			<div
+				class="mt-auto flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-muted-foreground {translation
+					? 'justify-between'
+					: 'justify-end'}"
+				style:view-transition-name={showProgress ? 'conversation-progress-block' : undefined}
+			>
+				{#if translation}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<button
+									{...props}
+									type="button"
+									class="flex cursor-pointer items-center gap-1 font-medium text-juno-purple-ink underline-offset-2 hover:underline disabled:pointer-events-none"
+									disabled={disabled || pending}
+								>
+									{languageControlLabel}
+								</button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="start" class="min-w-48">
+							<DropdownMenu.Label>{m.conversation_statement_language()}</DropdownMenu.Label>
+							<DropdownMenu.Separator />
+							<DropdownMenu.RadioGroup bind:value={selectedLanguage}>
+								{#each translation.languages as language (language.language)}
+									<DropdownMenu.RadioItem value={language.language}>
+										{language.isOriginal
+											? m.conversation_statement_original_language({ language: language.label })
+											: language.label}
+									</DropdownMenu.RadioItem>
+								{/each}
+							</DropdownMenu.RadioGroup>
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				{/if}
+				{#if showProgress}
+					<div class="flex items-center gap-4">
+						<span>{safeCurrent} of {safeTotal} voted</span>
 						<div
-							class="h-1 overflow-hidden rounded-full bg-muted"
+							class="h-3 w-28 overflow-hidden rounded-full bg-juno-purple-light sm:w-56"
 							role="progressbar"
 							aria-label={m.conversation_statement_progress()}
 							aria-valuemin="0"
 							aria-valuemax={safeTotal}
 							aria-valuenow={safeCurrent}
 						>
-							<div class="h-full rounded-full bg-primary" style:width={`${progress}%`}></div>
+							<div
+								class="h-full min-w-3 rounded-full bg-juno-purple transition-[width] duration-300 ease-standard"
+								style:width={`${progress}%`}
+							></div>
 						</div>
-					{/if}
-				</div>
-			{/if}
-		</div>
-	</article>
+					</div>
+				{/if}
+			</div>
+		{/if}
+	</Bubble>
 
-	<div
-		class="grid w-full grid-cols-2 items-center gap-3 sm:flex sm:w-auto sm:justify-center sm:gap-10"
-	>
-		<div class="min-w-0 [&>button]:w-full sm:[&>button]:w-auto">
-			<VotingActionButton
-				action="agree"
-				color="teal"
-				icon={votingButtons?.icons.agree}
-				label={votingButtonLabels?.agree}
-				variant="outline"
-				selected={selectedVote === 'agree'}
-				disabled={disabled || pending}
-				onclick={() => choose('agree')}
-			/>
-		</div>
-		<div class="order-3 col-span-2 justify-self-center sm:order-none sm:col-span-1">
-			<VotingActionButton
-				action="skip"
-				color="neutral"
-				icon={votingButtons?.icons.skip}
-				variant="ghost"
-				label={votingButtonLabels?.skip ?? m.conversation_action_pass()}
-				selected={selectedVote === 'skip'}
-				disabled={disabled || pending}
-				onclick={() => choose('skip')}
-			/>
-		</div>
-		<div class="min-w-0 [&>button]:w-full sm:[&>button]:w-auto">
-			<VotingActionButton
-				action="disagree"
-				color="red"
-				icon={votingButtons?.icons.disagree}
-				label={votingButtonLabels?.disagree}
-				variant="outline"
-				selected={selectedVote === 'disagree'}
-				disabled={disabled || pending}
-				onclick={() => choose('disagree')}
-			/>
-		</div>
+	<div class="grid grid-cols-3 gap-2 sm:gap-4 [&_button]:w-full [&_button]:px-2 sm:[&_button]:px-6">
+		<VotingActionButton
+			action="agree"
+			color="agree"
+			icon={votingButtons?.icons.agree}
+			label={votingButtonLabels?.agree}
+			selected={selectedVote === 'agree'}
+			disabled={disabled || pending}
+			onclick={() => choose('agree')}
+		/>
+		<VotingActionButton
+			action="skip"
+			color="pass"
+			variant="outline"
+			icon={votingButtons?.icons.skip}
+			label={votingButtonLabels?.skip ?? m.conversation_action_pass()}
+			selected={selectedVote === 'skip'}
+			disabled={disabled || pending}
+			onclick={() => choose('skip')}
+		/>
+		<VotingActionButton
+			action="disagree"
+			color="disagree"
+			icon={votingButtons?.icons.disagree}
+			label={votingButtonLabels?.disagree}
+			selected={selectedVote === 'disagree'}
+			disabled={disabled || pending}
+			onclick={() => choose('disagree')}
+		/>
 	</div>
-</div>
+</Bubble>

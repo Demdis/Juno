@@ -34,5 +34,7 @@
 	"conversation_public_report_title": "A beszélgetés előzetes jelentése",
 	"conversation_public_report_description": "A teljes nyilvános jelentés még nem érhető el. Ez az oldal fogja egyesíteni a csoporttérképet, a véleménycsoportok állításait és a közös konszenzust.",
 	"conversation_public_report_back": "Vissza a beszélgetéshez",
-	"conversation_public_report_not_found": "A nyilvános jelentés nem található."
+	"conversation_public_report_not_found": "A nyilvános jelentés nem található.",
+	"conversation_cluster_statements_participants_agree": "A résztvevők {percent}%-a egyetért",
+	"conversation_cluster_statements_group_agrees": "A(z) {group} csoport {percent}%-a egyetért"
 }

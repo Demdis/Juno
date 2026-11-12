@@ -34,5 +34,7 @@
 	"conversation_public_report_title": "Wstępny raport z rozmowy",
 	"conversation_public_report_description": "Pełny raport publiczny nie jest jeszcze dostępny. Ta strona połączy mapę grup, wypowiedzi grup opinii i wspólny konsensus.",
 	"conversation_public_report_back": "Wróć do rozmowy",
-	"conversation_public_report_not_found": "Nie znaleziono raportu publicznego."
+	"conversation_public_report_not_found": "Nie znaleziono raportu publicznego.",
+	"conversation_cluster_statements_participants_agree": "{percent}% uczestników się zgadza",
+	"conversation_cluster_statements_group_agrees": "{percent}% grupy {group} się zgadza"
 }

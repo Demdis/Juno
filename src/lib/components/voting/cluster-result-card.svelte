@@ -62,30 +62,28 @@
 
 <div
 	data-slot="cluster-result-card"
-	class="flex w-full max-w-[600px] flex-col items-center gap-7"
+	class="flex w-full flex-col gap-3 rounded-bubble rounded-bl-none bg-juno-purple p-2.5 sm:gap-4 sm:p-4"
 	aria-busy={pending}
 >
-	<article
-		class="w-full rounded-[28px] border border-border bg-card shadow-[0_18px_45px_#00000014]"
-	>
-		<div class="flex flex-col gap-5 px-5 pt-[30px] pb-7 sm:px-[34px]">
+	<article class="w-full rounded-bubble-inner rounded-bl-none bg-card">
+		<div class="flex flex-col gap-6 px-5 py-6 sm:px-10 sm:py-9">
 			<header class="flex flex-col gap-2">
-				<p class="text-xs leading-3 font-bold tracking-[0.12em] text-muted-foreground uppercase">
+				<p class="font-serif text-lg text-muted-foreground">
 					{m.conversation_result_heading()}
 				</p>
 				<h2
-					class="font-heading text-[26px] leading-[34px] font-semibold tracking-[-0.008em] text-foreground"
+					class="font-heading text-[1.5rem] leading-[1.2] font-bold tracking-[-0.015em] text-balance text-foreground sm:text-[2rem]"
 				>
 					{title ?? m.conversation_result_fit_title()}
 				</h2>
 				<MarkdownRenderer
 					markdown={body ?? m.conversation_result_fit_body()}
-					class="text-[15px] leading-6 text-muted-foreground"
+					class="text-lg leading-relaxed text-foreground"
 				/>
 			</header>
 
 			{#if result.status === 'ready'}
-				<div class="rounded-[18px] border border-primary/50 bg-accent p-5">
+				<div class="rounded-bubble-inner rounded-tl-none bg-juno-purple-light p-5 sm:p-7">
 					<div class="flex items-start gap-4">
 						<div
 							class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
@@ -93,10 +91,10 @@
 							<UsersIcon class="size-6" />
 						</div>
 						<div class="min-w-0">
-							<p class="text-xs font-bold tracking-[0.1em] text-accent-foreground uppercase">
+							<p class="font-serif text-base text-muted-foreground">
 								{m.conversation_result_group()}
 							</p>
-							<h3 class="mt-1 text-2xl leading-8 font-normal text-foreground">
+							<h3 class="mt-1 font-heading text-title font-bold text-foreground">
 								{m.conversation_result_ready_title()}
 							</h3>
 							<p class="mt-2 text-sm leading-6 text-foreground">
@@ -104,19 +102,19 @@
 							</p>
 							<a
 								href={`#${CLUSTER_MAP_ELEMENT_ID}`}
-								class="mt-4 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline"
+								class="mt-4 inline-flex text-sm font-semibold text-juno-purple-ink underline-offset-4 hover:underline"
 								onclick={scrollToClusterMap}
 							>
 								{m.conversation_result_see_graph()}
 							</a>
 							{#if participantCount}
-								<p class="mt-3 text-xs font-medium text-accent-foreground">{participantCount}</p>
+								<p class="mt-3 text-sm font-medium text-muted-foreground">{participantCount}</p>
 							{/if}
 						</div>
 					</div>
 				</div>
 			{:else if result.status === 'processing'}
-				<div class="flex items-start gap-3 rounded-[16px] bg-muted px-4 py-4" role="status">
+				<div class="flex items-start gap-3 rounded-3xl bg-juno-purple-mist px-5 py-4" role="status">
 					<Loader2Icon class="mt-0.5 size-5 shrink-0 animate-spin text-muted-foreground" />
 					<div>
 						<p class="text-sm font-semibold">{m.conversation_result_preparing_title()}</p>
@@ -126,7 +124,7 @@
 					</div>
 				</div>
 			{:else if result.status === 'failed'}
-				<div class="flex items-start gap-3 rounded-[16px] bg-muted px-4 py-4" role="status">
+				<div class="flex items-start gap-3 rounded-3xl bg-juno-purple-mist px-5 py-4" role="status">
 					<TriangleAlertIcon class="mt-0.5 size-5 shrink-0 text-muted-foreground" />
 					<div>
 						<p class="text-sm font-semibold">{m.conversation_result_failed_title()}</p>
@@ -136,7 +134,7 @@
 					</div>
 				</div>
 			{:else}
-				<div class="flex items-start gap-3 rounded-[16px] bg-muted px-4 py-4" role="status">
+				<div class="flex items-start gap-3 rounded-3xl bg-juno-purple-mist px-5 py-4" role="status">
 					<UsersIcon class="mt-0.5 size-5 shrink-0 text-muted-foreground" />
 					<div>
 						<p class="text-sm font-semibold">{m.conversation_result_unavailable_title()}</p>

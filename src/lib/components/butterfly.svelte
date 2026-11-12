@@ -239,15 +239,17 @@
 	role="img"
 	aria-label={label}
 >
+	<!-- Brand bubbles: every wing keeps one sharp corner pointing at the body, and every gap
+	     (wing to wing, wing to body) is the same 6 units. -->
 	<svg viewBox="0 0 320 220" aria-hidden="true">
 		<g bind:this={leftWing} class="wing wing--left">
 			<path
 				class="wing-plane wing-plane--upper-left"
-				d="M143 103C119 84 88 54 60 42c-12-5-20 3-18 16 4 26 12 48 25 66 5 7 17 7 29 3l36-11c12-4 18-8 11-13Z"
+				d="M146 118H90A44 44 0 0 1 46 74V64A44 44 0 0 1 90 20H102A44 44 0 0 1 146 64Z"
 			/>
 			<path
 				class="wing-plane wing-plane--lower-left"
-				d="M139 119c-25 7-52 16-72 30-10 7-12 18-4 28 11 14 25 24 39 28 9 3 17-5 23-14l18-52c5-13 4-21-4-20Z"
+				d="M146 124V162A30 30 0 0 1 116 192H108A30 30 0 0 1 78 162V154A30 30 0 0 1 108 124Z"
 			/>
 		</g>
 
@@ -255,16 +257,20 @@
 			<g transform="translate(320 0) scale(-1 1)">
 				<path
 					class="wing-plane wing-plane--upper-right"
-					d="M143 103C119 84 88 54 60 42c-12-5-20 3-18 16 4 26 12 48 25 66 5 7 17 7 29 3l36-11c12-4 18-8 11-13Z"
+					d="M146 118H90A44 44 0 0 1 46 74V64A44 44 0 0 1 90 20H102A44 44 0 0 1 146 64Z"
 				/>
 				<path
 					class="wing-plane wing-plane--lower-right"
-					d="M139 119c-25 7-52 16-72 30-10 7-12 18-4 28 11 14 25 24 39 28 9 3 17-5 23-14l18-52c5-13 4-21-4-20Z"
+					d="M146 124V162A30 30 0 0 1 116 192H108A30 30 0 0 1 78 162V154A30 30 0 0 1 108 124Z"
 				/>
 			</g>
 		</g>
 
-		<ellipse class="body-shape" cx="160" cy="130.5" rx="10" ry="62.5" />
+		<rect class="body-shape" x="152" y="66" width="16" height="128" rx="8" />
+
+		<!-- Drawn last so the antennae sit on top of the wings. -->
+		<path class="antenna" d="M155 80V52A20 20 0 0 0 135 32H126" />
+		<path class="antenna" d="M165 80V52A20 20 0 0 1 185 32H194" />
 	</svg>
 </div>
 
@@ -285,38 +291,31 @@
 	}
 
 	.wing--left {
-		transform-origin: 156px 112px;
+		transform-origin: 146px 112px;
 	}
 
 	.wing--right {
-		transform-origin: 164px 112px;
+		transform-origin: 174px 112px;
 	}
 
-	.wing-plane {
-		stroke: var(--demdis-black, #000000);
-		stroke-linejoin: round;
-		stroke-width: 8;
-	}
-
-	.wing-plane--upper-left {
-		fill: var(--forum-orange, #ff5c3f);
-	}
-
+	.wing-plane--upper-left,
 	.wing-plane--upper-right {
+		fill: var(--juno-purple, #788bff);
+	}
+
+	.wing-plane--lower-left,
+	.wing-plane--lower-right {
 		fill: var(--demdis-yellow, #ffda24);
 	}
 
-	.wing-plane--lower-left {
-		fill: var(--juno-purple-light, #c1caff);
-	}
-
-	.wing-plane--lower-right {
-		fill: var(--institut-teal, #569fa9);
+	.antenna {
+		fill: none;
+		stroke: var(--demdis-black, #000000);
+		stroke-linecap: round;
+		stroke-width: 6;
 	}
 
 	.body-shape {
 		fill: var(--demdis-black, #000000);
-		transform: scaleX(1.25);
-		transform-origin: center;
 	}
 </style>

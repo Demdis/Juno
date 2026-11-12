@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages';
 	import type { Locale } from '$lib/paraglide/runtime';
 	import {
@@ -16,6 +17,7 @@
 		title = m.conversation_cluster_map_title(),
 		description = m.conversation_cluster_map_description(),
 		showCaption = true,
+		framed = false,
 		locale
 	}: {
 		clusters: readonly ClusterMapCluster[];
@@ -27,9 +29,11 @@
 		showCaption?: boolean;
 		/** Locale for group labels and chrome; defaults to the current UI locale (exports). */
 		locale?: Locale;
+		/** The voting page's layout: a large heading and the map in a bubble with a side legend. */
+		framed?: boolean;
 	} = $props();
 
-	let overlay = $state(true);
+	let overlay = $state(untrack(() => !framed));
 	let hoveredId = $state<string | null>(null);
 
 	const localizedClusters = $derived(
@@ -55,9 +59,16 @@
 <figure
 	id={CLUSTER_MAP_ELEMENT_ID}
 	data-slot="cluster-map"
-	class="mx-auto flex w-full min-w-0 max-w-[640px] scroll-mt-8 flex-col gap-3"
+	class={framed
+		? 'flex w-full min-w-0 scroll-mt-8 flex-col gap-6'
+		: 'mx-auto flex w-full min-w-0 max-w-[640px] scroll-mt-8 flex-col gap-3'}
 >
-	{#if showCaption}
+	{#if showCaption && framed}
+		<figcaption class="flex flex-col gap-2">
+			<h2 class="text-headline font-bold">{title}</h2>
+			<p class="max-w-3xl text-lg text-muted-foreground">{description}</p>
+		</figcaption>
+	{:else if showCaption}
 		<figcaption class="mx-auto flex w-full max-w-[600px] flex-col gap-1">
 			<h3 class="text-base leading-6 font-normal text-foreground">
 				{title}
@@ -69,9 +80,15 @@
 	{/if}
 
 	{#if layout}
-		<div class="mx-auto flex w-full max-w-[600px] flex-col gap-1">
+		<div
+			class={framed
+				? 'grid gap-6 rounded-bubble rounded-tl-none rounded-bl-none bg-juno-purple-light p-3 sm:p-4 md:grid-cols-[minmax(0,1fr)_12rem] md:items-center'
+				: 'mx-auto flex w-full max-w-[600px] flex-col gap-1'}
+		>
 			<svg
-				class="aspect-[4/3] w-full rounded-[18px] border border-border bg-card"
+				class={framed
+					? 'aspect-[4/3] w-full rounded-bubble-inner rounded-bl-none bg-white'
+					: 'aspect-[4/3] w-full rounded-[18px] border border-border bg-card'}
 				viewBox={layout.viewBox}
 				role="img"
 				aria-label={`${title}. ${description}`}
@@ -157,7 +174,7 @@
 						style:pointer-events="none"
 					/>
 				{/each}
-				{#each layout.labels as label (label.id)}
+				{#each framed ? [] : layout.labels as label (label.id)}
 					{@const active = hoveredId === null || hoveredId === label.id}
 					<text
 						x={label.cx}
@@ -173,7 +190,17 @@
 						style:pointer-events="none">{label.label}</text
 					>
 				{/each}
-				{#if layout.me && layout.you}
+				{#if framed && layout.me && layout.you}
+					<circle
+						cx={layout.you.cx}
+						cy={layout.you.cy}
+						r={Math.max(layout.radius * 2, 5)}
+						fill="var(--forum-orange)"
+						stroke="white"
+						stroke-width="1.5"
+						style:pointer-events="none"
+					/>
+				{:else if layout.me && layout.you}
 					<g style:pointer-events="none">
 						<circle
 							cx={layout.you.cx}
@@ -210,7 +237,33 @@
 					</g>
 				{/if}
 			</svg>
-			{#if layout.outlines.length > 0}
+			{#if framed}
+				<ul class="flex flex-col gap-3 px-4 pb-4 text-lg md:p-0">
+					{#each layout.labels as label (label.id)}
+						<li>
+							<button
+								type="button"
+								class="flex items-center gap-3 rounded-full pr-2 transition-opacity focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+								class:opacity-40={hoveredId !== null && hoveredId !== label.id}
+								onpointerenter={() => hover(label.id)}
+								onpointerleave={() => hover(null)}
+								onfocus={() => hover(label.id)}
+								onblur={() => hover(null)}
+							>
+								<span class="size-5 shrink-0 rounded-full" style:background-color={label.color}
+								></span>
+								{label.label}
+							</button>
+						</li>
+					{/each}
+					{#if layout.me}
+						<li class="mt-3 flex items-center gap-3">
+							<span class="size-5 shrink-0 rounded-full bg-forum-orange"></span>
+							{m.conversation_cluster_map_you({}, { locale })}
+						</li>
+					{/if}
+				</ul>
+			{:else if layout.outlines.length > 0}
 				<button
 					type="button"
 					class="self-start p-0 text-xs leading-none text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"

@@ -45,12 +45,12 @@
 
 <div
 	data-slot="long-text-card"
-	class="flex w-full max-w-[600px] flex-col items-center gap-7"
+	class="flex w-full flex-col gap-3 rounded-bubble rounded-bl-none bg-juno-purple p-2.5 sm:gap-4 sm:p-4"
 	aria-busy={pending}
 >
 	<QuestionCard kind={m.conversation_form_long_answer()} {prompt} {required}>
 		<div class="flex flex-col gap-2">
-			<label for={name} class="text-sm leading-5 font-bold text-foreground">{label}</label>
+			<label for={name} class="px-6 text-base font-semibold text-foreground">{label}</label>
 			<Textarea
 				id={name}
 				{name}
@@ -60,9 +60,9 @@
 				disabled={blocked}
 				aria-invalid={Boolean(error)}
 				aria-describedby={describedBy}
-				class="h-[132px] resize-none rounded-[14px] border-input px-3 py-[15px] text-[15px] leading-[22px] shadow-none focus-visible:border-success focus-visible:ring-success/30"
+				class="h-40 resize-none rounded-[1.75rem] border-juno-purple bg-white px-6 py-4 text-lg leading-relaxed shadow-none focus-visible:border-juno-purple-ink md:text-lg"
 			/>
-			<div class="flex justify-between gap-4 text-xs leading-3 text-muted-foreground">
+			<div class="flex justify-between gap-4 px-6 text-sm text-muted-foreground">
 				{#if error}
 					<p id={errorId} class="text-destructive" role="alert">{error}</p>
 				{:else}
@@ -73,7 +73,7 @@
 		</div>
 	</QuestionCard>
 
-	<div class="flex flex-wrap items-center justify-center gap-3">
+	<div class="grid auto-cols-fr grid-flow-col gap-2 sm:gap-4 [&>*]:w-full [&>*]:px-3 sm:[&>*]:px-6">
 		{#if !required && onskip}
 			<VotingActionButton
 				action="skip"

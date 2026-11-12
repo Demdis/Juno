@@ -62,6 +62,8 @@ export const load: PageServerLoad = async (event) => {
 
 	return {
 		uiLanguage,
+		// A new decorative hero arrangement per visit, shared by the server and browser render.
+		heroPatternSeed: Math.random(),
 		administrationHref: canModerate
 			? `/o/${encodeURIComponent(participation.organization.slug)}/admin/conversations/${encodeURIComponent(participation.conversation.slug)}`
 			: null,
@@ -79,6 +81,7 @@ export const load: PageServerLoad = async (event) => {
 				participation.conversation.status === 'open' &&
 				participation.conversation.participantStatementsEnabled,
 			butterflyEnabled: participation.conversation.butterflyEnabled,
+			authenticationRequired: participation.conversation.authenticationRequired,
 			publicReportAvailable: participation.conversation.accessMode !== 'private'
 		},
 		state: applyConversationLiveSnapshot(state, liveSnapshot),

@@ -221,6 +221,7 @@
 		x: m.conversation_admin_voting_buttons_icon_cross,
 		'arrow-right': m.conversation_admin_voting_buttons_icon_arrow,
 		check: m.conversation_admin_voting_buttons_icon_check,
+		minus: m.conversation_admin_voting_buttons_icon_minus,
 		none: m.conversation_admin_voting_buttons_icon_none
 	};
 	const votingButtonIconLabel = (icon: VotingButtonIconId) => votingButtonIconLabels[icon]();

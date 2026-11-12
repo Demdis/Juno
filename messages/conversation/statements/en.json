@@ -22,5 +22,7 @@
 	"conversation_statement_max_length": "Maximum {maxLength} characters.",
 	"conversation_statement_submit_error": "Your statement could not be submitted. Please try again.",
 	"conversation_statement_thanks": "Thanks for adding your perspective",
-	"conversation_statement_done": "Done"
+	"conversation_statement_done": "Done",
+	"conversation_statement_composer_hint": "Write one idea per statement, from your own experience.",
+	"conversation_statement_share_short": "Share"
 }

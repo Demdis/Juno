@@ -34,5 +34,7 @@
 	"conversation_public_report_title": "Попередній звіт про обговорення",
 	"conversation_public_report_description": "Повний публічний звіт ще недоступний. Ця сторінка об’єднає мапу кластерів, твердження груп поглядів і спільний консенсус.",
 	"conversation_public_report_back": "Повернутися до обговорення",
-	"conversation_public_report_not_found": "Публічний звіт не знайдено."
+	"conversation_public_report_not_found": "Публічний звіт не знайдено.",
+	"conversation_cluster_statements_participants_agree": "Погоджуються {percent}% учасників",
+	"conversation_cluster_statements_group_agrees": "Погоджуються {percent}% групи {group}"
 }

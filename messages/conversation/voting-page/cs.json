@@ -1,0 +1,36 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_voting_page_vote_heading": "Hlasujte o tom, co řekli ostatní",
+	"conversation_voting_page_statements_available": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} výrok k hlasování",
+				"countPlural=few": "{countText} výroky k hlasování",
+				"countPlural=*": "{countText} výroků k hlasování"
+			}
+		}
+	],
+	"conversation_voting_page_sign_in_required": "Vyžaduje přihlášení",
+	"conversation_voting_page_languages": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} jazyk",
+				"countPlural=few": "{countText} jazyky",
+				"countPlural=*": "{countText} jazyků"
+			}
+		}
+	],
+	"conversation_voting_page_go_to_voting": "Přejít k hlasování"
+}

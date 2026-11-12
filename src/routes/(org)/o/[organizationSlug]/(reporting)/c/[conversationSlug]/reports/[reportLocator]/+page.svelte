@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import AggregateCardOutput from '$lib/components/report-configuration/aggregate-card-output.svelte';
 	import FileChartColumnIcon from '@lucide/svelte/icons/file-chart-column';
-	import HillsBackground from '$lib/components/hills-background.svelte';
+	import { SiteFooter } from '$lib/components/brand';
 	import OverlayScrollbar from '$lib/components/overlay-scrollbar.svelte';
 	import { DownloadReportBundle, PublicReport } from '$lib/components/public-report';
 	import { VotingLanguageSelector } from '$lib/components/voting';
@@ -38,12 +38,9 @@
 	<meta name="robots" content="noindex,nofollow" />
 </svelte:head>
 
-<div class="relative isolate min-h-screen overflow-hidden bg-background text-foreground">
+<div class="relative isolate flex min-h-screen flex-col bg-background text-foreground">
 	<OverlayScrollbar />
-	<HillsBackground />
-	<main
-		class="relative z-10 mx-auto w-full max-w-[1180px] px-4 py-8 pb-[clamp(220px,24vw,380px)] sm:px-8 sm:py-12"
-	>
+	<main class="relative z-10 mx-auto w-full max-w-[1180px] flex-1 px-4 py-8 sm:px-8 sm:py-12">
 		<div class="mb-5 flex flex-wrap items-center justify-end gap-2">
 			{#if data.report}
 				<DownloadReportBundle
@@ -99,4 +96,5 @@
 			</section>
 		{/if}
 	</main>
+	<SiteFooter />
 </div>
