@@ -46,9 +46,13 @@
 		const cells: Cell[] = [];
 		let brackets = 0;
 		let yellows = 0;
-		for (let row = 0; row < 5; row += 1) {
+		let gaps = 0;
+		// Enough rows to fill a very tall hero; only the rows that fit are shown.
+		for (let row = 0; row < 16; row += 1) {
+			// Accent limits apply per block of five rows, so any visible stretch has the same mix.
+			if (row % 5 === 0) [brackets, yellows, gaps] = [0, 0, 0];
 			// The first row is always two solid shapes, so the two-row minimum never looks sparse.
-			// Later rows may swap one cell for a bracket (at most two) or a gap (at most one overall).
+			// Later rows may swap one cell for a bracket (two per block) or a gap (one per block).
 			const accent = row > 0 && next() < 0.45 ? Math.floor(next() * 2) : -1;
 			for (let column = 0; column < 2; column += 1) {
 				if (column === accent && brackets < 2 && next() < 0.8) {
@@ -58,10 +62,11 @@
 						shape: next() < 0.5 ? 'sharp' : 'round',
 						class: next() < 0.5 ? 'text-juno-purple' : 'text-juno-purple-light'
 					});
-				} else if (column === accent && !cells.some((cell) => cell.kind === 'empty')) {
+				} else if (column === accent && gaps < 1) {
+					gaps += 1;
 					cells.push({ kind: 'empty' });
 				} else {
-					// Yellow is the accent: at most two, never side by side.
+					// Yellow is the accent: two per block, never side by side.
 					const left = cells.at(-1);
 					const nextToYellow = column === 1 && left?.kind === 'solid' && left.yellow;
 					let fill = pick(fills);

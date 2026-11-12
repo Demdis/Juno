@@ -10,7 +10,7 @@
 <footer class="bg-juno-purple-light">
 	<div class="mx-auto flex w-full max-w-[1000px] flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
 		{#if children}
-			<div class="max-w-3xl text-sm">
+			<div class="text-base">
 				{@render children()}
 			</div>
 		{/if}
