@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { cn } from '$lib/utils';
-	import Bracket from './bracket.svelte';
 
 	/**
 	 * The decorative brand pattern from the Juno hero: bubbles, circles, and brackets in rows of two.
@@ -10,25 +9,50 @@
 	 *
 	 * `seed` picks the arrangement. Pass the same seed to the server and browser render (for example
 	 * from load data) so a fresh arrangement per visit hydrates without a mismatch.
+	 *
+	 * Every cell is one box styled only with properties that animate: fill, border widths, corner
+	 * radii and inset. A solid shape is a filled box; a bracket is the same box with no fill and two
+	 * thick edges (left and bottom for the sharp L, bottom and right with a curve for the hook); a
+	 * gap has neither. So any cell can morph into any other when hovered.
 	 */
 	let { seed = 1, class: className }: { seed?: number; class?: string } = $props();
 
 	type Cell =
-		| { kind: 'solid'; class: string; yellow: boolean }
-		| { kind: 'bracket'; shape: 'sharp' | 'round'; class: string }
+		| { kind: 'solid'; color: string; radius: string }
+		| { kind: 'bracket'; shape: 'sharp' | 'round'; color: string }
 		| { kind: 'empty' };
 
-	// Full class strings so Tailwind finds them.
-	const fills = ['bg-juno-purple', 'bg-juno-purple', 'bg-juno-purple-light', 'bg-demdis-yellow'];
+	const purple = 'var(--juno-purple)';
+	const purpleLight = 'var(--juno-purple-light)';
+	const yellow = 'var(--demdis-yellow)';
+	const fills = [purple, purple, purpleLight, yellow];
+	const bracketColors = [purple, purpleLight];
+	// Corner radii (top-left, top-right, bottom-right, bottom-left), all in percent so they
+	// interpolate. Tailwind's rounded-full is an "infinite" pixel radius and made the morph snap.
 	const shapes = [
-		'rounded-full',
-		'rounded-[50%] rounded-tl-none',
-		'rounded-[50%] rounded-tr-none',
-		'rounded-[50%] rounded-bl-none',
-		'rounded-[50%] rounded-br-none',
-		'rounded-t-full',
-		'rounded-b-full'
+		'50% 50% 50% 50%', // circle
+		'0 50% 50% 50%', // bubble, sharp top-left
+		'50% 0 50% 50%', // bubble, sharp top-right
+		'50% 50% 50% 0', // bubble, sharp bottom-left
+		'50% 50% 0 50%', // bubble, sharp bottom-right
+		'50% 50% 0 0', // top half-circle
+		'0 0 50% 50%' // bottom half-circle
 	];
+
+	// The brackets' stroke is about an eighth of their width, as in the logo, inset like the old SVG.
+	const stroke = '0.6875rem';
+
+	function cellStyle(cell: Cell) {
+		if (cell.kind === 'solid') {
+			return `inset:0;background-color:${cell.color};border:0 solid ${cell.color};border-radius:${cell.radius}`;
+		}
+		if (cell.kind === 'bracket') {
+			const widths = cell.shape === 'sharp' ? `0 0 ${stroke} ${stroke}` : `0 ${stroke} ${stroke} 0`;
+			const radius = cell.shape === 'sharp' ? '0' : '0 0 45% 0';
+			return `inset:12%;background-color:transparent;border-style:solid;border-color:${cell.color};border-width:${widths};border-radius:${radius}`;
+		}
+		return 'inset:30%;background-color:transparent;border:0 solid transparent;border-radius:50%';
+	}
 
 	// mulberry32: a small seeded generator, so one seed always gives one arrangement.
 	function random(state: number) {
@@ -60,7 +84,7 @@
 					cells.push({
 						kind: 'bracket',
 						shape: next() < 0.5 ? 'sharp' : 'round',
-						class: next() < 0.5 ? 'text-juno-purple' : 'text-juno-purple-light'
+						color: pick(bracketColors)
 					});
 				} else if (column === accent && gaps < 1) {
 					gaps += 1;
@@ -68,17 +92,11 @@
 				} else {
 					// Yellow is the accent: two per block, never side by side.
 					const left = cells.at(-1);
-					const nextToYellow = column === 1 && left?.kind === 'solid' && left.yellow;
-					let fill = pick(fills);
-					if (fill === 'bg-demdis-yellow' && (yellows >= 2 || nextToYellow)) {
-						fill = 'bg-juno-purple';
-					}
-					if (fill === 'bg-demdis-yellow') yellows += 1;
-					cells.push({
-						kind: 'solid',
-						class: `${pick(shapes)} ${fill}`,
-						yellow: fill === 'bg-demdis-yellow'
-					});
+					const nextToYellow = column === 1 && left?.kind === 'solid' && left.color === yellow;
+					let color = pick(fills);
+					if (color === yellow && (yellows >= 2 || nextToYellow)) color = purple;
+					if (color === yellow) yellows += 1;
+					cells.push({ kind: 'solid', color, radius: pick(shapes) });
 				}
 			}
 		}
@@ -86,6 +104,34 @@
 	}
 
 	const cells = $derived(arrange(seed));
+
+	// Hovering a cell gives it a fresh random shape and colour that stays, so moving the pointer
+	// around keeps reshuffling the pattern. Overrides are client-only, after hydration.
+	let reshuffled = $state<Record<number, Cell>>({});
+
+	function randomCell(): Cell {
+		const roll = Math.random;
+		// About one hover in five turns into a slim bracket, like the ones in the pattern.
+		if (roll() < 0.2) {
+			return {
+				kind: 'bracket',
+				shape: roll() < 0.5 ? 'sharp' : 'round',
+				color: bracketColors[Math.floor(roll() * bracketColors.length)]
+			};
+		}
+		return {
+			kind: 'solid',
+			color: fills[Math.floor(roll() * fills.length)],
+			radius: shapes[Math.floor(roll() * shapes.length)]
+		};
+	}
+
+	function reshuffle(index: number) {
+		const current = cellStyle(reshuffled[index] ?? cells[index]);
+		let next = randomCell();
+		while (cellStyle(next) === current) next = randomCell();
+		reshuffled[index] = next;
+	}
 </script>
 
 <div
@@ -95,17 +141,36 @@
 		className
 	)}
 >
-	{#each cells as cell, index (index)}
-		{#if cell.kind === 'solid'}
-			<div class={cell.class}></div>
-		{:else if cell.kind === 'bracket'}
-			<Bracket
-				shape={cell.shape}
-				corner={cell.shape === 'sharp' ? 'bottom-left' : 'bottom-right'}
-				class={cn('size-full p-[12%]', cell.class)}
-			/>
-		{:else}
-			<div></div>
-		{/if}
+	{#each cells as base, index (index)}
+		<div role="presentation" class="relative" onpointerenter={() => reshuffle(index)}>
+			<!-- The entrance runs in CSS from the server render, so it plays once on load. -->
+			<div
+				class="cell absolute"
+				style={`${cellStyle(reshuffled[index] ?? base)};animation-delay:${index * 70}ms`}
+			></div>
+		</div>
 	{/each}
 </div>
+
+<style>
+	.cell {
+		transition-property: inset, background-color, border-color, border-width, border-radius;
+		transition-duration: 500ms;
+		transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+		animation: cell-in 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+	}
+
+	@keyframes cell-in {
+		from {
+			opacity: 0;
+			transform: scale(0.4);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.cell {
+			transition: none;
+			animation: none;
+		}
+	}
+</style>

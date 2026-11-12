@@ -20,7 +20,7 @@
 				href="https://demdis.sk"
 				class="inline-flex items-center gap-2 rounded-sm text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 			>
-				{m.common_powered_by()}
+				{m.common_created_by()}
 				<img src="/brand/demdis-black.svg" alt="DEMDIS" class="h-4" />
 			</a>
 		</div>

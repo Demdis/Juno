@@ -80,7 +80,7 @@
 	);
 
 	const reportAccent = $derived(
-		selected === 'consensus' ? 'var(--color-primary)' : clusterColorById(colorClusters, selected)
+		selected === 'consensus' ? 'var(--color-primary)' : 'var(--color-foreground)'
 	);
 	const slideCount = $derived(statements.length + (report ? 1 : 0));
 	let index = $state(0);

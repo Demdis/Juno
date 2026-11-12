@@ -88,10 +88,6 @@
 		);
 	});
 
-	function reportAccent(id: string) {
-		return `color-mix(in srgb, ${clusterColorById(colorClusters, id)} 68%, var(--color-foreground))`;
-	}
-
 	function toggleGroup(id: string) {
 		if (expandedGroups.has(id)) expandedGroups.delete(id);
 		else expandedGroups.add(id);
@@ -120,7 +116,13 @@
 			)}
 			{@const expanded = expandedGroups.has(group.clusterId)}
 			<section class="flex min-w-0 flex-col" aria-label={label}>
-				<h2 class="font-heading text-3xl leading-tight" style:color={reportAccent(group.clusterId)}>
+				<!-- Group colors stay in fills (swatch, dots, bars); text stays black so yellow reads. -->
+				<h2 class="flex items-center gap-3 font-heading text-3xl leading-tight">
+					<span
+						aria-hidden="true"
+						class="size-5 shrink-0 rounded-full"
+						style:background-color={clusterColorById(colorClusters, group.clusterId)}
+					></span>
 					{label}
 				</h2>
 				<div class="mt-5 flex flex-col gap-4">
@@ -158,7 +160,7 @@
 								agreementCoefficient={statement.agreementCoefficient}
 								disagreementCoefficient={statement.disagreementCoefficient}
 								skipCoefficient={statement.skipCoefficient}
-								accentColor={reportAccent(group.clusterId)}
+								accentColor="var(--color-foreground)"
 								voteCounts={voteCountsByStatement.get(statement.statementId)}
 								{initialVoteDisplay}
 							/>

@@ -221,6 +221,13 @@
 		scrollbar-color: var(--juno-purple) transparent;
 	}
 
+	/* The voting page's chevron links to #vote; let the browser glide there instead of jumping. */
+	@media (prefers-reduced-motion: no-preference) {
+		html:has(#vote) {
+			scroll-behavior: smooth;
+		}
+	}
+
 	html::-webkit-scrollbar {
 		width: 10px;
 		background: transparent;

@@ -120,10 +120,10 @@ describe('layoutClusterMap', () => {
 	});
 
 	it('assigns stable palette colors by cluster order', () => {
-		expect(clusterColor(0)).toBe('var(--color-chart-1)');
-		expect(clusterColor(5)).toBe('var(--color-chart-1)');
+		expect(clusterColor(0)).toBe('var(--juno-purple)');
+		expect(clusterColor(5)).toBe('var(--juno-purple)');
 		const layout = layoutClusterMap(threeGroups);
-		expect(layout?.labels[0]?.color).toBe('var(--color-chart-1)');
-		expect(layout?.me?.color).toBe('var(--color-chart-2)');
+		expect(layout?.labels[0]?.color).toBe('var(--juno-purple)');
+		expect(layout?.me?.color).toBe('var(--demdis-black)');
 	});
 });

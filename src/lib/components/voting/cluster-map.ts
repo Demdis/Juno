@@ -71,12 +71,14 @@ export const CLUSTER_MAP_WIDTH = 400;
 export const CLUSTER_MAP_HEIGHT = 300;
 export const CLUSTER_MAP_VIEWBOX = `-${CLUSTER_MAP_WIDTH / 2} -${CLUSTER_MAP_HEIGHT / 2} ${CLUSTER_MAP_WIDTH} ${CLUSTER_MAP_HEIGHT}`;
 
+// Group colors in assignment order. Analysis makes at most four groups, so yellow, which is
+// hard to see on the light background, is only a fallback.
 const CLUSTER_COLORS = [
-	'var(--color-chart-1)',
-	'var(--color-chart-2)',
-	'var(--color-chart-3)',
-	'var(--color-chart-4)',
-	'var(--color-chart-5)'
+	'var(--juno-purple)',
+	'var(--demdis-black)',
+	'var(--institut-teal)',
+	'var(--forum-orange)',
+	'var(--demdis-yellow)'
 ] as const;
 
 export function clusterDotRadius(pointCount: number): number {

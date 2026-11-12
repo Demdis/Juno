@@ -106,8 +106,6 @@
 	const previewStatement = $derived(statements[0] ?? null);
 	const surface = $derived(exportSurfaceClass(options.background));
 	const pad = (value: number) => String(value).padStart(3, '0');
-	const accent = (id: string) =>
-		`color-mix(in srgb, ${clusterColorById(colorClusters, id)} 68%, var(--color-foreground))`;
 
 	function statementCard(statement: PublicReportStatementResult) {
 		const content = statementResultExportContent(statement, options.language);
@@ -349,7 +347,12 @@
 			{@const label = formatClusterLabel({ id: group.clusterId, label: group.label }, groupLabel)}
 			<div data-bundle-chart={`group:${group.clusterId}`} class={[surface, 'grid gap-4 p-6']}>
 				{#if options.showTitle}
-					<h2 class="font-heading text-3xl leading-tight" style:color={accent(group.clusterId)}>
+					<h2 class="flex items-center gap-3 font-heading text-3xl leading-tight">
+						<span
+							aria-hidden="true"
+							class="size-5 shrink-0 rounded-full"
+							style:background-color={clusterColorById(colorClusters, group.clusterId)}
+						></span>
 						{label}
 					</h2>
 				{/if}
@@ -366,7 +369,7 @@
 						agreementCoefficient={statement.agreementCoefficient}
 						disagreementCoefficient={statement.disagreementCoefficient}
 						skipCoefficient={statement.skipCoefficient}
-						accentColor={accent(group.clusterId)}
+						accentColor="var(--color-foreground)"
 						{locale}
 					/>
 				{/each}

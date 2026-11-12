@@ -82,27 +82,39 @@
 	);
 	const displayedVariant = $derived(variant ?? 'outline');
 	// Every colour keeps black text: white text fails contrast on the brand's light fills.
+	// The fill is painted by a ::before layer so it can rise on hover while the button itself, and
+	// with it the hover area, stays still. Moving the button made a pointer near its bottom edge
+	// fall out of it, drop back, and flicker.
 	const fillClass: Record<VotingActionColor, string> = {
-		agree: 'bg-vote-agree hover:brightness-95',
-		pass: 'bg-vote-pass hover:brightness-95',
-		disagree: 'bg-vote-disagree hover:brightness-95',
-		teal: 'bg-white hover:bg-juno-purple-light',
-		red: 'bg-vote-disagree hover:brightness-95',
-		blue: 'bg-juno-purple-light hover:brightness-95',
-		green: 'bg-foreground text-background hover:bg-foreground/85',
-		neutral: 'bg-card hover:bg-juno-purple-light'
+		agree: 'before:bg-vote-agree',
+		pass: 'before:bg-vote-pass',
+		disagree: 'before:bg-vote-disagree',
+		teal: 'before:bg-white',
+		red: 'before:bg-vote-disagree',
+		blue: 'before:bg-juno-purple-light',
+		green: 'text-background before:bg-foreground',
+		neutral: 'before:bg-card'
 	};
+	const liftClass = [
+		'relative isolate bg-transparent hover:bg-transparent',
+		"before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:content-['']",
+		'before:transition-[translate,box-shadow] before:duration-150 before:ease-out',
+		'hover:before:-translate-y-[3px] hover:before:shadow-[0_3px_0_var(--demdis-black)]',
+		'[&>span]:transition-[translate] [&>span]:duration-150 [&>span]:ease-out hover:[&>span]:-translate-y-[3px]',
+		'motion-reduce:before:transition-none motion-reduce:[&>span]:transition-none',
+		'motion-reduce:hover:before:translate-y-0 motion-reduce:hover:[&>span]:translate-y-0'
+	].join(' ');
 	const shellClass = $derived(
 		displayedVariant === 'ghost'
 			? 'bg-transparent hover:bg-card'
-			: `${fillClass[displayedColor]} ${selected ? 'ring-2 ring-foreground' : ''}`
+			: `${fillClass[displayedColor]} ${liftClass} ${selected ? 'ring-2 ring-foreground' : ''}`
 	);
 </script>
 
 <!-- The voting shell owns its colors; generic outline styles override them in dark mode. -->
 <Button
 	size="lg"
-	class={`group h-14 gap-2 rounded-full border-0 px-6 font-heading text-base font-bold text-foreground shadow-none transition-[background-color,color,filter] duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none sm:h-16 sm:text-lg ${shellClass}`}
+	class={`group h-14 gap-2 rounded-full border-0 px-6 font-heading text-base font-bold text-foreground shadow-none transition-[color] duration-150 ease-out enabled:cursor-pointer motion-reduce:transition-none sm:h-16 sm:text-lg ${shellClass}`}
 	{disabled}
 	{href}
 	{onclick}

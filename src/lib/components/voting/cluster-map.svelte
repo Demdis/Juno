@@ -186,7 +186,7 @@
 						stroke-width="4"
 						style:stroke="var(--card)"
 						opacity={active ? 1 : 0.35}
-						style:fill={label.color}
+						style:fill="var(--foreground)"
 						style:pointer-events="none">{label.label}</text
 					>
 				{/each}
@@ -194,9 +194,9 @@
 					<circle
 						cx={layout.you.cx}
 						cy={layout.you.cy}
-						r={Math.max(layout.radius * 2, 5)}
-						fill="var(--forum-orange)"
-						stroke="white"
+						r={Math.max(layout.radius + 1, 3)}
+						fill="white"
+						stroke="var(--demdis-black)"
 						stroke-width="1.5"
 						style:pointer-events="none"
 					/>
@@ -205,15 +205,15 @@
 						<circle
 							cx={layout.you.cx}
 							cy={layout.you.cy}
-							r={Math.max(layout.radius + 2.5, 4)}
+							r={Math.max(layout.radius + 1.5, 3)}
 							fill="var(--color-card)"
 							stroke={layout.you.color}
-							stroke-width="2.5"
+							stroke-width="1.5"
 						/>
 						<circle
 							cx={layout.you.cx}
 							cy={layout.you.cy}
-							r={Math.max(layout.radius, 1.6)}
+							r={Math.max(layout.radius - 1, 1.4)}
 							fill={layout.you.color}
 						/>
 						<rect
@@ -258,7 +258,8 @@
 					{/each}
 					{#if layout.me}
 						<li class="mt-3 flex items-center gap-3">
-							<span class="size-5 shrink-0 rounded-full bg-forum-orange"></span>
+							<span class="size-5 shrink-0 rounded-full border-[3px] border-demdis-black bg-white"
+							></span>
 							{m.conversation_cluster_map_you({}, { locale })}
 						</li>
 					{/if}
