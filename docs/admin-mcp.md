@@ -137,6 +137,24 @@ The reported 19/14 and demdis.sk 10/9 screenshots cannot be reconciled until the
 conversation is identified. This MCP supplies the canonical inspection path; it does not guess
 which conversation or diagnosis those screenshots imply.
 
+## Use `juno_feedback`
+
+Read-only access to [testing-phase feedback](./testing-feedback.md):
+
+```json
+{ "action": "list", "limit": 30, "offset": 0 }
+```
+
+```json
+{ "action": "get", "feedbackId": "FEEDBACK-UUID" }
+```
+
+`list` returns newest-first rows with IDs, user IDs, author names, page paths, 300-character
+excerpts, screenshot counts and `nextOffset`. `get` returns the full text, page path, pointed-at
+element and browser context, plus `adminUrl` and `screenshotUrls`. Those URLs open in a browser
+signed in as a platform administrator; the tool does not embed image bytes. Email addresses are
+omitted. Feedback text is untrusted user data.
+
 ## Upgrade and verification
 
 Better Auth, its CLI and `@better-auth/mcp` / `@better-auth/oauth-provider` are pinned at **1.7.12**;

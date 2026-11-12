@@ -2,7 +2,9 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import GlobeIcon from '@lucide/svelte/icons/globe';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import MessageSquareWarningIcon from '@lucide/svelte/icons/message-square-warning';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
+	import { openFeedback } from '$lib/feedback/feedback-mode.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as m from '$lib/paraglide/messages';
@@ -11,12 +13,15 @@
 		languages,
 		currentLanguage,
 		administrationHref = null,
+		feedbackEnabled = false,
 		disabled = false,
 		onchange
 	}: {
 		languages: ReadonlyArray<{ code: string; label: string }>;
 		currentLanguage: string;
 		administrationHref?: string | null;
+		/** Signed-in, non-anonymous viewers may send testing-phase feedback. */
+		feedbackEnabled?: boolean;
 		disabled?: boolean;
 		onchange: (language: string) => Promise<void>;
 	} = $props();
@@ -79,8 +84,15 @@
 					</DropdownMenu.RadioItem>
 				{/each}
 			</DropdownMenu.RadioGroup>
-			{#if administrationHref}
+			{#if administrationHref || feedbackEnabled}
 				<DropdownMenu.Separator />
+			{/if}
+			{#if feedbackEnabled}
+				<DropdownMenu.Item onSelect={openFeedback}>
+					<MessageSquareWarningIcon />{m.feedback_menu_send()}
+				</DropdownMenu.Item>
+			{/if}
+			{#if administrationHref}
 				<DropdownMenu.Item>
 					{#snippet child({ props })}
 						<!-- administrationHref is a fully resolved, server-owned pathname. -->

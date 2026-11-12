@@ -226,11 +226,12 @@
 		class="mx-auto flex w-full max-w-[1000px] items-center justify-between gap-4 px-4 py-5 sm:px-6 sm:py-8"
 	>
 		<JunoLogo class="h-9 sm:h-11" />
-		{#if data.conversation.languages.length > 1 || data.administrationHref}
+		{#if data.conversation.languages.length > 1 || data.administrationHref || data.feedbackEnabled}
 			<VotingLanguageSelector
 				languages={data.conversation.languages}
 				currentLanguage={selectedLanguage}
 				administrationHref={data.administrationHref}
+				feedbackEnabled={data.feedbackEnabled}
 				onchange={saveLanguagePreference}
 			/>
 		{/if}

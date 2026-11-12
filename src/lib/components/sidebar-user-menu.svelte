@@ -10,6 +10,8 @@
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import GlobeIcon from '@lucide/svelte/icons/globe';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
+	import MessageSquareWarningIcon from '@lucide/svelte/icons/message-square-warning';
+	import { openFeedback } from '$lib/feedback/feedback-mode.svelte';
 	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
 	import UserRoundIcon from '@lucide/svelte/icons/user-round';
 
@@ -92,6 +94,10 @@
 						</DropdownMenu.RadioGroup>
 					</DropdownMenu.SubContent>
 				</DropdownMenu.Sub>
+
+				<DropdownMenu.Item class="gap-2 p-2" onSelect={openFeedback}>
+					<MessageSquareWarningIcon />{m.feedback_menu_send()}
+				</DropdownMenu.Item>
 
 				{#if platformAdminHref || organizations.length}
 					<DropdownMenu.Separator />

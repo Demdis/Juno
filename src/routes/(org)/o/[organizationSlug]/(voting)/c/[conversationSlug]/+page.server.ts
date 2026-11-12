@@ -64,6 +64,7 @@ export const load: PageServerLoad = async (event) => {
 		uiLanguage,
 		// A new decorative hero arrangement per visit, shared by the server and browser render.
 		heroPatternSeed: Math.random(),
+		feedbackEnabled: Boolean(event.locals.user && !event.locals.user.isAnonymous),
 		administrationHref: canModerate
 			? `/o/${encodeURIComponent(participation.organization.slug)}/admin/conversations/${encodeURIComponent(participation.conversation.slug)}`
 			: null,

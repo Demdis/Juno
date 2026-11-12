@@ -10,7 +10,8 @@
 	const navigation = $derived([
 		{ href: '/admin/users', label: m.platform_admin_registered_users() },
 		{ href: '/admin/organizations', label: m.platform_admin_organizations() },
-		{ href: '/admin/applications', label: m.platform_admin_organization_requests() }
+		{ href: '/admin/applications', label: m.platform_admin_organization_requests() },
+		{ href: '/admin/feedback', label: m.platform_admin_feedback() }
 	]);
 
 	const currentSection = $derived(

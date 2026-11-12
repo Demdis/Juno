@@ -1,0 +1,20 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"feedback_menu_send": "Надіслати відгук",
+	"feedback_form_title": "Надіслати відгук",
+	"feedback_privacy": "Те, що ви надішлете, бачите лише ви та команда Juno.",
+	"feedback_toolbar_label": "Відгук",
+	"feedback_pick_hint": "Натисніть на частину сторінки, якої стосується ваш відгук.",
+	"feedback_whole_page": "Уся сторінка",
+	"feedback_close": "Закрити відгук",
+	"feedback_capturing": "Створення знімка екрана…",
+	"feedback_screenshot_alt": "Знімок екрана, доданий до вашого відгуку",
+	"feedback_body_label": "Ваш відгук",
+	"feedback_body_placeholder": "Що сталося або що б ви покращили?",
+	"feedback_pick_again": "Вибрати інше місце",
+	"feedback_submit": "Надіслати",
+	"feedback_discard_confirm": "Скасувати цей відгук?",
+	"feedback_screenshot_failed": "Не вдалося створити знімок екрана. Текст усе одно можна надіслати.",
+	"feedback_sent": "Дякуємо! Ваш відгук надіслано.",
+	"feedback_send_failed": "Не вдалося надіслати відгук. Спробуйте ще раз."
+}

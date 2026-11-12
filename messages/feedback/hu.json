@@ -1,0 +1,20 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"feedback_menu_send": "Visszajelzés küldése",
+	"feedback_form_title": "Visszajelzés küldése",
+	"feedback_privacy": "Amit elküld, azt csak Ön és a Juno csapata látja.",
+	"feedback_toolbar_label": "Visszajelzés",
+	"feedback_pick_hint": "Kattintson az oldal azon részére, amelyre a visszajelzése vonatkozik.",
+	"feedback_whole_page": "Teljes oldal",
+	"feedback_close": "Visszajelzés bezárása",
+	"feedback_capturing": "Képernyőkép készítése…",
+	"feedback_screenshot_alt": "A visszajelzéséhez csatolt képernyőkép",
+	"feedback_body_label": "Az Ön visszajelzése",
+	"feedback_body_placeholder": "Mi történt, vagy min javítana?",
+	"feedback_pick_again": "Másik hely kiválasztása",
+	"feedback_submit": "Küldés",
+	"feedback_discard_confirm": "Elveti ezt a visszajelzést?",
+	"feedback_screenshot_failed": "Nem sikerült képernyőképet készíteni. A szöveget így is elküldheti.",
+	"feedback_sent": "Köszönjük! Visszajelzését elküldtük.",
+	"feedback_send_failed": "Nem sikerült elküldeni a visszajelzést. Próbálja újra."
+}

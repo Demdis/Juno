@@ -7,6 +7,8 @@
 	import { shouldLoadNewVersion } from '$lib/live-query/version-navigation';
 	import { onMount, type Component } from 'svelte';
 	import { Toaster } from '$lib/components/ui/sonner';
+	import FeedbackOverlay from '$lib/components/feedback/feedback-overlay.svelte';
+	import { feedbackMode } from '$lib/feedback/feedback-mode.svelte';
 	import { redactAmbassadorInvitationPath } from '$lib/ambassador-invitation';
 	import { log } from 'evlog/client';
 	import './layout.css';
@@ -62,6 +64,9 @@
 
 {@render children()}
 <Toaster />
+{#if feedbackMode.open}
+	<FeedbackOverlay />
+{/if}
 {#if DevAgentation && !cleanPreview}
 	<DevAgentation />
 {/if}

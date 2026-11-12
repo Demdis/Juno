@@ -5,6 +5,7 @@
 	import * as m from '$lib/paraglide/messages';
 	import Building2Icon from '@lucide/svelte/icons/building-2';
 	import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
+	import MessageSquareWarningIcon from '@lucide/svelte/icons/message-square-warning';
 	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
 	import UsersIcon from '@lucide/svelte/icons/users';
 
@@ -35,7 +36,8 @@
 			href: '/admin/applications',
 			label: m.platform_admin_organization_requests(),
 			icon: ClipboardListIcon
-		}
+		},
+		{ href: '/admin/feedback', label: m.platform_admin_feedback(), icon: MessageSquareWarningIcon }
 	] as const);
 
 	const isActive = (item: (typeof navigation)[number]) => currentPath.startsWith(item.href);
