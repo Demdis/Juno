@@ -42,7 +42,8 @@ const resolved = {
 	configuration: { sourceIds: ['private-source'] },
 	createdByUserId: 'private-actor'
 };
-const event = () => ({
+const event = (user: { isAnonymous: boolean } | null = null) => ({
+	locals: { user },
 	parent: async () => ({ organization: { id: 'trusted-org' } }),
 	params: { conversationSlug: 'conversation', reportLocator: 'locator' },
 	url: new URL(
@@ -71,6 +72,16 @@ beforeEach(() => {
 	});
 });
 describe('saved report aggregate output authorization', () => {
+	it.each([
+		{ user: null, feedbackEnabled: false },
+		{ user: { isAnonymous: true }, feedbackEnabled: false },
+		{ user: { isAnonymous: false }, feedbackEnabled: true }
+	])(
+		'returns feedbackEnabled=$feedbackEnabled for user=$user',
+		async ({ user, feedbackEnabled }) => {
+			expect(await load(event(user) as never)).toMatchObject({ feedbackEnabled });
+		}
+	);
 	it('allows anonymous public viewing, binds actual returned result after authorization, ignores URL identifiers', async () => {
 		const request = event();
 		await load(request as never);
