@@ -14,6 +14,11 @@
 			`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/report` as `/o/${string}/admin/conversations/${string}/report`
 		)
 	);
+	const reportsRoot = $derived(
+		resolve(
+			`/o/${encodeURIComponent(data.organization.slug)}/admin/conversations/${encodeURIComponent(data.conversation.slug)}/reports` as `/o/${string}/admin/conversations/${string}/reports`
+		)
+	);
 	const runHref = (runId: string) =>
 		resolve(
 			`${root}/runs/${encodeURIComponent(runId)}` as `/o/${string}/admin/conversations/${string}/report/runs/${string}`
@@ -46,7 +51,18 @@
 				{m.conversation_admin_explore_description()}
 			</p>
 		</div>
-		<Button variant="outline" href={root}>{m.conversation_admin_explore_canonical_action()}</Button>
+		<div class="flex flex-wrap gap-2">
+			{#if data.canEdit}
+				<form method="POST" action={`${reportsRoot}?/create`}>
+					<Button type="submit" variant="outline"
+						>{m.conversation_admin_reports_create_title()}</Button
+					>
+				</form>
+			{/if}
+			<Button variant="outline" href={root}
+				>{m.conversation_admin_explore_canonical_action()}</Button
+			>
+		</div>
 	</header>
 
 	{#if data.canEdit && data.configurationOptions}

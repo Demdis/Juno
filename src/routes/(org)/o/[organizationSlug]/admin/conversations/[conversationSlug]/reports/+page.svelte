@@ -69,10 +69,17 @@
 		<h2 id="reports-title" class="text-2xl font-semibold">
 			{m.conversation_admin_reports_title()}
 		</h2>
-		{#if canEdit}<Button
-				href={`/o/${data.organization.slug}/admin/conversations/${data.conversation.slug}/report`}
-				>{m.conversation_analysis_workspace_open_analysis()}</Button
-			>{/if}
+		{#if canEdit}<div class="flex flex-wrap gap-2">
+				<form method="POST" action="?/create" use:enhance={enhanceMutation}>
+					<Button type="submit" variant="outline" disabled={submitting}
+						>{m.conversation_admin_reports_create_title()}</Button
+					>
+				</form>
+				<Button
+					href={`/o/${data.organization.slug}/admin/conversations/${data.conversation.slug}/report`}
+					>{m.conversation_analysis_workspace_open_analysis()}</Button
+				>
+			</div>{/if}
 	</header>
 	{#if form?.message && !editing}<p role="alert" class="text-sm text-destructive">
 			{form.message}

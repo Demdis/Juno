@@ -5,7 +5,7 @@ import {
 import { ConversationReportPresentationError } from '$lib/server/conversation-report-presentation';
 import * as m from '$lib/paraglide/messages';
 import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
-import { error, fail, type RequestEvent } from '@sveltejs/kit';
+import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 const serializeReport = (report: ConversationReport) => ({
@@ -79,6 +79,19 @@ export const load: PageServerLoad = async (event) => {
 	};
 };
 export const actions: Actions = {
+	/** A public whole-conversation link that follows the canonical analysis, usable before any votes. */
+	create: async (event) => {
+		const { organization, conversation, reports } = await resolveContext(event);
+		await reports.createReport({
+			organizationId: organization.id,
+			conversationId: conversation.id,
+			visibility: 'public'
+		});
+		redirect(
+			303,
+			`/o/${encodeURIComponent(organization.slug)}/admin/conversations/${encodeURIComponent(conversation.slug)}/reports`
+		);
+	},
 	edit: async (event) => {
 		const { organization, conversation, reports } = await resolveContext(event);
 		const form = await event.request.formData();
