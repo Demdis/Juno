@@ -62,6 +62,7 @@
 			<VotingLanguageSelector
 				languages={data.conversation.languages}
 				currentLanguage={selectedLanguage}
+				feedbackEnabled={data.feedbackEnabled}
 				onchange={chooseLanguage}
 			/>
 		</div>

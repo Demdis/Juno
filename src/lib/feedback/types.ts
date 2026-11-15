@@ -14,3 +14,6 @@ export interface PlatformFeedbackScreenshot {
 	contentType: 'image/jpeg' | 'image/png' | 'image/webp';
 	byteSize: number;
 }
+
+export const PLATFORM_FEEDBACK_STATUSES = ['open', 'done', 'rejected'] as const;
+export type PlatformFeedbackStatus = (typeof PLATFORM_FEEDBACK_STATUSES)[number];

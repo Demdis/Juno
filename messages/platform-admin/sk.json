@@ -162,5 +162,21 @@
 	"platform_admin_feedback_status_done": "Vyriešená",
 	"platform_admin_feedback_mark_done": "Označiť ako vyriešenú",
 	"platform_admin_feedback_reopen": "Znova otvoriť",
-	"platform_admin_feedback_done_at": "Vyriešené {date}"
+	"platform_admin_feedback_status_rejected": "Zamietnutá",
+	"platform_admin_feedback_status_all": "Všetky",
+	"platform_admin_feedback_status_filter": "Filtrovať podľa stavu",
+	"platform_admin_feedback_status_invalid": "Vyberte platný stav.",
+	"platform_admin_feedback_status_updated": "Zmenil(a) {name} dňa {date}",
+	"platform_admin_feedback_reject": "Zamietnuť",
+	"platform_admin_feedback_empty_status": "Žiadna spätná väzba s týmto stavom.",
+	"platform_admin_feedback_comments": "Komentáre",
+	"platform_admin_feedback_comments_hint": "Interné poznámky pre správcov platformy. Odosielateľ ich nikdy neuvidí.",
+	"platform_admin_feedback_comments_empty": "Zatiaľ žiadne komentáre.",
+	"platform_admin_feedback_comment_label": "Nový komentár",
+	"platform_admin_feedback_comment_placeholder": "Pridajte internú poznámku…",
+	"platform_admin_feedback_comment_add": "Pridať komentár",
+	"platform_admin_feedback_comment_delete": "Odstrániť komentár",
+	"platform_admin_feedback_comment_delete_confirm": "Odstrániť tento komentár?",
+	"platform_admin_feedback_comment_invalid": "Napíšte komentár s dĺžkou najviac 4 000 znakov.",
+	"platform_admin_feedback_comment_not_found": "Komentár sa nenašiel."
 }

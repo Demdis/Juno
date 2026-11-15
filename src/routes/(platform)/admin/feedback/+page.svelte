@@ -1,14 +1,21 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import ImageIcon from '@lucide/svelte/icons/image';
+	import FeedbackStatusBadge from './feedback-status-badge.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	const tabs = $derived([
+		{ value: 'open', label: m.platform_admin_feedback_status_open() },
+		{ value: 'done', label: m.platform_admin_feedback_status_done() },
+		{ value: 'rejected', label: m.platform_admin_feedback_status_rejected() },
+		{ value: 'all', label: m.platform_admin_feedback_status_all() }
+	]);
 
 	const formatDate = (value: Date | string) =>
 		new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
@@ -26,7 +33,18 @@
 		</p>
 	</header>
 
-	<div class="mt-6 overflow-hidden rounded-xl border bg-background shadow-sm">
+	<nav class="mt-6 flex flex-wrap gap-2" aria-label={m.platform_admin_feedback_status_filter()}>
+		{#each tabs as tab (tab.value)}
+			<Button
+				size="sm"
+				variant={data.status === tab.value ? 'default' : 'outline'}
+				href={`?status=${tab.value}`}
+				aria-current={data.status === tab.value ? 'page' : undefined}>{tab.label}</Button
+			>
+		{/each}
+	</nav>
+
+	<div class="mt-4 overflow-hidden rounded-xl border bg-background shadow-sm">
 		<div class="overflow-x-auto">
 			<table class="w-full min-w-[48rem] text-left text-sm">
 				<thead
@@ -35,15 +53,15 @@
 					<tr>
 						<th class="px-5 py-3">{m.platform_admin_feedback_column_from()}</th>
 						<th class="px-5 py-3">{m.platform_admin_feedback_column_message()}</th>
-						<th class="px-5 py-3">{m.platform_admin_feedback_column_sent()}</th>
 						<th class="px-5 py-3">{m.platform_admin_feedback_column_status()}</th>
+						<th class="px-5 py-3">{m.platform_admin_feedback_column_sent()}</th>
 						<th class="w-10 px-5 py-3"><span class="sr-only">{m.platform_admin_open()}</span></th>
 					</tr>
 				</thead>
 				<tbody class="divide-y">
 					{#each data.feedback as item (item.id)}
 						{@const href = resolve(`/admin/feedback/${item.id}`)}
-						<tr class={['group hover:bg-muted/30', item.resolvedAt && 'text-muted-foreground']}>
+						<tr class="group hover:bg-muted/30">
 							<td class="px-5 py-4 align-top">
 								<p class="font-medium">
 									{item.authorName ?? m.platform_admin_feedback_deleted_user()}
@@ -63,15 +81,9 @@
 									{/if}
 								</p>
 							</td>
+							<td class="px-5 py-4 align-top"><FeedbackStatusBadge status={item.status} /></td>
 							<td class="px-5 py-4 align-top whitespace-nowrap text-muted-foreground">
 								{formatDate(item.createdAt)}
-							</td>
-							<td class="px-5 py-4 align-top">
-								{#if item.resolvedAt}
-									<Badge variant="secondary">{m.platform_admin_feedback_status_done()}</Badge>
-								{:else}
-									<Badge variant="outline">{m.platform_admin_feedback_status_open()}</Badge>
-								{/if}
 							</td>
 							<td class="px-5 py-4 align-top">
 								<a aria-label={m.platform_admin_feedback_open()} {href}
@@ -82,7 +94,9 @@
 					{:else}
 						<tr>
 							<td class="px-5 py-10 text-center text-muted-foreground" colspan="5">
-								{m.platform_admin_feedback_empty()}
+								{data.status === 'all'
+									? m.platform_admin_feedback_empty()
+									: m.platform_admin_feedback_empty_status()}
 							</td>
 						</tr>
 					{/each}
@@ -97,7 +111,7 @@
 			aria-label={m.platform_admin_feedback_pagination()}
 		>
 			{#if data.page > 1}
-				<Button variant="outline" size="sm" href={`?page=${data.page - 1}`}
+				<Button variant="outline" size="sm" href={`?status=${data.status}&page=${data.page - 1}`}
 					>{m.platform_admin_feedback_previous()}</Button
 				>
 			{/if}
@@ -105,7 +119,7 @@
 				>{m.platform_admin_feedback_page_of({ page: data.page, total: data.totalPages })}</span
 			>
 			{#if data.page < data.totalPages}
-				<Button variant="outline" size="sm" href={`?page=${data.page + 1}`}
+				<Button variant="outline" size="sm" href={`?status=${data.status}&page=${data.page + 1}`}
 					>{m.platform_admin_feedback_next()}</Button
 				>
 			{/if}

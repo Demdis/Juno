@@ -162,5 +162,21 @@
 	"platform_admin_feedback_status_done": "Vyřešená",
 	"platform_admin_feedback_mark_done": "Označit jako vyřešenou",
 	"platform_admin_feedback_reopen": "Znovu otevřít",
-	"platform_admin_feedback_done_at": "Vyřešeno {date}"
+	"platform_admin_feedback_status_rejected": "Zamítnutá",
+	"platform_admin_feedback_status_all": "Vše",
+	"platform_admin_feedback_status_filter": "Filtrovat podle stavu",
+	"platform_admin_feedback_status_invalid": "Vyberte platný stav.",
+	"platform_admin_feedback_status_updated": "Změnil(a) {name} dne {date}",
+	"platform_admin_feedback_reject": "Zamítnout",
+	"platform_admin_feedback_empty_status": "Žádná zpětná vazba s tímto stavem.",
+	"platform_admin_feedback_comments": "Komentáře",
+	"platform_admin_feedback_comments_hint": "Interní poznámky pro správce platformy. Odesílatel je nikdy neuvidí.",
+	"platform_admin_feedback_comments_empty": "Zatím žádné komentáře.",
+	"platform_admin_feedback_comment_label": "Nový komentář",
+	"platform_admin_feedback_comment_placeholder": "Přidejte interní poznámku…",
+	"platform_admin_feedback_comment_add": "Přidat komentář",
+	"platform_admin_feedback_comment_delete": "Smazat komentář",
+	"platform_admin_feedback_comment_delete_confirm": "Smazat tento komentář?",
+	"platform_admin_feedback_comment_invalid": "Napište komentář o délce nejvýše 4 000 znaků.",
+	"platform_admin_feedback_comment_not_found": "Komentář nebyl nalezen."
 }

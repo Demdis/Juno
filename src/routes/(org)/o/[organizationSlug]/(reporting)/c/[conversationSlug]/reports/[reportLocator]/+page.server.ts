@@ -75,6 +75,7 @@ export const load: PageServerLoad = async (event) => {
 			: null;
 	return {
 		bundleConfiguration,
+		feedbackEnabled: Boolean(event.locals.user && !event.locals.user.isAnonymous),
 		reportName: resolved.reportName,
 		cardOutput,
 		conversation: {

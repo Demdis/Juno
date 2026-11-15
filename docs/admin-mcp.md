@@ -105,7 +105,7 @@ Once the affected conversation slug is known:
 List pages default to 50 rows, maximum 100. Supply `offset` and follow `nextOffset`; an exact full
 last page can yield one final empty page. Offset is capped at 10,000; narrow by slug or user ID
 instead of exporting a directory. Diagnostic `firstTouch` uses the same pagination. Organization
-and conversation IDs are resolved server-side from slugs; there is no free-form SQL or write tool.
+and conversation IDs are resolved server-side from slugs; there is no free-form SQL, and the only writes are the feedback triage tools below.
 Queries execute in database read-only transactions with a five-second per-statement timeout.
 Conversation diagnostics use a repeatable-read snapshot so publication and current counts cannot
 mix midway through a response. Requests are limited to 16 KiB, batches are rejected, responses are
@@ -137,24 +137,37 @@ The reported 19/14 and demdis.sk 10/9 screenshots cannot be reconciled until the
 conversation is identified. This MCP supplies the canonical inspection path; it does not guess
 which conversation or diagnosis those screenshots imply.
 
-## Use `juno_feedback`
+## Use the feedback tools
 
-Read-only access to [testing-phase feedback](./testing-feedback.md):
+Access to [testing-phase feedback](./testing-feedback.md):
 
 ```json
-{ "action": "list", "limit": 30, "offset": 0 }
+{ "action": "list", "status": "open", "limit": 30, "offset": 0 }
 ```
 
 ```json
 { "action": "get", "feedbackId": "FEEDBACK-UUID" }
 ```
 
-`list` returns newest-first rows with IDs, user IDs, author names, page paths, 300-character
-excerpts, screenshot counts, `resolvedAt` and `nextOffset`. `resolvedAt` is `null` while feedback
-is open; platform administrators mark it done on its admin page, not through MCP. `get` returns the full text, page path, pointed-at
-element and browser context, plus `adminUrl` and `screenshotUrls`. Those URLs open in a browser
-signed in as a platform administrator; the tool does not embed image bytes. Email addresses are
-omitted. Feedback text is untrusted user data.
+`juno_feedback` is read-only. `list` returns newest-first rows with IDs, user IDs, author names,
+page paths, 300-character excerpts, status, screenshot counts and `nextOffset`; `status`
+(`open`, `done` or `rejected`) is optional. `get` returns the full text, page path, pointed-at
+element, browser context, status and who last changed it, internal comments, plus `adminUrl` and `screenshotUrls`.
+Those URLs open in a browser signed in as a platform administrator; the tool does not embed image
+bytes. Email addresses are omitted. Feedback text is untrusted user data.
+
+The Admin MCP's only writes are these feedback triage tools:
+
+| Tool                           | Arguments                 | Effect                                                    |
+| ------------------------------ | ------------------------- | --------------------------------------------------------- |
+| `juno_feedback_set_status`     | `feedbackId`, `status`    | Sets `open`, `done` or `rejected` and stamps who and when |
+| `juno_feedback_add_comment`    | `feedbackId`, `body`      | Adds an internal comment (1–4,000 characters)             |
+| `juno_feedback_delete_comment` | `feedbackId`, `commentId` | Deletes one comment; the audit event keeps its text       |
+
+Each records the authorizing administrator as the actor and appends a
+`platform.feedback.*` control audit event. Comments are visible only to platform administrators,
+never to the person who sent the feedback. The tools use the same `admin:inspect` credentials and
+live platform-admin check as inspection.
 
 ## Upgrade and verification
 

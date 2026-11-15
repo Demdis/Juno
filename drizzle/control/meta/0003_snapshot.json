@@ -1,5 +1,5 @@
 {
-  "id": "38f06466-f6fb-4e72-9b31-0eed1e2f580c",
+  "id": "013715e6-f35b-498d-b839-63852181eecb",
   "prevId": "5288dc9a-4177-4f8e-8ba6-26b3229bef85",
   "version": "7",
   "dialect": "postgresql",
@@ -2466,24 +2466,31 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "status_updated_at": {
+          "name": "status_updated_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status_updated_by_user_id": {
+          "name": "status_updated_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "bigint",
           "primaryKey": false,
           "notNull": true,
           "default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
-        },
-        "resolved_at": {
-          "name": "resolved_at",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resolved_by_user_id": {
-          "name": "resolved_by_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -2538,12 +2545,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "platform_feedback_resolved_by_user_id_user_id_fk": {
-          "name": "platform_feedback_resolved_by_user_id_user_id_fk",
+        "platform_feedback_status_updated_by_user_id_user_id_fk": {
+          "name": "platform_feedback_status_updated_by_user_id_user_id_fk",
           "tableFrom": "platform_feedback",
           "tableTo": "user",
           "columnsFrom": [
-            "resolved_by_user_id"
+            "status_updated_by_user_id"
           ],
           "columnsTo": [
             "id"
@@ -2560,9 +2567,111 @@
           "name": "platform_feedback_body_length_check",
           "value": "char_length(\"platform_feedback\".\"body\") between 1 and 4000"
         },
+        "platform_feedback_status_check": {
+          "name": "platform_feedback_status_check",
+          "value": "\"platform_feedback\".\"status\" in ('open', 'done', 'rejected')"
+        },
         "platform_feedback_path_length_check": {
           "name": "platform_feedback_path_length_check",
           "value": "char_length(\"platform_feedback\".\"path\") between 1 and 2000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_feedback_comment": {
+      "name": "platform_feedback_comment",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "feedback_id": {
+          "name": "feedback_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author_user_id": {
+          "name": "author_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "(floor(extract(epoch from clock_timestamp()) * 1000)::bigint)"
+        }
+      },
+      "indexes": {
+        "platform_feedback_comment_feedback_created_idx": {
+          "name": "platform_feedback_comment_feedback_created_idx",
+          "columns": [
+            {
+              "expression": "feedback_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "platform_feedback_comment_feedback_id_platform_feedback_id_fk": {
+          "name": "platform_feedback_comment_feedback_id_platform_feedback_id_fk",
+          "tableFrom": "platform_feedback_comment",
+          "tableTo": "platform_feedback",
+          "columnsFrom": [
+            "feedback_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "platform_feedback_comment_author_user_id_user_id_fk": {
+          "name": "platform_feedback_comment_author_user_id_user_id_fk",
+          "tableFrom": "platform_feedback_comment",
+          "tableTo": "user",
+          "columnsFrom": [
+            "author_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "platform_feedback_comment_body_length_check": {
+          "name": "platform_feedback_comment_body_length_check",
+          "value": "char_length(\"platform_feedback_comment\".\"body\") between 1 and 4000"
         }
       },
       "isRLSEnabled": false

@@ -46,6 +46,7 @@ export const load: PageServerLoad = async (event) => {
 
 	return {
 		uiLanguage,
+		feedbackEnabled: Boolean(event.locals.user && !event.locals.user.isAnonymous),
 		conversation: {
 			slug: participation.conversation.slug,
 			title: participation.conversation.title,

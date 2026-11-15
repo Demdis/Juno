@@ -47,3 +47,5 @@ export const createFeedbackInputSchema = z.object({
 	body: z.string().trim().min(1).max(FEEDBACK_BODY_MAX_LENGTH),
 	context: feedbackContextSchema.nullable()
 });
+
+export const feedbackCommentBodySchema = z.string().trim().min(1).max(FEEDBACK_BODY_MAX_LENGTH);
