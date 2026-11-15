@@ -1,5 +1,9 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { Badge } from '$lib/components/ui/badge';
+	import { Button } from '$lib/components/ui/button';
+	import CheckIcon from '@lucide/svelte/icons/check';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
@@ -30,19 +34,37 @@
 		><ArrowLeftIcon class="size-4" />{m.platform_admin_feedback_all()}</a
 	>
 
-	<header class="mt-6">
-		<h1 class="text-2xl font-semibold tracking-tight">
-			{#if feedback.userId}
-				<a class="hover:underline" href={resolve(`/admin/users/${feedback.userId}`)}
-					>{feedback.authorName}</a
+	<header class="mt-6 flex flex-wrap items-start justify-between gap-4">
+		<div>
+			<h1 class="text-2xl font-semibold tracking-tight">
+				{#if feedback.userId}
+					<a class="hover:underline" href={resolve(`/admin/users/${feedback.userId}`)}
+						>{feedback.authorName}</a
+					>
+				{:else}
+					{m.platform_admin_feedback_deleted_user()}
+				{/if}
+			</h1>
+			<p class="mt-1 text-sm text-muted-foreground">
+				{[feedback.authorEmail, formatDate(feedback.createdAt)].filter(Boolean).join(' · ')}
+			</p>
+		</div>
+		<form method="POST" action="?/setResolved" use:enhance class="flex items-center gap-3">
+			{#if feedback.resolvedAt}
+				<Badge variant="secondary"
+					><CheckIcon class="size-3" />{m.platform_admin_feedback_done_at({
+						date: formatDate(feedback.resolvedAt)
+					})}</Badge
 				>
+				<input type="hidden" name="resolved" value="false" />
+				<Button type="submit" variant="outline">{m.platform_admin_feedback_reopen()}</Button>
 			{:else}
-				{m.platform_admin_feedback_deleted_user()}
+				<input type="hidden" name="resolved" value="true" />
+				<Button type="submit"
+					><CheckIcon class="size-4" />{m.platform_admin_feedback_mark_done()}</Button
+				>
 			{/if}
-		</h1>
-		<p class="mt-1 text-sm text-muted-foreground">
-			{[feedback.authorEmail, formatDate(feedback.createdAt)].filter(Boolean).join(' · ')}
-		</p>
+		</form>
 	</header>
 
 	<section class="mt-6 rounded-xl border bg-background p-5 shadow-sm">

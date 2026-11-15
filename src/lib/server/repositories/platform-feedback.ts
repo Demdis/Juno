@@ -15,12 +15,13 @@ const feedbackFields = {
 	path: platformFeedback.path,
 	body: platformFeedback.body,
 	screenshots: platformFeedback.screenshots,
-	createdAt: platformFeedback.createdAt
+	createdAt: platformFeedback.createdAt,
+	resolvedAt: platformFeedback.resolvedAt
 };
 
 /**
  * Callers authorize first: submitters reach only `create` and `findReadableScreenshots` with
- * their own user ID; the platform-admin surface reaches `list` and `get`.
+ * their own user ID; the platform-admin surface reaches `list`, `get` and `setResolved`.
  */
 export const createPlatformFeedbackRepository = (database: ControlDb) => ({
 	async create(values: {
@@ -65,6 +66,20 @@ export const createPlatformFeedbackRepository = (database: ControlDb) => ({
 			database.select({ count: count() }).from(platformFeedback)
 		]);
 		return { rows, total: total.count };
+	},
+
+	/** Marks feedback done by `resolvedByUserId`, or reopens it with `null`. False when missing. */
+	async setResolved(feedbackId: string, resolvedByUserId: string | null) {
+		const rows = await database
+			.update(platformFeedback)
+			.set(
+				resolvedByUserId
+					? { resolvedAt: new Date(), resolvedByUserId }
+					: { resolvedAt: null, resolvedByUserId: null }
+			)
+			.where(eq(platformFeedback.id, feedbackId))
+			.returning({ id: platformFeedback.id });
+		return rows.length > 0;
 	},
 
 	async get(feedbackId: string) {

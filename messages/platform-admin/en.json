@@ -156,5 +156,11 @@
 	"platform_admin_feedback_field_browser": "Browser",
 	"platform_admin_feedback_screenshots": "Screenshots",
 	"platform_admin_feedback_screenshot_alt": "Screenshot attached to this feedback",
-	"platform_admin_feedback_not_found": "Feedback not found."
+	"platform_admin_feedback_not_found": "Feedback not found.",
+	"platform_admin_feedback_column_status": "Status",
+	"platform_admin_feedback_status_open": "Open",
+	"platform_admin_feedback_status_done": "Done",
+	"platform_admin_feedback_mark_done": "Mark as done",
+	"platform_admin_feedback_reopen": "Reopen",
+	"platform_admin_feedback_done_at": "Done {date}"
 }

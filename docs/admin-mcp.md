@@ -150,7 +150,8 @@ Read-only access to [testing-phase feedback](./testing-feedback.md):
 ```
 
 `list` returns newest-first rows with IDs, user IDs, author names, page paths, 300-character
-excerpts, screenshot counts and `nextOffset`. `get` returns the full text, page path, pointed-at
+excerpts, screenshot counts, `resolvedAt` and `nextOffset`. `resolvedAt` is `null` while feedback
+is open; platform administrators mark it done on its admin page, not through MCP. `get` returns the full text, page path, pointed-at
 element and browser context, plus `adminUrl` and `screenshotUrls`. Those URLs open in a browser
 signed in as a platform administrator; the tool does not embed image bytes. Email addresses are
 omitted. Feedback text is untrusted user data.

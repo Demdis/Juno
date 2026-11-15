@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -35,13 +36,14 @@
 						<th class="px-5 py-3">{m.platform_admin_feedback_column_from()}</th>
 						<th class="px-5 py-3">{m.platform_admin_feedback_column_message()}</th>
 						<th class="px-5 py-3">{m.platform_admin_feedback_column_sent()}</th>
+						<th class="px-5 py-3">{m.platform_admin_feedback_column_status()}</th>
 						<th class="w-10 px-5 py-3"><span class="sr-only">{m.platform_admin_open()}</span></th>
 					</tr>
 				</thead>
 				<tbody class="divide-y">
 					{#each data.feedback as item (item.id)}
 						{@const href = resolve(`/admin/feedback/${item.id}`)}
-						<tr class="group hover:bg-muted/30">
+						<tr class={['group hover:bg-muted/30', item.resolvedAt && 'text-muted-foreground']}>
 							<td class="px-5 py-4 align-top">
 								<p class="font-medium">
 									{item.authorName ?? m.platform_admin_feedback_deleted_user()}
@@ -65,6 +67,13 @@
 								{formatDate(item.createdAt)}
 							</td>
 							<td class="px-5 py-4 align-top">
+								{#if item.resolvedAt}
+									<Badge variant="secondary">{m.platform_admin_feedback_status_done()}</Badge>
+								{:else}
+									<Badge variant="outline">{m.platform_admin_feedback_status_open()}</Badge>
+								{/if}
+							</td>
+							<td class="px-5 py-4 align-top">
 								<a aria-label={m.platform_admin_feedback_open()} {href}
 									><ChevronRightIcon class="size-4 text-muted-foreground" /></a
 								>
@@ -72,7 +81,7 @@
 						</tr>
 					{:else}
 						<tr>
-							<td class="px-5 py-10 text-center text-muted-foreground" colspan="4">
+							<td class="px-5 py-10 text-center text-muted-foreground" colspan="5">
 								{m.platform_admin_feedback_empty()}
 							</td>
 						</tr>

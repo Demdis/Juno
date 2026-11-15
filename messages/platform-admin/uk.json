@@ -156,5 +156,11 @@
 	"platform_admin_feedback_field_browser": "Браузер",
 	"platform_admin_feedback_screenshots": "Знімки екрана",
 	"platform_admin_feedback_screenshot_alt": "Знімок екрана, доданий до цього відгуку",
-	"platform_admin_feedback_not_found": "Відгук не знайдено."
+	"platform_admin_feedback_not_found": "Відгук не знайдено.",
+	"platform_admin_feedback_column_status": "Статус",
+	"platform_admin_feedback_status_open": "Відкритий",
+	"platform_admin_feedback_status_done": "Опрацьований",
+	"platform_admin_feedback_mark_done": "Позначити як опрацьований",
+	"platform_admin_feedback_reopen": "Відкрити знову",
+	"platform_admin_feedback_done_at": "Опрацьовано {date}"
 }

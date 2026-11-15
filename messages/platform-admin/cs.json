@@ -156,5 +156,11 @@
 	"platform_admin_feedback_field_browser": "Prohlížeč",
 	"platform_admin_feedback_screenshots": "Snímky obrazovky",
 	"platform_admin_feedback_screenshot_alt": "Snímek obrazovky přiložený k této zpětné vazbě",
-	"platform_admin_feedback_not_found": "Zpětná vazba nebyla nalezena."
+	"platform_admin_feedback_not_found": "Zpětná vazba nebyla nalezena.",
+	"platform_admin_feedback_column_status": "Stav",
+	"platform_admin_feedback_status_open": "Otevřená",
+	"platform_admin_feedback_status_done": "Vyřešená",
+	"platform_admin_feedback_mark_done": "Označit jako vyřešenou",
+	"platform_admin_feedback_reopen": "Znovu otevřít",
+	"platform_admin_feedback_done_at": "Vyřešeno {date}"
 }

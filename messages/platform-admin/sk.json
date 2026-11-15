@@ -156,5 +156,11 @@
 	"platform_admin_feedback_field_browser": "Prehliadač",
 	"platform_admin_feedback_screenshots": "Snímky obrazovky",
 	"platform_admin_feedback_screenshot_alt": "Snímka obrazovky priložená k tejto spätnej väzbe",
-	"platform_admin_feedback_not_found": "Spätná väzba sa nenašla."
+	"platform_admin_feedback_not_found": "Spätná väzba sa nenašla.",
+	"platform_admin_feedback_column_status": "Stav",
+	"platform_admin_feedback_status_open": "Otvorená",
+	"platform_admin_feedback_status_done": "Vyriešená",
+	"platform_admin_feedback_mark_done": "Označiť ako vyriešenú",
+	"platform_admin_feedback_reopen": "Znova otvoriť",
+	"platform_admin_feedback_done_at": "Vyriešené {date}"
 }

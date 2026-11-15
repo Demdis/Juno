@@ -19,7 +19,8 @@ Users cannot list feedback, comment on it, or see anyone else's.
 
 ## Storage and access
 
-- Rows: `platform_feedback` in the control database (migration `0002_platform_feedback.sql`).
+- Rows: `platform_feedback` in the control database (migrations `0002_platform_feedback.sql` and
+  `0003_platform_feedback_resolution.sql`).
 - Screenshots: the `ORGANIZATION_ASSETS` R2 bucket under
   `platform-feedback/<feedbackId>/<screenshotId>`. Local Node development writes them under
   `.data/assets/` unless `JUNO_S3_ENDPOINT` is set.
@@ -30,7 +31,11 @@ Users cannot list feedback, comment on it, or see anyone else's.
 
 ## Triage
 
-- **Platform admin → Feedback** (`/admin/feedback`) lists submissions newest first; the detail page
-  shows who, when, the page, pointed-at element, browser context and the screenshot.
-- The Admin MCP `juno_feedback` tool lists and reads the same records; see
+- **Platform admin → Feedback** (`/admin/feedback`) lists submissions newest first with an
+  Open/Done status; the detail page shows who, when, the page, pointed-at element, browser context
+  and the screenshot.
+- **Mark as done** on the detail page records when and which platform administrator resolved the
+  feedback (`resolved_at`, `resolved_by_user_id`); **Reopen** clears both.
+- The Admin MCP `juno_feedback` tool lists and reads the same records, including `resolvedAt`, but
+  cannot change them; see
   [admin-mcp.md](./admin-mcp.md).

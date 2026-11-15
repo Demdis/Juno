@@ -156,5 +156,11 @@
 	"platform_admin_feedback_field_browser": "Böngésző",
 	"platform_admin_feedback_screenshots": "Képernyőképek",
 	"platform_admin_feedback_screenshot_alt": "A visszajelzéshez csatolt képernyőkép",
-	"platform_admin_feedback_not_found": "A visszajelzés nem található."
+	"platform_admin_feedback_not_found": "A visszajelzés nem található.",
+	"platform_admin_feedback_column_status": "Állapot",
+	"platform_admin_feedback_status_open": "Nyitott",
+	"platform_admin_feedback_status_done": "Lezárva",
+	"platform_admin_feedback_mark_done": "Megjelölés lezártként",
+	"platform_admin_feedback_reopen": "Újranyitás",
+	"platform_admin_feedback_done_at": "Lezárva: {date}"
 }

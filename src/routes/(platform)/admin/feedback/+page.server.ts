@@ -22,7 +22,8 @@ export const load: PageServerLoad = async ({ locals, platform, url }) => {
 			screenshotCount: row.screenshots.length,
 			authorName: row.authorName,
 			authorEmail: row.authorEmail,
-			createdAt: row.createdAt
+			createdAt: row.createdAt,
+			resolvedAt: row.resolvedAt
 		}))
 	};
 };

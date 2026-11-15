@@ -156,5 +156,11 @@
 	"platform_admin_feedback_field_browser": "Przeglądarka",
 	"platform_admin_feedback_screenshots": "Zrzuty ekranu",
 	"platform_admin_feedback_screenshot_alt": "Zrzut ekranu dołączony do tej opinii",
-	"platform_admin_feedback_not_found": "Nie znaleziono opinii."
+	"platform_admin_feedback_not_found": "Nie znaleziono opinii.",
+	"platform_admin_feedback_column_status": "Status",
+	"platform_admin_feedback_status_open": "Otwarta",
+	"platform_admin_feedback_status_done": "Zamknięta",
+	"platform_admin_feedback_mark_done": "Oznacz jako zamkniętą",
+	"platform_admin_feedback_reopen": "Otwórz ponownie",
+	"platform_admin_feedback_done_at": "Zamknięto {date}"
 }
