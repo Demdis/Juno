@@ -99,7 +99,7 @@
 		if (state === '10-three-you') return fixture(10, 3, true);
 		if (state === '100-two') return fixture(100, 2, false);
 		if (state === '100-three') return fixture(100, 3, false);
-		if (state === '100-three-you') return fixture(100, 3, true);
+		if (state === '100-three-you' || state === '100-three-you-voting') return fixture(100, 3, true);
 		if (state === '5000-two') return fixture(5000, 2, false);
 		if (state === '5000-three') return fixture(5000, 3, false);
 		return fixture(5000, 3, true);
@@ -108,6 +108,11 @@
 
 <PreviewSection id="map">
 	<div class="flex h-full items-center justify-center p-6">
-		<ClusterMap clusters={map.clusters} points={map.points} me={map.me} />
+		<ClusterMap
+			clusters={map.clusters}
+			points={map.points}
+			me={map.me}
+			framed={state === '100-three-you-voting'}
+		/>
 	</div>
 </PreviewSection>

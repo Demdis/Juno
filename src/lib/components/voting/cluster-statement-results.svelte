@@ -237,7 +237,8 @@
 								{#each item.statement.groups as group (group.clusterId)}
 									<div class="grid grid-cols-[1.5rem_minmax(0,1fr)_3rem] items-center gap-3">
 										<dt class="text-muted-foreground">{group.clusterId}</dt>
-										<dd class="h-3 overflow-hidden rounded-full bg-juno-purple-light">
+										<!-- A neutral track: a purple one reads as a bar at 0% next to the purple group. -->
+										<dd class="h-3 overflow-hidden rounded-full bg-foreground/10">
 											<div
 												class="h-full rounded-full"
 												style:width={`${Math.max(0, Math.min(100, formatAgreementPercent(group.percentage)))}%`}

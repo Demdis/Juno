@@ -10,9 +10,7 @@ describe('ParticipantStatementComposer', () => {
 		await render(ParticipantStatementComposer, { onsubmit });
 
 		await expect
-			.element(
-				page.getByText('Write one idea per statement, from your own experience.', { exact: true })
-			)
+			.element(page.getByText('Write your contribution in the field below.', { exact: true }))
 			.toBeVisible();
 		await expect.element(page.getByLabelText('Statement guidance')).not.toBeInTheDocument();
 		await expect

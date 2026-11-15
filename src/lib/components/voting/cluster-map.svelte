@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages';
 	import type { Locale } from '$lib/paraglide/runtime';
 	import {
@@ -33,7 +32,7 @@
 		framed?: boolean;
 	} = $props();
 
-	let overlay = $state(untrack(() => !framed));
+	let overlay = $state(true);
 	let hoveredId = $state<string | null>(null);
 
 	const localizedClusters = $derived(
@@ -190,17 +189,7 @@
 						style:pointer-events="none">{label.label}</text
 					>
 				{/each}
-				{#if framed && layout.me && layout.you}
-					<circle
-						cx={layout.you.cx}
-						cy={layout.you.cy}
-						r={Math.max(layout.radius + 1, 3)}
-						fill="white"
-						stroke="var(--demdis-black)"
-						stroke-width="1.5"
-						style:pointer-events="none"
-					/>
-				{:else if layout.me && layout.you}
+				{#if layout.me && layout.you}
 					<g style:pointer-events="none">
 						<circle
 							cx={layout.you.cx}
@@ -256,10 +245,14 @@
 							</button>
 						</li>
 					{/each}
-					{#if layout.me}
+					{#if layout.you}
 						<li class="mt-3 flex items-center gap-3">
-							<span class="size-5 shrink-0 rounded-full border-[3px] border-demdis-black bg-white"
-							></span>
+							<span
+								class="flex size-5 shrink-0 items-center justify-center rounded-full border-2 bg-white"
+								style:border-color={layout.you.color}
+								><span class="size-2 rounded-full" style:background-color={layout.you.color}
+								></span></span
+							>
 							{m.conversation_cluster_map_you({}, { locale })}
 						</li>
 					{/if}

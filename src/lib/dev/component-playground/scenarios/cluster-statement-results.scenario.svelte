@@ -94,7 +94,7 @@
 						agreementCoefficient: 0.2,
 						disagreementCoefficient: 1.6,
 						groups: [
-							{ clusterId: 'A', label: 'Group A', percentage: 0.22 },
+							{ clusterId: 'A', label: 'Group A', percentage: 0 },
 							{ clusterId: 'B', label: 'Group B', percentage: 0.18 },
 							{ clusterId: 'C', label: 'Group C', percentage: 0.47 }
 						]
@@ -132,12 +132,16 @@
 				: results.groups
 	});
 	const myClusterId = $derived(
-		state === 'consensus' ? null : state === 'group-b' || state === 'empty-group' ? 'B' : 'A'
+		state === 'consensus'
+			? null
+			: state === 'group-b' || state === 'empty-group' || state === 'voting-page'
+				? 'B'
+				: 'A'
 	);
 </script>
 
 <PreviewSection id="statements">
-	<div class="mx-auto w-full max-w-[640px] p-6">
+	<div class="mx-auto w-full p-6" class:max-w-[640px]={state !== 'voting-page'}>
 		{#key state}
 			<ClusterStatementResults
 				results={shown}
@@ -145,6 +149,7 @@
 				{myClusterId}
 				selectedLanguage="sk"
 				report={{ organizationSlug: 'demo', conversationSlug: 'preview' }}
+				layout={state === 'voting-page' ? 'list' : 'carousel'}
 			/>
 		{/key}
 	</div>

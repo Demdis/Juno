@@ -7,6 +7,7 @@
 	import { Bubble, HeroPattern, JunoLogo, SiteFooter } from '$lib/components/brand';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import OverlayScrollbar from '$lib/components/overlay-scrollbar.svelte';
+	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { MarkdownRenderer } from '$lib/components/markdown';
 	import { resolveConversationSurfaceContent } from '$lib/conversation-surface-content';
 	import {
@@ -269,8 +270,23 @@
 						</li>
 					{/if}
 					{#if data.conversation.languages.length > 1}
-						<li class="rounded-full bg-juno-purple-light px-4 py-2">
-							{m.conversation_voting_page_languages({ count: data.conversation.languages.length })}
+						<li>
+							<Tooltip.Provider delayDuration={0}>
+								<Tooltip.Root>
+									<Tooltip.Trigger
+										class="cursor-default rounded-full bg-juno-purple-light px-4 py-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+									>
+										{m.conversation_voting_page_languages({
+											count: data.conversation.languages.length
+										})}
+									</Tooltip.Trigger>
+									<Tooltip.Content class="text-sm">
+										{new Intl.ListFormat(selectedLanguage, { type: 'conjunction' }).format(
+											data.conversation.languages.map((language) => language.label)
+										)}
+									</Tooltip.Content>
+								</Tooltip.Root>
+							</Tooltip.Provider>
 						</li>
 					{/if}
 				</ul>

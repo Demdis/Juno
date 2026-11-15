@@ -91,7 +91,8 @@ export const componentCatalog = [
 			{ id: '100-three-you', label: '100 · 3 groups · you' },
 			{ id: '5000-two', label: '5,000 · 2 groups' },
 			{ id: '5000-three', label: '5,000 · 3 groups' },
-			{ id: '5000-three-you', label: '5,000 · 3 groups · you' }
+			{ id: '5000-three-you', label: '5,000 · 3 groups · you' },
+			{ id: '100-three-you-voting', label: '100 · 3 groups · you · voting page' }
 		]
 	},
 	{
@@ -104,7 +105,8 @@ export const componentCatalog = [
 			{ id: 'your-group', label: 'Your group' },
 			{ id: 'consensus', label: 'Consensus' },
 			{ id: 'group-b', label: 'Group B' },
-			{ id: 'empty-group', label: 'Empty group' }
+			{ id: 'empty-group', label: 'Empty group' },
+			{ id: 'voting-page', label: 'Voting page list' }
 		]
 	},
 	{
