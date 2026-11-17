@@ -13,13 +13,18 @@ const settings = JSON.parse(source('project.inlang/settings.json')) as {
 	locales: string[];
 };
 const messages = (locale: string) =>
-	JSON.parse(source(`messages/account/${locale}.json`)) as Record<string, string>;
+	({
+		...JSON.parse(source(`messages/account/${locale}.json`)),
+		...JSON.parse(source(`messages/account-organization-applications/${locale}.json`))
+	}) as Record<string, string>;
 const base = messages(settings.baseLocale);
 const components = [
 	'src/routes/(account)/account/+page.svelte',
 	'src/routes/(account)/+layout.svelte',
 	'src/routes/(account)/account/settings/+page.svelte',
-	'src/lib/components/account-sidebar.svelte'
+	'src/lib/components/account-sidebar.svelte',
+	'src/routes/(account)/account/organization-applications/+page.svelte',
+	'src/routes/(account)/account/organizations/new/+page.svelte'
 ];
 
 describe('bounded account localization', () => {

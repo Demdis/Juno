@@ -30,6 +30,7 @@ const props = (invitation: PageProps['data']['invitation'], form: PageProps['for
 			},
 			canCreateOrganizationApplication: false,
 			isPlatformAdministrator: false,
+			hasOrganizations: false,
 			organizations: [],
 			invitation
 		},

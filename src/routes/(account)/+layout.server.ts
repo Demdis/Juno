@@ -1,6 +1,6 @@
 import * as m from '$lib/paraglide/messages';
 import { canCreateOrganizationApplication } from '$lib/server/account-authorization';
-import { listOrganizationAdministrationOptions } from '$lib/server/organization-navigation';
+import { listAccountOrganizations } from '$lib/server/account-organization-discovery';
 import { isPlatformAdministrator } from '$lib/server/platform-authorization';
 import { error, redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
@@ -17,6 +17,7 @@ export const load: LayoutServerLoad = async (event) => {
 		error(403, m.organization_authorization_permanent_account_required());
 	}
 
+	const accountOrganizations = await listAccountOrganizations(event);
 	return {
 		currentUser: {
 			id: locals.user.id,
@@ -30,6 +31,7 @@ export const load: LayoutServerLoad = async (event) => {
 			locals.user.id
 		),
 		isPlatformAdministrator: isPlatformAdministrator(locals.user, event.platform?.env),
-		organizations: await listOrganizationAdministrationOptions(event)
+		hasOrganizations: accountOrganizations.length > 0,
+		organizations: accountOrganizations.filter((organization) => organization.destination !== null)
 	};
 };

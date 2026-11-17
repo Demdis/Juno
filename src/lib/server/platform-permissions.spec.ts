@@ -11,18 +11,19 @@ describe('platform roles', () => {
 		).toBe(true);
 	});
 
-	it('grants application creation only to organization applicants', () => {
-		expect(
-			platformRoles.organizationApplicant.authorize({ organizationApplication: ['create'] }).success
-		).toBe(true);
-		expect(
-			platformRoles.organizationApplicant.authorize({ organizationApplication: ['approve'] })
-				.success
-		).toBe(false);
-		expect(platformRoles.user.authorize({ organizationApplication: ['create'] }).success).toBe(
-			false
-		);
-	});
+	it.each(['user', 'organizationApplicant', 'platformAdmin'] as const)(
+		'allows %s to request an organization without granting ordinary users review access',
+		(role) => {
+			expect(platformRoles[role].authorize({ organizationApplication: ['create'] }).success).toBe(
+				true
+			);
+			for (const permission of ['review', 'approve', 'reject'] as const) {
+				expect(
+					platformRoles[role].authorize({ organizationApplication: [permission] }).success
+				).toBe(role === 'platformAdmin');
+			}
+		}
+	);
 
 	it('parses configured bootstrap user IDs', () => {
 		expect(parsePlatformAdminUserIds(' first-user,second-user, first-user ')).toEqual([

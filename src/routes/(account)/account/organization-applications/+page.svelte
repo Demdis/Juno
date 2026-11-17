@@ -117,6 +117,11 @@
 				<p class="mt-1 text-sm text-muted-foreground">
 					{m.account_org_application_empty_description()}
 				</p>
+				{#if data.canCreateOrganizationApplication}
+					<Button class="mt-5" href={resolve('/account/organizations/new')}
+						>{m.account_org_application_new_organization()}</Button
+					>
+				{/if}
 			</div>
 		{/each}
 	</section>

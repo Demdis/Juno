@@ -11,7 +11,7 @@ export const platformAccessControl = createAccessControl(statements);
 export const platformRoles = {
 	platformAdmin: platformAccessControl.newRole({
 		...adminAc.statements,
-		organizationApplication: ['review', 'approve', 'reject']
+		organizationApplication: ['create', 'review', 'approve', 'reject']
 	}),
 	organizationApplicant: platformAccessControl.newRole({
 		...userAc.statements,
@@ -19,7 +19,7 @@ export const platformRoles = {
 	}),
 	user: platformAccessControl.newRole({
 		...userAc.statements,
-		organizationApplication: []
+		organizationApplication: ['create']
 	})
 };
 

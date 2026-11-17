@@ -36,7 +36,11 @@
 		};
 		accountHref: '/account';
 		platformAdminHref?: '/admin/organizations';
-		organizations?: Array<{ id: string; name: string; href: `/o/${string}/admin` }>;
+		organizations?: Array<{
+			id: string;
+			name: string;
+			href: `/o/${string}/admin` | `/o/${string}/admin/conversations`;
+		}>;
 	} = $props();
 
 	function chooseLocale(locale: string) {

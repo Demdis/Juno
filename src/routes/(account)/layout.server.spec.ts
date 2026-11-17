@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as m from '$lib/paraglide/messages';
 import { canCreateOrganizationApplication } from '$lib/server/account-authorization';
-import { listOrganizationAdministrationOptions } from '$lib/server/organization-navigation';
+import { listAccountOrganizations } from '$lib/server/account-organization-discovery';
 import { isPlatformAdministrator } from '$lib/server/platform-authorization';
 import { load } from './+layout.server';
 
 vi.mock('$lib/server/account-authorization', () => ({ canCreateOrganizationApplication: vi.fn() }));
-vi.mock('$lib/server/organization-navigation', () => ({
-	listOrganizationAdministrationOptions: vi.fn()
+vi.mock('$lib/server/account-organization-discovery', () => ({
+	listAccountOrganizations: vi.fn()
 }));
 vi.mock('$lib/server/platform-authorization', () => ({ isPlatformAdministrator: vi.fn() }));
 const permanent = {
@@ -30,14 +30,14 @@ const event = (user: typeof permanent | null, invitation = false) => ({
 });
 const untouched = () => {
 	expect(canCreateOrganizationApplication).not.toHaveBeenCalled();
-	expect(listOrganizationAdministrationOptions).not.toHaveBeenCalled();
+	expect(listAccountOrganizations).not.toHaveBeenCalled();
 	expect(isPlatformAdministrator).not.toHaveBeenCalled();
 };
 beforeEach(() => {
 	vi.resetAllMocks();
 	vi.mocked(canCreateOrganizationApplication).mockResolvedValue(true);
 	vi.mocked(isPlatformAdministrator).mockReturnValue(false);
-	vi.mocked(listOrganizationAdministrationOptions).mockResolvedValue([]);
+	vi.mocked(listAccountOrganizations).mockResolvedValue([]);
 });
 describe('account group layout guard', () => {
 	it('redirects anonymous invitation recipients before all dependency calls', async () => {
@@ -72,6 +72,30 @@ describe('account group layout guard', () => {
 			untouched();
 		}
 	);
+	it('does not highlight requests for participant-only members or expose workspace links for them', async () => {
+		vi.mocked(listAccountOrganizations).mockResolvedValue([
+			{ id: 'member', name: 'Member organization', destination: null }
+		]);
+		await expect(load(event(permanent) as never)).resolves.toMatchObject({
+			hasOrganizations: true,
+			organizations: []
+		});
+	});
+	it('preserves the authorized organization destinations for workspace navigation', async () => {
+		const organizations = [
+			{ id: 'owner', name: 'Owner organization', destination: '/o/owner/admin' as const },
+			{
+				id: 'scoped',
+				name: 'Scoped organization',
+				destination: '/o/scoped/admin/conversations' as const
+			}
+		];
+		vi.mocked(listAccountOrganizations).mockResolvedValue(organizations);
+		await expect(load(event(permanent) as never)).resolves.toMatchObject({
+			hasOrganizations: true,
+			organizations
+		});
+	});
 	it.each([false, true])(
 		'preserves permanent-user DTO and exact service calls, invitation=%s',
 		async (invitation) => {
@@ -86,13 +110,14 @@ describe('account group layout guard', () => {
 				},
 				canCreateOrganizationApplication: true,
 				isPlatformAdministrator: false,
+				hasOrganizations: false,
 				organizations: []
 			});
 			expect(canCreateOrganizationApplication).toHaveBeenCalledExactlyOnceWith(
 				input.locals.auth,
 				permanent.id
 			);
-			expect(listOrganizationAdministrationOptions).toHaveBeenCalledExactlyOnceWith(input);
+			expect(listAccountOrganizations).toHaveBeenCalledExactlyOnceWith(input);
 			expect(isPlatformAdministrator).toHaveBeenCalledExactlyOnceWith(permanent, undefined);
 		}
 	);

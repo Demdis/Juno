@@ -27,9 +27,11 @@ Current organization-application permissions are:
 - `organizationApplication:approve`
 - `organizationApplication:reject`
 
-The `organizationApplicant` role grants only `create`. It is default-deny and can be granted or
-revoked by a platform administrator from `/admin/users`. These changes go through Better Auth's
-`setRole` API and are recorded in the control audit log.
+Every registered, non-anonymous account may submit organization requests. Both the `user` and
+`platformAdmin` roles grant `create`; review, approval, and rejection remain platform-admin-only.
+The legacy `organizationApplicant` role retains `create` for existing accounts, but is no longer
+required or managed from `/admin/users`. Account routes independently reject anonymous identities.
+The account sidebar links to the request list and highlights it for users without organizations.
 
 Better Auth supports multiple comma-separated roles. Calls to `setRole` replace the complete role
 set, so role-management code must preserve unrelated roles rather than overwriting them.

@@ -10,9 +10,6 @@
 
 	let { data, form }: PageProps = $props();
 	const isPlatformAdmin = $derived(data.user.role?.split(',').includes('platformAdmin') ?? false);
-	const canRequestOrganizations = $derived(
-		data.user.role?.split(',').includes('organizationApplicant') ?? false
-	);
 	const roleLabel = (role: string) =>
 		role === 'owner'
 			? m.platform_admin_role_owner()
@@ -137,14 +134,6 @@
 						>{isPlatformAdmin
 							? m.platform_admin_remove_admin()
 							: m.platform_admin_make_admin()}</Button
-					>
-				</form>
-				<form method="POST" action="?/setApplicationAccess" use:enhance class="mt-2">
-					<input type="hidden" name="enabled" value={canRequestOrganizations ? 'false' : 'true'} />
-					<Button type="submit" variant="outline" class="w-full"
-						>{canRequestOrganizations
-							? m.platform_admin_revoke_request_access()
-							: m.platform_admin_allow_requests()}</Button
 					>
 				</form>
 			</section>

@@ -36,6 +36,7 @@
 		currentUser={data.currentUser}
 		canCreateOrganizationApplication={data.canCreateOrganizationApplication}
 		isPlatformAdministrator={data.isPlatformAdministrator}
+		hasOrganizations={data.hasOrganizations}
 		organizations={data.organizations}
 	/>
 	<Sidebar.Inset class="min-w-0 bg-muted/30">

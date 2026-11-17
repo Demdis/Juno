@@ -65,32 +65,6 @@ export const actions: Actions = {
 		}
 		redirect(303, event.url.pathname);
 	},
-	setApplicationAccess: async (event) => {
-		const { actor, repository } = context(event);
-		const enabled = (await event.request.formData()).get('enabled') === 'true';
-		const currentRoles = parsePlatformRoles(
-			await repository.getUserPlatformRole(event.params.userId)
-		);
-		const nextRoles: PlatformRole[] = currentRoles.filter(
-			(role) => role !== 'organizationApplicant'
-		);
-		if (enabled) nextRoles.push('organizationApplicant');
-		try {
-			await event.locals.auth.api.setRole({
-				headers: event.request.headers,
-				body: { userId: event.params.userId, role: nextRoles.length ? nextRoles : ['user'] }
-			});
-			await repository.recordUserAction(
-				actor.id,
-				'platform.user.organization_application_access_changed',
-				event.params.userId,
-				{ enabled }
-			);
-		} catch {
-			return fail(400, { message: m.platform_admin_error_update_request_access() });
-		}
-		redirect(303, event.url.pathname);
-	},
 	setBan: async (event) => {
 		const { actor, repository } = context(event);
 		const shouldBan = (await event.request.formData()).get('banned') === 'true';

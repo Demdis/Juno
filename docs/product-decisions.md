@@ -32,9 +32,9 @@ Creating a user account does not create an organization. Organization registrati
 application reviewed manually by a platform operator:
 
 1. The applicant creates or signs in to a normal Better Auth account.
-2. If Better Auth's platform ACL grants their account the default-deny
-   `organizationApplication:create` permission through the `organizationApplicant` role, they may
-   submit an organization registration request. No accounts receive this role by default.
+2. Every registered, non-anonymous account may submit an organization registration request, without
+   an additional role grant. The account sidebar exposes the request list and highlights it for users
+   who do not yet belong to any organization.
 3. A platform operator verifies the applicant and explicitly approves or rejects the request.
 4. Approval creates the Better Auth organization and its initial `owner` membership, then provisions
    the corresponding `organization_state` in `ORG_DB`.

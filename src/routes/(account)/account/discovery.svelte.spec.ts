@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import * as m from '$lib/paraglide/messages';
 import { getLocale, setLocale, type Locale } from '$lib/paraglide/runtime';
 import Account from './+page.svelte';
+import OrganizationRequests from './organization-applications/+page.svelte';
 import type { PageData } from './$types';
 
 vi.mock('$app/paths', () => ({ base: '', assets: '', resolve: (path: string) => path }));
@@ -18,6 +19,7 @@ const data = () =>
 		},
 		canCreateOrganizationApplication: false,
 		isPlatformAdministrator: false,
+		hasOrganizations: true,
 		organizations: [],
 		conversations: [],
 		accountOrganizations: [
@@ -142,4 +144,65 @@ describe('account membership entry', () => {
 			expect(document.documentElement.lang).toBe(locale);
 		}
 	);
+});
+
+describe('organization request list', () => {
+	it.each([
+		['en', 'Organization requests', 'Request an organization'],
+		['cs', 'Žádosti o organizaci', 'Požádat o organizaci'],
+		['sk', 'Žiadosti o organizáciu', 'Požiadať o organizáciu'],
+		['pl', 'Wnioski o organizację', 'Złóż wniosek o organizację'],
+		['hu', 'Szervezeti kérelmek', 'Szervezet kérelmezése'],
+		['uk', 'Заявки на організацію', 'Подати заявку на організацію']
+	] satisfies [Locale, string, string][])(
+		'offers a direct request action in the %s empty state',
+		async (locale, heading, action) => {
+			await setLocale(locale, { reload: false });
+			await render(OrganizationRequests, {
+				data: { ...data(), canCreateOrganizationApplication: true, applications: [] },
+				params: {},
+				form: null
+			});
+			await expect.element(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+			await expect
+				.element(page.getByRole('region').getByRole('link', { name: action, exact: true }))
+				.toHaveAttribute('href', '/account/organizations/new');
+			expect(document.title).toBe(`${heading} · Juno`);
+		}
+	);
+	it('does not offer request actions without server permission', async () => {
+		await render(OrganizationRequests, {
+			data: { ...data(), applications: [] },
+			params: {},
+			form: null
+		});
+		expect(document.querySelector('a[href="/account/organizations/new"]')).toBeNull();
+		await expect.element(page.getByText(m.account_org_application_empty_title())).toBeVisible();
+	});
+	it('keeps a pending request visible and disables another request', async () => {
+		await render(OrganizationRequests, {
+			data: {
+				...data(),
+				canCreateOrganizationApplication: true,
+				applications: [
+					{
+						id: 'pending-request',
+						name: 'Community voices',
+						slug: 'community-voices',
+						status: 'pending',
+						logo: null,
+						decisionNote: null,
+						createdAt: new Date('2026-01-01T00:00:00Z')
+					}
+				]
+			},
+			params: {},
+			form: null
+		});
+		await expect.element(page.getByRole('heading', { name: 'Community voices' })).toBeVisible();
+		await expect
+			.element(page.getByRole('button', { name: m.account_org_application_new_organization() }))
+			.toBeDisabled();
+		expect(document.querySelector('a[href="/account/organizations/new"]')).toBeNull();
+	});
 });
