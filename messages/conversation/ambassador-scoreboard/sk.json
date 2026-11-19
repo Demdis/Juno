@@ -1,0 +1,41 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_ambassador_scoreboard_ambassador_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "V rebríčku je {count} aktívny ambasádor.",
+				"countPlural=few": "V rebríčku sú {count} aktívni ambasádori.",
+				"countPlural=*": "V rebríčku je {count} aktívnych ambasádorov."
+			}
+		}
+	],
+	"conversation_ambassador_scoreboard_back": "Späť na diskusiu",
+	"conversation_ambassador_scoreboard_column_ambassador": "Ambasádor",
+	"conversation_ambassador_scoreboard_column_rank": "Poradie",
+	"conversation_ambassador_scoreboard_column_votes": "Hlasy",
+	"conversation_ambassador_scoreboard_create": "Vytvoriť stránku rebríčka",
+	"conversation_ambassador_scoreboard_created_success": "Stránka rebríčka bola vytvorená.",
+	"conversation_ambassador_scoreboard_description_aria_label": "Popis rebríčka",
+	"conversation_ambassador_scoreboard_description_hint": "Vysvetlite, čo sa počíta a čo víťazi získajú. Prázdne jazyky použijú predvolený jazyk.",
+	"conversation_ambassador_scoreboard_description_label": "Popis",
+	"conversation_ambassador_scoreboard_empty": "V rebríčku zatiaľ nie sú žiadni ambasádori.",
+	"conversation_ambassador_scoreboard_highlighted_hint": "Toľko najlepšie umiestnených ambasádorov bude zvýraznených ako odmenených. Zadajte 0, ak nechcete zvýrazniť nikoho.",
+	"conversation_ambassador_scoreboard_highlighted_label": "Zvýraznení víťazi",
+	"conversation_ambassador_scoreboard_language": "Jazyk",
+	"conversation_ambassador_scoreboard_not_found": "Rebríček sa nenašiel.",
+	"conversation_ambassador_scoreboard_open_page": "Otvoriť stránku",
+	"conversation_ambassador_scoreboard_page_text": "Text stránky",
+	"conversation_ambassador_scoreboard_ranking_label": "Poradie",
+	"conversation_ambassador_scoreboard_rewarded": "Odmenený",
+	"conversation_ambassador_scoreboard_save": "Uložiť rebríček",
+	"conversation_ambassador_scoreboard_save_error": "Rebríček sa nepodarilo uložiť. Skúste to znova.",
+	"conversation_ambassador_scoreboard_saved_success": "Rebríček bol uložený.",
+	"conversation_ambassador_scoreboard_settings_description": "Verejná stránka, ktorá zoraďuje aktívnych ambasádorov tejto diskusie podľa platných hlasov odovzdaných cez ich odkazy.",
+	"conversation_ambassador_scoreboard_settings_title": "Rebríček ambasádorov",
+	"conversation_ambassador_scoreboard_status_created": "Stránka vytvorená",
+	"conversation_ambassador_scoreboard_status_missing": "Stránka zatiaľ neexistuje",
+	"conversation_ambassador_scoreboard_title_label": "Názov",
+	"conversation_ambassador_scoreboard_title_placeholder": "Ak je prázdny, použije sa názov diskusie"
+}

@@ -5,14 +5,24 @@ import type { OrganizationDb } from '$lib/server/db/organization/client';
 import { createOrganizationDb } from '$lib/server/db/organization/client';
 import {
 	conversationAmbassadorAssignments,
+	conversationCardSubmissions,
 	conversations,
 	organizationEvents,
 	organizationMemberAmbassadorSources,
 	organizationSources,
-	organizationState
+	organizationState,
+	participants,
+	statements,
+	voteAbuseIncidents,
+	voteInvalidations,
+	votes
 } from '$lib/server/db/organization/schema';
 import type { OrganizationAuthorization } from '$lib/server/organization-authorization';
-import { createAmbassadorRepository, type AmbassadorDirectory } from './ambassadors';
+import {
+	createAmbassadorRepository,
+	findAmbassadorScoreboard,
+	type AmbassadorDirectory
+} from './ambassadors';
 
 const connectionStringFromDevVars = () => {
 	try {
@@ -414,6 +424,266 @@ describe.skipIf(!database)('ambassador repository', () => {
 				await expect(
 					firstRepository.getAssignedOverview(organizationId, conversationId)
 				).resolves.toMatchObject({ assignment: { id: first.assignmentId } });
+			}
+		);
+	});
+
+	it('ranks active ambassadors by valid votes submitted through their source', async () => {
+		await inRollbackTransaction(
+			async ({
+				database: transaction,
+				organizationId,
+				conversationId,
+				organizationSlug,
+				conversationSlug
+			}) => {
+				const members: Record<string, { id: string; role: string; name: string }> = {
+					'admin-user': { id: 'member-admin', role: 'admin', name: 'Ada Admin' },
+					'bravo-user': { id: 'member-bravo', role: 'participant', name: 'Bravo' },
+					'alpha-user': { id: 'member-alpha', role: 'participant', name: 'Alpha' },
+					'charlie-user': { id: 'member-charlie', role: 'participant', name: 'Charlie' },
+					'delta-user': { id: 'member-delta', role: 'participant', name: 'Delta' }
+				};
+				const org = { id: organizationId, name: 'Demo', slug: organizationSlug };
+				const conversation = {
+					id: conversationId,
+					title: 'Ambassador conversation',
+					slug: conversationSlug
+				};
+				const adminRepository = createAmbassadorRepository(
+					transaction,
+					authorization(),
+					directory(org, conversation, members)
+				);
+				const { token } = await adminRepository.createInvitation(organizationId, conversationId);
+				const accept = (userId: string) =>
+					createAmbassadorRepository(
+						transaction,
+						authorization(true, userId),
+						directory(org, conversation, members)
+					).acceptInvitation({ organizationSlug, conversationSlug, token });
+				const alpha = await accept('alpha-user');
+				const bravo = await accept('bravo-user');
+				const charlie = await accept('charlie-user');
+				await accept('delta-user');
+				await adminRepository.revokeAssignment(
+					organizationId,
+					conversationId,
+					charlie.assignmentId
+				);
+
+				const unrelatedSourceId = `source_unrelated_${crypto.randomUUID()}`;
+				await transaction.insert(organizationSources).values({
+					id: unrelatedSourceId,
+					organizationId,
+					name: 'Unrelated',
+					slug: 'unrelated'
+				});
+				const statementIds = ['s1', 's2', 's3'].map((key) => `${conversationId}-${key}`);
+				await transaction.insert(statements).values(
+					statementIds.map((id) => ({
+						id,
+						organizationId,
+						conversationId,
+						body: `Statement ${id}`
+					}))
+				);
+				const participantIds = ['p1', 'p2', 'p3', 'p4'].map((key) => `${conversationId}-${key}`);
+				await transaction
+					.insert(participants)
+					.values(
+						participantIds.map((id) => ({ id, organizationId, status: 'anonymous' as const }))
+					);
+				const [p1, p2, p3, p4] = participantIds;
+				const [s1, s2, s3] = statementIds;
+				const cast = async (participantId: string, statementId: string, sourceId?: string) => {
+					const voteId = crypto.randomUUID();
+					await transaction.insert(votes).values({
+						id: voteId,
+						organizationId,
+						conversationId,
+						participantId,
+						statementId,
+						value: 'agree',
+						idempotencyKey: voteId
+					});
+					if (sourceId) {
+						await transaction.insert(conversationCardSubmissions).values({
+							id: crypto.randomUUID(),
+							organizationId,
+							conversationId,
+							participantId,
+							subjectType: 'statement',
+							subjectId: statementId,
+							answerFingerprint: 'agree',
+							sourceId
+						});
+					}
+					return voteId;
+				};
+				// Alpha: three valid votes.
+				await cast(p1, s1, alpha.sourceId);
+				await cast(p1, s2, alpha.sourceId);
+				await cast(p1, s3, alpha.sourceId);
+				// Bravo: three votes, one invalidated for rapid voting.
+				await cast(p2, s1, bravo.sourceId);
+				await cast(p2, s2, bravo.sourceId);
+				const invalidated = await cast(p2, s3, bravo.sourceId);
+				const incidentId = crypto.randomUUID();
+				await transaction.insert(voteAbuseIncidents).values({
+					id: incidentId,
+					organizationId,
+					conversationId,
+					participantId: p2,
+					kind: 'rapid_voting',
+					detectedAt: new Date('2026-08-22T12:00:00.000Z'),
+					blockedUntil: new Date('2026-08-22T12:05:00.000Z')
+				});
+				await transaction.insert(voteInvalidations).values({
+					voteId: invalidated,
+					organizationId,
+					conversationId,
+					abuseIncidentId: incidentId,
+					reason: 'rapid_voting'
+				});
+				// Revoked ambassador's votes, an unrelated source, and an unattributed vote never count.
+				await cast(p3, s1, charlie.sourceId);
+				await cast(p3, s2, charlie.sourceId);
+				await cast(p4, s1, unrelatedSourceId);
+				await cast(p4, s2);
+
+				const { ranking, scoreboard } = await adminRepository.getScoreboard(
+					organizationId,
+					conversationId
+				);
+				expect(scoreboard).toBeNull();
+				expect(ranking.map(({ name, votes }) => ({ name, votes }))).toEqual([
+					{ name: 'Alpha', votes: 3 },
+					{ name: 'Bravo', votes: 2 },
+					{ name: 'Delta', votes: 0 }
+				]);
+				expect(ranking[0].sourceId).toBe(alpha.sourceId);
+			}
+		);
+	});
+
+	it('creates the scoreboard on first save, updates it afterwards, and records events', async () => {
+		await inRollbackTransaction(
+			async ({ database: transaction, organizationId, conversationId }) => {
+				const repository = createAmbassadorRepository(
+					transaction,
+					authorization(),
+					directory(
+						{ id: organizationId, name: 'Demo', slug: 'demo' },
+						{ id: conversationId, title: 'Ambassador conversation', slug: 'ignored' },
+						{ 'admin-user': { id: 'member-admin', role: 'admin', name: 'Ada Admin' } }
+					)
+				);
+				await expect(
+					findAmbassadorScoreboard(transaction, organizationId, conversationId)
+				).resolves.toBeNull();
+
+				const created = await repository.saveScoreboard(organizationId, conversationId, {
+					highlightedCount: 3,
+					languages: ['en', 'fr'],
+					content: {
+						en: { title: '  Top ambassadors ', descriptionMarkdown: '   ' },
+						fr: { title: ' ', descriptionMarkdown: null },
+						de: { title: 'Rangliste', descriptionMarkdown: 'Hallo' }
+					}
+				});
+				const firstContent = { en: { title: 'Top ambassadors', descriptionMarkdown: null } };
+				expect(created).toMatchObject({
+					created: true,
+					highlightedCount: 3,
+					content: firstContent
+				});
+				await expect(
+					findAmbassadorScoreboard(transaction, organizationId, conversationId)
+				).resolves.toMatchObject({ id: created.id, highlightedCount: 3, content: firstContent });
+
+				const updated = await repository.saveScoreboard(organizationId, conversationId, {
+					highlightedCount: 5,
+					languages: ['en', 'fr'],
+					content: {
+						en: { title: 'Leaders', descriptionMarkdown: '**Thanks**' },
+						fr: { title: 'Classement', descriptionMarkdown: '' }
+					}
+				});
+				const secondContent = {
+					en: { title: 'Leaders', descriptionMarkdown: '**Thanks**' },
+					fr: { title: 'Classement', descriptionMarkdown: null }
+				};
+				expect(updated).toMatchObject({
+					id: created.id,
+					created: false,
+					highlightedCount: 5,
+					content: secondContent
+				});
+				await expect(
+					findAmbassadorScoreboard(transaction, organizationId, conversationId)
+				).resolves.toMatchObject({ id: created.id, highlightedCount: 5, content: secondContent });
+
+				const events = await transaction
+					.select({
+						eventType: organizationEvents.eventType,
+						subjectType: organizationEvents.subjectType,
+						subjectId: organizationEvents.subjectId,
+						actorId: organizationEvents.actorId,
+						data: organizationEvents.data
+					})
+					.from(organizationEvents)
+					.where(eq(organizationEvents.organizationId, organizationId));
+				const scoreboardEvents = events.filter(
+					({ subjectType }) => subjectType === 'ambassador-scoreboard'
+				);
+				expect(scoreboardEvents.map(({ eventType }) => eventType).sort()).toEqual([
+					'ambassador.scoreboard.created',
+					'ambassador.scoreboard.updated'
+				]);
+				expect(
+					scoreboardEvents.every(
+						({ subjectId, actorId }) => subjectId === created.id && actorId === 'admin-user'
+					)
+				).toBe(true);
+				expect(
+					scoreboardEvents.find(({ eventType }) => eventType === 'ambassador.scoreboard.updated')
+						?.data
+				).toEqual({
+					scoreboard: {
+						before: { highlightedCount: 3, content: firstContent },
+						after: { highlightedCount: 5, content: secondContent }
+					}
+				});
+			}
+		);
+	});
+
+	it('denies scoreboard reads and saves for unauthorized roles', async () => {
+		await inRollbackTransaction(
+			async ({ database: transaction, organizationId, conversationId }) => {
+				const repository = createAmbassadorRepository(
+					transaction,
+					authorization(false, 'moderator-user'),
+					directory(
+						{ id: organizationId, name: 'Demo', slug: 'demo' },
+						{ id: conversationId, title: 'Ambassador conversation', slug: 'ignored' },
+						{ 'moderator-user': { id: 'member-moderator', role: 'moderator', name: 'Mo' } }
+					)
+				);
+				await expect(repository.getScoreboard(organizationId, conversationId)).rejects.toThrow(
+					'denied'
+				);
+				await expect(
+					repository.saveScoreboard(organizationId, conversationId, {
+						highlightedCount: 3,
+						languages: ['en'],
+						content: { en: { title: 'Nope', descriptionMarkdown: null } }
+					})
+				).rejects.toThrow('denied');
+				await expect(
+					findAmbassadorScoreboard(transaction, organizationId, conversationId)
+				).resolves.toBeNull();
 			}
 		);
 	});

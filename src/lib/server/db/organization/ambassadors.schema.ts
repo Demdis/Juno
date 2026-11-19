@@ -1,6 +1,17 @@
+import type { LocalizedAmbassadorScoreboardText } from '$lib/ambassador-scoreboard';
 import { sql } from 'drizzle-orm';
 import { timestampMs, timestampMsDefault } from '../columns';
-import { check, foreignKey, index, pgTable, primaryKey, text, unique } from 'drizzle-orm/pg-core';
+import {
+	check,
+	foreignKey,
+	index,
+	integer,
+	jsonb,
+	pgTable,
+	primaryKey,
+	text,
+	unique
+} from 'drizzle-orm/pg-core';
 import { conversations } from './conversations.schema';
 import { organizationSources } from './sources.schema';
 import { organizationState } from './tenancy.schema';
@@ -210,5 +221,48 @@ export const organizationMemberAmbassadorSources = pgTable(
 			columns: [table.organizationId, table.sourceId],
 			foreignColumns: [organizationSources.organizationId, organizationSources.id]
 		}).onDelete('restrict')
+	]
+);
+
+export const conversationAmbassadorScoreboards = pgTable(
+	'conversation_ambassador_scoreboard',
+	{
+		id: text('id').primaryKey(),
+		organizationId: text('organization_id')
+			.notNull()
+			.references(() => organizationState.organizationId, { onDelete: 'restrict' }),
+		conversationId: text('conversation_id').notNull(),
+		highlightedCount: integer('highlighted_count').default(3).notNull(),
+		content: jsonb('content')
+			.$type<LocalizedAmbassadorScoreboardText>()
+			.default(sql`'{}'::jsonb`)
+			.notNull(),
+		createdByUserId: text('created_by_user_id').notNull(),
+		updatedByUserId: text('updated_by_user_id').notNull(),
+		createdAt: timestampMs('created_at').default(timestampMsDefault).notNull(),
+		updatedAt: timestampMs('updated_at')
+			.default(timestampMsDefault)
+			.$onUpdate(() => new Date())
+			.notNull()
+	},
+	(table) => [
+		// One scoreboard per conversation for now; its own id leaves room for multi-conversation boards.
+		unique('conversation_ambassador_scoreboard_conversation_uidx').on(
+			table.organizationId,
+			table.conversationId
+		),
+		foreignKey({
+			name: 'conversation_ambassador_scoreboard_conversation_fk',
+			columns: [table.organizationId, table.conversationId],
+			foreignColumns: [conversations.organizationId, conversations.id]
+		}).onDelete('restrict'),
+		check(
+			'conversation_ambassador_scoreboard_highlighted_count_check',
+			sql`${table.highlightedCount} between 0 and 100`
+		),
+		check(
+			'conversation_ambassador_scoreboard_content_check',
+			sql`jsonb_typeof(${table.content}) = 'object'`
+		)
 	]
 );

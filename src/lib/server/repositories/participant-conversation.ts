@@ -28,6 +28,10 @@ import {
 import { timestampMsValue } from '$lib/server/db/columns';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
 import { createOrganizationEventInsert } from '$lib/server/organization-events';
+import {
+	findAmbassadorScoreboard,
+	loadAmbassadorScoreboardRanking
+} from '$lib/server/repositories/ambassadors';
 import { createAnalysisResultRepository } from '$lib/server/repositories/analysis-results';
 import { createParticipantSourceResolver } from '$lib/server/repositories/organization-sources';
 import { traced } from '$lib/server/tracing';
@@ -273,6 +277,19 @@ export const createParticipantConversationRepository = (
 						{ headerMarkdown, footerMarkdown }
 					])
 			)
+		};
+	},
+
+	/** The public ambassador scoreboard, or null when the organization has not created one. */
+	async findAmbassadorScoreboard(organizationId: string, conversationId: string) {
+		const scoreboard = await findAmbassadorScoreboard(database, organizationId, conversationId);
+		if (!scoreboard) return null;
+		const ranking = await loadAmbassadorScoreboardRanking(database, organizationId, conversationId);
+		return {
+			highlightedCount: scoreboard.highlightedCount,
+			content: scoreboard.content,
+			updatedAt: scoreboard.updatedAt,
+			ranking
 		};
 	},
 

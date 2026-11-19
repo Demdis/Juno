@@ -1,0 +1,42 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_ambassador_scoreboard_ambassador_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "W rankingu jest {count} aktywny ambasador.",
+				"countPlural=few": "W rankingu jest {count} aktywnych ambasadorów.",
+				"countPlural=many": "W rankingu jest {count} aktywnych ambasadorów.",
+				"countPlural=*": "W rankingu jest {count} aktywnego ambasadora."
+			}
+		}
+	],
+	"conversation_ambassador_scoreboard_back": "Wróć do dyskusji",
+	"conversation_ambassador_scoreboard_column_ambassador": "Ambasador",
+	"conversation_ambassador_scoreboard_column_rank": "Miejsce",
+	"conversation_ambassador_scoreboard_column_votes": "Głosy",
+	"conversation_ambassador_scoreboard_create": "Utwórz stronę rankingu",
+	"conversation_ambassador_scoreboard_created_success": "Strona rankingu została utworzona.",
+	"conversation_ambassador_scoreboard_description_aria_label": "Opis rankingu",
+	"conversation_ambassador_scoreboard_description_hint": "Wyjaśnij, co się liczy i co otrzymują zwycięzcy. Puste języki korzystają z języka domyślnego.",
+	"conversation_ambassador_scoreboard_description_label": "Opis",
+	"conversation_ambassador_scoreboard_empty": "W rankingu nie ma jeszcze żadnych ambasadorów.",
+	"conversation_ambassador_scoreboard_highlighted_hint": "Tylu najwyżej sklasyfikowanych ambasadorów zostanie wyróżnionych jako nagrodzeni. Wpisz 0, aby nikogo nie wyróżniać.",
+	"conversation_ambassador_scoreboard_highlighted_label": "Wyróżnieni zwycięzcy",
+	"conversation_ambassador_scoreboard_language": "Język",
+	"conversation_ambassador_scoreboard_not_found": "Nie znaleziono rankingu.",
+	"conversation_ambassador_scoreboard_open_page": "Otwórz stronę",
+	"conversation_ambassador_scoreboard_page_text": "Tekst strony",
+	"conversation_ambassador_scoreboard_ranking_label": "Ranking",
+	"conversation_ambassador_scoreboard_rewarded": "Nagrodzony",
+	"conversation_ambassador_scoreboard_save": "Zapisz ranking",
+	"conversation_ambassador_scoreboard_save_error": "Nie udało się zapisać rankingu. Spróbuj ponownie.",
+	"conversation_ambassador_scoreboard_saved_success": "Ranking został zapisany.",
+	"conversation_ambassador_scoreboard_settings_description": "Publiczna strona, która porządkuje aktywnych ambasadorów tej dyskusji według ważnych głosów oddanych przez ich linki.",
+	"conversation_ambassador_scoreboard_settings_title": "Ranking ambasadorów",
+	"conversation_ambassador_scoreboard_status_created": "Strona utworzona",
+	"conversation_ambassador_scoreboard_status_missing": "Strona jeszcze nie istnieje",
+	"conversation_ambassador_scoreboard_title_label": "Tytuł",
+	"conversation_ambassador_scoreboard_title_placeholder": "Jeśli puste, używany jest tytuł dyskusji"
+}

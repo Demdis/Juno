@@ -1,0 +1,42 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_ambassador_scoreboard_ambassador_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "У рейтингу {count} активний амбасадор.",
+				"countPlural=few": "У рейтингу {count} активні амбасадори.",
+				"countPlural=many": "У рейтингу {count} активних амбасадорів.",
+				"countPlural=*": "У рейтингу {count} активного амбасадора."
+			}
+		}
+	],
+	"conversation_ambassador_scoreboard_back": "Назад до обговорення",
+	"conversation_ambassador_scoreboard_column_ambassador": "Амбасадор",
+	"conversation_ambassador_scoreboard_column_rank": "Місце",
+	"conversation_ambassador_scoreboard_column_votes": "Голоси",
+	"conversation_ambassador_scoreboard_create": "Створити сторінку рейтингу",
+	"conversation_ambassador_scoreboard_created_success": "Сторінку рейтингу створено.",
+	"conversation_ambassador_scoreboard_description_aria_label": "Опис рейтингу",
+	"conversation_ambassador_scoreboard_description_hint": "Поясніть, що зараховується і що отримають переможці. Для порожніх мов використовується мова за замовчуванням.",
+	"conversation_ambassador_scoreboard_description_label": "Опис",
+	"conversation_ambassador_scoreboard_empty": "У рейтингу ще немає амбасадорів.",
+	"conversation_ambassador_scoreboard_highlighted_hint": "Стільки найкращих амбасадорів буде виділено як нагороджених. Введіть 0, щоб нікого не виділяти.",
+	"conversation_ambassador_scoreboard_highlighted_label": "Виділені переможці",
+	"conversation_ambassador_scoreboard_language": "Мова",
+	"conversation_ambassador_scoreboard_not_found": "Рейтинг не знайдено.",
+	"conversation_ambassador_scoreboard_open_page": "Відкрити сторінку",
+	"conversation_ambassador_scoreboard_page_text": "Текст сторінки",
+	"conversation_ambassador_scoreboard_ranking_label": "Рейтинг",
+	"conversation_ambassador_scoreboard_rewarded": "Нагороджений",
+	"conversation_ambassador_scoreboard_save": "Зберегти рейтинг",
+	"conversation_ambassador_scoreboard_save_error": "Не вдалося зберегти рейтинг. Спробуйте ще раз.",
+	"conversation_ambassador_scoreboard_saved_success": "Рейтинг збережено.",
+	"conversation_ambassador_scoreboard_settings_description": "Публічна сторінка, що впорядковує активних амбасадорів цього обговорення за дійсними голосами, поданими через їхні посилання.",
+	"conversation_ambassador_scoreboard_settings_title": "Рейтинг амбасадорів",
+	"conversation_ambassador_scoreboard_status_created": "Сторінку створено",
+	"conversation_ambassador_scoreboard_status_missing": "Сторінки ще немає",
+	"conversation_ambassador_scoreboard_title_label": "Назва",
+	"conversation_ambassador_scoreboard_title_placeholder": "Якщо порожньо, використовується назва обговорення"
+}

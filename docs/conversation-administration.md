@@ -321,6 +321,26 @@ configuration while preserving the canonical participant repository boundary. De
 allowed-origin, identity-transport, messaging, and validation behavior is specified in
 [conversation-iframe-voting.md](./conversation-iframe-voting.md).
 
+### Ambassador scoreboard
+
+Owners and admins (`ambassadorAssignment: ['manage']`) can publish a public scoreboard for one
+conversation from its Ambassadors tab. The setup stores a title and Markdown description per
+conversation content language, and how many top-ranked ambassadors are highlighted as rewarded
+(0–100). Each text field falls back to the default language independently; an empty title falls back
+to the conversation title. The first save creates the page, later saves update it, and each save
+appends an `ambassador.scoreboard.created` or `ambassador.scoreboard.updated` event.
+
+The page lives at `/o/{organization}/c/{conversation}/scoreboard` and returns 404 until it is created
+or when the conversation is private, draft, or archived. It ranks **active** ambassador assignments
+by valid votes whose statement submission carries the ambassador's source, the same count as the
+ambassador overview. Revoked ambassadors leave the board; their historical attribution is unchanged.
+The page publicly shows each ambassador's source name, which defaults to their account name, and
+their vote count; nothing else about them is exposed.
+
+The scoreboard settings live in `conversation_ambassador_scoreboard`, one row per conversation with
+its own ID, so a later scoreboard that combines several conversations can reference conversations
+through a separate table without changing this one.
+
 ## Imported external participants
 
 ### Purpose

@@ -47,6 +47,8 @@ export const organizationEventTypes = [
 	'ambassador.assignment.activated',
 	'ambassador.assignment.revoked',
 	'ambassador.source.associated',
+	'ambassador.scoreboard.created',
+	'ambassador.scoreboard.updated',
 	'statement.submitted',
 	'statement.translation.saved',
 	'statement.translation.deleted',
@@ -75,7 +77,8 @@ export type OrganizationEventSubjectType =
 	| 'source'
 	| 'statement'
 	| 'ambassador-invitation'
-	| 'ambassador-assignment';
+	| 'ambassador-assignment'
+	| 'ambassador-scoreboard';
 
 /**
  * Append-only organization-domain history. Operational diagnostics belong in
@@ -189,6 +192,8 @@ export const organizationEvents = pgTable(
 				'ambassador.assignment.activated',
 				'ambassador.assignment.revoked',
 				'ambassador.source.associated',
+				'ambassador.scoreboard.created',
+				'ambassador.scoreboard.updated',
 				'statement.submitted',
 				'statement.translation.saved',
 				'statement.translation.deleted',
@@ -203,7 +208,7 @@ export const organizationEvents = pgTable(
 		),
 		check(
 			'organization_event_subject_type_check',
-			sql`${table.subjectType} in ('member', 'conversation', 'flow-card', 'report', 'analysis-run', 'conversation-embed-policy', 'conversation-embed-host', 'conversation-embed-placement', 'source', 'statement', 'ambassador-invitation', 'ambassador-assignment')`
+			sql`${table.subjectType} in ('member', 'conversation', 'flow-card', 'report', 'analysis-run', 'conversation-embed-policy', 'conversation-embed-host', 'conversation-embed-placement', 'source', 'statement', 'ambassador-invitation', 'ambassador-assignment', 'ambassador-scoreboard')`
 		)
 	]
 );

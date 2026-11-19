@@ -3,6 +3,11 @@ import {
 	createAmbassadorInvitationToken,
 	hashAmbassadorInvitationToken
 } from '$lib/server/ambassador-token';
+import {
+	normalizeAmbassadorScoreboardText,
+	type AmbassadorScoreboardEntry,
+	type LocalizedAmbassadorScoreboardText
+} from '$lib/ambassador-scoreboard';
 import type { ControlDb } from '$lib/server/db/control/client';
 import { member, user } from '$lib/server/db/control/schema';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
@@ -10,6 +15,7 @@ import {
 	conversationAmbassadorAssignments,
 	conversationAmbassadorInvitationAcceptances,
 	conversationAmbassadorInvitations,
+	conversationAmbassadorScoreboards,
 	conversationCardSubmissions,
 	conversationParticipantAttributions,
 	conversations,
@@ -270,6 +276,98 @@ const loadOverviewMetrics = async (
 			participantStatements: sourceStatements
 		}
 	};
+};
+
+/** The conversation's scoreboard settings, or null until an admin creates the page. */
+export const findAmbassadorScoreboard = async (
+	database: OrganizationDb,
+	organizationId: string,
+	conversationId: string
+) => {
+	const [scoreboard] = await database
+		.select({
+			id: conversationAmbassadorScoreboards.id,
+			highlightedCount: conversationAmbassadorScoreboards.highlightedCount,
+			content: conversationAmbassadorScoreboards.content,
+			updatedAt: conversationAmbassadorScoreboards.updatedAt
+		})
+		.from(conversationAmbassadorScoreboards)
+		.where(
+			and(
+				eq(conversationAmbassadorScoreboards.organizationId, organizationId),
+				eq(conversationAmbassadorScoreboards.conversationId, conversationId)
+			)
+		)
+		.limit(1);
+	return scoreboard ?? null;
+};
+
+/**
+ * Active ambassadors ranked by valid votes cast through their source in this conversation,
+ * counted the same way as the ambassador overview's source votes.
+ */
+export const loadAmbassadorScoreboardRanking = async (
+	database: OrganizationDb,
+	organizationId: string,
+	conversationId: string
+): Promise<AmbassadorScoreboardEntry[]> => {
+	const voteCount = sql<number>`count(${votes.id}) filter (where ${voteInvalidations.voteId} is null)::int`;
+	const rows = await database
+		.select({
+			sourceId: organizationSources.id,
+			name: organizationSources.name,
+			votes: voteCount
+		})
+		.from(conversationAmbassadorAssignments)
+		.innerJoin(
+			organizationSources,
+			and(
+				eq(organizationSources.organizationId, conversationAmbassadorAssignments.organizationId),
+				eq(organizationSources.id, conversationAmbassadorAssignments.sourceId)
+			)
+		)
+		.leftJoin(
+			conversationCardSubmissions,
+			and(
+				eq(
+					conversationCardSubmissions.organizationId,
+					conversationAmbassadorAssignments.organizationId
+				),
+				eq(
+					conversationCardSubmissions.conversationId,
+					conversationAmbassadorAssignments.conversationId
+				),
+				eq(conversationCardSubmissions.sourceId, conversationAmbassadorAssignments.sourceId),
+				eq(conversationCardSubmissions.subjectType, 'statement')
+			)
+		)
+		.leftJoin(
+			votes,
+			and(
+				eq(votes.organizationId, conversationCardSubmissions.organizationId),
+				eq(votes.conversationId, conversationCardSubmissions.conversationId),
+				eq(votes.participantId, conversationCardSubmissions.participantId),
+				eq(votes.statementId, conversationCardSubmissions.subjectId)
+			)
+		)
+		.leftJoin(
+			voteInvalidations,
+			and(
+				eq(voteInvalidations.organizationId, votes.organizationId),
+				eq(voteInvalidations.conversationId, votes.conversationId),
+				eq(voteInvalidations.voteId, votes.id)
+			)
+		)
+		.where(
+			and(
+				eq(conversationAmbassadorAssignments.organizationId, organizationId),
+				eq(conversationAmbassadorAssignments.conversationId, conversationId),
+				eq(conversationAmbassadorAssignments.status, 'active')
+			)
+		)
+		.groupBy(organizationSources.id, organizationSources.name)
+		.orderBy(desc(voteCount), asc(organizationSources.name), asc(organizationSources.id));
+	return rows.map((row) => ({ ...row, votes: Number(row.votes) }));
 };
 
 export const createAmbassadorRepository = (
@@ -535,6 +633,116 @@ export const createAmbassadorRepository = (
 				...assignment,
 				memberName: profiles[index]?.name ?? assignment.memberId
 			}));
+		},
+
+		async getScoreboard(organizationId: string, conversationId: string) {
+			await requireManager(organizationId, conversationId);
+			const [scoreboard, ranking] = await Promise.all([
+				findAmbassadorScoreboard(database, organizationId, conversationId),
+				loadAmbassadorScoreboardRanking(database, organizationId, conversationId)
+			]);
+			return { scoreboard, ranking };
+		},
+
+		/** Creates the scoreboard page on first save; later saves update it. */
+		async saveScoreboard(
+			organizationId: string,
+			conversationId: string,
+			input: {
+				highlightedCount: number;
+				content: LocalizedAmbassadorScoreboardText;
+				languages: string[];
+			}
+		) {
+			await requireManager(organizationId, conversationId);
+			const now = clock();
+			const after = {
+				highlightedCount: input.highlightedCount,
+				content: normalizeAmbassadorScoreboardText(input.content, input.languages)
+			};
+			return database.transaction(async (transaction) => {
+				const [created] = await transaction
+					.insert(conversationAmbassadorScoreboards)
+					.values({
+						id: crypto.randomUUID(),
+						organizationId,
+						conversationId,
+						...after,
+						createdByUserId: authorization.user.id,
+						updatedByUserId: authorization.user.id,
+						createdAt: now,
+						updatedAt: now
+					})
+					.onConflictDoNothing({
+						target: [
+							conversationAmbassadorScoreboards.organizationId,
+							conversationAmbassadorScoreboards.conversationId
+						]
+					})
+					.returning({ id: conversationAmbassadorScoreboards.id });
+				if (created) {
+					await transaction.insert(organizationEvents).values(
+						createOrganizationEventRecord({
+							organizationId,
+							conversationId,
+							actorType: 'user',
+							actorId: authorization.user.id,
+							eventType: 'ambassador.scoreboard.created',
+							subjectType: 'ambassador-scoreboard',
+							subjectId: created.id,
+							data: { scoreboard: after },
+							occurredAt: now
+						})
+					);
+					return { id: created.id, created: true, ...after };
+				}
+
+				const [before] = await transaction
+					.select({
+						id: conversationAmbassadorScoreboards.id,
+						highlightedCount: conversationAmbassadorScoreboards.highlightedCount,
+						content: conversationAmbassadorScoreboards.content
+					})
+					.from(conversationAmbassadorScoreboards)
+					.where(
+						and(
+							eq(conversationAmbassadorScoreboards.organizationId, organizationId),
+							eq(conversationAmbassadorScoreboards.conversationId, conversationId)
+						)
+					)
+					.for('update')
+					.limit(1);
+				if (!before) throw new AmbassadorRepositoryError(404, 'not-found');
+				await transaction
+					.update(conversationAmbassadorScoreboards)
+					.set({ ...after, updatedByUserId: authorization.user.id, updatedAt: now })
+					.where(
+						and(
+							eq(conversationAmbassadorScoreboards.organizationId, organizationId),
+							eq(conversationAmbassadorScoreboards.conversationId, conversationId),
+							eq(conversationAmbassadorScoreboards.id, before.id)
+						)
+					);
+				await transaction.insert(organizationEvents).values(
+					createOrganizationEventRecord({
+						organizationId,
+						conversationId,
+						actorType: 'user',
+						actorId: authorization.user.id,
+						eventType: 'ambassador.scoreboard.updated',
+						subjectType: 'ambassador-scoreboard',
+						subjectId: before.id,
+						data: {
+							scoreboard: {
+								before: { highlightedCount: before.highlightedCount, content: before.content },
+								after
+							}
+						},
+						occurredAt: now
+					})
+				);
+				return { id: before.id, created: false, ...after };
+			});
 		},
 
 		async revokeAssignment(organizationId: string, conversationId: string, assignmentId: string) {

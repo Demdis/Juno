@@ -1,7 +1,17 @@
 import { command, getRequestEvent, query } from '$app/server';
 import { ambassadorInvitationPath } from '$lib/ambassador-invitation';
+import {
+	AMBASSADOR_SCOREBOARD_DEFAULT_HIGHLIGHTED,
+	AMBASSADOR_SCOREBOARD_DESCRIPTION_MAX_LENGTH,
+	AMBASSADOR_SCOREBOARD_MAX_HIGHLIGHTED,
+	AMBASSADOR_SCOREBOARD_TITLE_MAX_LENGTH
+} from '$lib/ambassador-scoreboard';
+import { conversationContentLanguages } from '$lib/conversation-languages';
 import * as m from '$lib/paraglide/messages';
-import { AmbassadorRepositoryError } from '$lib/server/repositories/ambassadors';
+import {
+	AmbassadorRepositoryError,
+	type AmbassadorRepository
+} from '$lib/server/repositories/ambassadors';
 import { createRequestOrganizationsContext } from '$lib/server/repositories/request-organizations';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
@@ -132,6 +142,63 @@ export const revokeAmbassadorInvitation = command(
 			return serializeInvitation(invitation);
 		} catch (cause) {
 			throwAmbassadorError(cause);
+		}
+	}
+);
+
+const serializeScoreboard = (
+	result: Awaited<ReturnType<AmbassadorRepository['getScoreboard']>>,
+	conversation: { defaultLanguage: string; additionalLanguages: string[] }
+) => ({
+	created: result.scoreboard !== null,
+	highlightedCount:
+		result.scoreboard?.highlightedCount ?? AMBASSADOR_SCOREBOARD_DEFAULT_HIGHLIGHTED,
+	content: result.scoreboard?.content ?? {},
+	languages: conversationContentLanguages(conversation),
+	ranking: result.ranking.map(({ name, votes }) => ({ name, votes }))
+});
+
+export const getAmbassadorScoreboard = query(conversationLocatorSchema, async (locator) => {
+	const { context, organization, conversation } = await resolveManagedConversation(locator);
+	try {
+		const result = await context.ambassadors.getScoreboard(organization.id, conversation.id);
+		return serializeScoreboard(result, conversation);
+	} catch (cause) {
+		return throwAmbassadorError(cause);
+	}
+});
+
+const scoreboardTextSchema = z
+	.object({
+		title: z.string().max(AMBASSADOR_SCOREBOARD_TITLE_MAX_LENGTH),
+		descriptionMarkdown: z.string().max(AMBASSADOR_SCOREBOARD_DESCRIPTION_MAX_LENGTH)
+	})
+	.strict();
+
+export const saveAmbassadorScoreboard = command(
+	conversationLocatorSchema.extend({
+		highlightedCount: z.number().int().min(0).max(AMBASSADOR_SCOREBOARD_MAX_HIGHLIGHTED),
+		content: z.record(z.string().max(35), scoreboardTextSchema)
+	}),
+	async ({ highlightedCount, content, ...locator }) => {
+		const { event, context, organization, conversation } =
+			await resolveManagedConversation(locator);
+		try {
+			const saved = await context.ambassadors.saveScoreboard(organization.id, conversation.id, {
+				highlightedCount,
+				content,
+				// Content outside the conversation's languages is dropped, not trusted from the browser.
+				languages: conversationContentLanguages(conversation)
+			});
+			event.locals.log.set({
+				organization: { id: organization.id, slug: organization.slug },
+				conversation: { id: conversation.id, operation: 'save-ambassador-scoreboard' },
+				outcome: { scoreboardId: saved.id, created: saved.created }
+			});
+			const result = await context.ambassadors.getScoreboard(organization.id, conversation.id);
+			return serializeScoreboard(result, conversation);
+		} catch (cause) {
+			return throwAmbassadorError(cause);
 		}
 	}
 );

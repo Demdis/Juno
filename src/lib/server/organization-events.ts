@@ -1,3 +1,4 @@
+import type { LocalizedAmbassadorScoreboardText } from '$lib/ambassador-scoreboard';
 import type { LocalizedConversationSurfaceContent } from '$lib/conversation-surface-content';
 import type { VotingButtonConfiguration } from '$lib/conversation-voting/voting-buttons';
 import type { OrganizationDb } from '$lib/server/db/organization/client';
@@ -77,6 +78,8 @@ const eventPolicy: Record<
 	'ambassador.assignment.activated': { visibility: 'private', retentionClass: 'permanent' },
 	'ambassador.assignment.revoked': { visibility: 'private', retentionClass: 'permanent' },
 	'ambassador.source.associated': { visibility: 'private', retentionClass: 'permanent' },
+	'ambassador.scoreboard.created': { visibility: 'private', retentionClass: 'standard' },
+	'ambassador.scoreboard.updated': { visibility: 'private', retentionClass: 'standard' },
 	'statement.submitted': { visibility: 'private', retentionClass: 'permanent' },
 	'statement.translation.saved': { visibility: 'private', retentionClass: 'permanent' },
 	'statement.translation.deleted': { visibility: 'private', retentionClass: 'permanent' },
@@ -90,6 +93,11 @@ const eventPolicy: Record<
 	'statement.moderation.reverted': { visibility: 'participant', retentionClass: 'permanent' },
 	'statement.reworded': { visibility: 'public', retentionClass: 'permanent' },
 	'statement.archived': { visibility: 'public', retentionClass: 'permanent' }
+};
+
+type AmbassadorScoreboardEventSnapshot = {
+	highlightedCount: number;
+	content: LocalizedAmbassadorScoreboardText;
 };
 
 type OrganizationEventActor =
@@ -341,6 +349,13 @@ type OrganizationEventDataMap = {
 	};
 	'ambassador.source.associated': {
 		source: { sourceId: string; memberId: string; slug: string; reused: boolean };
+	};
+	'ambassador.scoreboard.created': { scoreboard: AmbassadorScoreboardEventSnapshot };
+	'ambassador.scoreboard.updated': {
+		scoreboard: {
+			before: AmbassadorScoreboardEventSnapshot;
+			after: AmbassadorScoreboardEventSnapshot;
+		};
 	};
 	'statement.submitted': {
 		statement: {
