@@ -44,6 +44,8 @@
 	--juno-purple-mist: #dadfff;
 	/* Accessible purple for small text, links, and focus rings on light purple surfaces. */
 	--juno-purple-ink: #3f51d9;
+	/* Neutral gray from the Juno brand handoff (NEW BRAND.md, Juno Gray); used for off states. */
+	--juno-gray: #62635b;
 
 	/* Voting choices. Each also carries an icon and a label; colour never stands alone. */
 	--vote-agree: #bfffbc;
@@ -200,6 +202,7 @@
 	--color-institut-teal: var(--institut-teal);
 	--color-institut-teal-light: var(--institut-teal-light);
 	--color-institut-teal-ultralight: var(--institut-teal-ultralight);
+	--color-juno-gray: var(--juno-gray);
 	--color-juno-purple: var(--juno-purple);
 	--color-juno-purple-light: var(--juno-purple-light);
 	--color-juno-purple-ultralight: var(--juno-purple-ultralight);
