@@ -100,6 +100,7 @@
 			clusters={report.clusters}
 			points={report.map.points}
 			me={report.map.me}
+			prominentCaption
 			title={m.conversation_report_map_title()}
 			description={personalizedMap
 				? m.conversation_report_map_description()

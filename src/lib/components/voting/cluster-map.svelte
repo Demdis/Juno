@@ -17,6 +17,7 @@
 		description = m.conversation_cluster_map_description(),
 		showCaption = true,
 		framed = false,
+		prominentCaption = false,
 		locale
 	}: {
 		clusters: readonly ClusterMapCluster[];
@@ -30,6 +31,8 @@
 		locale?: Locale;
 		/** The voting page's layout: a large heading and the map in a bubble with a side legend. */
 		framed?: boolean;
+		/** The voting page's large heading above an unframed map, as on the public report. */
+		prominentCaption?: boolean;
 	} = $props();
 
 	let overlay = $state(true);
@@ -66,6 +69,11 @@
 		<figcaption class="flex flex-col gap-2">
 			<h2 class="text-headline font-bold">{title}</h2>
 			<p class="max-w-3xl text-lg text-muted-foreground">{description}</p>
+		</figcaption>
+	{:else if showCaption && prominentCaption}
+		<figcaption class="mx-auto flex w-full max-w-[600px] flex-col gap-2">
+			<h2 class="text-headline font-bold">{title}</h2>
+			<p class="text-lg text-muted-foreground">{description}</p>
 		</figcaption>
 	{:else if showCaption}
 		<figcaption class="mx-auto flex w-full max-w-[600px] flex-col gap-1">
