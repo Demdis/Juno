@@ -177,6 +177,7 @@ export const componentCatalog = [
 			{ id: 'four-groups', label: 'Four groups' },
 			{ id: 'empty-group', label: 'Empty group' },
 			{ id: 'skip-defined-group', label: 'Skip-defined group' },
+			{ id: 'negative-consensus', label: 'Negative consensus' },
 			{ id: 'three-groups', label: 'Three groups' },
 			{ id: 'two-consensus', label: 'Two consensus' },
 			{ id: 'one-consensus', label: 'One consensus' }

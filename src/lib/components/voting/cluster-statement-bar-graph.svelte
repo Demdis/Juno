@@ -16,7 +16,8 @@
 		clusters: readonly Pick<ClusterMapCluster, 'id' | 'label'>[];
 		expanded?: boolean;
 		showPercentage?: boolean;
-		metric?: 'agreement' | 'skip';
+		/** `disagreement` hangs pillars from a top baseline so shared disagreement reads at a glance. */
+		metric?: 'agreement' | 'disagreement' | 'skip';
 		/** Replaces the percentage under each pillar, keyed by cluster id (e.g. vote counts). */
 		valueLabels?: ReadonlyMap<string, string>;
 	} = $props();
@@ -45,7 +46,9 @@
 	role="img"
 	aria-label={metric === 'skip'
 		? m.conversation_cluster_statement_skip_chart()
-		: m.conversation_cluster_statement_agreement_chart()}
+		: metric === 'disagreement'
+			? m.conversation_cluster_statement_disagreement_chart()
+			: m.conversation_cluster_statement_agreement_chart()}
 	class="shrink-0 overflow-visible text-foreground"
 >
 	{#each Array.from({ length: 6 }, (_, index) => index) as row (row)}
@@ -60,11 +63,16 @@
 		/>
 	{/each}
 	{#each groups as group, index (group.clusterId)}
-		{@const percentage = metric === 'skip' ? (group.skipPercentage ?? 0) : group.percentage}
+		{@const percentage =
+			metric === 'skip'
+				? (group.skipPercentage ?? 0)
+				: metric === 'disagreement'
+					? 1 - group.percentage
+					: group.percentage}
 		{@const height = Math.max(0, percentage) * (graphHeight - 4)}
 		<rect
 			x={pillarPadding + index * (pillarWidth + pillarPadding)}
-			y={graphHeight - height}
+			y={metric === 'disagreement' ? 2 : graphHeight - height}
 			width={pillarWidth}
 			{height}
 			rx="1"
@@ -82,5 +90,11 @@
 			</text>
 		{/if}
 	{/each}
-	<rect x="0" y={graphHeight - 2} {width} height="2" fill="currentColor" />
+	<rect
+		x="0"
+		y={metric === 'disagreement' ? 0 : graphHeight - 2}
+		{width}
+		height="2"
+		fill="currentColor"
+	/>
 </svg>

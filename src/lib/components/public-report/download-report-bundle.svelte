@@ -388,7 +388,9 @@
 					</div>
 				{/if}
 				{#each consensusStatements as statement (statement.statementId)}
-					<div class="rounded-[18px] border border-dashed border-primary/45 bg-primary/[0.025] p-1">
+					<div
+						class="rounded-[18px] rounded-bl-none border border-dashed border-primary/45 bg-primary/[0.025] p-1"
+					>
 						<ClusterStatementCard
 							variant="consensus"
 							text={clusterStatementTextForLanguage(statement, options.language)}

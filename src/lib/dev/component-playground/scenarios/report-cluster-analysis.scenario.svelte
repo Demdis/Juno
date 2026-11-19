@@ -40,6 +40,28 @@
 			};
 		}
 
+		if (state === 'negative-consensus') {
+			return {
+				...publicReportFixture,
+				statementResults: {
+					...publicReportFixture.statementResults,
+					consensusStatements: publicReportFixture.statementResults.consensusStatements.map(
+						(statement, index) =>
+							index !== 1
+								? statement
+								: {
+										...statement,
+										meanAgreementPercentage: 0.1,
+										groups: statement.groups.map((group, groupIndex) => ({
+											...group,
+											percentage: [0.05, 0.12, 0.08, 0.15][groupIndex] ?? 0.1
+										}))
+									}
+					)
+				}
+			};
+		}
+
 		if (state === 'skip-defined-group') {
 			return {
 				...publicReportFixture,

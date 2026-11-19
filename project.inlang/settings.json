@@ -18,6 +18,7 @@
 			"./messages/conversation/ambassadors/{locale}.json",
 			"./messages/conversation/ambassador-scoreboard/{locale}.json",
 			"./messages/conversation/clustering/{locale}.json",
+			"./messages/conversation/cluster-statement-card/{locale}.json",
 			"./messages/conversation/analysis/{locale}.json",
 			"./messages/conversation/public-report/{locale}.json",
 			"./messages/conversation/export/{locale}.json",

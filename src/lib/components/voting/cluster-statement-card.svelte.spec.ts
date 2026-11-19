@@ -23,6 +23,20 @@ describe('ClusterStatementCard', () => {
 		await expect.element(page.getByText(props.text)).toBeVisible();
 	});
 
+	it('labels shared disagreement as negative consensus', async () => {
+		await render(ClusterStatementCard, {
+			...props,
+			groups: [{ clusterId: 'group-a', label: 'Group A', percentage: 0.1 }],
+			meanAgreementPercentage: 0.1
+		});
+
+		await expect.element(page.getByText('We disagree that:')).toBeVisible();
+		await page.getByText(props.text).click();
+		await expect
+			.element(page.getByText('90% of participants disagree with this statement'))
+			.toBeVisible();
+	});
+
 	it('presents a skip-defined statement with skip percentages', async () => {
 		await render(ClusterStatementCard, {
 			...props,

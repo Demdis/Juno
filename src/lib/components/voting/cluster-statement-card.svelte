@@ -68,6 +68,11 @@
 		}
 		return agreementCoefficient >= disagreementCoefficient ? 'agree' : 'disagree';
 	});
+	/** Consensus where the groups share disagreement rather than agreement. */
+	const negativeConsensus = $derived(variant === 'consensus' && meanAgreementPercentage < 0.5);
+	const chartMetric = $derived(
+		negativeConsensus ? 'disagreement' : signal === 'skip' ? 'skip' : 'agreement'
+	);
 	const accent = $derived(
 		accentColor ??
 			(variant === 'group' && groupId
@@ -84,7 +89,9 @@
 	);
 	const title = $derived(
 		variant === 'consensus'
-			? m.conversation_cluster_statement_consensus_title({}, { locale })
+			? negativeConsensus
+				? m.conversation_cluster_statement_consensus_disagree_title({}, { locale })
+				: m.conversation_cluster_statement_consensus_title({}, { locale })
 			: signal === 'skip'
 				? m.conversation_cluster_statement_group_skips_title({ group: groupLabel }, { locale })
 				: signal === 'agree'
@@ -99,6 +106,7 @@
 	/** Numerator and denominator behind the plotted share for one group. */
 	function shareCounts(votes: ClusterStatementGroupVoteCounts) {
 		if (signal === 'skip') return { count: votes.skip, total: votes.participants };
+		if (negativeConsensus) return { count: votes.disagree, total: votes.agree + votes.disagree };
 		return { count: votes.agree, total: votes.agree + votes.disagree };
 	}
 	const countLabels = $derived.by(() => {
@@ -120,9 +128,14 @@
 		if (variant === 'consensus') {
 			const agree = voteCounts.reduce((sum, votes) => sum + votes.agree, 0);
 			const voted = voteCounts.reduce((sum, votes) => sum + votes.agree + votes.disagree, 0);
-			return m.conversation_cluster_statement_consensus_detail_counts(counted(agree, voted), {
-				locale
-			});
+			return negativeConsensus
+				? m.conversation_cluster_statement_consensus_disagree_detail_counts(
+						counted(voted - agree, voted),
+						{ locale }
+					)
+				: m.conversation_cluster_statement_consensus_detail_counts(counted(agree, voted), {
+						locale
+					});
 		}
 		const own = voteCounts.find((votes) => votes.clusterId === groupId);
 		if (!own) return null;
@@ -154,12 +167,15 @@
 	});
 	const detail = $derived(
 		variant === 'consensus'
-			? m.conversation_cluster_statement_consensus_detail(
-					{
-						percentage: formatAgreementPercent(meanAgreementPercentage)
-					},
-					{ locale }
-				)
+			? negativeConsensus
+				? m.conversation_cluster_statement_consensus_disagree_detail(
+						{ percentage: 100 - formatAgreementPercent(meanAgreementPercentage) },
+						{ locale }
+					)
+				: m.conversation_cluster_statement_consensus_detail(
+						{ percentage: formatAgreementPercent(meanAgreementPercentage) },
+						{ locale }
+					)
 			: signal === 'skip'
 				? m.conversation_cluster_statement_group_skips_detail(
 						{
@@ -214,7 +230,10 @@
 		<button
 			type="button"
 			inert={flipped}
-			class="flex w-full flex-col gap-2.5 rounded-[16px] border border-border bg-card p-4 text-left [backface-visibility:hidden]"
+			class="flex w-full flex-col gap-2.5 rounded-[16px] rounded-bl-none border border-border bg-card p-4 text-left [backface-visibility:hidden]"
+			style:background-color={negativeConsensus
+				? 'var(--color-forum-orange-ultralight)'
+				: undefined}
 			class:h-full={fill}
 			class:relative={!flipped}
 			class:absolute={flipped}
@@ -226,11 +245,7 @@
 		>
 			<div class="flex items-start justify-between gap-3">
 				<p class="text-sm leading-5 font-semibold text-foreground" style:color={accent}>{title}</p>
-				<ClusterStatementBarGraph
-					{groups}
-					{clusters}
-					metric={signal === 'skip' ? 'skip' : 'agreement'}
-				/>
+				<ClusterStatementBarGraph {groups} {clusters} metric={chartMetric} />
 			</div>
 			<p class="text-[15px] leading-6 text-foreground" style:color={accent}>{text}</p>
 		</button>
@@ -239,7 +254,10 @@
 			role="button"
 			tabindex={flipped ? 0 : -1}
 			inert={!flipped}
-			class="flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[16px] border border-border bg-card p-4 text-center [backface-visibility:hidden] [transform:rotateY(180deg)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+			class="flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[16px] rounded-bl-none border border-border bg-card p-4 text-center [backface-visibility:hidden] [transform:rotateY(180deg)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+			style:background-color={negativeConsensus
+				? 'var(--color-forum-orange-ultralight)'
+				: undefined}
 			class:h-full={fill}
 			class:relative={flipped}
 			class:absolute={!flipped}
@@ -262,7 +280,7 @@
 						{clusters}
 						expanded
 						showPercentage
-						metric={signal === 'skip' ? 'skip' : 'agreement'}
+						metric={chartMetric}
 						valueLabels={countLabels}
 					/>
 					<p class="text-sm leading-5 text-foreground" style:color={accent}>

@@ -1,0 +1,23 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_cluster_statement_consensus_title": "We agree that:",
+	"conversation_cluster_statement_group_agrees_title": "{group} thinks that…",
+	"conversation_cluster_statement_group_disagrees_title": "{group} disagrees that…",
+	"conversation_cluster_statement_group_skips_title": "{group} was more likely to skip…",
+	"conversation_cluster_statement_consensus_detail": "{percentage}% of participants agree with this statement",
+	"conversation_cluster_statement_group_agrees_detail": "{percentage}% of {group} agreed with this statement",
+	"conversation_cluster_statement_group_disagrees_detail": "{percentage}% of {group} disagreed with this statement",
+	"conversation_cluster_statement_group_skips_detail": "{percentage}% of {group} skipped this statement",
+	"conversation_cluster_statement_consensus_detail_counts": "Agreement across groups: {count} of {total} ({percentage}%)",
+	"conversation_cluster_statement_consensus_disagree_title": "We disagree that:",
+	"conversation_cluster_statement_consensus_disagree_detail": "{percentage}% of participants disagree with this statement",
+	"conversation_cluster_statement_consensus_disagree_detail_counts": "Disagreement across groups: {count} of {total} ({percentage}%)",
+	"conversation_cluster_statement_disagreement_chart": "Disagreement by opinion group",
+	"conversation_cluster_statement_group_agrees_detail_counts": "Agreed in {group}: {count} of {total} ({percentage}%)",
+	"conversation_cluster_statement_group_disagrees_detail_counts": "Disagreed in {group}: {count} of {total} ({percentage}%)",
+	"conversation_cluster_statement_group_skips_detail_counts": "Skipped in {group}: {count} of {total} ({percentage}%)",
+	"conversation_cluster_statement_hide_agreement": "Hide group agreement",
+	"conversation_cluster_statement_hide_details": "Hide group voting details",
+	"conversation_cluster_statement_agreement_chart": "Agreement by opinion group",
+	"conversation_cluster_statement_skip_chart": "Skipping by opinion group"
+}
