@@ -37,13 +37,13 @@
 		counts ? `${formatCount(segment.count)} (${segment.percent}%)` : `${segment.percent}%`;
 
 	const segmentClass = {
-		agree: 'bg-success text-success-foreground',
-		disagree: 'bg-destructive text-destructive-foreground',
+		agree: 'bg-vote-agree text-demdis-black',
+		disagree: 'bg-vote-disagree text-demdis-black',
 		skip: 'bg-muted-foreground/25 text-foreground'
 	} as const;
 	const overflowClass = {
-		agree: 'text-success',
-		disagree: 'text-destructive',
+		agree: 'text-foreground',
+		disagree: 'text-foreground',
 		skip: 'text-muted-foreground'
 	} as const;
 	// Count labels such as "1,234 (56%)" need more room before they fit inside a segment.

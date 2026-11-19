@@ -52,8 +52,8 @@
 		}
 	);
 	const legendItems = $derived([
-		{ key: 'agree', label: displayedLegend.agree, swatch: 'bg-success' },
-		{ key: 'disagree', label: displayedLegend.disagree, swatch: 'bg-destructive' },
+		{ key: 'agree', label: displayedLegend.agree, swatch: 'bg-vote-agree' },
+		{ key: 'disagree', label: displayedLegend.disagree, swatch: 'bg-vote-disagree' },
 		{ key: 'skip', label: displayedLegend.skip, swatch: 'bg-muted-foreground/25' }
 	] as const);
 </script>

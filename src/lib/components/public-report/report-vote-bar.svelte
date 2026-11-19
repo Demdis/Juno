@@ -32,8 +32,8 @@
 		class:h-2.5={!compact}
 		aria-hidden="true"
 	>
-		<div class="bg-success" style:width={`${percentages.agree * 100}%`}></div>
-		<div class="bg-destructive" style:width={`${percentages.disagree * 100}%`}></div>
+		<div class="bg-vote-agree" style:width={`${percentages.agree * 100}%`}></div>
+		<div class="bg-vote-disagree" style:width={`${percentages.disagree * 100}%`}></div>
 		<div class="bg-muted-foreground/30" style:width={`${percentages.skip * 100}%`}></div>
 	</div>
 	{#key display}
@@ -42,13 +42,21 @@
 			in:fly={{ y: 3, duration: prefersReducedMotion.current ? 0 : 180 }}
 		>
 			{#if display === 'counts'}
-				<span class="text-success">
+				<span class="inline-flex items-center gap-1 text-foreground">
+					<span
+						aria-hidden="true"
+						class="size-2 rounded-full bg-vote-agree ring-1 ring-foreground/20"
+					></span>
 					{m.conversation_report_votes_agree_count_percent({
 						count: formatCount(votes.agree),
 						percentage: percent(percentages.agree)
 					})}
 				</span>
-				<span class="text-destructive">
+				<span class="inline-flex items-center gap-1 text-foreground">
+					<span
+						aria-hidden="true"
+						class="size-2 rounded-full bg-vote-disagree ring-1 ring-foreground/20"
+					></span>
 					{m.conversation_report_votes_disagree_count_percent({
 						count: formatCount(votes.disagree),
 						percentage: percent(percentages.disagree)
@@ -64,10 +72,18 @@
 					{m.conversation_report_votes_total({ count: total })}
 				</span>
 			{:else}
-				<span class="text-success">
+				<span class="inline-flex items-center gap-1 text-foreground">
+					<span
+						aria-hidden="true"
+						class="size-2 rounded-full bg-vote-agree ring-1 ring-foreground/20"
+					></span>
 					{m.conversation_report_agree_percent({ percentage: percent(percentages.agree) })}
 				</span>
-				<span class="text-destructive">
+				<span class="inline-flex items-center gap-1 text-foreground">
+					<span
+						aria-hidden="true"
+						class="size-2 rounded-full bg-vote-disagree ring-1 ring-foreground/20"
+					></span>
 					{m.conversation_report_disagree_percent({ percentage: percent(percentages.disagree) })}
 				</span>
 				<span class="text-muted-foreground">
