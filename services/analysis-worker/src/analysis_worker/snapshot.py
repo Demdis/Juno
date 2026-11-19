@@ -43,9 +43,12 @@ class Participant:
 
 @dataclass(frozen=True, slots=True)
 class SourceEvidence:
+    """One attribution, card-submission, or participant-statement provenance row."""
+
     participant_id: str
-    source_id: str
+    source_id: str | None
     kind: str = "unspecified"
+    channel: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,6 +225,7 @@ def build_snapshot(
     source_evidence: Iterable[SourceEvidence],
     votes: Iterable[StoredVote],
     source_ids: Iterable[str] = (),
+    channels: Iterable[str] = (),
     card_answers: Iterable[CardAnswer] = (),
     card_answer_filters: Iterable[CardAnswerFilter] = (),
     vote_version_cutoff: int,
@@ -230,8 +234,10 @@ def build_snapshot(
     """Select a canonical, source-cohort, or card-answer snapshot from pre-scoped records.
 
     All inputs must already be scoped to one organization and conversation.  Empty
-    ``source_ids`` selects every canonical participant represented by those records.
-    Otherwise, source evidence on any merged alias selects that alias's root.  Each card
+    ``source_ids`` and ``channels`` select every canonical participant represented by those
+    records.  Otherwise, one evidence row on any merged alias selects that alias's root when
+    it matches a selected source (if any) and a selected channel (if any); the source and
+    channel must be recorded on the same row.  Each card
     answer filter then narrows the selection to roots with a matching answer on any alias
     (values within one card are alternatives; different cards must all match).  Vote
     provenance is not considered after membership has been selected.
@@ -268,11 +274,13 @@ def build_snapshot(
             )
 
     selected_sources = frozenset(source_ids)
-    if selected_sources:
+    selected_channels = frozenset(channels)
+    if selected_sources or selected_channels:
         selected = {
             roots[evidence.participant_id]
             for evidence in evidence_rows
-            if evidence.source_id in selected_sources
+            if (not selected_sources or evidence.source_id in selected_sources)
+            and (not selected_channels or evidence.channel in selected_channels)
         }
     else:
         selected = set(roots.values())
@@ -341,86 +349,86 @@ select participant_id, merged_into_id
 from participant_chain
 """
 
-_COHORT_PARTICIPANTS_SQL = """
-with recursive conversation_aliases (participant_id) as (
-    select v.participant_id
-    from vote v
-    where v.organization_id = %s and v.conversation_id = %s
-    union
-    select a.participant_id
-    from conversation_participant_attribution a
-    where a.organization_id = %s and a.conversation_id = %s and a.source_id = any(%s)
-    union
-    select cs.participant_id
-    from conversation_card_submission cs
-    where cs.organization_id = %s and cs.conversation_id = %s and cs.source_id = any(%s)
-    union
-    select s.participant_id
-    from statement s
-    where s.organization_id = %s and s.conversation_id = %s
-      and s.participant_id is not null and s.source_id = any(%s)
-), participant_chain (participant_id, merged_into_id) as (
-    select p.id, p.merged_into_id
-    from participant p
-    join conversation_aliases ca on ca.participant_id = p.id
-    where p.organization_id = %s
-    union
-    select target.id, target.merged_into_id
-    from participant target
-    join participant_chain chain on chain.merged_into_id = target.id
-    where target.organization_id = %s
+_EVIDENCE_TABLES = (
+    ("conversation_participant_attribution", "a", "participant-attribution", ""),
+    ("conversation_card_submission", "cs", "card-submission", ""),
+    ("statement", "s", "participant-statement", " and s.participant_id is not null"),
 )
-select participant_id, merged_into_id
-from participant_chain
-"""
-
-_SOURCE_EVIDENCE_SQL = """
-select a.participant_id, a.source_id, 'participant-attribution' as kind
-from conversation_participant_attribution a
-where a.organization_id = %s and a.conversation_id = %s and a.source_id = any(%s)
-union all
-select cs.participant_id, cs.source_id, 'card-submission' as kind
-from conversation_card_submission cs
-where cs.organization_id = %s and cs.conversation_id = %s and cs.source_id = any(%s)
-union all
-select s.participant_id, s.source_id, 'participant-statement' as kind
-from statement s
-where s.organization_id = %s and s.conversation_id = %s
-  and s.participant_id is not null and s.source_id = any(%s)
-"""
 
 
-def _card_answer_participants_sql(*, with_sources: bool) -> str:
-    """Participant aliases for card-answer cohorts, optionally also source-attributed."""
+def _evidence_selects(
+    *, columns: str, with_sources: bool, with_channels: bool
+) -> list[str]:
+    """Scoped provenance selects matching the selected sources and/or channels per row."""
 
-    source_seeds = (
-        """
-    union
-    select a.participant_id
-    from conversation_participant_attribution a
-    where a.organization_id = %s and a.conversation_id = %s and a.source_id = any(%s)
-    union
-    select cs.participant_id
-    from conversation_card_submission cs
-    where cs.organization_id = %s and cs.conversation_id = %s and cs.source_id = any(%s)
-    union
-    select s.participant_id
-    from statement s
-    where s.organization_id = %s and s.conversation_id = %s
-      and s.participant_id is not null and s.source_id = any(%s)"""
-        if with_sources
-        else ""
+    selects = []
+    for table, alias, kind, extra in _EVIDENCE_TABLES:
+        predicate = "".join(
+            (
+                f" and {alias}.source_id = any(%s)" if with_sources else "",
+                f" and {alias}.channel = any(%s)" if with_channels else "",
+            )
+        )
+        selects.append(
+            f"""
+    select {columns.format(alias=alias, kind=kind)}
+    from {table} {alias}
+    where {alias}.organization_id = %s and {alias}.conversation_id = %s{extra}{predicate}"""
+        )
+    return selects
+
+
+def _evidence_parameters(
+    organization_id: str, conversation_id: str, sources: list[str], channels: list[str]
+) -> tuple[Any, ...]:
+    row = (
+        organization_id,
+        conversation_id,
+        *((sources,) if sources else ()),
+        *((channels,) if channels else ()),
     )
-    return f"""
-with recursive conversation_aliases (participant_id) as (
-    select v.participant_id
-    from vote v
-    where v.organization_id = %s and v.conversation_id = %s{source_seeds}
+    return row * len(_EVIDENCE_TABLES)
+
+
+def _source_evidence_sql(*, with_sources: bool, with_channels: bool) -> str:
+    return "\nunion all".join(
+        _evidence_selects(
+            columns="{alias}.participant_id, {alias}.source_id, {alias}.channel, '{kind}' as kind",
+            with_sources=with_sources,
+            with_channels=with_channels,
+        )
+    )
+
+
+def _cohort_participants_sql(
+    *, with_sources: bool, with_channels: bool, with_card_answers: bool
+) -> str:
+    """Participant aliases for source/channel and/or card-answer cohorts."""
+
+    seeds = ""
+    if with_sources or with_channels:
+        seeds = "\n    union".join(
+            [
+                "",
+                *_evidence_selects(
+                    columns="{alias}.participant_id",
+                    with_sources=with_sources,
+                    with_channels=with_channels,
+                ),
+            ]
+        )
+    if with_card_answers:
+        seeds += """
     union
     select ma.participant_id
     from metadata_answer ma
     where ma.organization_id = %s and ma.conversation_id = %s
-      and ma.flow_card_id = any(%s)
+      and ma.flow_card_id = any(%s)"""
+    return f"""
+with recursive conversation_aliases (participant_id) as (
+    select v.participant_id
+    from vote v
+    where v.organization_id = %s and v.conversation_id = %s{seeds}
 ), participant_chain (participant_id, merged_into_id) as (
     select p.id, p.merged_into_id
     from participant p
@@ -465,6 +473,7 @@ def load_snapshot(
     organization_id: str,
     conversation_id: str,
     source_ids: Iterable[str] = (),
+    channels: Iterable[str] = (),
     card_answer_filters: Iterable[CardAnswerFilter] = (),
     vote_version_cutoff: int,
     analysis_input_version_cutoff: int,
@@ -480,72 +489,51 @@ def load_snapshot(
         raise ValueError("organization_id and conversation_id are required")
 
     selected_source_ids = tuple(source_ids)
-    source_id_parameter = list(selected_source_ids)
+    selected_channels = tuple(channels)
     conditions = tuple(card_answer_filters)
     flow_card_parameter = sorted({condition.flow_card_id for condition in conditions})
-    source_parameters: tuple[Any, ...] = (
-        organization_id,
-        conversation_id,
-        source_id_parameter,
-        organization_id,
-        conversation_id,
-        source_id_parameter,
-        organization_id,
-        conversation_id,
-        source_id_parameter,
+    touch = bool(selected_source_ids or selected_channels)
+    evidence_parameters = (
+        _evidence_parameters(
+            organization_id,
+            conversation_id,
+            list(selected_source_ids),
+            list(selected_channels),
+        )
+        if touch
+        else ()
     )
-    if conditions:
+    if touch or conditions:
         participant_rows = conn.execute(
-            _card_answer_participants_sql(with_sources=bool(selected_source_ids)),
+            _cohort_participants_sql(
+                with_sources=bool(selected_source_ids),
+                with_channels=bool(selected_channels),
+                with_card_answers=bool(conditions),
+            ),
             (
                 organization_id,
                 conversation_id,
-                *(source_parameters if selected_source_ids else ()),
-                organization_id,
-                conversation_id,
-                flow_card_parameter,
+                *evidence_parameters,
+                *(
+                    (organization_id, conversation_id, flow_card_parameter)
+                    if conditions
+                    else ()
+                ),
                 organization_id,
                 organization_id,
             ),
         ).fetchall()
         evidence_rows = (
-            conn.execute(_SOURCE_EVIDENCE_SQL, source_parameters).fetchall()
-            if selected_source_ids
+            conn.execute(
+                _source_evidence_sql(
+                    with_sources=bool(selected_source_ids),
+                    with_channels=bool(selected_channels),
+                ),
+                evidence_parameters,
+            ).fetchall()
+            if touch
             else []
         )
-    elif selected_source_ids:
-        participant_rows = conn.execute(
-            _COHORT_PARTICIPANTS_SQL,
-            (
-                organization_id,
-                conversation_id,
-                organization_id,
-                conversation_id,
-                source_id_parameter,
-                organization_id,
-                conversation_id,
-                source_id_parameter,
-                organization_id,
-                conversation_id,
-                source_id_parameter,
-                organization_id,
-                organization_id,
-            ),
-        ).fetchall()
-        evidence_rows = conn.execute(
-            _SOURCE_EVIDENCE_SQL,
-            (
-                organization_id,
-                conversation_id,
-                source_id_parameter,
-                organization_id,
-                conversation_id,
-                source_id_parameter,
-                organization_id,
-                conversation_id,
-                source_id_parameter,
-            ),
-        ).fetchall()
     else:
         participant_rows = conn.execute(
             _CANONICAL_PARTICIPANTS_SQL,
@@ -578,8 +566,11 @@ def load_snapshot(
         source_evidence=(
             SourceEvidence(
                 participant_id=str(row["participant_id"]),
-                source_id=str(row["source_id"]),
+                source_id=(
+                    str(row["source_id"]) if row["source_id"] is not None else None
+                ),
                 kind=str(row["kind"]),
+                channel=str(row["channel"]) if row.get("channel") is not None else None,
             )
             for row in evidence_rows
         ),
@@ -600,6 +591,7 @@ def load_snapshot(
             for row in vote_rows
         ),
         source_ids=selected_source_ids,
+        channels=selected_channels,
         card_answers=(
             CardAnswer(
                 participant_id=str(row["participant_id"]),

@@ -6,11 +6,13 @@ describe('parseExploratoryAnalysisForm', () => {
 		const formData = new FormData();
 		formData.append('sourceId', 'source-b');
 		formData.append('sourceId', 'source-a');
+		formData.append('channel', 'live demo');
 		formData.append('weight:statement-a', '3');
 		formData.append('weight:statement-b', '');
 
 		expect(parseExploratoryAnalysisForm(formData)).toEqual({
 			sourceIds: ['source-b', 'source-a'],
+			channels: ['live demo'],
 			statementWeights: [{ statementId: 'statement-a', weight: 3 }]
 		});
 	});

@@ -2,6 +2,8 @@ import { MAX_CARD_ANSWER_FILTERS } from '$lib/conversation-flow/card-answer-filt
 import { z } from 'zod';
 
 export const CONVERSATION_REPORT_CONFIGURATION_SCHEMA_VERSION = 1;
+/** Keeps the snapshot's `channel = any(...)` parameters bounded. */
+export const MAX_CHANNEL_FILTERS = 50;
 
 export type ConversationReportStatementWeight = {
 	statementId: string;
@@ -21,6 +23,12 @@ export type ConversationReportCardAnswerFilter = {
 
 export type ConversationReportConfigurationV1 = {
 	sourceIds?: string[];
+	/**
+	 * Distribution channels recorded on participant provenance. A participant matches through one
+	 * attribution, card-submission, or statement record whose channel is selected and, when sources
+	 * are also selected, whose source is selected on that same record.
+	 */
+	channels?: string[];
 	statementWeights?: ConversationReportStatementWeight[];
 	cardAnswerFilters?: ConversationReportCardAnswerFilter[];
 };
@@ -43,6 +51,17 @@ const cardAnswerFilterSchema = z
 export const conversationReportConfigurationV1Schema = z
 	.object({
 		sourceIds: z.array(z.string().min(1)).optional(),
+		// Mirrors the stored provenance channel check: trimmed, 1–200 characters.
+		channels: z
+			.array(
+				z
+					.string()
+					.min(1)
+					.max(200)
+					.refine((channel) => channel === channel.trim())
+			)
+			.max(MAX_CHANNEL_FILTERS)
+			.optional(),
 		statementWeights: z.array(statementWeightSchema).optional(),
 		cardAnswerFilters: z.array(cardAnswerFilterSchema).max(MAX_CARD_ANSWER_FILTERS).optional()
 	})
@@ -78,6 +97,7 @@ export const normalizeConversationReportConfiguration = (
 ): ConversationReportConfigurationV1 => {
 	const parsed = conversationReportConfigurationV1Schema.parse(candidate);
 	const sourceIds = [...new Set(parsed.sourceIds)].sort();
+	const channels = [...new Set(parsed.channels)].sort();
 	const statementWeights = (parsed.statementWeights ?? [])
 		.filter(({ weight }) => weight !== 1)
 		.toSorted((left, right) =>
@@ -102,6 +122,7 @@ export const normalizeConversationReportConfiguration = (
 
 	return {
 		...(sourceIds.length > 0 ? { sourceIds } : {}),
+		...(channels.length > 0 ? { channels } : {}),
 		...(statementWeights.length > 0 ? { statementWeights } : {}),
 		...(cardAnswerFilters.length > 0 ? { cardAnswerFilters } : {})
 	};

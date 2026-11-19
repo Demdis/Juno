@@ -92,6 +92,27 @@
 	"conversation_admin_explore_participants_title": "Zdroje účastníků",
 	"conversation_admin_explore_participants_hint": "Vybráno: {count} · po kontaktu s některým vybraným zdrojem se účastník zahrne se všemi svými daty",
 	"conversation_admin_explore_source_search_hint": "Vyhledejte a přidejte zdroj účastníků.",
+	"conversation_admin_explore_channels_title": "Kanály",
+	"conversation_admin_explore_channels_hint": "Pokud nevyberete žádný kanál, zahrnou se všechny kanály.",
+	"conversation_admin_explore_channels_selected_hint": "Vybráno: {count} · po příchodu přes některý vybraný kanál se účastník zahrne se všemi svými údaji",
+	"conversation_admin_explore_channels_selected_with_sources_hint": "Vybráno: {count} · po příchodu přes vybraný kanál některého vybraného zdroje se účastník zahrne se všemi svými údaji",
+	"conversation_admin_explore_channels_empty": "V této konverzaci zatím nejsou zaznamenány žádné kanály.",
+	"conversation_admin_explore_channels_none_for_sources": "Vybrané zdroje nemají zaznamenané žádné kanály.",
+	"conversation_admin_explore_channel_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} kanál",
+				"countPlural=few": "{countText} kanály",
+				"countPlural=*": "{countText} kanálů"
+			}
+		}
+	],
 	"conversation_admin_explore_weights_title": "Vliv výroků",
 	"conversation_admin_explore_run_action": "Spustit analýzu",
 	"conversation_admin_explore_rerun_action": "Spustit tuto variantu",

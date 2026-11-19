@@ -92,6 +92,28 @@
 	"conversation_admin_explore_participants_title": "Джерела учасників",
 	"conversation_admin_explore_participants_hint": "Вибрано: {count} · учасник включається з усіма своїми голосами після взаємодії з будь-яким вибраним джерелом",
 	"conversation_admin_explore_source_search_hint": "Скористайтеся пошуком, щоб додати джерело учасників.",
+	"conversation_admin_explore_channels_title": "Канали",
+	"conversation_admin_explore_channels_hint": "Не позначайте жодного каналу, щоб урахувати всі канали.",
+	"conversation_admin_explore_channels_selected_hint": "Вибрано: {count} · учасника враховано повністю, якщо він прийшов через будь-який вибраний канал",
+	"conversation_admin_explore_channels_selected_with_sources_hint": "Вибрано: {count} · учасника враховано повністю, якщо він прийшов через вибраний канал вибраного джерела",
+	"conversation_admin_explore_channels_empty": "У цій розмові ще не зафіксовано жодного каналу.",
+	"conversation_admin_explore_channels_none_for_sources": "Для вибраних джерел не зафіксовано жодного каналу.",
+	"conversation_admin_explore_channel_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} канал",
+				"countPlural=few": "{countText} канали",
+				"countPlural=many": "{countText} каналів",
+				"countPlural=*": "{countText} каналу"
+			}
+		}
+	],
 	"conversation_admin_explore_weights_title": "Вплив тверджень",
 	"conversation_admin_explore_run_action": "Запустити аналіз",
 	"conversation_admin_explore_rerun_action": "Запустити цей варіант",

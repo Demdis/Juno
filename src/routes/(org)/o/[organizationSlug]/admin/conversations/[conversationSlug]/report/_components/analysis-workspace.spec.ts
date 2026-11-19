@@ -4,6 +4,7 @@ import { frozenWorkspaceForm, workspaceForm, workspaceHref } from './analysis-wo
 
 const options = {
 	sources: [{ id: 'source-a' }],
+	channels: [{ channel: 'live demo' }],
 	statements: [{ id: 'statement-a' }],
 	flowCards: [
 		{
@@ -20,6 +21,7 @@ const options = {
 };
 const configuration = {
 	sourceIds: ['source-a'],
+	channels: ['live demo'],
 	statementWeights: [{ statementId: 'statement-a', weight: 3 }],
 	cardAnswerFilters: [{ flowCardId: 'card-a', values: ['bike'], includeOther: true as const }]
 };
@@ -62,6 +64,8 @@ describe('private analysis workspace URL', () => {
 		'?cardAnswer:=bike',
 		'?cardAnswer:card-a=',
 		'?sourceId=foreign-source',
+		'?channel=unrecorded-channel',
+		'?channel=',
 		'?cardAnswer:foreign-card=bike',
 		'?cardAnswer:card-a=invalid',
 		'?outputCardId=foreign-card',

@@ -6,7 +6,8 @@ const context = vi.hoisted(() => ({
 		findOrganizationBySlug: vi.fn(),
 		findConversationBySlug: vi.fn(),
 		listStatements: vi.fn(),
-		listReportFilterFlowCards: vi.fn()
+		listReportFilterFlowCards: vi.fn(),
+		listReportFilterChannels: vi.fn()
 	},
 	sources: { list: vi.fn() },
 	exploratoryAnalyses: { listRuns: vi.fn(), requestRun: vi.fn() }
@@ -44,6 +45,9 @@ beforeEach(() => {
 			otherLabel: null
 		}
 	]);
+	context.repository.listReportFilterChannels.mockResolvedValue([
+		{ channel: 'live demo', sourceIds: ['source-a'] }
+	]);
 	context.sources.list.mockResolvedValue([{ id: 'source-a', name: 'Partner', status: 'active' }]);
 	context.exploratoryAnalyses.listRuns.mockResolvedValue([]);
 });
@@ -52,13 +56,14 @@ describe('authorized workspace SSR', () => {
 	it('restores combined inputs and presentation without starting work', async () => {
 		const result = await load(
 			event(
-				'?sourceId=source-a&weight:statement-a=3&cardAnswer:card-a=bike&outputCardId=card-a'
+				'?sourceId=source-a&channel=live+demo&weight:statement-a=3&cardAnswer:card-a=bike&outputCardId=card-a'
 			) as never
 		);
 		expect(result).toMatchObject({
 			workspace: {
 				configuration: {
 					sourceIds: ['source-a'],
+					channels: ['live demo'],
 					statementWeights: [{ statementId: 'statement-a', weight: 3 }],
 					cardAnswerFilters: [{ flowCardId: 'card-a', values: ['bike'] }]
 				},
@@ -71,7 +76,8 @@ describe('authorized workspace SSR', () => {
 		'?weight:statement-a=NaN',
 		'?weight:another-conversation=2',
 		'?cardAnswer:another-conversation=bike',
-		'?outputCardId=another-conversation'
+		'?outputCardId=another-conversation',
+		'?channel=unrecorded'
 	])('rejects malformed or cross-conversation URL input: %s', async (query) => {
 		await expect(load(event(query) as never)).rejects.toMatchObject({ status: 400 });
 	});

@@ -60,22 +60,33 @@ def _card_answer_filters(value: Any) -> tuple[CardAnswerFilter, ...]:
     return tuple(filters)
 
 
+def _string_set(configuration: dict[str, Any], key: str) -> tuple[str, ...]:
+    value = configuration.get(key, [])
+    if not isinstance(value, list) or not all(
+        isinstance(entry, str) and entry for entry in value
+    ):
+        raise ValueError(f"Report {key} must be an array of non-empty strings.")
+    if len(value) != len(set(value)):
+        raise ValueError(f"Report {key} must be unique.")
+    return tuple(value)
+
+
 def _report_configuration(
     configuration: Any,
-) -> tuple[tuple[str, ...], list[StatementWeight], tuple[CardAnswerFilter, ...]]:
+) -> tuple[
+    tuple[str, ...],
+    tuple[str, ...],
+    list[StatementWeight],
+    tuple[CardAnswerFilter, ...],
+]:
     if isinstance(configuration, str):
         configuration = json.loads(configuration)
     if not isinstance(configuration, dict):
         raise TypeError("Report configuration must be a JSON object.")
 
-    source_ids_value = configuration.get("sourceIds", [])
+    source_ids = _string_set(configuration, "sourceIds")
+    channels = _string_set(configuration, "channels")
     weights_value = configuration.get("statementWeights", [])
-    if not isinstance(source_ids_value, list) or not all(
-        isinstance(source_id, str) and source_id for source_id in source_ids_value
-    ):
-        raise ValueError("Report sourceIds must be an array of non-empty strings.")
-    if len(source_ids_value) != len(set(source_ids_value)):
-        raise ValueError("Report sourceIds must be unique.")
     if not isinstance(weights_value, list):
         raise TypeError("Report statementWeights must be an array.")
 
@@ -85,12 +96,12 @@ def _report_configuration(
     if len(weights) != len({weight.statement_id for weight in weights}):
         raise ValueError("Report statementWeights must have unique statement IDs.")
     card_filters = _card_answer_filters(configuration.get("cardAnswerFilters", []))
-    return tuple(source_ids_value), weights, card_filters
+    return source_ids, channels, weights, card_filters
 
 
 def _configuration_is_empty(configuration: Any) -> bool:
-    source_ids, weights, card_filters = _report_configuration(configuration)
-    return not source_ids and not weights and not card_filters
+    source_ids, channels, weights, card_filters = _report_configuration(configuration)
+    return not source_ids and not channels and not weights and not card_filters
 
 
 def _row_configuration_revision(row: dict[str, Any]) -> int | None:
@@ -483,8 +494,8 @@ def process_report_window(
             return {"status": "ignored", "reason": "configuration-revision-missing"}
 
         try:
-            source_ids, statement_weights, card_filters = _report_configuration(
-                revision["configuration"]
+            source_ids, channels, statement_weights, card_filters = (
+                _report_configuration(revision["configuration"])
             )
         except (TypeError, ValueError) as error:
             _close_or_reopen_report(
@@ -502,7 +513,12 @@ def process_report_window(
                 "reason": "invalid-configuration",
                 "errorMessage": str(error),
             }
-        if not source_ids and not statement_weights and not card_filters:
+        if (
+            not source_ids
+            and not channels
+            and not statement_weights
+            and not card_filters
+        ):
             _close_or_reopen_report(
                 conn, request, target_input, configuration_revision, now
             )
@@ -636,6 +652,7 @@ def process_report_window(
             organization_id=organization_id,
             conversation_id=conversation_id,
             source_ids=source_ids,
+            channels=channels,
             card_answer_filters=card_filters,
             vote_version_cutoff=target_vote,
             analysis_input_version_cutoff=target_input,
@@ -773,6 +790,7 @@ def _prepare_exploratory_clustering_input(
     target_vote: int,
     source_ids: tuple[str, ...],
     statement_weights: list[StatementWeight],
+    channels: tuple[str, ...] = (),
     card_filters: tuple[CardAnswerFilter, ...] = (),
     artifact_root: str,
     now: int,
@@ -783,6 +801,7 @@ def _prepare_exploratory_clustering_input(
         organization_id=organization_id,
         conversation_id=conversation_id,
         source_ids=source_ids,
+        channels=channels,
         card_answer_filters=card_filters,
         vote_version_cutoff=target_vote,
         analysis_input_version_cutoff=target_input,
@@ -958,8 +977,8 @@ def process_exploratory_run(
         )
 
         try:
-            source_ids, statement_weights, card_filters = _report_configuration(
-                run["configuration"]
+            source_ids, channels, statement_weights, card_filters = (
+                _report_configuration(run["configuration"])
             )
         except (TypeError, ValueError, json.JSONDecodeError) as error:
             _fail_exploratory_job(
@@ -991,6 +1010,7 @@ def process_exploratory_run(
                     target_input=target_input,
                     target_vote=target_vote,
                     source_ids=source_ids,
+                    channels=channels,
                     statement_weights=statement_weights,
                     card_filters=card_filters,
                     artifact_root=artifact_root,

@@ -71,6 +71,7 @@
 		{#key JSON.stringify([data.workspace, form, restoration])}
 			<ExploratoryAnalysisForm
 				sources={data.configurationOptions.sources}
+				channels={data.configurationOptions.channels}
 				statements={data.configurationOptions.statements}
 				flowCards={data.configurationOptions.flowCards}
 				initialConfiguration={form?.configuration ?? data.workspace.configuration}
@@ -106,6 +107,11 @@
 										statements: run.statementWeightCount,
 										voteVersion: run.targetVoteVersion
 									})}
+									{#if run.selectedChannelCount > 0}
+										· {m.conversation_admin_explore_channel_count({
+											count: run.selectedChannelCount
+										})}
+									{/if}
 									{#if run.cardAnswerFilterCount > 0}
 										· {m.conversation_admin_report_config_condition_count({
 											count: run.cardAnswerFilterCount

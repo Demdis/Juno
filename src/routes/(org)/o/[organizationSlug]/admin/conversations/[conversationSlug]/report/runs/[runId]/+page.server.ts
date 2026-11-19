@@ -51,28 +51,37 @@ export const load: PageServerLoad = async (event) => {
 	);
 	if (!run) error(404, m.conversation_admin_explore_not_found());
 
-	const [report, canonicalReport, sourceRows, statementRows, flowCards] = await Promise.all([
-		run.resultId
-			? loadUnpersonalizedPublicReportForResult(
-					event.platform!.env,
-					organization.id,
-					conversation.id,
-					run.resultId
-				)
-			: Promise.resolve(null),
-		loadPublishedUnpersonalizedPublicReport(event.platform!.env, organization.id, conversation.id),
-		conversationPermissions.canEditReport ? sources.list(organization.id) : Promise.resolve([]),
-		conversationPermissions.canEditReport
-			? repository.listStatements(organization.id, conversation.id)
-			: Promise.resolve([]),
-		conversationPermissions.canEditReport
-			? repository.listReportFilterFlowCards(organization.id, conversation.id)
-			: Promise.resolve([])
-	]);
+	const [report, canonicalReport, sourceRows, statementRows, flowCards, channels] =
+		await Promise.all([
+			run.resultId
+				? loadUnpersonalizedPublicReportForResult(
+						event.platform!.env,
+						organization.id,
+						conversation.id,
+						run.resultId
+					)
+				: Promise.resolve(null),
+			loadPublishedUnpersonalizedPublicReport(
+				event.platform!.env,
+				organization.id,
+				conversation.id
+			),
+			conversationPermissions.canEditReport ? sources.list(organization.id) : Promise.resolve([]),
+			conversationPermissions.canEditReport
+				? repository.listStatements(organization.id, conversation.id)
+				: Promise.resolve([]),
+			conversationPermissions.canEditReport
+				? repository.listReportFilterFlowCards(organization.id, conversation.id)
+				: Promise.resolve([]),
+			conversationPermissions.canEditReport
+				? repository.listReportFilterChannels(organization.id, conversation.id)
+				: Promise.resolve([])
+		]);
 
 	const configurationOptions = conversationPermissions.canEditReport
 		? {
 				sources: sourceRows.map(({ id, name, status }) => ({ id, name, status })),
+				channels,
 				statements: statementRows
 					.filter(({ status }) => status === 'published')
 					.map(({ id, number, body }) => ({ id, number, body })),
@@ -86,7 +95,7 @@ export const load: PageServerLoad = async (event) => {
 					event.url.search
 						? workspaceForm(event.url.searchParams)
 						: frozenWorkspaceForm(run.configuration),
-					{ sources: sourceRows, statements: statementRows, flowCards }
+					{ sources: sourceRows, channels, statements: statementRows, flowCards }
 				)
 			: null;
 	} catch {
@@ -119,6 +128,7 @@ export const load: PageServerLoad = async (event) => {
 		run: {
 			id: run.id,
 			selectedSourceCount: run.configuration.sourceIds?.length ?? 0,
+			selectedChannelCount: run.configuration.channels?.length ?? 0,
 			statementWeightCount: run.configuration.statementWeights?.length ?? 0,
 			cardAnswerFilterCount: run.configuration.cardAnswerFilters?.length ?? 0,
 			configuration: conversationPermissions.canEditReport ? run.configuration : null,

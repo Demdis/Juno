@@ -21,6 +21,7 @@ const serializeRun = (run: ExploratoryAnalysisRun) => ({
 	id: run.id,
 	status: run.status,
 	selectedSourceCount: run.configuration.sourceIds?.length ?? 0,
+	selectedChannelCount: run.configuration.channels?.length ?? 0,
 	statementWeightCount: run.configuration.statementWeights?.length ?? 0,
 	cardAnswerFilterCount: run.configuration.cardAnswerFilters?.length ?? 0,
 	targetInputVersion: run.targetInputVersion,
@@ -51,15 +52,23 @@ export const load: PageServerLoad = async (event) => {
 		await resolveContext(event);
 	const parent = await event.parent();
 	const canEdit = parent.conversationPermissions.canEditReport;
-	const [runs, sourceRows, statementRows, flowCards] = await Promise.all([
+	const [runs, sourceRows, statementRows, flowCards, channels] = await Promise.all([
 		exploratoryAnalyses.listRuns(organization.id, conversation.id),
 		canEdit ? sources.list(organization.id) : Promise.resolve([]),
 		canEdit ? repository.listStatements(organization.id, conversation.id) : Promise.resolve([]),
 		canEdit
 			? repository.listReportFilterFlowCards(organization.id, conversation.id)
+			: Promise.resolve([]),
+		canEdit
+			? repository.listReportFilterChannels(organization.id, conversation.id)
 			: Promise.resolve([])
 	]);
-	const configurationOptions = { sources: sourceRows, statements: statementRows, flowCards };
+	const configurationOptions = {
+		sources: sourceRows,
+		channels,
+		statements: statementRows,
+		flowCards
+	};
 	let workspace;
 	try {
 		workspace = validateExploratoryWorkspace(
@@ -76,6 +85,7 @@ export const load: PageServerLoad = async (event) => {
 		configurationOptions: canEdit
 			? {
 					sources: sourceRows.map(({ id, name, status }) => ({ id, name, status })),
+					channels,
 					statements: statementRows
 						.filter(({ status }) => status === 'published')
 						.map(({ id, number, body }) => ({ id, number, body })),

@@ -36,6 +36,7 @@ import {
 	conversationAnalysisPublications,
 	conversationCardSubmissions,
 	conversationFlowCards,
+	conversationParticipantAttributions,
 	metadataAnswers,
 	conversationSurfaceContent,
 	conversations,
@@ -60,7 +61,7 @@ import {
 	createOrganizationEventInsert,
 	createOrganizationEventRecord
 } from '$lib/server/organization-events';
-import { and, asc, count, desc, eq, inArray, isNull, lte, max, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lte, max, sql } from 'drizzle-orm';
 import { union } from 'drizzle-orm/pg-core';
 import { summarizeFlowCardAnswers } from '$lib/conversation-flow/answer-summary';
 import {
@@ -946,6 +947,68 @@ export const createOrganizationsRepository = (
 					]
 				: [];
 		});
+	},
+
+	/**
+	 * Distribution channels recorded on this conversation's participant provenance (first-touch
+	 * attribution, card submissions, and participant statements), each with the sources it was
+	 * recorded under. Channels are free text, so the recorded values are the only options a report
+	 * or exploratory analysis can meaningfully filter by.
+	 */
+	async listReportFilterChannels(organizationId: string, conversationId: string) {
+		await authorization.requireConversationPermission(organizationId, conversationId, {
+			report: ['edit']
+		});
+		const rows = await union(
+			organizationDatabase
+				.select({
+					channel: conversationParticipantAttributions.channel,
+					sourceId: conversationParticipantAttributions.sourceId
+				})
+				.from(conversationParticipantAttributions)
+				.where(
+					and(
+						eq(conversationParticipantAttributions.organizationId, organizationId),
+						eq(conversationParticipantAttributions.conversationId, conversationId),
+						isNotNull(conversationParticipantAttributions.channel)
+					)
+				),
+			organizationDatabase
+				.select({
+					channel: conversationCardSubmissions.channel,
+					sourceId: conversationCardSubmissions.sourceId
+				})
+				.from(conversationCardSubmissions)
+				.where(
+					and(
+						eq(conversationCardSubmissions.organizationId, organizationId),
+						eq(conversationCardSubmissions.conversationId, conversationId),
+						isNotNull(conversationCardSubmissions.channel)
+					)
+				),
+			organizationDatabase
+				.select({ channel: statements.channel, sourceId: statements.sourceId })
+				.from(statements)
+				.where(
+					and(
+						eq(statements.organizationId, organizationId),
+						eq(statements.conversationId, conversationId),
+						isNotNull(statements.participantId),
+						isNotNull(statements.channel)
+					)
+				)
+		);
+		const sourceIdsByChannel = new Map<string, Set<string>>();
+		for (const { channel, sourceId } of rows) {
+			if (!channel) continue;
+			const sourceIds = sourceIdsByChannel.get(channel) ?? new Set<string>();
+			if (sourceId) sourceIds.add(sourceId);
+			sourceIdsByChannel.set(channel, sourceIds);
+		}
+		return Array.from(sourceIdsByChannel, ([channel, sourceIds]) => ({
+			channel,
+			sourceIds: [...sourceIds].sort()
+		})).sort((left, right) => left.channel.localeCompare(right.channel));
 	},
 
 	/**

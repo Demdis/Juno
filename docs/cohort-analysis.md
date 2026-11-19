@@ -135,6 +135,11 @@ another filter-schema version if demonstrated use cases justify their complexity
   resolved, the run includes all effective votes from selected participants, including votes with a
   different source or no source. Voting on a statement authored through a selected source does not by
   itself select that voter.
+- **Channel touch** (`channels`) uses the same three provenance paths and the channel snapshotted on
+  each record. With sources also selected, the selected source and selected channel must be on the
+  same record, so "source A via channel X" never matches a participant who arrived through source A
+  on another channel and channel X under another source. Channels are free text; the builder offers
+  only channels recorded in the conversation.
 - Historical source evidence remains evidence even if the source is later disabled, a statement is
   moderated, or the corresponding vote is invalidated. Invalidated votes remain excluded from the
   clustering matrix.

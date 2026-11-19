@@ -28,6 +28,13 @@ describe('conversation report configuration', () => {
 		);
 	});
 
+	it('canonicalizes channels and omits an empty channel list', () => {
+		expect(
+			normalizeConversationReportConfiguration({ channels: ['qr', 'live demo', 'qr'] })
+		).toEqual({ channels: ['live demo', 'qr'] });
+		expect(normalizeConversationReportConfiguration({ channels: [] })).toEqual({});
+	});
+
 	it('hashes equivalent normalized configurations identically', async () => {
 		const left = {
 			sourceIds: ['source-b', 'source-a', 'source-a'],
@@ -67,6 +74,9 @@ describe('conversation report configuration', () => {
 	it.each([
 		{ unknown: true },
 		{ sourceIds: [''] },
+		{ channels: [''] },
+		{ channels: [' live demo'] },
+		{ channels: ['x'.repeat(201)] },
 		{ statementWeights: [{ statementId: '', weight: 2 }] },
 		{ statementWeights: [{ statementId: 'statement-1', weight: 0 }] },
 		{ statementWeights: [{ statementId: 'statement-1', weight: 11 }] },

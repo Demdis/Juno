@@ -17,14 +17,17 @@
 	import { workspaceHref } from './analysis-workspace';
 
 	type SourceOption = { id: string; name: string; status: string };
+	type ChannelOption = { channel: string; sourceIds: string[] };
 	type Configuration = {
 		sourceIds?: string[];
+		channels?: string[];
 		statementWeights?: { statementId: string; weight: number }[];
 		cardAnswerFilters?: { flowCardId: string; values?: string[]; includeOther?: boolean }[];
 	};
 
 	let {
 		sources,
+		channels = [],
 		statements,
 		flowCards = [],
 		initialConfiguration = {},
@@ -34,6 +37,7 @@
 		compact = false
 	}: {
 		sources: SourceOption[];
+		channels?: ChannelOption[];
 		statements: StatementOption[];
 		flowCards?: FilterableFlowCard[];
 		initialConfiguration?: Configuration;
@@ -47,6 +51,10 @@
 	const debouncedSourceSearch = new Debounced(() => sourceSearch, 250);
 	let selectedSourceIds = $state<string[]>(
 		untrack(() => [...(initialConfiguration.sourceIds ?? [])])
+	);
+
+	let selectedChannels = $state<string[]>(
+		untrack(() => [...(initialConfiguration.channels ?? [])])
 	);
 
 	let selectedOutputCardIds = $state<string[]>(untrack(() => [...initialOutputCardIds]));
@@ -143,6 +151,18 @@
 			})
 			.slice(0, 12)
 	]);
+
+	const sourceNames = $derived(new Map(sources.map((source) => [source.id, source.name])));
+	// With sources selected, only channels recorded under them can match, so offer those (and keep
+	// anything already selected visible so it can be cleared).
+	const visibleChannels = $derived(
+		channels.filter(
+			(option) =>
+				selectedSourceIds.length === 0 ||
+				selectedChannels.includes(option.channel) ||
+				option.sourceIds.some((id) => selectedSourceIds.includes(id))
+		)
+	);
 </script>
 
 <Card.Root>
@@ -178,6 +198,9 @@
 
 			{#each selectedSourceIds as sourceId (sourceId)}
 				<input type="hidden" name="sourceId" value={sourceId} />
+			{/each}
+			{#each selectedChannels as channel (channel)}
+				<input type="hidden" name="channel" value={channel} />
 			{/each}
 			<div class="grid gap-5 lg:grid-cols-2">
 				<fieldset class="space-y-3">
@@ -222,6 +245,52 @@
 				</fieldset>
 				<fieldset class="space-y-3 lg:col-start-1">
 					<div>
+						<legend class="font-medium">{m.conversation_admin_explore_channels_title()}</legend>
+						<p class="text-sm text-muted-foreground">
+							{selectedChannels.length === 0
+								? m.conversation_admin_explore_channels_hint()
+								: selectedSourceIds.length === 0
+									? m.conversation_admin_explore_channels_selected_hint({
+											count: selectedChannels.length
+										})
+									: m.conversation_admin_explore_channels_selected_with_sources_hint({
+											count: selectedChannels.length
+										})}
+						</p>
+					</div>
+					{#if visibleChannels.length > 0}
+						<div class="grid max-h-48 gap-2 overflow-y-auto rounded-md border p-2 sm:grid-cols-2">
+							{#each visibleChannels as option (option.channel)}
+								{@const optionSources = option.sourceIds
+									.map((id) => sourceNames.get(id))
+									.filter((name) => name !== undefined)}
+								<label
+									class="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/5 hover:bg-muted"
+								>
+									<input type="checkbox" value={option.channel} bind:group={selectedChannels} />
+									<span class="min-w-0">
+										<span class="block truncate">{option.channel}</span>
+										{#if optionSources.length > 0}
+											<span class="block truncate text-xs text-muted-foreground"
+												>{optionSources.join(', ')}</span
+											>
+										{/if}
+									</span>
+								</label>
+							{/each}
+						</div>
+					{:else}
+						<p
+							class="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground"
+						>
+							{channels.length === 0
+								? m.conversation_admin_explore_channels_empty()
+								: m.conversation_admin_explore_channels_none_for_sources()}
+						</p>
+					{/if}
+				</fieldset>
+				<fieldset class="space-y-3 lg:col-start-1">
+					<div>
 						<legend class="font-medium"
 							>{m.conversation_admin_report_config_conditions_title()}</legend
 						>
@@ -236,7 +305,7 @@
 					/>
 				</fieldset>
 
-				<fieldset class="space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+				<fieldset class="space-y-3 lg:col-start-2 lg:row-span-3 lg:row-start-1">
 					<div>
 						<legend class="font-medium">{m.conversation_admin_explore_weights_title()}</legend>
 						<p class="text-sm text-muted-foreground">

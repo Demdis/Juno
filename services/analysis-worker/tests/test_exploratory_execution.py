@@ -135,6 +135,7 @@ def test_exploratory_process_claims_run_and_uses_frozen_configuration(
             "organization_id": "org-1",
             "conversation_id": "conversation-1",
             "source_ids": ("source-a", "source-b"),
+            "channels": (),
             "card_answer_filters": (
                 CardAnswerFilter("card-gender", frozenset({"male"})),
                 CardAnswerFilter(

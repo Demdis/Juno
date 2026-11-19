@@ -501,3 +501,103 @@ def test_db_loader_combines_sources_and_card_answers() -> None:
     assert "metadata_answer" in participant_query.lower()
     assert participant_query.count("%s") == len(participant_params)
     assert len(conn.calls) == 4
+
+
+def test_channel_selection_requires_source_and_channel_on_the_same_evidence_row() -> None:
+    participants = [Participant(p) for p in ("live", "mixed", "other-source", "direct")]
+    evidence = [
+        # Selected source through the selected channel: included.
+        SourceEvidence("live", "source-a", "participant-attribution", "live demo"),
+        # Selected source and selected channel only on different rows: excluded.
+        SourceEvidence("mixed", "source-a", "participant-attribution", "instagram"),
+        SourceEvidence("mixed", "source-b", "card-submission", "live demo"),
+        # Selected channel under another source: excluded when a source is selected.
+        SourceEvidence("other-source", "source-b", "participant-attribution", "live demo"),
+        # Selected channel without any source.
+        SourceEvidence("direct", None, "participant-attribution", "live demo"),
+    ]
+    votes = [vote(f"v-{p.participant_id}", p.participant_id, "s", version=1) for p in participants]
+
+    def selected(**filters: Any) -> tuple[str, ...]:
+        return build_snapshot(
+            participants=participants,
+            source_evidence=evidence,
+            votes=votes,
+            vote_version_cutoff=1,
+            analysis_input_version_cutoff=1,
+            **filters,
+        ).participant_ids
+
+    assert selected(source_ids=["source-a"], channels=["live demo"]) == ("live",)
+    assert selected(channels=["live demo"]) == ("direct", "live", "mixed", "other-source")
+    assert selected(source_ids=["source-a"]) == ("live", "mixed")
+
+
+def test_db_loader_filters_channels_per_evidence_row_with_matching_parameters() -> None:
+    conn = FakeConnection(
+        [
+            [{"participant_id": "p", "merged_into_id": None}],
+            [
+                {
+                    "participant_id": "p",
+                    "source_id": "source-1",
+                    "channel": "live demo",
+                    "kind": "participant-attribution",
+                }
+            ],
+            [],
+            [],
+        ]
+    )
+
+    snapshot = load_snapshot(
+        conn,
+        organization_id="org",
+        conversation_id="conversation",
+        source_ids=["source-1"],
+        channels=["live demo"],
+        card_answer_filters=[CardAnswerFilter("card-1", frozenset({"x"}))],
+        vote_version_cutoff=1,
+        analysis_input_version_cutoff=1,
+    )
+
+    assert snapshot.participant_ids == ()  # no card answer matched
+    for query, params in conn.calls:
+        assert query.count("%s") == len(params)
+    participant_query = conn.calls[0][0].lower()
+    evidence_query = conn.calls[1][0].lower()
+    for alias in ("a", "cs", "s"):
+        assert f"{alias}.source_id = any(%s) and {alias}.channel = any(%s)" in evidence_query
+        assert f"{alias}.channel = any(%s)" in participant_query
+    assert conn.calls[1][1].count(["live demo"]) == 3
+
+
+def test_db_loader_selects_channel_without_sources() -> None:
+    conn = FakeConnection(
+        [
+            [{"participant_id": "p", "merged_into_id": None}],
+            [
+                {
+                    "participant_id": "p",
+                    "source_id": None,
+                    "channel": "qr",
+                    "kind": "participant-attribution",
+                }
+            ],
+            [],
+        ]
+    )
+
+    snapshot = load_snapshot(
+        conn,
+        organization_id="org",
+        conversation_id="conversation",
+        channels=["qr"],
+        vote_version_cutoff=1,
+        analysis_input_version_cutoff=1,
+    )
+
+    assert snapshot.participant_ids == ("p",)
+    for query, params in conn.calls:
+        assert query.count("%s") == len(params)
+    assert "source_id = any" not in conn.calls[1][0]

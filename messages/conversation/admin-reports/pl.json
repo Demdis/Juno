@@ -92,6 +92,28 @@
 	"conversation_admin_explore_participants_title": "Źródła uczestników",
 	"conversation_admin_explore_participants_hint": "Wybrano: {count} · uczestnik jest uwzględniany wraz ze wszystkimi danymi po kontakcie z dowolnym wybranym źródłem",
 	"conversation_admin_explore_source_search_hint": "Wyszukaj i dodaj źródło uczestników.",
+	"conversation_admin_explore_channels_title": "Kanały",
+	"conversation_admin_explore_channels_hint": "Pozostaw wszystkie kanały niezaznaczone, aby uwzględnić każdy kanał.",
+	"conversation_admin_explore_channels_selected_hint": "Wybrano: {count} · uczestnik jest uwzględniany w całości po wejściu przez dowolny wybrany kanał",
+	"conversation_admin_explore_channels_selected_with_sources_hint": "Wybrano: {count} · uczestnik jest uwzględniany w całości po wejściu przez wybrany kanał wybranego źródła",
+	"conversation_admin_explore_channels_empty": "W tej rozmowie nie zarejestrowano jeszcze żadnych kanałów.",
+	"conversation_admin_explore_channels_none_for_sources": "Wybrane źródła nie mają zarejestrowanych kanałów.",
+	"conversation_admin_explore_channel_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} kanał",
+				"countPlural=few": "{countText} kanały",
+				"countPlural=many": "{countText} kanałów",
+				"countPlural=*": "{countText} kanału"
+			}
+		}
+	],
 	"conversation_admin_explore_weights_title": "Wpływ stwierdzeń",
 	"conversation_admin_explore_run_action": "Uruchom analizę",
 	"conversation_admin_explore_rerun_action": "Uruchom ten wariant",

@@ -92,6 +92,26 @@
 	"conversation_admin_explore_participants_title": "Participant sources",
 	"conversation_admin_explore_participants_hint": "{count} selected · a participant is included whole after touching any selected source",
 	"conversation_admin_explore_source_search_hint": "Search to add a participant source.",
+	"conversation_admin_explore_channels_title": "Channels",
+	"conversation_admin_explore_channels_hint": "Leave all channels unchecked to include every channel.",
+	"conversation_admin_explore_channels_selected_hint": "{count} selected · a participant is included whole after arriving through any selected channel",
+	"conversation_admin_explore_channels_selected_with_sources_hint": "{count} selected · a participant is included whole after arriving through a selected channel of a selected source",
+	"conversation_admin_explore_channels_empty": "No channels recorded in this conversation yet.",
+	"conversation_admin_explore_channels_none_for_sources": "The selected sources have no recorded channels.",
+	"conversation_admin_explore_channel_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} channel",
+				"countPlural=*": "{countText} channels"
+			}
+		}
+	],
 	"conversation_admin_explore_weights_title": "Statement influence",
 	"conversation_admin_explore_run_action": "Run analysis",
 	"conversation_admin_explore_rerun_action": "Run this variation",

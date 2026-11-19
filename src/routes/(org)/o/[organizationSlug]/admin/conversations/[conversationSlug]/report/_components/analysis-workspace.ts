@@ -7,6 +7,7 @@ export const workspaceParameters = (form: FormData): URLSearchParams => {
 		if (
 			typeof value === 'string' &&
 			(key === 'sourceId' ||
+				key === 'channel' ||
 				key === 'outputCardId' ||
 				key.startsWith('weight:') ||
 				key.startsWith('cardAnswer:') ||
@@ -27,6 +28,7 @@ export const workspaceForm = (parameters: URLSearchParams): FormData => {
 		if (key === 'workspace' && value === '1') continue;
 		if (!(
 			key === 'sourceId' ||
+			key === 'channel' ||
 			key === 'outputCardId' ||
 			key.startsWith('weight:') ||
 			key.startsWith('cardAnswer:') ||
@@ -48,6 +50,7 @@ export const workspaceHref = (path: string, form: FormData): string => {
 export const frozenWorkspaceForm = (
 	configuration: {
 		sourceIds?: string[];
+		channels?: string[];
 		statementWeights?: { statementId: string; weight: number }[];
 		cardAnswerFilters?: { flowCardId: string; values?: string[]; includeOther?: boolean }[];
 	},
@@ -55,6 +58,7 @@ export const frozenWorkspaceForm = (
 ): FormData => {
 	const form = new FormData();
 	for (const id of configuration.sourceIds ?? []) form.append('sourceId', id);
+	for (const channel of configuration.channels ?? []) form.append('channel', channel);
 	for (const { statementId, weight } of configuration.statementWeights ?? []) {
 		form.append(`weight:${statementId}`, String(weight));
 	}

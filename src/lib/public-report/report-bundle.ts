@@ -19,6 +19,7 @@ export const REPORT_BUNDLE_SCHEMA_VERSION = 1 as const;
 
 export type AnalysisConfiguration = {
 	sourceIds?: string[];
+	channels?: string[];
 	statementWeights?: { statementId: string; weight: number }[];
 	cardAnswerFilters?: { flowCardId: string; values?: string[]; includeOther?: boolean }[];
 };
@@ -31,6 +32,7 @@ export type AnalysisConfigurationOptions = {
 
 export type DescribedAnalysisConfiguration = {
 	sources: { id: string; name: string | null }[];
+	channels: string[];
 	cardAnswerConditions: {
 		flowCardId: string;
 		cardNumber: number | null;
@@ -62,6 +64,7 @@ export function describeAnalysisConfiguration(
 			id,
 			name: sources.get(id)?.name ?? null
 		})),
+		channels: configuration.channels ?? [],
 		cardAnswerConditions: (configuration.cardAnswerFilters ?? []).map((filter) => {
 			const card = cards.get(filter.flowCardId);
 			const labels = new Map(card?.values.map((value) => [value.value, value.label]));
@@ -176,6 +179,14 @@ function configurationLines(configuration: ReportBundleConfiguration): string[] 
 			: '  Sources: all participants'
 	);
 	for (const source of described.sources) lines.push(`    - ${source.name ?? source.id}`);
+	if (described.channels.length > 0) {
+		lines.push(
+			described.sources.length > 0
+				? '  Channels (through any of, under a selected source):'
+				: '  Channels (participants who arrived through any of):'
+		);
+		for (const channel of described.channels) lines.push(`    - ${channel}`);
+	}
 	if (described.cardAnswerConditions.length === 0) {
 		lines.push('  Answer conditions: none');
 	} else {
