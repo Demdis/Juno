@@ -321,7 +321,10 @@
 			</div>
 
 			<fieldset class="space-y-2">
-				<legend class="font-medium">{m.conversation_analysis_workspace_output_title()}</legend>
+				<!-- Full width: a shrink-wrapped legend wraps over its hint in feedback screenshots. -->
+				<legend class="w-full font-medium"
+					>{m.conversation_analysis_workspace_output_title()}</legend
+				>
 				<p class="text-sm text-muted-foreground">
 					{m.conversation_analysis_workspace_output_hint()}
 				</p>
