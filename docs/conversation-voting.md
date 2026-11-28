@@ -299,7 +299,7 @@ component-oriented development.
 
 ## Database model
 
-The current organization D1 baseline includes `initial_vote_target`, nullable statement positions,
+The current organization database baseline includes `initial_vote_target`, nullable statement positions,
 `conversation_flow_card`, and `conversation_card_submission`. Statements remain the source of
 voting-card content; a second scheduling wrapper is not required.
 
@@ -370,7 +370,7 @@ Required uniqueness:
 (organization_id, conversation_id, participant_id, subject_type, subject_id)
 ```
 
-The service validates the polymorphic subject reference. The timestamp index supports initial D1
+The service validates the polymorphic subject reference. The timestamp index supports initial
 spam/rate checks across all card kinds. A repeated ID with the same fingerprint is a replay; reuse
 with different content is an idempotency conflict.
 
@@ -391,7 +391,7 @@ answered_at
 The server validates answer kind, requiredness, enabled option membership, duplicate and maximum
 selections, trimmed text length, email format, and consent against the exact current flow-card
 configuration before writing either record. The generic submission receipt and metadata answer are
-written in one D1 batch. SQLite additionally enforces kind, tenancy, foreign keys, per-participant
+written in one transaction. PostgreSQL additionally enforces kind, tenancy, foreign keys, per-participant
 card uniqueness, per-submission uniqueness, and valid JSON.
 
 Submitted email values are stored directly in the email answer JSON, like the other participant

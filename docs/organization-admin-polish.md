@@ -453,8 +453,8 @@ currently entered on the form.
 
 ## Implementation constraints
 
-- Authorize in the existing request-bound organization repository. Do not query organization D1
-  from the route.
+- Authorize in the existing request-bound organization repository. Do not query the organization
+  database from the route.
 - Do not accept organization IDs or participant counts from the browser.
 - Durable moderation still appends a typed organization event in the same logical write.
 - No `$effect` for derived preview, chart metric, or list filtering. Use `$derived`, bindings, and

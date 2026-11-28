@@ -58,7 +58,7 @@
   queries in routes.
 - Organization conversation administration must use the request-bound organization repository from
   `createRequestOrganizationsRepository(event)` or `createRequestOrganizationsContext(event)`.
-  Do not query organization D1 directly from admin routes, bypass repository permission checks, or
+  Do not query the organization database directly from admin routes, bypass repository permission checks, or
   reuse the platform-admin repository for tenant administration.
 - Keep organization-admin, participant, and platform-admin repository boundaries separate. Every
   organization-owned query and mutation must remain scoped to the trusted organization and, where

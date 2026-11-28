@@ -130,8 +130,8 @@ without first exposing it to participants. Reopening a closed conversation resum
 Archived remains terminal and is outside the initial lifecycle controls.
 
 Every transition requires `conversation:publish`, uses the current status and `updated_at` as an
-optimistic concurrency guard, and appends a permanent typed organization event in the same atomic D1
-batch as the status update. A stale or invalid transition changes neither the conversation nor its
+optimistic concurrency guard, and appends a permanent typed organization event in the same
+transaction as the status update. A stale or invalid transition changes neither the conversation nor its
 event history. Readiness validation will be added separately; the initial staging lifecycle controls
 do not block opening on content or access-policy completeness.
 

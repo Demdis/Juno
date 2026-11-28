@@ -44,9 +44,9 @@ separate algorithm and privacy design.
 - Saving a draft uses the server-frozen definition associated with the run, not potentially changed
   browser state.
 - A manual or automatic refresh creates a new run. It never overwrites an existing artifact.
-- The browser submits a versioned declarative filter, never SQL, R2 keys, trusted organization IDs, or
+- The browser submits a versioned declarative filter, never SQL, artifact keys, trusted organization IDs, or
   an authoritative participant set.
-- Python receives only the minimum pseudonymous clustering input and cannot read D1 or activate a
+- Python receives only the minimum pseudonymous clustering input and cannot read organization Postgres or activate a
   result.
 - Juno validates worker output before making it visible.
 - Minimum cohort and cluster sizes are enforced before results are returned, not only in the UI.
@@ -61,7 +61,7 @@ separate algorithm and privacy design.
 4. Juno validates the draft and returns privacy-safe estimated participant, vote, and statement
    counts.
 5. The administrator selects supported options, initially automatic or a fixed cluster count.
-6. **Run analysis** creates a durable draft definition and pending run in one D1 operation.
+6. **Run analysis** creates a durable draft definition and pending run in one organization Postgres operation.
 7. Juno triggers Hatchet immediately after commit. A reconciler repairs failed dispatch.
 8. The run page displays queued, running, insufficient-data, failed, cancelled, or completed state.
 9. A completed result can be inspected, rerun, deleted when eligible, or saved with a name.
@@ -391,8 +391,8 @@ Creating a run follows this sequence:
 
 1. Authorize and validate the request.
 2. Freeze the definition revision and create the pending run plus private organization event in one
-   D1 batch.
-3. Commit D1 before contacting Hatchet.
+   transaction.
+3. Commit organization Postgres before contacting Hatchet.
 4. Trigger Hatchet immediately with the run ID as idempotency key.
 5. Mark it dispatched with compare-and-set semantics.
 6. Leave it pending on trigger failure so reconciliation can retry.
@@ -428,7 +428,7 @@ Juno needs authenticated internal operations for:
 
 - claim and lease renewal;
 - exact snapshot export;
-- short-lived access to exact R2 keys;
+- short-lived access to exact artifact keys;
 - artifact registration and checksum verification;
 - result validation;
 - bounded projection staging;
@@ -441,8 +441,8 @@ reconciliation, and operators.
 
 ### Progress and UI status
 
-Hatchet owns detailed task history. D1 stores product-visible run state, safe error details, timestamps,
-and coarse progress phase. The admin UI reads D1 through request-bound repositories; it does not call
+Hatchet owns detailed task history. organization Postgres stores product-visible run state, safe error details, timestamps,
+and coarse progress phase. The admin UI reads organization Postgres through request-bound repositories; it does not call
 Hatchet directly.
 
 Remote queries may refresh status while the run page is open. Initial page state is server-loaded and
@@ -514,7 +514,7 @@ with strict input schemas and independent repository authorization.
 
 ## Repository boundaries
 
-Create a request-bound cohort-analysis repository rather than adding raw D1 access to routes or the
+Create a request-bound cohort-analysis repository rather than adding raw organization Postgres access to routes or the
 canonical participant-result repository. Its user-facing operations include:
 
 ```text
@@ -554,7 +554,7 @@ Cleanup is asynchronous and idempotent:
 
 1. claim an eligible run with a cleanup lease;
 2. recheck that it is not active, latest, pinned, or required for rollback;
-3. delete R2 artifacts;
+3. delete stored artifacts;
 4. remove result projections in bounded batches;
 5. remove or tombstone result, attempt, and artifact metadata; and
 6. record completion.
@@ -568,7 +568,7 @@ and stored size and supports confirmed individual or bulk cleanup.
 
 - Finalize filter v1, run-purpose shapes, hashes, privacy thresholds, retention defaults, and overlap
   policy.
-- Update `analysis.schema.ts` design and R2 manifests before implementing either worker.
+- Update `analysis.schema.ts` design and artifact manifests before implementing either worker.
 - Add shared TypeScript/Python contract fixtures.
 
 ### Phase 1 — provenance prerequisites
@@ -592,7 +592,7 @@ cannot ship before these data paths are authoritative.
 
 ### Phase 3 — orchestration vertical slice
 
-- Provision R2, Hatchet Lite/PostgreSQL, environment bindings, and separate credentials.
+- Provision Hatchet Lite/PostgreSQL, environment bindings, and separate credentials.
 - Implement dispatch, reconciliation, internal service authentication, claim leases, fencing,
   heartbeat, and a fixture/no-op workflow.
 - Verify retries, duplicate delivery, stale attempts, and terminal callback repair.
@@ -649,11 +649,11 @@ cannot ship before these data paths are authoritative.
 
 ### Workflow and failure handling
 
-- Dispatch failure remains recoverable from D1.
+- Dispatch failure remains recoverable from organization Postgres.
 - Expired or cancelled fencing capabilities cannot stage or activate.
 - Worker death and retry cannot expose partial projections.
 - Checksum, identity, cardinality, finite-number, and privacy validation failures reject results.
-- Cleanup safely retries partial D1/R2 failures.
+- Cleanup safely retries partial database/artifact failures.
 - Automatic refresh creates at most one run per due slot.
 
 ### ACL and privacy

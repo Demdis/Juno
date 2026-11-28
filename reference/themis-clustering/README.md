@@ -18,5 +18,5 @@ Scheduling and persistence were not copied from Themis. Juno replaces those piec
 The worker also emits Juno selection ranks on top of the Themis coefficients. Regression tests
 against representative Themis fixtures are still outstanding.
 
-Orchestration is in [`ARCHITECTURE.md`](../../ARCHITECTURE.md#14-clustering-pipeline). Tables and
+Orchestration is in [`ARCHITECTURE.md`](../../ARCHITECTURE.md#8-analysis-and-clustering). Tables and
 document shapes are in [`docs/analysis-clustering.md`](../../docs/analysis-clustering.md).

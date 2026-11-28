@@ -1,186 +1,122 @@
-# Juno Platform Architecture
+# Juno Architecture
 
-**Status:** Draft
-**Last updated:** 2026-08-20
-**Scope:** Initial architecture for the Themis 3.0 reimplementation
+Juno is a multitenant participant voting and deliberation platform. Organizations create
+conversations, distribute them publicly or privately, collect participant votes and metadata, and
+publish reports describing agreement, disagreement, and participant clusters.
 
-> **Superseded hosting plan:** this draft describes an original Cloudflare Workers/D1/R2 target.
-> Juno now runs on SvelteKit's Node adapter with PostgreSQL and S3-compatible (or local) asset
-> storage; Cloudflare is not used. Treat Cloudflare-specific sections as historical context.
+This document describes how the system is built today and the rules that keep it correct. Feature
+behavior lives in the documents linked from each section.
 
-## 1. Purpose
-
-Juno is a multitenant participant voting and deliberation platform. Organizations create conversations, distribute them publicly or privately, collect participant votes and metadata, and publish reports describing agreement, disagreement, and participant clusters.
-
-This document defines the proposed hybrid architecture: Cloudflare hosts the web and product-data plane, while a self-hosted Hatchet control plane and Python workers run durable background processing. It covers:
-
-- the SvelteKit web application and API;
-- multitenant organization and access boundaries;
-- relational, object, and cached data;
-- asynchronous vote processing and clustering;
-- reliability, recovery, security, and observability.
-
-It is a planning document, not a final implementation specification. Decisions marked **Validate** must be confirmed through a prototype or load test.
-
-## 2. Goals
-
-- Run the web application and primary product-data infrastructure on Cloudflare while deploying background processing independently.
-- Keep organization data isolated by an explicit tenant boundary.
-- Support anonymous, optionally authenticated, and authentication-required participation.
-- Support public listed, public unlisted, and private conversations.
-- Allow private access through explicit people, verified email domains, organization membership, or imported participant datasets.
-- Keep vote submission fast while clustering runs asynchronously.
-- Make clustering repeatable, versioned, retriable, and observable.
-- Support Python, Rust, or other native clustering implementations without forcing them into the Workers runtime.
-- Make public conversations and reports globally cacheable.
-- Preserve a migration path if D1 or a specific Cloudflare product no longer fits the workload.
-
-## 3. Non-goals
-
-- Selecting the final clustering algorithm.
-- Defining the visual design or complete route inventory.
-- Building a general-purpose data warehouse in the first release.
-- Guaranteeing that all third-party integrations run on Cloudflare. Social OAuth and outbound transactional email may require external providers.
-- Prematurely optimizing for millions of simultaneous participants before realistic load testing.
-
-## 4. Architecture principles
-
-1. **Every resource has a tenant.** Conversations, statements, participant records, votes, datasets, sources, reports, and analysis jobs belong to one organization.
-2. **The control plane is separate from tenant data.** Platform identity and tenant routing must not depend on scanning tenant databases.
-3. **Product and orchestration state have explicit owners.** Organization Postgres is authoritative for product data and publication state; `juno_hatchet` on the same Postgres instance is authoritative for workflow execution state. Caches are disposable projections, and immutable artifacts are reproducible records tied to versioned source data.
-4. **Public and private delivery are separate paths.** Private content never becomes public merely because an object URL or cache key is known.
-5. **Heavy computation is asynchronous.** Request Workers persist votes and analysis requests; Hatchet dispatches work to independently deployed Python workers.
-6. **All asynchronous operations are idempotent.** Hatchet provides at-least-once execution, so every task and publication operation must tolerate retries.
-7. **Analysis is versioned.** Results identify the exact analysis-input and algorithm versions that produced them.
-8. **Start simple behind stable boundaries.** Storage adapters and job contracts must allow later repartitioning without rewriting product logic.
-
-## 5. System context
+## 1. System overview
 
 ```text
-Participant/Admin
-  │ HTTPS
+Participant / admin / embedding site
+  │ HTTPS (reverse proxy)
   ▼
-SvelteKit on Cloudflare Workers ───────▶ Postgres (`juno_control`, `juno_organization`)
-  │                                      votes, request/outbox, published projections
-  │ HTTPS trigger (identifiers + version cutoff only)
+SvelteKit on Node (adapter-node) ──────▶ PostgreSQL: juno_control, juno_organization
+  │        │                              product data, votes, analysis outbox, results
+  │        └──▶ asset storage (local filesystem or S3-compatible bucket)
+  │ trigger: identifiers + version cutoff only
   ▼
-Hatchet Lite API + engine ◀────────────▶ juno_hatchet on the same Postgres instance
+Hatchet Lite ◀──────────────────────────▶ PostgreSQL: juno_hatchet (workflow state)
   │ gRPC task dispatch
   ▼
-Python Hatchet worker (`services/analysis-worker`)
-  └────────────────────────────────────▶ organization Postgres
-                                         load vote cutoff, write artifacts + projections
+Python analysis worker (services/analysis-worker)
+  ├──▶ juno_organization: load vote cutoff, write artifacts, projections, publication
+  └──▶ POST /api/internal/live/published (tells the web app a result was published)
 ```
 
-Hatchet itself never connects to `juno_control` or `juno_organization`. The Python worker does use `ORGANIZATION_DATABASE_URL` so it can load a frozen vote cutoff and persist results without a Juno export API. Workflow payloads contain only organization, conversation, window, and version identifiers.
+| Concern            | Implementation                                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Web application    | SvelteKit (Svelte 5 runes, remote functions) on `@sveltejs/adapter-node`                                        |
+| Relational data    | PostgreSQL via postgres.js and Drizzle ORM; two databases, see §3                                               |
+| Authentication     | Better Auth in the control database; email/password, OAuth/MCP provider                                         |
+| Asset storage      | Local filesystem by default, any S3-compatible bucket when `JUNO_S3_*` is set                                   |
+| Live updates       | In-process topic bus; PostgreSQL `LISTEN/NOTIFY` across instances (§7)                                          |
+| Background work    | Self-hosted Hatchet Lite with a Python worker (§8)                                                              |
+| Outbound email     | Resend (optional in development)                                                                                |
+| AI providers       | Statement moderation (Typesafe), summaries and translation (Google, OpenRouter, Azure Translator); all optional |
+| Interface language | Paraglide message domains; organization content has its own translation model                                   |
+| Observability      | evlog wide events locally and in production, Sentry for errors and traces                                       |
 
-## 6. Platform services
+Local development runs PostgreSQL and Hatchet Lite with Docker Compose and the app with `pnpm dev`;
+see [development.md](./docs/development.md). Release images are built with `./publish`; deployment
+lives outside this repository ([publishing.md](./docs/publishing.md), [deploy.md](./docs/deploy.md)).
 
-| Concern                 | Service                                        | Responsibility                                                                                   |
-| ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Web application         | Workers + Static Assets                        | SvelteKit UI, SSR, API, authentication and authorization                                         |
-| Product relational data | Postgres (`juno_control`, `juno_organization`) | Identity, organizations, conversations, statements, votes, result metadata and publication state |
-| Blob storage            | R2                                             | Organization logos now; imports, attachments, and exports later                                  |
-| HTTP caching            | Cache API/CDN                                  | Public directory, public conversation pages and public reports                                   |
-| Durable orchestration   | Self-hosted Hatchet Lite                       | Workflow scheduling, task dispatch, concurrency, retries, timeouts and operational dashboard     |
-| Orchestration state     | Postgres (`juno_hatchet`)                      | Hatchet-owned workflow and task execution state                                                  |
-| Heavy compute           | Python Hatchet workers                         | Versioned clustering and report processing outside the request runtime                           |
-| Background deployment   | Docker-capable compute platform                | Runs Hatchet Lite, PostgreSQL and independently scalable Python workers                          |
-| Secrets                 | Platform secret stores                         | Separate web, Hatchet and worker credentials; no secrets in workflow payloads                    |
-| Observability           | Workers telemetry + Hatchet UI                 | Request telemetry plus workflow, task and worker execution telemetry                             |
+## 2. Principles
 
-**Decision:** begin with Hatchet Lite on the same Postgres instance as Juno, in a sibling `juno_hatchet` database. Hatchet Lite is appropriate for the initial low-volume deployment. Moving to Hatchet's multi-service Compose or Kubernetes deployment is an operational scaling change, not an application contract change.
+1. **Every resource has a tenant.** Conversations, statements, participants, votes, sources,
+   reports, and analysis jobs belong to exactly one organization.
+2. **The control plane is separate from tenant data.** Identity and tenant routing never depend on
+   scanning tenant data.
+3. **State has one owner.** Organization PostgreSQL is authoritative for product data and
+   publication state; `juno_hatchet` is authoritative only for workflow execution. Caches are
+   disposable.
+4. **The server derives trust.** Organization IDs, participant IDs, permissions, progress and
+   next-state choices are resolved on the server, never accepted from the browser.
+5. **Heavy computation is asynchronous.** Requests persist votes and analysis intent; clustering
+   runs in the Python worker.
+6. **Asynchronous work is idempotent and versioned.** Hatchet delivers at least once; every task and
+   publication tolerates retries, and results record the exact input and algorithm versions.
+7. **History is preserved.** Durable mutations append typed organization events; ledgers stay
+   immutable and deletion is soft where history matters.
 
-## 7. Repository layout
+## 3. Data and tenancy
 
-The proposed target layout is:
+Two PostgreSQL databases with separate Drizzle schemas and migrations:
 
 ```text
-apps/
-  web/                       SvelteKit application and internal analysis API
-services/
-  analysis-worker/           Python package, Hatchet workflows/tasks and Dockerfile
-  hatchet/                   self-hosting configuration and deployment runbook
-packages/
-  contracts/                 versioned input, output and publication schemas
-  data/                      repositories, migrations and tenant routing
-  auth/                      identity and authorization policies
-  observability/             structured logging and tracing helpers
-docs/
-  decisions/                 architecture decision records
+juno_control        (src/lib/server/db/control,       drizzle/control)
+  users, sessions and accounts (Better Auth)
+  organizations, memberships, invitations, roles
+  organization applications, platform feedback, OAuth clients for admin MCP
+
+juno_organization   (src/lib/server/db/organization,  drizzle/organization)
+  conversations, settings, surface content, access rules, embeds
+  statements, translations and moderation
+  participants, metadata answers, sources, attribution, ambassadors
+  votes and invalidations
+  analysis requests, jobs, artifacts, results, publication pointers
+  saved reports and organization events
 ```
 
-The current repository may reach this layout incrementally; directory movement is not required before the worker boundary is implemented. Use `@sveltejs/adapter-cloudflare` with Workers Static Assets. The deprecated `adapter-cloudflare-workers` package must not be used.
+`organization_id` is present on every tenant-owned row and index that needs tenant scoping, even
+though one database holds all tenants. That is defense in depth and keeps a later split possible.
+No request joins control and organization data implicitly: the application resolves trusted
+organization context from the control database first, then runs explicitly scoped organization
+queries.
 
-Hatchet and Python workers deploy separately from the SvelteKit-generated Worker. Web, orchestration and algorithm releases remain independently deployable, with explicit versioned contracts between them.
+Code reaches data only through repositories, never ad hoc queries in routes:
 
-## 8. Multitenancy
+- organization administration: `createRequestOrganizationsRepository(event)` /
+  `createRequestOrganizationsContext(event)`;
+- participant flow: `resolveConversationParticipation(...)` and the participant conversation
+  repository;
+- platform administration: the separate platform-admin repository.
 
-### 8.1 Tenant identity
+These boundaries stay separate. See [access-control.md](./docs/access-control.md),
+[conversation-administration.md](./docs/conversation-administration.md) and
+[conversation-voting.md](./docs/conversation-voting.md).
 
-`organization_id` is the tenant identifier. It is immutable and must be present in:
+## 4. Roles and authorization
 
-- authenticated organization context;
-- every tenant-owned database record;
-- Hatchet workflow and task payloads;
-- R2 object prefixes;
-- cache keys;
-- logs and audit events.
+- **Platform administrator:** manages organizations, applications and platform configuration.
+- **Organization owner/admin and narrower roles:** manage one organization's members,
+  conversations, distribution and reports.
+- **Participant:** no administration permissions.
 
-A user may belong to multiple organizations. The active organization is selected explicitly and is never inferred only from a URL parameter supplied by the client.
+Every load, action, remote function and endpoint authorizes itself; parent layouts provide
+rendering context, not proof of authorization. Each protected request:
 
-### 8.2 Administrative roles
+1. authenticates the session;
+2. resolves the active organization from trusted membership and routing data;
+3. loads the resource and verifies its `organization_id`;
+4. enforces the role or conversation access policy;
+5. records sensitive operations as events.
 
-Platform and organization roles are separate:
+Never authorize from a client-supplied organization ID, asset key or cached response.
 
-- **Platform administrator:** manages organizations, platform configuration, incidents and audited cross-tenant support.
-- **Organization owner/admin:** manages only one organization's members, conversations, datasets, distribution and reports.
-- **Organization analyst/editor:** receives narrower organization-scoped permissions.
-- **Participant:** has no organization administration permissions.
-
-Cross-tenant support actions must require an explicit platform-admin capability and create an audit event.
-
-### 8.3 Data isolation
-
-The logical database architecture is:
-
-```text
-Control-plane D1
-  global users and identities
-  organizations
-  organization memberships and roles
-  organization login domains
-  platform administrators
-  platform audit log
-  aggregate platform metrics
-
-Organization-data D1
-  conversations and settings
-  access rules and explicit allow-lists
-  statements and sources
-  participants and metadata answers
-  votes
-  datasets and distribution links
-  reports
-  analysis job and result metadata
-```
-
-All tenant tables include `organization_id`, even when the physical database contains only one tenant. This provides defense in depth and preserves future repartitioning options.
-
-### 8.4 Initial D1 partition decision
-
-**Decision:** begin with two EU-located databases:
-
-- one control-plane D1 database for global identity, organizations, memberships, platform administration and aggregate platform status;
-- one organization-data D1 database for tenant-owned product data, with `organization_id` on every table and index that requires tenant scoping.
-
-This is deliberately simpler than read replicas, fixed shards, or one database per organization. The repository boundary still separates control-plane and organization data so a large organization can move to a dedicated D1 database later if measured storage or write throughput requires it.
-
-No product request may join control-plane and organization data implicitly. The application resolves trusted organization context first, then executes explicitly tenant-scoped organization-data queries.
-
-## 9. Conversation access model
-
-A conversation has one discovery/access mode:
+## 5. Conversation access
 
 | Mode            | Listed publicly | Link sufficient | Sign-in required |
 | --------------- | --------------- | --------------- | ---------------- |
@@ -188,428 +124,122 @@ A conversation has one discovery/access mode:
 | Public unlisted | No              | Yes             | Configurable     |
 | Private         | No              | No              | Yes              |
 
-Private access is granted when the authenticated identity matches at least one enabled rule:
+Anonymous participants get an opaque signed participant cookie. When an anonymous participant signs
+in, the server performs one explicit merge that preserves vote uniqueness. Conversations can also be
+embedded on approved external domains ([conversation-iframe-voting.md](./docs/conversation-iframe-voting.md)).
 
-- explicitly allowed verified email;
-- verified email under an allowed domain;
-- membership in the owning organization;
-- identity linked to an allowed imported participant record.
-
-Authorization checks use current D1 data and are not served from a separate application cache.
-
-Anonymous participant sessions use opaque signed identifiers. If an anonymous participant later signs in, the server performs an explicit, audited merge that preserves vote uniqueness.
-
-## 10. Relational data
-
-### 10.1 Core entities
-
-The initial logical model includes:
-
-- `users`
-- `identities`
-- `organizations`
-- `organization_memberships`
-- `conversations`
-- `conversation_languages`
-- `conversation_access_rules`
-- `conversation_allowed_people`
-- `conversation_allowed_domains`
-- `participants`
-- `participant_external_ids`
-- `statements`
-- `statement_translations`
-- `votes`
-- `metadata_questions`
-- `metadata_answers`
-- `participant_datasets`
-- `distribution_sources`
-- `reports`
-- `analysis_jobs`
-- `analysis_results`
-- `audit_events`
-
-### 10.2 Vote invariants
-
-- A participant has at most one current vote per statement.
-- Stored semantic values are `agree`, `disagree`, and `skip`; custom labels are presentation only.
-- Every accepted vote records a monotonic conversation vote version.
-- Every mutation that changes effective analysis input—including vote acceptance/invalidation and participant merge resolution—advances a monotonic conversation analysis-input version.
-- Anti-bot-rejected votes are recorded as security events but not counted as accepted votes.
-- Participant and external dataset identifiers are never exposed in public report data.
-
-### 10.3 D1 consistency
-
-Do not enable D1 read replication initially. Juno is primarily an EU-local application, and the additional replica/session complexity is not justified yet.
-
-Keep queries tenant-scoped, indexed, and short because each D1 database executes them serially. Use normal D1 transactions/batches for vote writes, version increments, authorization changes and job claiming. Reconsider replication only if measured user latency requires it.
-
-### 10.4 Analysis domain state
-
-Hatchet's task history does not replace product-domain state. Organization D1 stores:
-
-- one `analysis_request`/outbox row per conversation, including window ID, request revision, target input version, desired algorithm version, eligibility/dispatch state and latest completion;
-- one immutable domain `analysis_job` per conversation/input/algorithm identity, including Hatchet run ID, lease/fencing data, artifact manifests, outcome and product-safe error summary;
-- immutable `analysis_result` metadata and result-scoped compact projections; and
-- one conversation publication row pointing to the active result.
-
-Hatchet attempt details, task dependencies, retry schedules and worker heartbeats remain in Hatchet PostgreSQL and are not copied wholesale into D1. The concrete tables, indexed read paths, R2 wire formats, retention model, and Themis porting differences are defined in [Analysis and clustering persistence](./docs/analysis-clustering.md).
-
-All clustering-relevant mutations advance `conversation.analysis_input_version`. Records needed to reproduce effective input—including invalidations and participant identity resolution—record the version at which they took effect. Snapshot export reads against a fixed input-version cutoff. If export requires pagination, each query uses that cutoff and immutable/versioned rows rather than current mutable state. The input manifest records organization, conversation, input and source-vote versions, schema and algorithm contract versions, row counts, generation time and content checksum.
-
-## 11. R2 object layout
-
-Use shared environment-specific buckets with tenant-prefixed immutable keys:
+## 6. Voting
 
 ```text
-imports/{organizationId}/{datasetId}/{version}/original.xlsx
-imports/{organizationId}/{datasetId}/{version}/normalized.ndjson
-attachments/{organizationId}/{conversationId}/{assetId}/{version}
-analysis/{organizationId}/{conversationId}/{inputVersion}/{algorithmVersion}/input.ndjson
-analysis/{organizationId}/{conversationId}/{inputVersion}/{algorithmVersion}/input-manifest.json
-analysis/{organizationId}/{conversationId}/{inputVersion}/{algorithmVersion}/attempts/{attemptId}/result.json
-analysis/{organizationId}/{conversationId}/{inputVersion}/{algorithmVersion}/attempts/{attemptId}/result-manifest.json
-reports/{organizationId}/{reportId}/{version}/report.pdf
-exports/{organizationId}/{exportId}/{version}/participants.csv
-backups/d1/{databaseId}/{timestamp}.sql
+Participant → remote command
+  → resolve conversation, tenant and participation
+  → validate the submitted card against canonical state
+  → transaction: vote upsert, version bump, analysis request/outbox upsert
+  → after commit: invalidate live topics; trigger Hatchet if this vote opened a window
+  → return the complete next state
 ```
 
-R2 Worker/S3 access is strongly consistent. Public CDN caching can serve stale overwritten objects, so published artifacts use immutable versioned keys. Attempt outputs and manifests are never overwritten. Each attempt manifest records its schema version, byte size and checksum; retries may reuse an existing object only after its checksum and metadata match. D1 publication selects one immutable attempt manifest as the active result.
+Invariants:
 
-Private objects are read through an authenticated Worker. Do not expose a public R2 URL for private imports, reports, participant exports, or analysis snapshots. For analysis, Juno derives object keys from the claimed job and issues short-lived signed access only for those exact keys; Hatchet payloads and worker input cannot choose arbitrary tenant prefixes.
+- A participant has at most one current vote per statement; the unique constraint is the final
+  guard against duplicates.
+- Stored values are `agree`, `disagree` and `skip`; labels are presentation only.
+- Accepted votes are numbered with a monotonic conversation `vote_version`.
+- Every mutation that changes analysis input (votes, invalidations, participant merges) advances
+  `analysis_input_version`.
+- The server, not the client, decides the next card. Initial reads load only the current card.
+- Participant and external identifiers never appear in public reports.
 
-## 12. Caching
+## 7. Live updates and caching
 
-### 12.1 Cache API/CDN
+The web process keeps a topic bus for conversation activity and publication changes. Mutations
+invalidate topics after commit; connected live queries reload canonical state from PostgreSQL. The
+bus carries no domain payloads.
 
-Cache complete public HTTP responses for:
+With one web process the bus is in memory. With several instances, such as during a blue-green
+release, set `JUNO_LIVE_UPDATES=postgres` on every instance: mutations also send a payload-free
+`NOTIFY` and each instance refreshes its local subscribers. See
+[web-instance-overlap.md](./docs/web-instance-overlap.md).
 
-- the public conversation directory;
-- public conversation introductions;
-- public organization profiles;
-- published reports and highlights;
-- immutable public assets.
+Public conversation reads use a short-lived per-process response cache. Assets (logos, covers,
+avatars) are served from versioned URLs so they can be cached indefinitely. Personalized, private
+and draft responses are never shared-cacheable.
 
-Cache keys include language and published content version. Personalized, private, draft, and authorization responses are not shared-cacheable.
-
-Prefer immutable versioned URLs. Where mutable URLs are required, use short TTLs and explicit purge after publication.
-
-### 12.2 Application cache
-
-Do not provision Workers KV initially. D1 owns application data and Cloudflare's Cache API/CDN handles public HTTP caching.
-
-If measurements later identify a cache that the CDN cannot serve effectively, evaluate a serverless Redis provider for that specific access pattern. Redis is not part of the initial architecture and must not become an additional source of truth.
-
-### 12.3 Cache invalidation
-
-Publication follows this order:
-
-1. write and validate the immutable R2 result manifest;
-2. stage and verify result-scoped D1 projections;
-3. atomically commit the active version pointer in D1;
-4. invalidate or advance public cache keys; and
-5. emit a publication audit event.
-
-If invalidation fails, retry it asynchronously. Correctness comes from versioned keys, not perfect purge delivery.
-
-## 13. Vote submission flow
+## 8. Analysis and clustering
 
 ```text
-Participant
-  → SvelteKit vote endpoint
-  → resolve conversation and tenant
-  → authenticate or validate anonymous session
-  → check private access when applicable
-  → anti-bot and idempotency checks
-  → transactional vote upsert, version increments and analysis-request/outbox upsert in organization Postgres
-  → when this vote opens a window, best-effort schedule one Hatchet workflow for its eligible time
-  → return accepted vote and progress without waiting for clustering
+vote commit → conversation_analysis_request (5-second coalescing window)
+  → Hatchet workflow { organizationId, conversationId, windowId, eligibleAt, target versions }
+  → Python worker waits for eligibleAt, re-reads the request row
+  → loads votes with vote_version ≤ target cutoff
+  → runs Themis (sparse filters, PCA, k-means, coefficients, ranks)
+  → writes job, attempt, artifacts, cluster_result_* projections
+  → atomically moves conversation_analysis_publication to the new result
+  → notifies the web app, which invalidates the publication topic
 ```
 
-Organization Postgres stores votes and the domain-level record that analysis is needed. The analysis-request upsert occurs in the same transaction as the accepted vote, so a failed call to Hatchet cannot lose the need for processing. The first vote in an idle period creates a stable window ID and eligibility time. The post-commit call schedules that window in Hatchet; later votes only advance the target versions on the same window. The Python worker also reconciles pending eligible windows if the post-commit trigger was lost.
+- The analysis request is written in the same transaction as the vote, so a failed Hatchet call
+  delays analysis but never loses it. The worker reconciles pending windows whose trigger was lost.
+- Hatchet payloads contain identifiers and version cutoffs, never vote data or secrets. Hatchet has
+  no credentials for product databases; the worker uses `ORGANIZATION_DATABASE_URL`.
+- A job identity is organization + conversation + analysis input version + algorithm version +
+  publication generation. Duplicate deliveries reuse it.
+- Publication is fenced: a result never replaces a newer published input or algorithm generation,
+  and readers select projections through the active-result pointer, so partial writes are never
+  visible.
+- The worker authenticates to `POST /api/internal/live/published` with `ANALYSIS_WORKER_SECRET`.
+
+Tables, version model and inspection queries are in
+[analysis-clustering.md](./docs/analysis-clustering.md); saved reports and filters in
+[conversation-reports.md](./docs/conversation-reports.md) and
+[cohort-analysis.md](./docs/cohort-analysis.md). The original algorithm is preserved in
+`reference/themis-clustering/`.
+
+## 9. Privacy
+
+- Public analysis identifiers are separate from login identities and external participant IDs.
+- Clustering receives only the fields the algorithm needs.
+- Statements are moderated before public display; AI moderation is advisory.
+- Durable administrative changes append typed organization events.
+- Private datasets used for local development stay out of Git and are restored only into local
+  databases ([development.md](./docs/development.md)).
+
+## 10. Reliability
+
+- Vote writes are idempotent through uniqueness constraints; analysis requests coalesce repeated
+  signals and keep the latest target version.
+- Hatchet retries with bounded backoff and timeouts. Product-visible failures are recorded on the
+  domain job (`insufficient-data`, `failed`) without moving the publication pointer.
+- Migrations are forward-only and reviewed. Deployment runs `/migrate.sh` once, under a PostgreSQL
+  advisory lock, before new instances start; `release-policy.json` pins the reviewed migration
+  fingerprint ([publishing.md](./docs/publishing.md)).
+- Hatchet Lite is not on the vote path: if it is down, voting continues and requests accumulate
+  until it recovers.
+- Back up `juno_control`, `juno_organization` and `juno_hatchet` and test restores. Backup
+  procedures belong to the deployment repository, not this one.
+
+## 11. Observability
+
+Every request emits one evlog wide event with request, organization and conversation context; the
+analysis worker logs job identity and versions. Unexpected errors go to Sentry, tagged by
+environment. Use `./dev-cli logs` locally. See [logging.md](./docs/logging.md).
+
+## 12. Open questions
+
+| Question                   | What would settle it                                                 |
+| -------------------------- | -------------------------------------------------------------------- |
+| Peak voting capacity       | Load tests of vote upserts and live fan-out (`pnpm stress:voting`)   |
+| Five-second coalescing     | Burst tests with duplicate triggers, worker races and reconciliation |
+| Hatchet Lite at production | Availability, upgrade and restore drills at expected workflow volume |
+| Worker sizing              | Benchmarks of realistic participant × statement matrices             |
+| Recalculation cadence      | Whether five seconds stays appropriate as clustering cost grows      |
+| Data residency             | Legal and privacy requirements for participant data                  |
+| Retention                  | Operational, research and privacy retention periods                  |
+
+## 13. References
 
-Workflow inputs contain identifiers and version cutoffs, never the vote dataset. At execution the Python worker reads `conversation_analysis_request` and loads votes with `vote_version` at or below the cutoff.
-
-The database unique constraint remains the final protection against duplicate votes. Initial anti-bot checks can use D1 timestamps; move short-lived participant rate state elsewhere only if measurements show that it is necessary.
-
-## 14. Clustering pipeline
-
-### 14.1 Trigger and coalescing policy
-
-Analysis may be requested by:
-
-- an active conversation receiving accepted votes;
-- an organization administrator;
-- conversation closure;
-- an algorithm-version migration;
-- scheduled reconciliation.
-
-Organization Postgres stores one conversation-level analysis request/outbox record with the current window ID, target analysis-input version, source vote version, desired algorithm version, eligibility time, dispatch state and request revision. The first accepted vote after an idle period opens a fixed five-second window. Further mutations advance the target versions without moving the window or scheduling another run.
-
-Hatchet receives one small scheduled workflow reference per window:
-
-```json
-{
-	"organizationId": "org_123",
-	"conversationId": "conv_456",
-	"windowId": "...",
-	"requestRevision": 27,
-	"reason": "vote-window"
-}
-```
-
-The workflow does not trust versions captured only in the trigger. At execution Python reads the latest target versions for that window from `conversation_analysis_request` and loads votes at that cutoff. Duplicate Hatchet deliveries are expected: a job identity of organization + conversation + input version + algorithm version is reused, and a succeeded job is not published twice.
-
-If newer input arrives while a workflow is active, the request row records it without stacking another workflow. Terminal completion closes the window, or opens the next five-second window when the target input version is still ahead.
-
-### 14.2 Hatchet workflow
-
-Use a deterministic application job identity derived from:
-
-```text
-organizationId + conversationId + analysisInputVersion + algorithmVersion
-```
-
-The Hatchet workflow runs on the Python worker and performs:
-
-1. **Wait** until `eligibleAt`.
-2. **Read** the request row and load effective votes at `target_vote_version`.
-3. **Compute** Themis clustering (sparse filters, PCA, k-means, coefficients, ranks).
-4. **Store** input/result/diagnostics documents on `analysis_artifact`, stage `cluster_result_*` projections, and advance `conversation_analysis_publication`.
-5. **Record failure** as `insufficient-data` or `failed` without moving the publication pointer when clustering cannot run.
-
-Hatchet owns workflow scheduling, retries, timeouts and execution history in `juno_hatchet`. Organization Postgres stores domain job identity, artifact documents, publication state and product-visible errors.
-
-### 14.3 Python worker contract
-
-The worker receives identifiers, not votes:
-
-```json
-{
-	"organizationId": "org_123",
-	"conversationId": "conv_456",
-	"windowId": "...",
-	"requestRevision": 27,
-	"reason": "vote-window",
-	"eligibleAt": "2026-08-20T12:00:05.000Z",
-	"targetInputVersion": 1849,
-	"targetVoteVersion": 1842
-}
-```
-
-The Python worker:
-
-- runs as a long-lived Hatchet worker (`pnpm analysis:worker` locally);
-- connects to the Hatchet engine over gRPC;
-- uses `ORGANIZATION_DATABASE_URL` to load the cutoff and persist results;
-- runs the Themis NumPy/pandas/scikit-learn implementation under `services/analysis-worker`;
-- writes browseable documents to `analysis_artifact.content` and query projections to `cluster_result_*`.
-
-The reference records under `reference/themis-clustering/` are the algorithm source that was copied into the worker.
-
-### 14.4 Stale computations and publication
-
-New analysis input may arrive while a job runs. A completed result remains reproducible for its recorded input version, but it must never overwrite a newer published result.
-
-Publication uses staged writes followed by one tenant-scoped activation operation that:
-
-- verifies the current fencing token, job, conversation, desired algorithm generation and artifact metadata;
-- rejects a result superseded by a newer already-active input version or by a newer algorithm publication generation;
-- verifies that all expected compact projections exist under the candidate result ID;
-- atomically advances the active-result pointer; and
-- records the input version, source vote version, algorithm version and generation time.
-
-Participant-facing queries select projections through the active-result identifier, so partially written projections from an unpublished job are never visible. This requires result-scoping the current `participant_cluster_assignment` model instead of overwriting one row per participant globally. After completion, pending analysis-request state remains dirty when a newer input version exists, allowing the dispatcher to schedule the next run.
-
-## 15. Scheduled and reconciliation work
-
-Use Hatchet scheduled workflows for background maintenance that does not require request-runtime bindings. Use a small authenticated Juno endpoint or Cloudflare Cron trigger where scanning D1 is required. Scheduled work includes:
-
-- dispatching pending analysis windows whose post-commit Hatchet scheduling call failed;
-- finding dirty conversations with no active workflow;
-- retrying failed cache invalidation;
-- refreshing active public reports;
-- expiring private invitations and participant links;
-- retention and cleanup policies; and
-- reconciling domain jobs with Hatchet runs stuck beyond their expected duration.
-
-Schedules are recovery and reconciliation mechanisms, not the sole record that work exists. Hatchet PostgreSQL owns workflow execution state; D1 owns pending analysis intent and product publication state. Hatchet terminal-state webhooks update D1 when possible, while reconciliation queries Hatchet to repair missed callbacks or workflows whose worker died before reporting failure.
-
-Infrastructure backups are separate from application reconciliation. A privileged operational job uses the supported Cloudflare export API/CLI to create D1 exports and transfer them to R2; its credentials, consistency behavior and alerts are documented in the backup runbook rather than embedded in an application worker.
-
-## 16. Authentication and authorization
-
-### 16.1 Identity
-
-Support:
-
-- anonymous participant sessions;
-- email-based login;
-- configured social/OIDC providers;
-- organization member accounts;
-- platform administrator accounts with stronger controls.
-
-Sessions should use secure, HTTP-only cookies with server-side revocation state or short-lived signed claims. Provider tokens and secrets use Workers Secrets and are not stored in plaintext.
-
-### 16.2 Authorization order
-
-Every protected request performs:
-
-1. authenticate identity/session;
-2. resolve active organization from trusted membership and routing data;
-3. load the resource and verify its `organization_id`;
-4. enforce role or conversation access policy;
-5. record sensitive platform-admin operations.
-
-Never authorize solely from client-provided `organization_id`, R2 key prefixes, or CDN-cached responses.
-
-### 16.3 Domain access
-
-An `@domain` rule applies only to a verified email identity from the configured authentication provider. A user typing an email address is not sufficient proof of domain ownership.
-
-### 16.4 Background service authentication
-
-Use separate principals for the web application's Hatchet trigger client, Python workers, reconciliation, and operators. The web stores a least-privilege Hatchet API token in Workers Secrets. A worker stores a separate rotatable secret and signs each internal-API request over method, path, timestamp, nonce and body hash; Juno enforces a short replay window, supports overlapping keys during rotation and records the authenticated service principal. TLS is mandatory.
-
-The internal API derives organization, conversation, input version and R2 keys from the server-side claimed job. It never authorizes from worker-supplied tenant IDs or object keys alone. Fencing tokens are capabilities for one claimed job, not general credentials, and are invalidated by lease expiry, cancellation or supersession.
-
-Hatchet's dashboard requires non-default operator authentication. Bootstrap registration/default credentials are disabled after initialization. Hatchet API, engine and PostgreSQL are private-networked where the deployment platform permits; any externally reachable Hatchet HTTP or gRPC endpoint requires TLS, firewall restrictions and rotated credentials.
-
-## 17. Privacy and data protection
-
-- Separate public analysis IDs from external participant IDs and login identities.
-- Keep raw participant imports and matching tables private.
-- Give clustering jobs only the minimum fields required by the algorithm.
-- Apply minimum group-size suppression before publication.
-- Moderate plain-text comments before public report inclusion.
-- Define tenant-level retention for raw votes, identifiers, imports, comments and generated exports.
-- Audit exports, platform support access, role changes and private-access changes.
-- Support organization export and deletion without scanning unrelated tenants.
-
-Regional placement and legal requirements for participant data remain an explicit deployment decision.
-
-## 18. Reliability and recovery
-
-### 18.1 Idempotency
-
-- Vote mutations use participant/statement uniqueness and request idempotency keys.
-- D1 analysis requests coalesce repeated signals while preserving the latest requested analysis-input version.
-- Hatchet workflow triggers and tasks tolerate duplicate delivery and at-least-once execution.
-- Application jobs use deterministic identities across retries.
-- R2 inputs and outputs use immutable deterministic keys.
-- Publishing uses an idempotent input-version, algorithm-generation and fencing-token check.
-
-D1 and Hatchet PostgreSQL cannot share a transaction. The D1 outbox, idempotent Hatchet trigger key, claimed-job fencing token, Hatchet terminal-state webhook and periodic reconciliation together close the dual-write gaps. Losing a trigger or callback delays analysis but cannot lose a committed request or allow an obsolete worker to publish.
-
-### 18.2 Retries and terminal failures
-
-- Configure bounded exponential backoff, timeouts and cancellation behavior in Hatchet.
-- Record terminal product-visible failures in D1 for reconciliation and manual retry; detailed task attempts remain in Hatchet.
-- Preserve failed analysis artifacts and structured logs for diagnosis according to retention policy.
-- Expose manual retry from organization admin and platform admin screens according to role.
-- Monitor Hatchet PostgreSQL health and back it up separately from product D1 databases.
-
-### 18.3 Backups and orchestration availability
-
-- Use D1 Time Travel for point-in-time recovery: 30 days on Workers Paid.
-- Export D1 databases to R2 daily for independent and longer retention.
-- Back up Hatchet PostgreSQL with encrypted off-host snapshots and, where supported, continuous WAL/PITR retention.
-- Retain immutable analysis inputs and outputs according to policy.
-- Regularly test D1 and PostgreSQL restore procedures; an untested backup is not a recovery plan.
-
-The initial Hatchet Lite process, host and PostgreSQL instance are single points of failure for background processing. They are not on the synchronous vote path: voting continues and D1 accumulates pending analysis requests during an outage. The production runbook defines the accepted analysis RPO/RTO, restart ordering and how reconciliation rebuilds work from D1 if Hatchet execution history is lost. Heavy Python workers run on separate capacity or under hard CPU/memory limits so clustering cannot starve Hatchet or PostgreSQL.
-
-D1 Time Travel restore is destructive and overwrites the database in place. Production restore requires an incident procedure and explicit approval.
-
-## 19. Observability
-
-Every request and background operation carries:
-
-- `request_id` or `trace_id`;
-- `organization_id`;
-- `conversation_id` when applicable;
-- `participant_analysis_id` when needed, never raw email in normal logs;
-- `job_id`, `analysis_input_version`, `source_vote_version`, and `algorithm_version` for analysis.
-
-Monitor:
-
-- vote acceptance/rejection latency and error rate;
-- D1 query latency, overload errors and database size;
-- analysis-request dispatch delay and latest/published input-version lag;
-- Hatchet workflow and task queue, running, retry and failure duration;
-- Hatchet engine/API health, PostgreSQL health and worker connectivity;
-- Python worker startup, CPU, memory, duration and exit status;
-- clustering freshness per active conversation;
-- cache hit ratio and invalidation failures;
-- private-access denials and anti-bot activation rates.
-
-Platform dashboards show aggregate service health. Organization dashboards expose only that tenant's jobs and failures.
-
-## 20. Deployment environments
-
-Use isolated resources for development, preview/staging and production:
-
-- Cloudflare Workers, D1 databases, R2 buckets and web secrets;
-- Hatchet Lite instances and dedicated PostgreSQL databases;
-- Hatchet tenants, service tokens and internal API credentials;
-- Python worker deployments and algorithm image versions; and
-- OAuth redirect URIs and external-provider credentials.
-
-Local development uses Docker Compose for Hatchet Lite, PostgreSQL and the Python worker. Staging and production deploy them on persistent Docker-capable infrastructure with private networking where possible, durable PostgreSQL volumes, TLS for public/control-plane connections, health checks and automated backups. Pin Hatchet server, Python SDK and worker image versions; version workflow/task names or worker labels so old runs retain compatible workers during rollouts. Retries use the job's recorded algorithm version rather than whichever image was deployed most recently. Do not use Hatchet's default development credentials outside local development.
-
-Production data must never be copied into preview environments without an explicit anonymization process. Hatchet workflow payloads must contain identifiers and object references rather than participant vote datasets or secrets.
-
-D1 and application-domain migrations are forward-only during ordinary deployment. Hatchet schema upgrades follow Hatchet's supported upgrade procedure and require a PostgreSQL backup. Destructive migrations require a backup, compatibility rollout and rollback plan.
-
-## 21. Scaling path
-
-1. **Initial:** one control-plane D1, one organization-data D1, R2, one Hatchet Lite control plane with dedicated PostgreSQL and one or more Python worker processes.
-2. **Measure:** capture writes/second, query duration, database size, snapshot size, Hatchet queue/dispatch latency and clustering CPU/memory.
-3. **Repartition product data only if required:** move a large organization or vote tables to a dedicated D1 database when measured limits justify it.
-4. **Scale workers:** increase Python worker replicas and slots while preserving per-conversation concurrency limits.
-5. **Scale orchestration:** when Hatchet Lite no longer meets measured availability or throughput needs, migrate to Hatchet's production multi-service Docker Compose or Kubernetes deployment and optionally add RabbitMQ.
-6. **Add analytical projections:** precompute platform and organization summaries rather than running cross-tenant operational queries.
-7. **Re-evaluate product database:** if a workload needs cross-tenant SQL, larger transactions, or write behavior D1 cannot support, retain Workers and use an external PostgreSQL service through Hyperdrive for that boundary. Hatchet's PostgreSQL must not silently become the product database.
-
-## 22. Decisions requiring validation
-
-| Decision                        | Validation required                                                                               |
-| ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| D1 suitability for peak voting  | Measure indexed vote upserts and metadata writes under realistic bursts                           |
-| Five-second coalescing behavior | Load-test continuous/burst voting, duplicate triggers, worker completion races and reconciliation |
-| Hatchet Lite deployment         | Validate availability, PostgreSQL backup/restore, upgrades, TLS and expected workflow throughput  |
-| Python worker sizing            | Benchmark realistic participant × statement matrices and worker slot counts                       |
-| Snapshot format                 | Compare NDJSON and Parquet generation/processing cost                                             |
-| Recalculation policy            | Confirm whether every five seconds remains appropriate as clustering cost becomes measurable      |
-| Regional data placement         | Legal/privacy requirements and participant geography                                              |
-| Authentication providers        | Product, deliverability and organization SSO requirements                                         |
-| Outbound email                  | Select provider; Cloudflare is not assumed to provide the complete transactional email service    |
-| Analytics retention             | Define operational, research and privacy retention periods                                        |
-
-## 23. Initial implementation sequence
-
-1. Establish the monorepo and Cloudflare deployment skeleton.
-2. Implement control-plane organization, identity and membership storage.
-3. Implement explicit control-plane and organization-data repositories.
-4. Implement public/unlisted/private conversation access policies.
-5. Implement statements and idempotent vote submission.
-6. Add R2 imports and participant dataset normalization.
-7. Add D1 analysis-request/domain-job state, the authenticated internal analysis API and reconciliation trigger.
-8. Add local Hatchet Lite and PostgreSQL deployment configuration.
-9. Deploy a minimal Python Hatchet worker and verify end-to-end trigger, retry and cancellation behavior.
-10. Port clustering behind the versioned Python input/output contract and immutable R2 artifacts.
-11. Add atomic D1 publication, participant/report projections and cache policy.
-12. Add recovery schedules, failed-job reconciliation, Hatchet/PostgreSQL backups and admin job controls.
-13. Run load, restore, tenant-isolation and failure-injection tests before public launch.
-
-## 24. References
-
-- [SvelteKit Cloudflare adapter](https://svelte.dev/docs/kit/adapter-cloudflare)
-- [SvelteKit on Cloudflare Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/sveltekit/)
-- [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
-- [D1 limits](https://developers.cloudflare.com/d1/platform/limits/)
-- [D1 Time Travel and backups](https://developers.cloudflare.com/d1/reference/time-travel/)
-- [R2 consistency](https://developers.cloudflare.com/r2/reference/consistency/)
 - [Hatchet architecture and guarantees](https://docs.hatchet.run/v1/architecture-and-guarantees)
-- [Self-hosting Hatchet](https://docs.hatchet.run/self-hosting)
-- [Hatchet Lite deployment](https://docs.hatchet.run/self-hosting/hatchet-lite)
+- [Hatchet Lite](https://docs.hatchet.run/self-hosting/hatchet-lite)
 - [Hatchet Python SDK](https://docs.hatchet.run/reference/python/client)
+- [SvelteKit Node adapter](https://svelte.dev/docs/kit/adapter-node)
+- [Better Auth](https://www.better-auth.com/docs)

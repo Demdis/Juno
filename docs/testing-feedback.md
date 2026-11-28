@@ -21,7 +21,7 @@ Users cannot list feedback, comment on it, or see anyone else's.
 
 - Rows: `platform_feedback` and `platform_feedback_comment` in the control database (migrations
   `0002_platform_feedback.sql` and `0003_platform_feedback_triage.sql`).
-- Screenshots: the `ORGANIZATION_ASSETS` R2 bucket under
+- Screenshots: the `ORGANIZATION_ASSETS` asset store under
   `platform-feedback/<feedbackId>/<screenshotId>`. Local Node development writes them under
   `.data/assets/` unless `JUNO_S3_ENDPOINT` is set.
 - `POST /api/feedback` accepts multipart `path`, `body`, `context` and at most one screenshot

@@ -77,7 +77,7 @@ selection, local preview, deletion intent, size/type validation, and optional ca
 generated images. Set `shape="circle"` for people and `shape="square"` for organization logos.
 
 The component does not own storage. Each callsite must authorize the mutation, upload or delete the
-object through its R2-backed server operation, persist the resulting key or URL, and handle cleanup.
+object through its asset-storage server operation, persist the resulting key or URL, and handle cleanup.
 Generated image choices are also supplied by the callsite because generation policy differs by
 resource. A separate banner uploader may use different dimensions and validation.
 

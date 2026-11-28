@@ -7,7 +7,7 @@ separate `juno-deployment` repository.
 
 ## Project documentation
 
-- [Architecture](./ARCHITECTURE.md) describes the proposed runtime and data boundaries.
+- [Architecture](./ARCHITECTURE.md) describes the runtime and data boundaries.
 - [Product decisions and validation register](./docs/product-decisions.md) records agreed product
   behavior, unresolved decisions, and scenarios that implementations must verify.
 - [Routing and application context](./docs/routing.md) records route groups, URL structure, active

@@ -13,12 +13,12 @@ validation belong in
 
 ## 1. Foundation
 
-- [x] Configure SvelteKit for Cloudflare Workers.
+- [x] Configure SvelteKit for the Node adapter.
 - [x] Configure Better Auth with email/password and anonymous users.
-- [x] Separate control-plane and organization-data D1 bindings.
+- [x] Separate control-plane and organization-data databases.
 - [x] Define the initial control and organization schemas.
 - [x] Produce one baseline migration for each database.
-- [x] Provide and verify repeatable local migration commands for both D1 databases.
+- [x] Provide and verify repeatable local migration commands for both databases.
 - [x] Add organization ACL roles: `owner`, `admin`, `moderator`, `viewer`, and `participant`.
 - [x] Add Better Auth's global admin plugin and the `platformAdmin` role.
 - [x] Disable direct self-service organization creation.
@@ -149,9 +149,9 @@ implemented yet.
 - [x] Add versioned canonical analysis-job, result, algorithm, artifact, and projection metadata.
 - [x] Implement canonical conversation-level vote-change coalescing.
 - [ ] Finalize purpose-aware canonical/cohort job identities, run-specification hashes, manifests,
-      R2 keys, and publication constraints.
+      artifact keys, and publication constraints.
 - [x] Provision local Hatchet Lite on the shared Compose Postgres instance (`juno_hatchet`).
-- [ ] Provision production R2 bindings and separate dispatch, worker, reconciliation, and operator
+- [ ] Provision production asset storage and separate dispatch, worker, reconciliation, and operator
       credentials.
 - [x] Implement local post-commit Hatchet dispatch and Python reconciliation of pending windows.
 - [x] Python loads the vote-version cutoff, runs Themis, and writes jobs, artifact documents,
@@ -203,7 +203,7 @@ implemented yet.
 - [ ] Add an end-to-end regression proving cohort execution cannot change canonical publication or
       participant statement selection.
 - [ ] Validate maximum supported matrices, concurrent-organization quotas, projection batch sizes,
-      refresh storms, R2 growth, and cleanup throughput.
+      refresh storms, artifact growth, and cleanup throughput.
 - [ ] Add analysis dashboards, alerts, retention/orphan reconciliation schedules, backup coverage,
       operator runbooks, and staged rollout controls before general availability.
 
@@ -216,7 +216,7 @@ implemented yet.
 - [ ] Add backup, migration, and partial-provisioning recovery runbooks.
 - [ ] Add accessibility coverage for authentication, voting, and administration flows.
 - [ ] Add representative end-to-end tests for each role and conversation access mode.
-- [ ] Validate D1 write behavior and clustering throughput with realistic load tests.
+- [ ] Validate PostgreSQL write behavior and clustering throughput with realistic load tests.
 - [ ] Define staging bootstrap and platform-administrator rotation procedures.
 
 ## 11. Development tooling
@@ -237,7 +237,7 @@ implemented yet.
 - [x] Add structured errors and automatic request, user, organization, route, status, and duration
       context with secret redaction.
 - [x] Add browser logging and a rate-limited server ingest path for selected client events.
-- [ ] Choose a durable development and deployed log drain that works with Cloudflare Workers.
+- [ ] Choose a durable development and deployed log drain for the Node server.
 - [x] Define the current versioned development CLI command surface and NDJSON log output.
 - [x] Add `dev-cli auth login`, `status`, and `clear`; verify sessions against Better Auth, revoke
       replaced sessions, and persist local cookie state atomically with owner-only permissions.
