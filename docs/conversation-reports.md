@@ -11,14 +11,10 @@ continues to follow [conversation-administration.md](./conversation-administrati
 
 ## Current scope and verification
 
-The current direction follows [DECISIONS](./reviews/2026-10-17/DECISIONS.md) and tickets
-[07](./reviews/2026-10-17/tickets/07-analysis-configure-run-save.md),
-[09](./reviews/2026-10-17/tickets/09-named-report-management.md), and
-[10](./reviews/2026-10-17/tickets/10-opt-in-report-card-output.md). Core workspace, save, named-list,
+Core workspace, save, named-list,
 and opt-in output paths are implemented across UI, server, repository, and worker layers. A fresh
 configure → worker run → inspect → save → public/private access → rename → delete journey was
-verified locally on 2026-10-22; current evidence lives in the
-[review ledger](./reviews/2026-10-17/LEDGER.md). Release 0.1.21 contains only the schema for this
+verified locally on 2026-10-22. Release 0.1.21 contains only the schema for this
 workflow, not the workflow itself.
 
 Saved-report freshness/regeneration, changed-but-not-rerun inputs, and the exact scope of quick
@@ -480,8 +476,7 @@ available; an exploratory result or configured report is not dependent on a cano
 
 ## Verification
 
-The following are verification targets. Results of the latest verification are recorded in the
-[review ledger](./reviews/2026-10-17/LEDGER.md), not here.
+The following are verification targets.
 
 ### Schema and repository
 

@@ -10,15 +10,14 @@ card-answer filters, and statement weights have local implemented paths; see
 
 ## Current scope and verification
 
-[Conversation reports](./conversation-reports.md) and the final
-[review decisions](./reviews/2026-10-17/DECISIONS.md) distinguish Analysis (configure → explicitly run →
+[Conversation reports](./conversation-reports.md) distinguish Analysis (configure → explicitly run →
 inspect → save the server-resolved input configuration as a named report) from the separate compact
 Reports list. Card-answer filters select inputs; per-report card outputs are independent, opt-in,
 and excluded by default, including newly added cards. Name, visibility, and output-selection edits
 retain stable report links and do not queue numerical reruns.
 
 These paths are implemented on `main` but not yet released, and the fresh-run/save/publication journey
-was verified locally on 2026-10-22; see the [review ledger](./reviews/2026-10-17/LEDGER.md).
+was verified locally on 2026-10-22.
 
 Saved-report snapshot/freshness/regeneration and changed-but-not-rerun input behavior remain open
 product decisions, as do nonvoter/missing-answer treatment, cards without answers, and unclustered

@@ -9,16 +9,11 @@ not a second voting product.
 
 ## Decision authority and release status
 
-The [review decisions](./reviews/2026-10-17/DECISIONS.md) and
-[ticket 22](./reviews/2026-10-17/tickets/22-remove-organization-embed-controls.md), together with
-[ticket 16](./reviews/2026-10-17/tickets/16-iframe-domain-security.md) and
-[ticket 17](./reviews/2026-10-17/tickets/17-iframe-source-and-description.md), supersede this
-specification's earlier organization-policy/trusted-host setup model. Removing that setup does not
+The 2026-10-17 review decisions supersede this specification's earlier organization-policy/trusted-host setup model. Removing that setup does not
 remove exact per-iframe domain authorization.
 
 The conversation-level model (required exact domains, required source, optional description, and
-retired organization embed setup) shipped in release 0.1.21. Current verification status is kept in
-the [review ledger](./reviews/2026-10-17/LEDGER.md), not in this specification.
+retired organization embed setup) shipped in release 0.1.21.
 
 ## Goals
 
@@ -364,7 +359,6 @@ src/routes/(org)/o/[organizationSlug]/admin/conversations/[conversationSlug]/set
 
 ## Related documents
 
-- [Review decisions](./reviews/2026-10-17/DECISIONS.md)
 - [Conversation voting](./conversation-voting.md)
 - [Conversation administration](./conversation-administration.md)
 - [Access control](./access-control.md)
