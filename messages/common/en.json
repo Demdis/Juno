@@ -1,0 +1,16 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"common_image_change": "Change {label}",
+	"common_image_choose_file": "Choose an image file.",
+	"common_image_delete": "Delete",
+	"common_image_regenerate": "Regenerate",
+	"common_image_too_large": "Image must be smaller than {maxSize} MB.",
+	"common_image_upload": "Upload {label}",
+	"common_image_upload_new": "Upload new",
+	"common_language_menu": "Language",
+	"common_sidebar_title": "Sidebar",
+	"common_sidebar_mobile_description": "Displays the mobile sidebar.",
+	"common_sidebar_toggle": "Toggle Sidebar",
+	"common_platform_description": "Juno participant voting platform",
+	"common_created_by": "Created by"
+}

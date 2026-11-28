@@ -1,0 +1,20 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"feedback_menu_send": "Odeslat zpětnou vazbu",
+	"feedback_form_title": "Odeslat zpětnou vazbu",
+	"feedback_privacy": "Co odešlete, uvidíte jen vy a tým Juno.",
+	"feedback_toolbar_label": "Zpětná vazba",
+	"feedback_pick_hint": "Klikněte na část stránky, které se vaše zpětná vazba týká.",
+	"feedback_whole_page": "Celá stránka",
+	"feedback_close": "Zavřít zpětnou vazbu",
+	"feedback_capturing": "Pořizuje se snímek obrazovky…",
+	"feedback_screenshot_alt": "Snímek obrazovky přiložený k vaší zpětné vazbě",
+	"feedback_body_label": "Vaše zpětná vazba",
+	"feedback_body_placeholder": "Co se stalo, nebo co byste vylepšili?",
+	"feedback_pick_again": "Vybrat jiné místo",
+	"feedback_submit": "Odeslat",
+	"feedback_discard_confirm": "Zahodit tuto zpětnou vazbu?",
+	"feedback_screenshot_failed": "Snímek obrazovky se nepodařilo pořídit. Text můžete odeslat i tak.",
+	"feedback_sent": "Děkujeme! Vaše zpětná vazba byla odeslána.",
+	"feedback_send_failed": "Zpětnou vazbu se nepodařilo odeslat. Zkuste to prosím znovu."
+}

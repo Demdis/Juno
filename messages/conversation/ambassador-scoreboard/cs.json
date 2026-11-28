@@ -1,0 +1,41 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_ambassador_scoreboard_ambassador_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "V žebříčku je {count} aktivní ambasador.",
+				"countPlural=few": "V žebříčku jsou {count} aktivní ambasadoři.",
+				"countPlural=*": "V žebříčku je {count} aktivních ambasadorů."
+			}
+		}
+	],
+	"conversation_ambassador_scoreboard_back": "Zpět do diskuse",
+	"conversation_ambassador_scoreboard_column_ambassador": "Ambasador",
+	"conversation_ambassador_scoreboard_column_rank": "Pořadí",
+	"conversation_ambassador_scoreboard_column_votes": "Hlasy",
+	"conversation_ambassador_scoreboard_create": "Vytvořit stránku žebříčku",
+	"conversation_ambassador_scoreboard_created_success": "Stránka žebříčku byla vytvořena.",
+	"conversation_ambassador_scoreboard_description_aria_label": "Popis žebříčku",
+	"conversation_ambassador_scoreboard_description_hint": "Vysvětlete, co se počítá a co vítězové získají. Prázdné jazyky použijí výchozí jazyk.",
+	"conversation_ambassador_scoreboard_description_label": "Popis",
+	"conversation_ambassador_scoreboard_empty": "V žebříčku zatím nejsou žádní ambasadoři.",
+	"conversation_ambassador_scoreboard_highlighted_hint": "Tolik nejlépe umístěných ambasadorů bude zvýrazněno jako odměněných. Zadejte 0, pokud nechcete zvýraznit nikoho.",
+	"conversation_ambassador_scoreboard_highlighted_label": "Zvýraznění vítězové",
+	"conversation_ambassador_scoreboard_language": "Jazyk",
+	"conversation_ambassador_scoreboard_not_found": "Žebříček nebyl nalezen.",
+	"conversation_ambassador_scoreboard_open_page": "Otevřít stránku",
+	"conversation_ambassador_scoreboard_page_text": "Text stránky",
+	"conversation_ambassador_scoreboard_ranking_label": "Pořadí",
+	"conversation_ambassador_scoreboard_rewarded": "Odměněn",
+	"conversation_ambassador_scoreboard_save": "Uložit žebříček",
+	"conversation_ambassador_scoreboard_save_error": "Žebříček se nepodařilo uložit. Zkuste to znovu.",
+	"conversation_ambassador_scoreboard_saved_success": "Žebříček byl uložen.",
+	"conversation_ambassador_scoreboard_settings_description": "Veřejná stránka, která řadí aktivní ambasadory této diskuse podle platných hlasů odevzdaných přes jejich odkazy.",
+	"conversation_ambassador_scoreboard_settings_title": "Žebříček ambasadorů",
+	"conversation_ambassador_scoreboard_status_created": "Stránka vytvořena",
+	"conversation_ambassador_scoreboard_status_missing": "Stránka zatím neexistuje",
+	"conversation_ambassador_scoreboard_title_label": "Název",
+	"conversation_ambassador_scoreboard_title_placeholder": "Pokud je prázdný, použije se název diskuse"
+}

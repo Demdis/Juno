@@ -1,0 +1,36 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_voting_page_vote_heading": "Zagłosuj nad tym, co powiedzieli inni",
+	"conversation_voting_page_statements_available": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} wypowiedź do oceny",
+				"countPlural=few": "{countText} wypowiedzi do oceny",
+				"countPlural=*": "{countText} wypowiedzi do oceny"
+			}
+		}
+	],
+	"conversation_voting_page_sign_in_required": "Wymagane logowanie",
+	"conversation_voting_page_languages": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} język",
+				"countPlural=few": "{countText} języki",
+				"countPlural=*": "{countText} języków"
+			}
+		}
+	],
+	"conversation_voting_page_go_to_voting": "Przejdź do głosowania"
+}

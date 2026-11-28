@@ -1,0 +1,82 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_report_config_conditions_title": "Podmienky odpovedí",
+	"conversation_admin_report_config_conditions_hint": "Zahrnúť len účastníkov, ktorých odpovede na špeciálne karty zodpovedajú podmienkam. V rámci karty stačí ktorákoľvek označená odpoveď; splnené musia byť podmienky všetkých kariet.",
+	"conversation_admin_report_config_condition_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} podmienka odpovedí",
+				"countPlural=few": "{countText} podmienky odpovedí",
+				"countPlural=*": "{countText} podmienok odpovedí"
+			}
+		}
+	],
+	"conversation_admin_report_config_error_card_answer_filter_invalid": "Jedna z podmienok odpovedí už nezodpovedá kartám konverzácie. Skontrolujte podmienky a skúste to znova.",
+	"conversation_admin_report_config_and": "a zároveň",
+	"conversation_admin_report_config_card_number": "Karta #{number}",
+	"conversation_admin_report_config_card_unavailable": "Karta už nie je k dispozícii",
+	"conversation_admin_report_config_card_archived": "Archivovaná",
+	"conversation_admin_report_config_remove_condition": "Odstrániť podmienku odpovedí",
+	"conversation_admin_report_config_include_selected_any": "Zahrnúť účastníkov, ktorí vybrali ktorúkoľvek z možností:",
+	"conversation_admin_report_config_include_answered_any": "Zahrnúť účastníkov, ktorí odpovedali ktoroukoľvek z možností:",
+	"conversation_admin_report_config_other_any_text": "{label} (ľubovoľný text)",
+	"conversation_admin_report_config_other": "Iné",
+	"conversation_admin_report_config_empty_condition_hint": "Vyberte aspoň jednu odpoveď; prázdna podmienka sa ignoruje.",
+	"conversation_admin_report_config_no_conditions": "Žiadne podmienky odpovedí. Zahrnutý je každý, kto zodpovedá filtru zdrojov.",
+	"conversation_admin_report_config_no_filterable_cards": "Táto konverzácia nemá žiadne karty s výberom, hodnotením ani súhlasom, podľa ktorých by sa dalo filtrovať.",
+	"conversation_admin_report_config_add_condition": "Pridať podmienku odpovedí",
+	"conversation_admin_report_config_weights_hint": "Vážené názory majú väčší vplyv, keď analýza vytvára názorové skupiny.",
+	"conversation_admin_report_config_add_statements": "Pridať názory",
+	"conversation_admin_report_config_picker_title": "Pridať vážené názory",
+	"conversation_admin_report_config_picker_description": "Vyberte názory, ktoré chcete v analýze zdôrazniť. Po pridaní môžete každú váhu doladiť.",
+	"conversation_admin_report_config_search_label": "Hľadať názory",
+	"conversation_admin_report_config_search_placeholder": "Hľadajte podľa textu alebo čísla, napr. #12",
+	"conversation_admin_report_config_picker_status": [
+		{
+			"declarations": [
+				"input total",
+				"input shown",
+				"input selected",
+				"local totalPlural = total: plural",
+				"local totalText = total: number"
+			],
+			"selectors": ["totalPlural"],
+			"match": {
+				"totalPlural=one": "{shown} z {totalText} názoru · vybrané: {selected}",
+				"totalPlural=*": "{shown} z {totalText} názorov · vybrané: {selected}"
+			}
+		}
+	],
+	"conversation_admin_report_config_clear_shown": "Zrušiť výber zobrazených",
+	"conversation_admin_report_config_select_shown": "Vybrať zobrazené",
+	"conversation_admin_report_config_statements_group": "Názory",
+	"conversation_admin_report_config_added": "Pridané",
+	"conversation_admin_report_config_no_matches": "Vyhľadávaniu nezodpovedajú žiadne názory.",
+	"conversation_admin_report_config_weight_group": "Váha pridaných názorov",
+	"conversation_admin_report_config_weight": "Váha",
+	"conversation_admin_report_config_add_selected": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Pridať {countText} názor",
+				"countPlural=few": "Pridať {countText} názory",
+				"countPlural=*": "Pridať {countText} názorov"
+			}
+		}
+	],
+	"conversation_admin_report_config_statement_unavailable": "Názor už nie je zverejnený",
+	"conversation_admin_report_config_weight_input_label": "Váha názoru #{number}",
+	"conversation_admin_report_config_weight_remove_label": "Odstrániť váhu názoru #{number}",
+	"conversation_admin_report_config_default_weights": "Všetky názory majú predvolenú váhu 1×."
+}

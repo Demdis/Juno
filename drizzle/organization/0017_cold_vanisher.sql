@@ -1,0 +1,1 @@
+ALTER TABLE "conversation" ALTER COLUMN "participant_statements_enabled" SET DEFAULT true;

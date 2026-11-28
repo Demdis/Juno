@@ -1,0 +1,77 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_report_config_conditions_title": "Válaszfeltételek",
+	"conversation_admin_report_config_conditions_hint": "Csak azokat a résztvevőket veszi figyelembe, akiknek a speciális kártyákra adott válaszai megfelelnek a feltételeknek. Egy kártyán belül bármelyik bejelölt válasz megfelel; minden kártya feltételének teljesülnie kell.",
+	"conversation_admin_report_config_condition_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "{countText} válaszfeltétel"
+			}
+		}
+	],
+	"conversation_admin_report_config_error_card_answer_filter_invalid": "Az egyik válaszfeltétel már nem egyezik a beszélgetés kártyáival. Ellenőrizze a feltételeket, és próbálja újra.",
+	"conversation_admin_report_config_and": "és",
+	"conversation_admin_report_config_card_number": "Kártya #{number}",
+	"conversation_admin_report_config_card_unavailable": "A kártya már nem érhető el",
+	"conversation_admin_report_config_card_archived": "Archivált",
+	"conversation_admin_report_config_remove_condition": "Válaszfeltétel eltávolítása",
+	"conversation_admin_report_config_include_selected_any": "Azok a résztvevők, akik a következők bármelyikét választották:",
+	"conversation_admin_report_config_include_answered_any": "Azok a résztvevők, akik a következők bármelyikét válaszolták:",
+	"conversation_admin_report_config_other_any_text": "{label} (bármilyen szöveg)",
+	"conversation_admin_report_config_other": "Egyéb",
+	"conversation_admin_report_config_empty_condition_hint": "Válasszon legalább egy választ; az üres feltételt a rendszer figyelmen kívül hagyja.",
+	"conversation_admin_report_config_no_conditions": "Nincsenek válaszfeltételek. Mindenki szerepel, aki megfelel a forrásszűrőnek.",
+	"conversation_admin_report_config_no_filterable_cards": "Ebben a beszélgetésben nincsenek választós, értékelő vagy egyetértési kártyák, amelyek alapján szűrni lehetne.",
+	"conversation_admin_report_config_add_condition": "Válaszfeltétel hozzáadása",
+	"conversation_admin_report_config_weights_hint": "A súlyozott állítások többet számítanak, amikor az elemzés véleménycsoportokat alakít ki.",
+	"conversation_admin_report_config_add_statements": "Állítások hozzáadása",
+	"conversation_admin_report_config_picker_title": "Súlyozott állítások hozzáadása",
+	"conversation_admin_report_config_picker_description": "Válassza ki az elemzésben kiemelendő állításokat. Hozzáadás után minden súlyt finomhangolhat.",
+	"conversation_admin_report_config_search_label": "Állítások keresése",
+	"conversation_admin_report_config_search_placeholder": "Keresés szöveg vagy szám alapján, pl. #12",
+	"conversation_admin_report_config_picker_status": [
+		{
+			"declarations": [
+				"input total",
+				"input shown",
+				"input selected",
+				"local totalPlural = total: plural",
+				"local totalText = total: number"
+			],
+			"selectors": ["totalPlural"],
+			"match": {
+				"totalPlural=*": "{shown} / {totalText} állítás · {selected} kijelölve"
+			}
+		}
+	],
+	"conversation_admin_report_config_clear_shown": "Láthatók kijelölésének törlése",
+	"conversation_admin_report_config_select_shown": "Láthatók kijelölése",
+	"conversation_admin_report_config_statements_group": "Állítások",
+	"conversation_admin_report_config_added": "Hozzáadva",
+	"conversation_admin_report_config_no_matches": "Egy állítás sem felel meg a keresésnek.",
+	"conversation_admin_report_config_weight_group": "A hozzáadott állítások súlya",
+	"conversation_admin_report_config_weight": "Súly",
+	"conversation_admin_report_config_add_selected": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "{countText} állítás hozzáadása"
+			}
+		}
+	],
+	"conversation_admin_report_config_statement_unavailable": "Az állítás már nincs közzétéve",
+	"conversation_admin_report_config_weight_input_label": "A(z) #{number} állítás súlya",
+	"conversation_admin_report_config_weight_remove_label": "A(z) #{number} állítás súlyának eltávolítása",
+	"conversation_admin_report_config_default_weights": "Minden állítás az alapértelmezett 1× súlyt használja."
+}

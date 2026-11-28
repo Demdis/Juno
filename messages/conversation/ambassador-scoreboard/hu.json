@@ -1,0 +1,39 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_ambassador_scoreboard_ambassador_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "{count} aktív nagykövet szerepel a ranglistán."
+			}
+		}
+	],
+	"conversation_ambassador_scoreboard_back": "Vissza a beszélgetéshez",
+	"conversation_ambassador_scoreboard_column_ambassador": "Nagykövet",
+	"conversation_ambassador_scoreboard_column_rank": "Helyezés",
+	"conversation_ambassador_scoreboard_column_votes": "Szavazatok",
+	"conversation_ambassador_scoreboard_create": "Ranglistaoldal létrehozása",
+	"conversation_ambassador_scoreboard_created_success": "A ranglistaoldal létrejött.",
+	"conversation_ambassador_scoreboard_description_aria_label": "A ranglista leírása",
+	"conversation_ambassador_scoreboard_description_hint": "Magyarázza el, mi számít és mit kapnak a nyertesek. Az üres nyelvek az alapértelmezett nyelvet használják.",
+	"conversation_ambassador_scoreboard_description_label": "Leírás",
+	"conversation_ambassador_scoreboard_empty": "Még nincsenek nagykövetek a ranglistán.",
+	"conversation_ambassador_scoreboard_highlighted_hint": "Ennyi legjobb helyezésű nagykövet jelenik meg jutalmazottként kiemelve. Írjon 0-t, ha senkit sem szeretne kiemelni.",
+	"conversation_ambassador_scoreboard_highlighted_label": "Kiemelt nyertesek",
+	"conversation_ambassador_scoreboard_language": "Nyelv",
+	"conversation_ambassador_scoreboard_not_found": "A ranglista nem található.",
+	"conversation_ambassador_scoreboard_open_page": "Oldal megnyitása",
+	"conversation_ambassador_scoreboard_page_text": "Oldal szövege",
+	"conversation_ambassador_scoreboard_ranking_label": "Rangsor",
+	"conversation_ambassador_scoreboard_rewarded": "Jutalmazott",
+	"conversation_ambassador_scoreboard_save": "Ranglista mentése",
+	"conversation_ambassador_scoreboard_save_error": "A ranglistát nem sikerült menteni. Próbálja újra.",
+	"conversation_ambassador_scoreboard_saved_success": "A ranglista elmentve.",
+	"conversation_ambassador_scoreboard_settings_description": "Nyilvános oldal, amely a beszélgetés aktív nagyköveteit a linkjeiken keresztül leadott érvényes szavazatok alapján rangsorolja.",
+	"conversation_ambassador_scoreboard_settings_title": "Nagykövetek ranglistája",
+	"conversation_ambassador_scoreboard_status_created": "Oldal létrehozva",
+	"conversation_ambassador_scoreboard_status_missing": "Még nincs oldal",
+	"conversation_ambassador_scoreboard_title_label": "Cím",
+	"conversation_ambassador_scoreboard_title_placeholder": "Ha üres, a beszélgetés címe jelenik meg"
+}

@@ -1,0 +1,6 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_authorization_permanent_account_required": "A permanent account is required.",
+	"organization_authorization_operation_denied": "You do not have permission to perform this organization operation.",
+	"organization_authorization_conversation_denied": "You do not have permission to access this conversation."
+}

@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_export_title": "Exportovať názor",
+	"conversation_export_description": "Vyberte, čo má byť v snímke, a stiahnite PNG.",
+	"conversation_export_png": "Exportovať PNG",
+	"conversation_export_exporting": "Exportujem…",
+	"conversation_export_png_error": "Obrázok sa nepodarilo vytvoriť. Skúste to znova.",
+	"conversation_export_load_error": "Export sa nepodarilo načítať.",
+	"conversation_export_overall": "Spolu",
+	"conversation_export_legend_agreed": "Súhlasilo",
+	"conversation_export_legend_disagreed": "Nesúhlasilo",
+	"conversation_export_legend_skipped": "Preskočilo",
+	"conversation_export_action": "Exportovať názor",
+	"conversation_export_analysis_json": "Exportovať JSON",
+	"conversation_export_analysis_csv": "Exportovať CSV",
+	"conversation_export_bundle_action": "Stiahnuť všetko",
+	"conversation_export_bundle_preparing": "Pripravuje sa…",
+	"conversation_export_bundle_progress": "Vykresľuje sa {done} z {total}…",
+	"conversation_export_bundle_hint": "ZIP so všetkými grafmi a údajmi, z ktorých vychádzajú",
+	"conversation_export_bundle_error": "Grafy sa nepodarilo stiahnuť. Skúste to znova."
+}

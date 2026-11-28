@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_action_agree": "Погоджуюся",
+	"conversation_action_disagree": "Не погоджуюся",
+	"conversation_action_skip": "Пропустити",
+	"conversation_action_pass": "Утриматися",
+	"conversation_action_continue": "Продовжити",
+	"conversation_action_checking": "Перевірка…",
+	"conversation_action_continue_in": "Продовжити через {seconds} с",
+	"conversation_action_please_wait": "Зачекайте…",
+	"conversation_action_exit": "Вийти з обговорення",
+	"conversation_action_butterfly_flutter": "Змусити метелика пурхати",
+	"conversation_language_selector_label": "Мова: {language}",
+	"conversation_language_selector_menu": "Вибрати мову",
+	"conversation_language_selector_admin_open": "Адміністрування",
+	"conversation_language_selector_error": "Не вдалося змінити мову. Спробуйте ще раз.",
+	"conversation_error_submit": "Не вдалося надіслати вашу відповідь. Спробуйте ще раз.",
+	"conversation_error_refresh": "Не вдалося оновити обговорення. Спробуйте ще раз.",
+	"conversation_error_language_unavailable": "Мова недоступна.",
+	"conversation_error_participant_statements_disabled": "У цьому обговоренні учасники не можуть додавати твердження."
+}

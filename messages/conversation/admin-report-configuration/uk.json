@@ -1,0 +1,80 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_report_config_conditions_title": "Умови за відповідями",
+	"conversation_admin_report_config_conditions_hint": "Включати лише учасників, чиї відповіді на спеціальні картки відповідають умовам. Для кожної картки достатньо будь-якої позначеної відповіді; умови всіх карток мають виконуватися.",
+	"conversation_admin_report_config_condition_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} умова за відповідями",
+				"countPlural=*": "Умов за відповідями: {countText}"
+			}
+		}
+	],
+	"conversation_admin_report_config_error_card_answer_filter_invalid": "Одна з умов за відповідями більше не відповідає карткам обговорення. Перегляньте умови та спробуйте ще раз.",
+	"conversation_admin_report_config_and": "і",
+	"conversation_admin_report_config_card_number": "Картка №{number}",
+	"conversation_admin_report_config_card_unavailable": "Картка більше недоступна",
+	"conversation_admin_report_config_card_archived": "Архівовано",
+	"conversation_admin_report_config_remove_condition": "Видалити умову за відповідями",
+	"conversation_admin_report_config_include_selected_any": "Включати учасників, які вибрали будь-який із варіантів:",
+	"conversation_admin_report_config_include_answered_any": "Включати учасників, які надали будь-яку з відповідей:",
+	"conversation_admin_report_config_other_any_text": "{label} (будь-який текст)",
+	"conversation_admin_report_config_other": "Інше",
+	"conversation_admin_report_config_empty_condition_hint": "Виберіть хоча б одну відповідь; порожня умова ігнорується.",
+	"conversation_admin_report_config_no_conditions": "Немає умов за відповідями. Включаються всі, хто відповідає фільтру джерел.",
+	"conversation_admin_report_config_no_filterable_cards": "У цьому обговоренні немає карток вибору, оцінки чи згоди з твердженням для фільтрації.",
+	"conversation_admin_report_config_add_condition": "Додати умову за відповідями",
+	"conversation_admin_report_config_weights_hint": "Твердження з більшою вагою мають більший вплив, коли аналіз формує групи за поглядами.",
+	"conversation_admin_report_config_add_statements": "Додати твердження",
+	"conversation_admin_report_config_picker_title": "Додати твердження з вагою",
+	"conversation_admin_report_config_picker_description": "Виберіть твердження, на яких слід наголосити в аналізі. Після додавання можна точно налаштувати вагу кожного.",
+	"conversation_admin_report_config_search_label": "Пошук тверджень",
+	"conversation_admin_report_config_search_placeholder": "Пошук за текстом або номером, наприклад #12",
+	"conversation_admin_report_config_picker_status": [
+		{
+			"declarations": [
+				"input total",
+				"input shown",
+				"input selected",
+				"local totalPlural = total: plural",
+				"local totalText = total: number"
+			],
+			"selectors": ["totalPlural"],
+			"match": {
+				"totalPlural=one": "Показано тверджень: {shown} із {totalText} · вибрано: {selected}",
+				"totalPlural=*": "Показано тверджень: {shown} із {totalText} · вибрано: {selected}"
+			}
+		}
+	],
+	"conversation_admin_report_config_clear_shown": "Зняти вибір із показаних",
+	"conversation_admin_report_config_select_shown": "Вибрати показані",
+	"conversation_admin_report_config_statements_group": "Твердження",
+	"conversation_admin_report_config_added": "Додано",
+	"conversation_admin_report_config_no_matches": "Жодне твердження не відповідає цьому запиту.",
+	"conversation_admin_report_config_weight_group": "Вага доданих тверджень",
+	"conversation_admin_report_config_weight": "Вага",
+	"conversation_admin_report_config_add_selected": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Додати {countText} твердження",
+				"countPlural=*": "Додати твердження: {countText}"
+			}
+		}
+	],
+	"conversation_admin_report_config_statement_unavailable": "Твердження більше не опубліковане",
+	"conversation_admin_report_config_weight_input_label": "Вага твердження №{number}",
+	"conversation_admin_report_config_weight_remove_label": "Видалити вагу твердження №{number}",
+	"conversation_admin_report_config_default_weights": "Усі твердження використовують стандартну вагу 1×."
+}

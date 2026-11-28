@@ -1,0 +1,14 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_access_private_meta_title": "Prywatna rozmowa",
+	"conversation_access_unavailable_meta_title": "Rozmowa jest niedostępna",
+	"conversation_access_invitation_only": "Tylko dla zaproszonych",
+	"conversation_access_private_title": "Ta rozmowa jest prywatna",
+	"conversation_access_private_sign_in_description": "Zaloguj się na konto zaproszone przez organizatora rozmowy.",
+	"conversation_access_private_denied_description": "Twoje konto nie ma dostępu. Poproś organizatora rozmowy o zaproszenie.",
+	"conversation_access_sign_in": "Zaloguj się, aby kontynuować",
+	"conversation_access_return": "Wróć do Juno",
+	"conversation_access_error_status": "Błąd {status}",
+	"conversation_access_unavailable_title": "Rozmowa jest niedostępna",
+	"conversation_access_unavailable_description": "Nie udało się otworzyć rozmowy. Sprawdź link lub spróbuj ponownie później."
+}

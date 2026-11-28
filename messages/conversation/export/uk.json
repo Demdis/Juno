@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_export_title": "Експорт твердження",
+	"conversation_export_description": "Виберіть, що включити, а потім завантажте PNG.",
+	"conversation_export_png": "Експортувати PNG",
+	"conversation_export_exporting": "Експорт…",
+	"conversation_export_png_error": "Не вдалося створити зображення. Спробуйте ще раз.",
+	"conversation_export_load_error": "Не вдалося завантажити експорт.",
+	"conversation_export_overall": "Загалом",
+	"conversation_export_legend_agreed": "Погодилися",
+	"conversation_export_legend_disagreed": "Не погодилися",
+	"conversation_export_legend_skipped": "Пропустили",
+	"conversation_export_action": "Експортувати твердження",
+	"conversation_export_analysis_json": "Експортувати JSON",
+	"conversation_export_analysis_csv": "Експортувати CSV",
+	"conversation_export_bundle_action": "Завантажити все",
+	"conversation_export_bundle_preparing": "Підготовка…",
+	"conversation_export_bundle_progress": "Створення зображень: {done} із {total}…",
+	"conversation_export_bundle_hint": "ZIP з усіма діаграмами та даними, на яких вони ґрунтуються",
+	"conversation_export_bundle_error": "Не вдалося завантажити діаграми. Спробуйте ще раз."
+}

@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_export_title": "Export statement",
+	"conversation_export_description": "Choose what to include, then download a PNG.",
+	"conversation_export_png": "Export PNG",
+	"conversation_export_exporting": "Exporting…",
+	"conversation_export_png_error": "Could not create the image. Try again.",
+	"conversation_export_load_error": "Could not load the export.",
+	"conversation_export_overall": "Overall",
+	"conversation_export_legend_agreed": "Agreed",
+	"conversation_export_legend_disagreed": "Disagreed",
+	"conversation_export_legend_skipped": "Skipped",
+	"conversation_export_action": "Export statement",
+	"conversation_export_analysis_json": "Export JSON",
+	"conversation_export_analysis_csv": "Export CSV",
+	"conversation_export_bundle_action": "Download all",
+	"conversation_export_bundle_preparing": "Preparing…",
+	"conversation_export_bundle_progress": "Rendering {done} of {total}…",
+	"conversation_export_bundle_hint": "ZIP with every chart and the data behind them",
+	"conversation_export_bundle_error": "The charts could not be downloaded. Try again."
+}

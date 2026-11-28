@@ -1,0 +1,6 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_authorization_permanent_account_required": "Állandó fiók szükséges.",
+	"organization_authorization_operation_denied": "Nincs jogosultságod ennek a műveletnek az elvégzéséhez a szervezetben.",
+	"organization_authorization_conversation_denied": "Nincs jogosultságod hozzáférni ehhez a beszélgetéshez."
+}

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ! -f .dev.vars ]]; then
+	echo '[juno resume] missing .dev.vars; run .agents/setup first' >&2
+	exit 1
+fi
+
+echo '[juno resume] ensuring Postgres is running (analysis is opt-in with pnpm db:up)'
+pnpm db:up --postgres-only

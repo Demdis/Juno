@@ -1,0 +1,11 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_statement_status_pending": "Pending",
+	"organization_statement_status_published": "Published",
+	"organization_statement_status_archived": "Archived",
+	"organization_statement_filter_pending": "Pending",
+	"organization_statement_filter_published": "Published",
+	"organization_statement_filter_rejected": "Denied",
+	"organization_statement_filter_archived": "Archived",
+	"organization_statement_status_denied": "Denied"
+}

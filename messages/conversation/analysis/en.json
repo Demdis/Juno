@@ -1,0 +1,29 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_report_sort_least_consensual": "Least consensual",
+	"conversation_report_sort_most_agree": "Highest agree share",
+	"conversation_report_sort_most_disagree": "Highest disagree share",
+	"conversation_report_sort_most_skip": "Highest skip share",
+	"conversation_report_sort_group_agree": "{group}: highest agree share",
+	"conversation_report_sort_group_disagree": "{group}: highest disagree share",
+	"conversation_report_sort_group_skip": "{group}: highest skip share",
+	"conversation_report_votes_show_counts": "Show vote counts",
+	"conversation_report_votes_show_percentages": "Show percentages",
+	"conversation_report_votes_agree_count_percent": "{count} agree ({percentage}%)",
+	"conversation_report_votes_disagree_count_percent": "{count} disagree ({percentage}%)",
+	"conversation_report_votes_skip_count_percent": "{count} skipped ({percentage}%)",
+	"conversation_report_votes_total": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} vote",
+				"countPlural=*": "{countText} votes"
+			}
+		}
+	]
+}

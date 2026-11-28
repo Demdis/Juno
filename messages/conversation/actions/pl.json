@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_action_agree": "Zgadzam się",
+	"conversation_action_disagree": "Nie zgadzam się",
+	"conversation_action_skip": "Pomiń",
+	"conversation_action_pass": "Dalej",
+	"conversation_action_continue": "Kontynuuj",
+	"conversation_action_checking": "Sprawdzanie…",
+	"conversation_action_continue_in": "Kontynuuj za {seconds} s",
+	"conversation_action_please_wait": "Proszę czekać…",
+	"conversation_action_exit": "Opuść rozmowę",
+	"conversation_action_butterfly_flutter": "Niech motyl zatrzepocze skrzydłami",
+	"conversation_language_selector_label": "Język: {language}",
+	"conversation_language_selector_menu": "Wybierz język",
+	"conversation_language_selector_admin_open": "Admin",
+	"conversation_language_selector_error": "Nie udało się zmienić języka. Spróbuj ponownie.",
+	"conversation_error_submit": "Nie udało się przesłać odpowiedzi. Spróbuj ponownie.",
+	"conversation_error_refresh": "Nie udało się odświeżyć rozmowy. Spróbuj ponownie.",
+	"conversation_error_language_unavailable": "Ten język nie jest dostępny.",
+	"conversation_error_participant_statements_disabled": "Dodawanie wypowiedzi uczestników nie jest włączone w tej rozmowie."
+}

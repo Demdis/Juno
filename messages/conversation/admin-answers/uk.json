@@ -1,0 +1,194 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_answers_summary_label": "Підсумок відповідей",
+	"conversation_admin_answers_participants": "Учасники",
+	"conversation_admin_answers_participants_detail": "Проголосували або відповіли принаймні на одну картку",
+	"conversation_admin_answers_card_responses": "Відповіді на картки",
+	"conversation_admin_answers_card_responses_detail": "Надсилання з усіх спеціальних карток",
+	"conversation_admin_answers_average_reach": "Середнє охоплення",
+	"conversation_admin_answers_average_reach_detail": "Учасники, які дійшли до кожної активної картки",
+	"conversation_admin_answers_active_cards": "Активні картки",
+	"conversation_admin_answers_active_cards_detail": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} запитує відповідь",
+				"countPlural=*": "Запитують відповідь: {countText}"
+			}
+		}
+	],
+	"conversation_admin_answers_number": "Номер",
+	"conversation_admin_answers_reach": "Охоплення",
+	"conversation_admin_answers_highlight": "Ключовий показник",
+	"conversation_admin_answers_blank_count": "Без відповіді: {count}",
+	"conversation_admin_answers_reach_note": "Охоплення — це частка учасників обговорення, які надіслали картку.",
+	"conversation_admin_answers_breakdown_title": "Розподіл відповідей",
+	"conversation_admin_answers_response_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} відповідь",
+				"countPlural=*": "Відповідей: {countText}"
+			}
+		}
+	],
+	"conversation_admin_answers_highlight_mean": "Середнє: {mean} із {min}–{max}",
+	"conversation_admin_answers_highlight_written": "Письмових: {count}",
+	"conversation_admin_answers_highlight_provided": "Надано: {count}",
+	"conversation_admin_answers_status_draft": "Чернетка",
+	"conversation_admin_answers_status_archived": "В архіві",
+	"conversation_admin_answers_responses": "Відповіді",
+	"conversation_admin_answers_latest_response": "Остання: {date}",
+	"conversation_admin_answers_reach_detail": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Із {countText} учасника обговорення",
+				"countPlural=*": "Із загальної кількості учасників обговорення: {countText}"
+			}
+		}
+	],
+	"conversation_admin_answers_answered": "Відповіли",
+	"conversation_admin_answers_answered_detail": "{percent} відповідей",
+	"conversation_admin_answers_left_blank": "Залишили без відповіді",
+	"conversation_admin_answers_left_blank_detail": "Надіслано без відповіді",
+	"conversation_admin_answers_removed_option": "(видалений варіант)",
+	"conversation_admin_answers_more_options": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Ще +{countText} варіант",
+				"countPlural=*": "Ще варіантів: +{countText}"
+			}
+		}
+	],
+	"conversation_admin_answers_blank_participants": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} учасник залишив цю картку без відповіді.",
+				"countPlural=*": "Кількість учасників, які залишили цю картку без відповіді: {countText}."
+			}
+		}
+	],
+	"conversation_admin_answers_no_answers": "Відповідей поки немає.",
+	"conversation_admin_answers_options_share": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Частка від {countText} учасника, який відповів.",
+				"countPlural=*": "Частка від усіх учасників, які відповіли; їхня кількість: {countText}."
+			}
+		}
+	],
+	"conversation_admin_answers_options_share_multiple": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Частка від {countText} учасника, який відповів; учасники могли вибрати кілька варіантів.",
+				"countPlural=*": "Частка від усіх учасників, які відповіли; їхня кількість: {countText}. Учасники могли вибрати кілька варіантів."
+			}
+		}
+	],
+	"conversation_admin_answers_mean": "Середнє",
+	"conversation_admin_answers_median": "Медіана",
+	"conversation_admin_answers_scale_range": "із {min}–{max}",
+	"conversation_admin_answers_written_answers": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} письмова відповідь",
+				"countPlural=*": "Письмових відповідей: {countText}"
+			}
+		}
+	],
+	"conversation_admin_answers_addresses_provided": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Надано {countText} адресу",
+				"countPlural=*": "Надано адрес: {countText}"
+			}
+		}
+	],
+	"conversation_admin_answers_left_blank_count": "Залишено без відповіді: {count}",
+	"conversation_admin_answers_email_hint": "Відкрийте картку, щоб переглянути адреси.",
+	"conversation_admin_answers_acknowledgements": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} підтвердження ознайомлення",
+				"countPlural=*": "Підтверджень ознайомлення: {countText}"
+			}
+		}
+	],
+	"conversation_admin_answers_views": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} перегляд",
+				"countPlural=*": "Переглядів: {countText}"
+			}
+		}
+	],
+	"conversation_admin_answers_latest_other_answers": "Останні відповіді «Інше»",
+	"conversation_admin_answers_latest_answers": "Останні відповіді",
+	"conversation_admin_answers_rating_bar_label": "Оцінка {value}: {count} ({percent})",
+	"conversation_admin_answers_rating_tooltip": "оцінка {value} · {percent}",
+	"conversation_admin_answers_other": "Інше"
+}

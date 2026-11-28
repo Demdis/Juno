@@ -1,0 +1,20 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"feedback_menu_send": "Odoslať spätnú väzbu",
+	"feedback_form_title": "Odoslať spätnú väzbu",
+	"feedback_privacy": "Čo odošlete, uvidíte iba vy a tím Juno.",
+	"feedback_toolbar_label": "Spätná väzba",
+	"feedback_pick_hint": "Kliknite na časť stránky, ktorej sa vaša spätná väzba týka.",
+	"feedback_whole_page": "Celá stránka",
+	"feedback_close": "Zavrieť spätnú väzbu",
+	"feedback_capturing": "Vytvára sa snímka obrazovky…",
+	"feedback_screenshot_alt": "Snímka obrazovky priložená k vašej spätnej väzbe",
+	"feedback_body_label": "Vaša spätná väzba",
+	"feedback_body_placeholder": "Čo sa stalo, alebo čo by ste zlepšili?",
+	"feedback_pick_again": "Vybrať iné miesto",
+	"feedback_submit": "Odoslať",
+	"feedback_discard_confirm": "Zahodiť túto spätnú väzbu?",
+	"feedback_screenshot_failed": "Snímku obrazovky sa nepodarilo vytvoriť. Text môžete odoslať aj tak.",
+	"feedback_sent": "Ďakujeme! Vaša spätná väzba bola odoslaná.",
+	"feedback_send_failed": "Spätnú väzbu sa nepodarilo odoslať. Skúste to prosím znova."
+}

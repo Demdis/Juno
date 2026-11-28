@@ -1,0 +1,34 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_voting_page_vote_heading": "Vote on what others said",
+	"conversation_voting_page_statements_available": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} statement to vote on",
+				"countPlural=*": "{countText} statements to vote on"
+			}
+		}
+	],
+	"conversation_voting_page_sign_in_required": "Sign-in required",
+	"conversation_voting_page_languages": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} language",
+				"countPlural=*": "{countText} languages"
+			}
+		}
+	],
+	"conversation_voting_page_go_to_voting": "Go to voting"
+}

@@ -1,0 +1,68 @@
+# Staging Docker Compose
+
+This is a VPS-oriented staging stack. The web app is
+SvelteKit on Node, with Postgres, Hatchet Lite, and the Python analysis
+worker on the same Compose network. The web and Hatchet ports are exposed only to that network;
+a reverse proxy such as Traefik, Caddy, or nginx provides public access and TLS.
+
+Local `compose.yaml` is unchanged: it still only runs Postgres and Hatchet for `pnpm dev`.
+
+## Services
+
+| Service           | Role                                                          |
+| ----------------- | ------------------------------------------------------------- |
+| `postgres`        | `juno_control`, `juno_organization`, `juno_hatchet`           |
+| `hatchet`         | Workflow UI on `:8888`, gRPC on `hatchet:7077`                |
+| `hatchet-token`   | One-shot client token into a shared volume                    |
+| `web`             | Node SvelteKit on `:3000`; applies Drizzle migrations on boot |
+| `analysis-worker` | Themis clustering; notifies `http://web:3000`                 |
+
+Compose talks to Postgres with `CONTROL_DATABASE_URL` / `ORGANIZATION_DATABASE_URL`. Avatars and
+logos use any S3-compatible bucket (`JUNO_S3_*`).
+
+## First run (on a machine with Docker)
+
+```sh
+cp docker/staging.env.example docker/staging.env
+# edit secrets, ORIGIN, BETTER_AUTH_URL, POSTGRES_PASSWORD
+docker compose -f compose.staging.yaml --env-file docker/staging.env up -d --build
+```
+
+The services remain private on the Compose network by default. Assign the web service a reverse-proxy domain targeting container port `3000`. Assign Hatchet a separate protected domain targeting container port `8888` only when its UI is needed.
+
+Stop with:
+
+```sh
+docker compose -f compose.staging.yaml --env-file docker/staging.env down
+```
+
+## Production boundary
+
+This file is a reusable staging definition. Production service definitions, current topology, access
+and recovery procedures are maintained separately in `juno-deployment`. Do not copy production
+runtime environments or data into this repository to reproduce an operator's installation.
+
+## Publishing release images
+
+Staging and production pull immutable GHCR tags. To cut a new version, follow [deploy.md](./deploy.md).
+
+## VPS
+
+Run `compose.staging.yaml` with the values from `docker/staging.env.example` in your environment. Keep **exactly one** `web` replica and
+do not run Node through cluster mode or a multi-worker process manager while using this stack's
+default process-local live-update bus. Postgres remains authoritative. Multiple web instances require
+the shared transport and compatibility rules in [web-instance-overlap.md](web-instance-overlap.md).
+This staging definition explicitly sets `JUNO_MIGRATE_ON_START=1`; production invokes migrations as a
+separate locked step. `hatchet-token` writes a client token on first boot and then stays up so an orchestrator can treat
+it as a normal service. The web container waits for that file and serves after its explicitly enabled startup migration.
+
+1. Set `ORIGIN` and `BETTER_AUTH_URL` to the public URL (`https://…`).
+2. Set `JUNO_IMAGE_TAG` to the published GHCR version, for example `0.1.0`.
+3. Set `JUNO_S3_ENDPOINT` / `JUNO_S3_BUCKET` / `JUNO_S3_ACCESS_KEY` / `JUNO_S3_SECRET_KEY` for the asset bucket.
+4. Set `SERVER_URL` / `SERVER_AUTH_COOKIE_DOMAIN` if you expose the Hatchet UI.
+5. Keep `DEV_ROUTES_ENABLED` empty.
+6. Route the public domain to the web service's container port `3000`; do not publish that port directly on the host. Configure the proxy not to buffer streaming
+   responses and give live-query connections a long idle timeout. For nginx, use
+   `proxy_buffering off` and an appropriate `proxy_read_timeout` (for example, `1h`).
+
+The Docker image starts one `node build` process.

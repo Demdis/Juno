@@ -1,0 +1,20 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"feedback_menu_send": "Send feedback",
+	"feedback_form_title": "Send feedback",
+	"feedback_privacy": "Only you and the Juno team can see what you send.",
+	"feedback_toolbar_label": "Feedback",
+	"feedback_pick_hint": "Click the part of the page your feedback is about.",
+	"feedback_whole_page": "Whole page",
+	"feedback_close": "Close feedback",
+	"feedback_capturing": "Taking a screenshot…",
+	"feedback_screenshot_alt": "Screenshot attached to your feedback",
+	"feedback_body_label": "Your feedback",
+	"feedback_body_placeholder": "What happened, or what would you improve?",
+	"feedback_pick_again": "Pick another spot",
+	"feedback_submit": "Send",
+	"feedback_discard_confirm": "Discard this feedback?",
+	"feedback_screenshot_failed": "The screenshot could not be taken. You can still send text.",
+	"feedback_sent": "Thanks! Your feedback was sent.",
+	"feedback_send_failed": "Your feedback could not be sent. Please try again."
+}

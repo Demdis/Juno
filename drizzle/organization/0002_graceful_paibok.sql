@@ -1,0 +1,1 @@
+ALTER TABLE "conversation" ADD COLUMN "butterfly_enabled" boolean DEFAULT true NOT NULL;

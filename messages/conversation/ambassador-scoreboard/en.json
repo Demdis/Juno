@@ -1,0 +1,40 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_ambassador_scoreboard_ambassador_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} active ambassador on the board.",
+				"countPlural=*": "{count} active ambassadors on the board."
+			}
+		}
+	],
+	"conversation_ambassador_scoreboard_back": "Back to the conversation",
+	"conversation_ambassador_scoreboard_column_ambassador": "Ambassador",
+	"conversation_ambassador_scoreboard_column_rank": "Rank",
+	"conversation_ambassador_scoreboard_column_votes": "Votes",
+	"conversation_ambassador_scoreboard_create": "Create scoreboard page",
+	"conversation_ambassador_scoreboard_created_success": "Scoreboard page created.",
+	"conversation_ambassador_scoreboard_description_aria_label": "Scoreboard description",
+	"conversation_ambassador_scoreboard_description_hint": "Explain what counts and what the winners get. Empty languages use the default language.",
+	"conversation_ambassador_scoreboard_description_label": "Description",
+	"conversation_ambassador_scoreboard_empty": "No ambassadors are on the scoreboard yet.",
+	"conversation_ambassador_scoreboard_highlighted_hint": "This many top-ranked ambassadors are highlighted as rewarded. Enter 0 to highlight nobody.",
+	"conversation_ambassador_scoreboard_highlighted_label": "Highlighted winners",
+	"conversation_ambassador_scoreboard_language": "Language",
+	"conversation_ambassador_scoreboard_not_found": "Scoreboard not found.",
+	"conversation_ambassador_scoreboard_open_page": "Open page",
+	"conversation_ambassador_scoreboard_page_text": "Page text",
+	"conversation_ambassador_scoreboard_ranking_label": "Ranking",
+	"conversation_ambassador_scoreboard_rewarded": "Rewarded",
+	"conversation_ambassador_scoreboard_save": "Save scoreboard",
+	"conversation_ambassador_scoreboard_save_error": "The scoreboard could not be saved. Try again.",
+	"conversation_ambassador_scoreboard_saved_success": "Scoreboard saved.",
+	"conversation_ambassador_scoreboard_settings_description": "A public page that ranks this conversation’s active ambassadors by the valid votes cast through their links.",
+	"conversation_ambassador_scoreboard_settings_title": "Ambassadors’ scoreboard",
+	"conversation_ambassador_scoreboard_status_created": "Page created",
+	"conversation_ambassador_scoreboard_status_missing": "No page yet",
+	"conversation_ambassador_scoreboard_title_label": "Title",
+	"conversation_ambassador_scoreboard_title_placeholder": "Uses the conversation title when empty"
+}

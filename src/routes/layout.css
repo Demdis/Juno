@@ -1,0 +1,282 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * DEMDIS brand foundation (DEMDIS Brand Guidelines, Nov 2026) and the Juno Figma design.
+ * Every brand colour has a base, a light, and an ultralight step. Base colours are for large
+ * shapes and fills; put black text on them. Do not set small white text on any base colour.
+ */
+:root {
+	/* Aktiv Grotesk and Freight Text Pro are licensed fonts. Their Adobe Fonts names lead each
+	 * stack so a web kit can be added later; Geist and Vollkorn stand in until then. */
+	--font-heading-family: 'Sora Variable', 'Sora', ui-sans-serif, system-ui, sans-serif;
+	--font-sans-family:
+		'aktiv-grotesk', 'Aktiv Grotesk', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-serif-family:
+		'freight-text-pro', 'Freight Text Pro', 'Vollkorn Variable', ui-serif, Georgia, serif;
+
+	--radius: 1rem;
+	/* Bubbles: rounded rectangles with one optional sharp corner (manual section 05 Bubliny). */
+	--juno-radius-bubble: clamp(1.75rem, 1rem + 2.5vw, 3.125rem);
+	--juno-radius-bubble-inner: clamp(1.5rem, 0.875rem + 2vw, 2.5rem);
+	--juno-shadow-low: 0 1px 2px rgb(0 0 0 / 0.08);
+	--juno-shadow-medium: 0 8px 24px rgb(0 0 0 / 0.1);
+	--juno-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+	/* Brand palette. */
+	--demdis-black: #000000;
+	--demdis-white: #ffffff;
+	--demdis-yellow: #ffda24;
+	--demdis-yellow-light: #ffe293;
+	--demdis-yellow-ultralight: #fff8e5;
+	--forum-orange: #ff5c3f;
+	--forum-orange-light: #ffb3a6;
+	--forum-orange-ultralight: #ffdfd9;
+	--institut-teal: #569fa9;
+	--institut-teal-light: #8ae9e1;
+	--institut-teal-ultralight: #d7fffe;
+	--juno-purple: #788bff;
+	--juno-purple-light: #c1caff;
+	--juno-purple-ultralight: #f0f2ff;
+	/* Juno web additions from the Figma design; not in the printed manual. */
+	--juno-purple-mist: #dadfff;
+	/* Accessible purple for small text, links, and focus rings on light purple surfaces. */
+	--juno-purple-ink: #3f51d9;
+	/* Neutral gray from the Juno brand handoff (NEW BRAND.md, Juno Gray); used for off states. */
+	--juno-gray: #62635b;
+
+	/* Voting choices. Each also carries an icon and a label; colour never stands alone. */
+	--vote-agree: #bfffbc;
+	--vote-disagree: var(--forum-orange-light);
+	--vote-pass: var(--juno-purple-ultralight);
+
+	--background: var(--juno-purple-mist);
+	--foreground: var(--demdis-black);
+	--card: var(--juno-purple-ultralight);
+	--card-foreground: var(--demdis-black);
+	--popover: var(--demdis-white);
+	--popover-foreground: var(--demdis-black);
+	--primary: var(--juno-purple);
+	--primary-foreground: var(--demdis-black);
+	--secondary: var(--juno-purple-light);
+	--secondary-foreground: var(--demdis-black);
+	--muted: var(--juno-purple-ultralight);
+	--muted-foreground: #4a4d60;
+	--accent: var(--juno-purple-light);
+	--accent-foreground: var(--demdis-black);
+	--destructive: #b42e17;
+	--destructive-foreground: var(--demdis-white);
+	--success: #1e6f35;
+	--success-foreground: var(--demdis-white);
+	--border: var(--juno-purple-light);
+	--input: #6a7cf2;
+	--ring: var(--juno-purple-ink);
+
+	/* Opinion groups: never voting choices or system status. */
+	--chart-1: var(--juno-purple);
+	--chart-2: var(--demdis-black);
+	--chart-3: var(--demdis-yellow);
+	--chart-4: var(--institut-teal);
+	--chart-5: var(--forum-orange);
+
+	--sidebar: var(--juno-purple-ultralight);
+	--sidebar-foreground: var(--demdis-black);
+	--sidebar-primary: var(--juno-purple);
+	--sidebar-primary-foreground: var(--demdis-black);
+	--sidebar-accent: var(--juno-purple-light);
+	--sidebar-accent-foreground: var(--demdis-black);
+	--sidebar-border: var(--juno-purple-light);
+	--sidebar-ring: var(--juno-purple-ink);
+}
+
+/* The manual defines no dark theme. This neutral black theme serves dark exports only. */
+.dark {
+	--background: #0d0e14;
+	--foreground: #f0f2ff;
+	--card: #181a26;
+	--card-foreground: #f0f2ff;
+	--popover: #1d2030;
+	--popover-foreground: #f0f2ff;
+	--primary: var(--juno-purple);
+	--primary-foreground: var(--demdis-black);
+	--secondary: #262a40;
+	--secondary-foreground: #f0f2ff;
+	--muted: #20222f;
+	--muted-foreground: #b4b9d6;
+	--accent: #2c3152;
+	--accent-foreground: #f0f2ff;
+	--destructive: #ff8f7b;
+	--destructive-foreground: var(--demdis-black);
+	--success: #8fe08b;
+	--success-foreground: var(--demdis-black);
+	--border: #33374d;
+	--input: #5a6080;
+	--ring: var(--juno-purple-light);
+
+	--chart-2: #f0f2ff;
+
+	--sidebar: #141620;
+	--sidebar-foreground: #f0f2ff;
+	--sidebar-primary: var(--juno-purple);
+	--sidebar-primary-foreground: var(--demdis-black);
+	--sidebar-accent: #262a40;
+	--sidebar-accent-foreground: #f0f2ff;
+	--sidebar-border: #33374d;
+	--sidebar-ring: var(--juno-purple-light);
+}
+
+@theme inline {
+	--font-heading: var(--font-heading-family);
+	--font-sans: var(--font-sans-family);
+	--font-serif: var(--font-serif-family);
+
+	/* Fluid type scale measured from the Juno Figma at 1440px; each step shrinks on phones. */
+	--text-display: clamp(2.25rem, 1.6rem + 2.4vw, 3.375rem);
+	--text-display--line-height: 1.04;
+	--text-display--letter-spacing: -0.02em;
+	--text-headline: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
+	--text-headline--line-height: 1.08;
+	--text-headline--letter-spacing: -0.015em;
+	--text-title: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+	--text-title--line-height: 1.2;
+	--text-lead: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+	--text-lead--line-height: 1.375;
+
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--radius-2xl: calc(var(--radius) + 8px);
+	--radius-bubble: var(--juno-radius-bubble);
+	--radius-bubble-inner: var(--juno-radius-bubble-inner);
+
+	--shadow-low: var(--juno-shadow-low);
+	--shadow-medium: var(--juno-shadow-medium);
+	--ease-standard: var(--juno-ease-standard);
+
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-success: var(--success);
+	--color-success-foreground: var(--success-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
+	--color-chart-3: var(--chart-3);
+	--color-chart-4: var(--chart-4);
+	--color-chart-5: var(--chart-5);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
+
+	--color-demdis-black: var(--demdis-black);
+	--color-demdis-white: var(--demdis-white);
+	--color-demdis-yellow: var(--demdis-yellow);
+	--color-demdis-yellow-light: var(--demdis-yellow-light);
+	--color-demdis-yellow-ultralight: var(--demdis-yellow-ultralight);
+	--color-forum-orange: var(--forum-orange);
+	--color-forum-orange-light: var(--forum-orange-light);
+	--color-forum-orange-ultralight: var(--forum-orange-ultralight);
+	--color-institut-teal: var(--institut-teal);
+	--color-institut-teal-light: var(--institut-teal-light);
+	--color-institut-teal-ultralight: var(--institut-teal-ultralight);
+	--color-juno-gray: var(--juno-gray);
+	--color-juno-purple: var(--juno-purple);
+	--color-juno-purple-light: var(--juno-purple-light);
+	--color-juno-purple-ultralight: var(--juno-purple-ultralight);
+	--color-juno-purple-mist: var(--juno-purple-mist);
+	--color-juno-purple-ink: var(--juno-purple-ink);
+
+	--color-vote-agree: var(--vote-agree);
+	--color-vote-disagree: var(--vote-disagree);
+	--color-vote-pass: var(--vote-pass);
+}
+
+@layer base {
+	html {
+		background-color: var(--background);
+		overflow-x: clip;
+		overflow-y: auto;
+		overscroll-behavior: none;
+		scrollbar-width: thin;
+		scrollbar-color: var(--juno-purple) transparent;
+	}
+
+	/* The voting page's chevron links to #vote; let the browser glide there instead of jumping. */
+	@media (prefers-reduced-motion: no-preference) {
+		html:has(#vote) {
+			scroll-behavior: smooth;
+		}
+	}
+
+	html::-webkit-scrollbar {
+		width: 10px;
+		background: transparent;
+	}
+
+	html::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	html::-webkit-scrollbar-thumb {
+		background-color: var(--juno-purple);
+		background-clip: padding-box;
+		border: 2px solid transparent;
+		border-radius: 999px;
+	}
+
+	html.overlay-scroll {
+		scrollbar-width: none;
+	}
+
+	html.overlay-scroll::-webkit-scrollbar,
+	html.overlay-scroll body::-webkit-scrollbar {
+		-webkit-appearance: none;
+		appearance: none;
+		display: none;
+		width: 0;
+		height: 0;
+		background: transparent;
+	}
+
+	* {
+		@apply border-border outline-ring/50;
+	}
+
+	body {
+		@apply bg-background font-sans text-foreground antialiased;
+	}
+
+	::selection {
+		background-color: var(--juno-purple-light);
+		color: var(--foreground);
+	}
+
+	h1,
+	h2,
+	h3 {
+		@apply font-heading font-semibold;
+	}
+}

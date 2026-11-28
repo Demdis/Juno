@@ -1,0 +1,16 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"common_image_change": "Змінити {label}",
+	"common_image_choose_file": "Виберіть файл зображення.",
+	"common_image_delete": "Видалити",
+	"common_image_regenerate": "Згенерувати знову",
+	"common_image_too_large": "Розмір зображення має бути меншим за {maxSize} МБ.",
+	"common_image_upload": "Завантажити {label}",
+	"common_image_upload_new": "Завантажити нове",
+	"common_language_menu": "Мова",
+	"common_sidebar_title": "Бічна панель",
+	"common_sidebar_mobile_description": "Відображає бічну панель на мобільному пристрої.",
+	"common_sidebar_toggle": "Показати або приховати бічну панель",
+	"common_platform_description": "Juno — платформа для голосування учасників",
+	"common_created_by": "Створено"
+}

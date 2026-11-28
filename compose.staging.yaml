@@ -1,0 +1,178 @@
+name: juno-staging
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-juno}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in docker/staging.env}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      TZ: UTC
+      PGTZ: UTC
+    command: ['postgres', '-c', 'timezone=UTC']
+    volumes:
+      - staging_postgres:/var/lib/postgresql
+    configs:
+      - source: postgres_init
+        target: /docker-entrypoint-initdb.d/01-databases.sql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-juno} -d postgres']
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  hatchet:
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.103.2
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - '7077'
+      - '8888'
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-juno}:${POSTGRES_PASSWORD}@postgres:5432/juno_hatchet?sslmode=disable
+      DATABASE_POSTGRES_SSL_MODE: disable
+      DATABASE_ENFORCE_UTC_TIMEZONE: 't'
+      SERVER_MSGQUEUE_KIND: postgres
+      SERVER_AUTH_COOKIE_DOMAIN: ${SERVER_AUTH_COOKIE_DOMAIN:-localhost}
+      SERVER_AUTH_COOKIE_INSECURE: ${SERVER_AUTH_COOKIE_INSECURE:-t}
+      SERVER_AUTH_SET_EMAIL_VERIFIED: 't'
+      SERVER_AUTH_COOKIE_SECRETS: ${SERVER_AUTH_COOKIE_SECRETS:?set SERVER_AUTH_COOKIE_SECRETS to two persistent secrets}
+      SERVER_GRPC_BIND_ADDRESS: '0.0.0.0'
+      SERVER_GRPC_INSECURE: 't'
+      SERVER_GRPC_BROADCAST_ADDRESS: hatchet:7077
+      SERVER_GRPC_PORT: '7077'
+      SERVER_URL: ${SERVER_URL:-http://localhost:8888}
+      SERVER_INTERNAL_CLIENT_BASE_STRATEGY: none
+      SERVER_LOGGER_LEVEL: warn
+      SERVER_LOGGER_FORMAT: console
+      DATABASE_LOGGER_LEVEL: warn
+    volumes:
+      - staging_hatchet_config:/config
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8888/api/ready']
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 25s
+
+  hatchet-token:
+    image: ghcr.io/hatchet-dev/hatchet/hatchet-lite:v0.103.2
+    depends_on:
+      hatchet:
+        condition: service_healthy
+    environment:
+      HATCHET_TENANT_ID: 707d0855-80ab-4e1f-a156-f1c4546cbf52
+      DATABASE_URL: postgresql://${POSTGRES_USER:-juno}:${POSTGRES_PASSWORD}@postgres:5432/juno_hatchet?sslmode=disable
+      DATABASE_POSTGRES_SSL_MODE: disable
+      DATABASE_ENFORCE_UTC_TIMEZONE: 't'
+    volumes:
+      - staging_hatchet_config:/config
+      - staging_hatchet_token:/token
+    configs:
+      - source: create_hatchet_token
+        target: /create-hatchet-token.sh
+    entrypoint: ['/bin/sh', '/create-hatchet-token.sh']
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/demdis/juno-web:${JUNO_IMAGE_TAG:-0.1.0}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      hatchet:
+        condition: service_healthy
+      hatchet-token:
+        condition: service_started
+    expose:
+      - '3000'
+    environment:
+      JUNO_MIGRATE_ON_START: '1'
+      ORIGIN: ${ORIGIN:-http://localhost:3000}
+      HOST: 0.0.0.0
+      PORT: '3000'
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in docker/staging.env}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
+      GOOGLE_GENERATIVE_AI_API_KEY: ${GOOGLE_GENERATIVE_AI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
+      AZURE_TRANSLATOR_KEY: ${AZURE_TRANSLATOR_KEY:-}
+      AZURE_TRANSLATOR_REGION: ${AZURE_TRANSLATOR_REGION:-}
+      AZURE_TRANSLATOR_ENDPOINT: ${AZURE_TRANSLATOR_ENDPOINT:-}
+      CONTROL_DATABASE_URL: postgres://${POSTGRES_USER:-juno}:${POSTGRES_PASSWORD}@postgres:5432/juno_control
+      ORGANIZATION_DATABASE_URL: postgres://${POSTGRES_USER:-juno}:${POSTGRES_PASSWORD}@postgres:5432/juno_organization
+      HATCHET_SERVER_URL: http://hatchet:8888
+      HATCHET_CLIENT_HOST_PORT: hatchet:7077
+      HATCHET_CLIENT_TLS_STRATEGY: none
+      ANALYSIS_WORKER_SECRET: ${ANALYSIS_WORKER_SECRET:?set ANALYSIS_WORKER_SECRET in docker/staging.env}
+      PLATFORM_ADMIN_USER_IDS: ${PLATFORM_ADMIN_USER_IDS:-}
+      DEV_ROUTES_ENABLED: ${DEV_ROUTES_ENABLED:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-staging}
+      JUNO_S3_ENDPOINT: ${JUNO_S3_ENDPOINT:?set JUNO_S3_ENDPOINT to your S3 API URL}
+      JUNO_S3_REGION: ${JUNO_S3_REGION:-auto}
+      JUNO_S3_BUCKET: ${JUNO_S3_BUCKET:?set JUNO_S3_BUCKET}
+      JUNO_S3_ACCESS_KEY: ${JUNO_S3_ACCESS_KEY:?set JUNO_S3_ACCESS_KEY}
+      JUNO_S3_SECRET_KEY: ${JUNO_S3_SECRET_KEY:?set JUNO_S3_SECRET_KEY}
+    volumes:
+      - staging_hatchet_token:/run/hatchet:ro
+
+  analysis-worker:
+    image: ghcr.io/demdis/juno-analysis-worker:${JUNO_IMAGE_TAG:-0.1.0}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      hatchet:
+        condition: service_healthy
+      hatchet-token:
+        condition: service_started
+      web:
+        condition: service_started
+    environment:
+      ORGANIZATION_DATABASE_URL: postgres://${POSTGRES_USER:-juno}:${POSTGRES_PASSWORD}@postgres:5432/juno_organization
+      HATCHET_CLIENT_HOST_PORT: hatchet:7077
+      HATCHET_CLIENT_TLS_STRATEGY: none
+      HATCHET_SERVER_URL: http://hatchet:8888
+      JUNO_ANALYSIS_API_URL: http://web:3000
+      ANALYSIS_WORKER_SECRET: ${ANALYSIS_WORKER_SECRET:?set ANALYSIS_WORKER_SECRET in docker/staging.env}
+    volumes:
+      - staging_hatchet_token:/run/hatchet:ro
+
+volumes:
+  staging_postgres:
+  staging_hatchet_config:
+  staging_hatchet_token:
+
+configs:
+  postgres_init:
+    content: |
+      CREATE DATABASE juno_control;
+      CREATE DATABASE juno_organization;
+      CREATE DATABASE juno_hatchet;
+      CREATE DATABASE themis_old;
+  create_hatchet_token:
+    content: |
+      #!/bin/sh
+      set -eu
+      TOKEN_FILE="$${TOKEN_FILE:-/token/HATCHET_CLIENT_TOKEN}"
+      TENANT_ID="$${HATCHET_TENANT_ID:-707d0855-80ab-4e1f-a156-f1c4546cbf52}"
+
+      if [ ! -s "$$TOKEN_FILE" ]; then
+        output="$$(./hatchet-admin token create --config /config --tenant-id "$$TENANT_ID" --name juno-staging 2>&1 || true)"
+        token="$$(printf '%s' "$$output" | tr -d '\r' | grep -o 'eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*' | head -n 1)"
+        if [ -z "$$token" ]; then
+          echo "$$output" >&2
+          echo "Failed to create a Hatchet client token" >&2
+          exit 1
+        fi
+        umask 077
+        printf '%s\n' "$$token" > "$$TOKEN_FILE"
+        echo "Wrote Hatchet token"
+      fi
+
+      exec tail -f /dev/null

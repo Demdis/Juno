@@ -1,0 +1,36 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_voting_page_vote_heading": "Голосуйте за те, що сказали інші",
+	"conversation_voting_page_statements_available": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} твердження для голосування",
+				"countPlural=few": "{countText} твердження для голосування",
+				"countPlural=*": "{countText} тверджень для голосування"
+			}
+		}
+	],
+	"conversation_voting_page_sign_in_required": "Потрібен вхід",
+	"conversation_voting_page_languages": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} мова",
+				"countPlural=few": "{countText} мови",
+				"countPlural=*": "{countText} мов"
+			}
+		}
+	],
+	"conversation_voting_page_go_to_voting": "Перейти до голосування"
+}

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+port="${PORT:-5173}"
+
+mkdir -p .dev
+printf '{"port":%s}\n' "$port" > .dev/config.json
+
+if [[ ! -f .dev.vars ]]; then
+	secret="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))")"
+	printf 'BETTER_AUTH_SECRET="%s"\n' "$secret" > .dev.vars
+fi
+
+vars_file="$(mktemp)"
+grep -Ev '^(BETTER_AUTH_URL|DEV_ROUTES_ENABLED)=' .dev.vars > "$vars_file" || true
+# Better Auth appends /api/auth to this origin; a trailing slash would make every auth route 404.
+public_url="${PUBLIC_URL:-http://localhost:$port}"
+printf 'BETTER_AUTH_URL="%s"\n' "${public_url%/}" >> "$vars_file"
+printf 'DEV_ROUTES_ENABLED="true"\n' >> "$vars_file"
+mv "$vars_file" .dev.vars
+
+exec pnpm dev -- --host 0.0.0.0 --port "$port"

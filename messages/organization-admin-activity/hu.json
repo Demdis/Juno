@@ -1,0 +1,17 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_admin_activity_title": "Beszélgetési aktivitás",
+	"organization_admin_activity_description": "Összesített aktivitás az időben. Válasszon mutatót, majd a jelmagyarázatban jelenítse meg vagy rejtse el az adatsorait.",
+	"organization_admin_activity_chart_label": "A kiválasztott mutató összesített aktivitása az időben",
+	"organization_admin_activity_empty": "Az aktivitási pillanatképek az állítások és szavazatok rögzítése után jelennek meg.",
+	"organization_admin_activity_metrics_label": "Aktivitási mutató",
+	"organization_admin_activity_metric_votes": "Szavazatok",
+	"organization_admin_activity_metric_participants": "Résztvevők",
+	"organization_admin_activity_metric_statements": "Állítások",
+	"organization_admin_activity_series_label": "Megjelenített adatsorok",
+	"organization_admin_activity_series_all": "Összes",
+	"organization_admin_activity_series_clustered": "Csoportban",
+	"organization_admin_activity_series_unclustered": "Csoporton kívül",
+	"organization_admin_activity_breakdown_help": "A „Csoportban” adatsor azokat a résztvevőket tartalmazza, akiket a legutóbb közzétett elemzés csoportba sorolt; a „Csoporton kívül” mindenki mást.",
+	"organization_admin_activity_breakdown_unavailable": "Elemzés közzététele után az adatok csoportban lévő és csoporton kívüli adatsorokra bonthatók."
+}

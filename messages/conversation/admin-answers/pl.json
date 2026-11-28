@@ -1,0 +1,202 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_answers_summary_label": "Podsumowanie odpowiedzi",
+	"conversation_admin_answers_participants": "Uczestnicy",
+	"conversation_admin_answers_participants_detail": "Głosowali lub odpowiedzieli na co najmniej jedną kartę",
+	"conversation_admin_answers_card_responses": "Odpowiedzi na karty",
+	"conversation_admin_answers_card_responses_detail": "Przesłania ze wszystkich kart specjalnych",
+	"conversation_admin_answers_average_reach": "Średni zasięg",
+	"conversation_admin_answers_average_reach_detail": "Uczestnicy, którzy dotarli do każdej aktywnej karty",
+	"conversation_admin_answers_active_cards": "Aktywne karty",
+	"conversation_admin_answers_active_cards_detail": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} wymaga odpowiedzi",
+				"countPlural=few": "{countText} wymagają odpowiedzi",
+				"countPlural=*": "{countText} wymaga odpowiedzi"
+			}
+		}
+	],
+	"conversation_admin_answers_number": "Numer",
+	"conversation_admin_answers_reach": "Zasięg",
+	"conversation_admin_answers_highlight": "Najważniejszy wynik",
+	"conversation_admin_answers_blank_count": "{count} bez odpowiedzi",
+	"conversation_admin_answers_reach_note": "Zasięg to odsetek uczestników konwersacji, którzy przesłali kartę.",
+	"conversation_admin_answers_breakdown_title": "Rozkład odpowiedzi",
+	"conversation_admin_answers_response_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} odpowiedź",
+				"countPlural=few": "{countText} odpowiedzi",
+				"countPlural=*": "{countText} odpowiedzi"
+			}
+		}
+	],
+	"conversation_admin_answers_highlight_mean": "Średnia {mean} w skali {min}–{max}",
+	"conversation_admin_answers_highlight_written": "Napisane: {count}",
+	"conversation_admin_answers_highlight_provided": "Podano: {count}",
+	"conversation_admin_answers_status_draft": "Szkic",
+	"conversation_admin_answers_status_archived": "Zarchiwizowana",
+	"conversation_admin_answers_responses": "Odpowiedzi",
+	"conversation_admin_answers_latest_response": "Ostatnia {date}",
+	"conversation_admin_answers_reach_detail": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Spośród {countText} uczestnika konwersacji",
+				"countPlural=*": "Spośród {countText} uczestników konwersacji"
+			}
+		}
+	],
+	"conversation_admin_answers_answered": "Z odpowiedzią",
+	"conversation_admin_answers_answered_detail": "{percent} odpowiedzi",
+	"conversation_admin_answers_left_blank": "Pozostawione puste",
+	"conversation_admin_answers_left_blank_detail": "Przesłane bez odpowiedzi",
+	"conversation_admin_answers_removed_option": "(usunięta opcja)",
+	"conversation_admin_answers_more_options": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "+{countText} kolejna opcja",
+				"countPlural=few": "+{countText} kolejne opcje",
+				"countPlural=*": "+{countText} kolejnych opcji"
+			}
+		}
+	],
+	"conversation_admin_answers_blank_participants": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} uczestnik pozostawił tę kartę bez odpowiedzi.",
+				"countPlural=few": "{countText} uczestników pozostawiło tę kartę bez odpowiedzi.",
+				"countPlural=*": "{countText} uczestników pozostawiło tę kartę bez odpowiedzi."
+			}
+		}
+	],
+	"conversation_admin_answers_no_answers": "Brak odpowiedzi.",
+	"conversation_admin_answers_options_share": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Odsetek spośród {countText} uczestnika, który odpowiedział.",
+				"countPlural=*": "Odsetek spośród {countText} uczestników, którzy odpowiedzieli."
+			}
+		}
+	],
+	"conversation_admin_answers_options_share_multiple": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Odsetek spośród {countText} uczestnika, który odpowiedział; uczestnicy mogli wybrać więcej niż jedną opcję.",
+				"countPlural=*": "Odsetek spośród {countText} uczestników, którzy odpowiedzieli; uczestnicy mogli wybrać więcej niż jedną opcję."
+			}
+		}
+	],
+	"conversation_admin_answers_mean": "Średnia",
+	"conversation_admin_answers_median": "Mediana",
+	"conversation_admin_answers_scale_range": "w skali {min}–{max}",
+	"conversation_admin_answers_written_answers": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} pisemna odpowiedź",
+				"countPlural=few": "{countText} pisemne odpowiedzi",
+				"countPlural=*": "{countText} pisemnych odpowiedzi"
+			}
+		}
+	],
+	"conversation_admin_answers_addresses_provided": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} podany adres",
+				"countPlural=few": "{countText} podane adresy",
+				"countPlural=*": "{countText} podanych adresów"
+			}
+		}
+	],
+	"conversation_admin_answers_left_blank_count": "{count} bez odpowiedzi",
+	"conversation_admin_answers_email_hint": "Otwórz kartę, aby zobaczyć adresy.",
+	"conversation_admin_answers_acknowledgements": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} potwierdzenie",
+				"countPlural=few": "{countText} potwierdzenia",
+				"countPlural=*": "{countText} potwierdzeń"
+			}
+		}
+	],
+	"conversation_admin_answers_views": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} wyświetlenie",
+				"countPlural=few": "{countText} wyświetlenia",
+				"countPlural=*": "{countText} wyświetleń"
+			}
+		}
+	],
+	"conversation_admin_answers_latest_other_answers": "Najnowsze odpowiedzi „Inne”",
+	"conversation_admin_answers_latest_answers": "Najnowsze odpowiedzi",
+	"conversation_admin_answers_rating_bar_label": "Ocena {value}: {count} ({percent})",
+	"conversation_admin_answers_rating_tooltip": "oceniło na {value} · {percent}",
+	"conversation_admin_answers_other": "Inne"
+}

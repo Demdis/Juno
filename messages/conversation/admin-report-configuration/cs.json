@@ -1,0 +1,82 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_report_config_conditions_title": "Podmínky odpovědí",
+	"conversation_admin_report_config_conditions_hint": "Zahrnout jen účastníky, jejichž odpovědi na speciální karty odpovídají podmínkám. V rámci karty stačí kterákoli zaškrtnutá odpověď; splněny musí být podmínky všech karet.",
+	"conversation_admin_report_config_condition_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} podmínka odpovědí",
+				"countPlural=few": "{countText} podmínky odpovědí",
+				"countPlural=*": "{countText} podmínek odpovědí"
+			}
+		}
+	],
+	"conversation_admin_report_config_error_card_answer_filter_invalid": "Jedna z podmínek odpovědí už neodpovídá kartám konverzace. Zkontrolujte podmínky a zkuste to znovu.",
+	"conversation_admin_report_config_and": "a zároveň",
+	"conversation_admin_report_config_card_number": "Karta #{number}",
+	"conversation_admin_report_config_card_unavailable": "Karta už není k dispozici",
+	"conversation_admin_report_config_card_archived": "Archivovaná",
+	"conversation_admin_report_config_remove_condition": "Odebrat podmínku odpovědí",
+	"conversation_admin_report_config_include_selected_any": "Zahrnout účastníky, kteří vybrali kteroukoli z možností:",
+	"conversation_admin_report_config_include_answered_any": "Zahrnout účastníky, kteří odpověděli kteroukoli z možností:",
+	"conversation_admin_report_config_other_any_text": "{label} (libovolný text)",
+	"conversation_admin_report_config_other": "Jiné",
+	"conversation_admin_report_config_empty_condition_hint": "Vyberte alespoň jednu odpověď; prázdná podmínka se ignoruje.",
+	"conversation_admin_report_config_no_conditions": "Žádné podmínky odpovědí. Zahrnut je každý, kdo odpovídá filtru zdrojů.",
+	"conversation_admin_report_config_no_filterable_cards": "Tato konverzace nemá žádné karty s výběrem, hodnocením ani souhlasem, podle kterých by šlo filtrovat.",
+	"conversation_admin_report_config_add_condition": "Přidat podmínku odpovědí",
+	"conversation_admin_report_config_weights_hint": "Vážené výroky mají větší vliv, když analýza vytváří názorové skupiny.",
+	"conversation_admin_report_config_add_statements": "Přidat výroky",
+	"conversation_admin_report_config_picker_title": "Přidat vážené výroky",
+	"conversation_admin_report_config_picker_description": "Vyberte výroky, které chcete v analýze zdůraznit. Po přidání můžete každou váhu doladit.",
+	"conversation_admin_report_config_search_label": "Hledat výroky",
+	"conversation_admin_report_config_search_placeholder": "Hledejte podle textu nebo čísla, např. #12",
+	"conversation_admin_report_config_picker_status": [
+		{
+			"declarations": [
+				"input total",
+				"input shown",
+				"input selected",
+				"local totalPlural = total: plural",
+				"local totalText = total: number"
+			],
+			"selectors": ["totalPlural"],
+			"match": {
+				"totalPlural=one": "{shown} z {totalText} výroku · vybráno {selected}",
+				"totalPlural=*": "{shown} z {totalText} výroků · vybráno {selected}"
+			}
+		}
+	],
+	"conversation_admin_report_config_clear_shown": "Zrušit výběr zobrazených",
+	"conversation_admin_report_config_select_shown": "Vybrat zobrazené",
+	"conversation_admin_report_config_statements_group": "Výroky",
+	"conversation_admin_report_config_added": "Přidáno",
+	"conversation_admin_report_config_no_matches": "Hledání neodpovídají žádné výroky.",
+	"conversation_admin_report_config_weight_group": "Váha přidaných výroků",
+	"conversation_admin_report_config_weight": "Váha",
+	"conversation_admin_report_config_add_selected": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Přidat {countText} výrok",
+				"countPlural=few": "Přidat {countText} výroky",
+				"countPlural=*": "Přidat {countText} výroků"
+			}
+		}
+	],
+	"conversation_admin_report_config_statement_unavailable": "Výrok už není zveřejněn",
+	"conversation_admin_report_config_weight_input_label": "Váha výroku #{number}",
+	"conversation_admin_report_config_weight_remove_label": "Odebrat váhu výroku #{number}",
+	"conversation_admin_report_config_default_weights": "Všechny výroky mají výchozí váhu 1×."
+}

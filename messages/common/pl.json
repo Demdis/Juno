@@ -1,0 +1,16 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"common_image_change": "Zmień: {label}",
+	"common_image_choose_file": "Wybierz plik obrazu.",
+	"common_image_delete": "Usuń",
+	"common_image_regenerate": "Wygeneruj ponownie",
+	"common_image_too_large": "Obraz musi mieć mniej niż {maxSize} MB.",
+	"common_image_upload": "Prześlij: {label}",
+	"common_image_upload_new": "Prześlij nowy",
+	"common_language_menu": "Język",
+	"common_sidebar_title": "Panel boczny",
+	"common_sidebar_mobile_description": "Wyświetla panel boczny na urządzeniu mobilnym.",
+	"common_sidebar_toggle": "Przełącz panel boczny",
+	"common_platform_description": "Juno – platforma do głosowania dla uczestników",
+	"common_created_by": "Stworzone przez"
+}

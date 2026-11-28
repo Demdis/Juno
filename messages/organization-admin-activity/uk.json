@@ -1,0 +1,17 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_admin_activity_title": "Активність обговорення",
+	"organization_admin_activity_description": "Накопичена активність у часі. Виберіть показник, а потім скористайтеся легендою, щоб показати або приховати його ряди даних.",
+	"organization_admin_activity_chart_label": "Накопичена активність у часі для вибраного показника",
+	"organization_admin_activity_empty": "Знімки активності з’являтимуться в міру запису тверджень і голосів.",
+	"organization_admin_activity_metrics_label": "Показник активності",
+	"organization_admin_activity_metric_votes": "Голоси",
+	"organization_admin_activity_metric_participants": "Учасники",
+	"organization_admin_activity_metric_statements": "Твердження",
+	"organization_admin_activity_series_label": "Відображувані ряди даних",
+	"organization_admin_activity_series_all": "Усі",
+	"organization_admin_activity_series_clustered": "У групах",
+	"organization_admin_activity_series_unclustered": "Поза групами",
+	"organization_admin_activity_breakdown_help": "Показники «У групах» стосуються учасників, віднесених до групи в останньому опублікованому аналізі; «Поза групами» — усіх інших.",
+	"organization_admin_activity_breakdown_unavailable": "Опублікуйте аналіз, щоб розділити дані на ряди для учасників у групах і поза ними."
+}

@@ -1,0 +1,28 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_report_sort_least_consensual": "Legkisebb egyetértés",
+	"conversation_report_sort_most_agree": "Legmagasabb egyetértési arány",
+	"conversation_report_sort_most_disagree": "Legmagasabb elutasítási arány",
+	"conversation_report_sort_most_skip": "Legmagasabb kihagyási arány",
+	"conversation_report_sort_group_agree": "{group}: legmagasabb egyetértési arány",
+	"conversation_report_sort_group_disagree": "{group}: legmagasabb elutasítási arány",
+	"conversation_report_sort_group_skip": "{group}: legmagasabb kihagyási arány",
+	"conversation_report_votes_show_counts": "Szavazatszámok megjelenítése",
+	"conversation_report_votes_show_percentages": "Százalékok megjelenítése",
+	"conversation_report_votes_agree_count_percent": "{count} egyetért ({percentage}%)",
+	"conversation_report_votes_disagree_count_percent": "{count} nem ért egyet ({percentage}%)",
+	"conversation_report_votes_skip_count_percent": "{count} kihagyta ({percentage}%)",
+	"conversation_report_votes_total": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "{countText} szavazat"
+			}
+		}
+	]
+}

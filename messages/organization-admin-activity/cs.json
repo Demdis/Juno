@@ -1,0 +1,17 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_admin_activity_title": "Aktivita konverzace",
+	"organization_admin_activity_description": "Kumulativní aktivita v čase. Vyberte ukazatel a v legendě zobrazte nebo skryjte jeho řady.",
+	"organization_admin_activity_chart_label": "Kumulativní aktivita vybraného ukazatele v čase",
+	"organization_admin_activity_empty": "Snímky aktivity se zobrazí po zaznamenání výroků a hlasů.",
+	"organization_admin_activity_metrics_label": "Ukazatel aktivity",
+	"organization_admin_activity_metric_votes": "Hlasy",
+	"organization_admin_activity_metric_participants": "Účastníci",
+	"organization_admin_activity_metric_statements": "Výroky",
+	"organization_admin_activity_series_label": "Zobrazené řady",
+	"organization_admin_activity_series_all": "Vše",
+	"organization_admin_activity_series_clustered": "Ve skupinách",
+	"organization_admin_activity_series_unclustered": "Mimo skupiny",
+	"organization_admin_activity_breakdown_help": "Řada „Ve skupinách“ zahrnuje účastníky, které poslední zveřejněná analýza zařadila do skupiny; „Mimo skupiny“ zahrnuje všechny ostatní.",
+	"organization_admin_activity_breakdown_unavailable": "Po zveřejnění analýzy půjde údaje rozdělit na účastníky ve skupinách a mimo skupiny."
+}

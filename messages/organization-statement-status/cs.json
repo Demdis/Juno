@@ -1,0 +1,11 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_statement_status_pending": "Čeká",
+	"organization_statement_status_published": "Publikovaná",
+	"organization_statement_status_archived": "Archivovaná",
+	"organization_statement_filter_pending": "Čeká",
+	"organization_statement_filter_published": "Publikovaná",
+	"organization_statement_filter_rejected": "Zamítnutá",
+	"organization_statement_filter_archived": "Archivovaná",
+	"organization_statement_status_denied": "Zamítnutá"
+}

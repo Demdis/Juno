@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_action_agree": "Souhlasím",
+	"conversation_action_disagree": "Nesouhlasím",
+	"conversation_action_skip": "Přeskočit",
+	"conversation_action_pass": "Dále",
+	"conversation_action_continue": "Pokračovat",
+	"conversation_action_checking": "Kontrolujeme…",
+	"conversation_action_continue_in": "Pokračovat za {seconds} s",
+	"conversation_action_please_wait": "Počkejte prosím…",
+	"conversation_action_exit": "Opustit konverzaci",
+	"conversation_action_butterfly_flutter": "Nechat motýla zatřepetat křídly",
+	"conversation_language_selector_label": "Jazyk: {language}",
+	"conversation_language_selector_menu": "Vyberte jazyk",
+	"conversation_language_selector_admin_open": "Admin",
+	"conversation_language_selector_error": "Jazyk se nepodařilo změnit. Zkuste to prosím znovu.",
+	"conversation_error_submit": "Odpověď se nepodařilo odeslat. Zkuste to prosím znovu.",
+	"conversation_error_refresh": "Konverzaci se nepodařilo obnovit. Zkuste to prosím znovu.",
+	"conversation_error_language_unavailable": "Tento jazyk není k dispozici.",
+	"conversation_error_participant_statements_disabled": "Přidávání vyjádření účastníků není v této konverzaci povoleno."
+}

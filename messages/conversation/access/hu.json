@@ -1,0 +1,14 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_access_private_meta_title": "Privát beszélgetés",
+	"conversation_access_unavailable_meta_title": "A beszélgetés nem érhető el",
+	"conversation_access_invitation_only": "Csak meghívottaknak",
+	"conversation_access_private_title": "Ez a beszélgetés privát",
+	"conversation_access_private_sign_in_description": "Jelentkezz be egy olyan fiókkal, amelyet a beszélgetés szervezője meghívott.",
+	"conversation_access_private_denied_description": "A fiókod nem rendelkezik hozzáféréssel. Kérj meghívót a beszélgetés szervezőjétől.",
+	"conversation_access_sign_in": "Bejelentkezés a folytatáshoz",
+	"conversation_access_return": "Vissza a Junóhoz",
+	"conversation_access_error_status": "Hiba: {status}",
+	"conversation_access_unavailable_title": "A beszélgetés nem érhető el",
+	"conversation_access_unavailable_description": "A beszélgetést nem sikerült megnyitni. Ellenőrizd a hivatkozást, vagy próbáld újra később."
+}

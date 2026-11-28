@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"auth_mcp_meta_title": "Povolení přístupu k diagnostice · Juno",
+	"auth_mcp_title": "Povolit přístup k diagnostice?",
+	"auth_mcp_client_request": "Klient {client} se chce připojit k Juno vaším jménem.",
+	"auth_mcp_unverified": "Název uvedl klient a Juno jej neověřilo. Schvalte pouze klienta, kterého znáte a jehož připojení jste spustili.",
+	"auth_mcp_client_id": "ID klienta",
+	"auth_mcp_callback": "Návratová adresa",
+	"auth_mcp_read": "Čtení omezených diagnostických údajů platformy: organizace, ID a stav uživatelů, členství, diskuse, zdroje, ambasadoři, souhrnné hlasy, kanonické skupiny a diagnostika analýz.",
+	"auth_mcp_offline": "Připojení s automaticky obnovovanými přihlašovacími údaji až na sedm dní, dokud zůstává platná vaše relace Juno a přístup správce platformy.",
+	"auth_mcp_limits": "Žádné změny, libovolné SQL, hesla, kontaktní údaje ani jednotlivé odpovědi při hlasování. Vaše přihlašovací relace Juno se nesdílí.",
+	"auth_mcp_expiry": "Přístupové tokeny vyprší po 15 minutách. Přístup odvolejte pomocí ovládání pro odpojení nebo odvolání přístupu v klientovi MCP, nebo se odhlaste z této relace Juno.",
+	"auth_mcp_deny": "Zamítnout",
+	"auth_mcp_approve": "Povolit přístup",
+	"auth_mcp_invalid_request": "Neplatný nebo vypršený požadavek na autorizaci. Připojte se znovu z klienta MCP.",
+	"auth_mcp_admin_required": "Přístup k diagnostice pouze pro čtení mohou povolit jen správci platformy.",
+	"auth_mcp_session_changed": "Vaše přihlášení se změnilo. Připojte se znovu z klienta MCP.",
+	"auth_mcp_invalid_permissions": "Neplatná oprávnění pro autorizaci.",
+	"auth_mcp_request_changed": "Požadavek na autorizaci se změnil nebo vypršel. Připojte se znovu z klienta MCP.",
+	"auth_mcp_invalid_decision": "Neplatné rozhodnutí o autorizaci."
+}

@@ -1,0 +1,17 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_overview_close_title": "Uzavrieť túto diskusiu?",
+	"conversation_admin_overview_close_description": "Účastníci ju nebudú môcť otvoriť ani odosielať odpovede, kým nebude znovu otvorená.",
+	"conversation_admin_overview_draft_title": "Vrátiť túto diskusiu do konceptu?",
+	"conversation_admin_overview_draft_description": "Účastníkom sa okamžite skryje. Doterajšie hlasy a názory zostanú zachované.",
+	"conversation_admin_overview_reopen_title": "Znovu otvoriť túto diskusiu?",
+	"conversation_admin_overview_reopen_description": "Účastníci ju budú môcť znovu otvoriť a odosielať odpovede.",
+	"conversation_admin_overview_open_title": "Otvoriť túto diskusiu?",
+	"conversation_admin_overview_open_description": "Účastníci ju budú môcť otvoriť a odosielať odpovede.",
+	"conversation_admin_overview_destinations": "Odkazy diskusie",
+	"conversation_admin_overview_open_voting": "Otvoriť hlasovanie",
+	"conversation_admin_overview_copy_voting": "Kopírovať odkaz na hlasovanie",
+	"conversation_admin_overview_copy_failed": "Automatické kopírovanie sa nepodarilo. Vyberte a skopírujte nižšie uvedenú adresu hlasovania.",
+	"conversation_admin_overview_voting_url": "Kanonická adresa hlasovania",
+	"conversation_admin_overview_report_availability": "Verejná správa je dostupná pri verejných diskusiách od ich otvorenia, aj po uzavretí."
+}

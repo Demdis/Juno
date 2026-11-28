@@ -1,0 +1,13 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_report_card_output_title": "Kijelölt kártyák eredményei",
+	"conversation_report_card_output_description": "Az elemzett kohorsz rögzített összesített eredményei, nem a beszélgetés élő összesítései.",
+	"conversation_report_card_output_counts": "Kiválasztott csoport: {participants} résztvevő, beleértve azokat is, akik nem kerültek véleménycsoportba. Beküldve: {submitted}. Megválaszolva: {answered}.",
+	"conversation_report_card_output_empty_cohort": "Ebben az elemzett kohorszban nincsenek résztvevők.",
+	"conversation_report_card_output_empty_answers": "Ebben az eredményben nem rögzítettek választ ehhez a kártyához.",
+	"conversation_report_card_output_denominator": "A százalékok a kiválasztott csoport mind a(z) {count} résztvevőjére vonatkoznak, beleértve azokat is, akik nem válaszoltak vagy nem kerültek véleménycsoportba.",
+	"conversation_report_card_output_multiselect": "A résztvevők több lehetőséget is választhatnak; a százalékok összege meghaladhatja a 100%-ot.",
+	"conversation_report_card_output_other": "A felsorolt lehetőségeken kívüli válaszok: {count}.",
+	"conversation_report_card_output_mean": "Átlagos értékelés: {mean} (értékelések száma: {count}; skála: {min}–{max}).",
+	"conversation_report_card_output_unavailable": "Nem elérhető kijelölt kártyaeredmények ebben a mentett eredményben: {count}. Élő válaszokat nem helyettesítünk be."
+}

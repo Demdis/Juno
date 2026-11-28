@@ -1,0 +1,20 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"feedback_menu_send": "Wyślij opinię",
+	"feedback_form_title": "Wyślij opinię",
+	"feedback_privacy": "To, co wyślesz, widzisz tylko Ty i zespół Juno.",
+	"feedback_toolbar_label": "Opinia",
+	"feedback_pick_hint": "Kliknij część strony, której dotyczy Twoja opinia.",
+	"feedback_whole_page": "Cała strona",
+	"feedback_close": "Zamknij opinię",
+	"feedback_capturing": "Robienie zrzutu ekranu…",
+	"feedback_screenshot_alt": "Zrzut ekranu dołączony do Twojej opinii",
+	"feedback_body_label": "Twoja opinia",
+	"feedback_body_placeholder": "Co się stało albo co warto poprawić?",
+	"feedback_pick_again": "Wybierz inne miejsce",
+	"feedback_submit": "Wyślij",
+	"feedback_discard_confirm": "Odrzucić tę opinię?",
+	"feedback_screenshot_failed": "Nie udało się zrobić zrzutu ekranu. Nadal możesz wysłać tekst.",
+	"feedback_sent": "Dziękujemy! Twoja opinia została wysłana.",
+	"feedback_send_failed": "Nie udało się wysłać opinii. Spróbuj ponownie."
+}

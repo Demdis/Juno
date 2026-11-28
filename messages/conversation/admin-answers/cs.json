@@ -1,0 +1,198 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_admin_answers_summary_label": "Souhrn odpovědí",
+	"conversation_admin_answers_participants": "Účastníci",
+	"conversation_admin_answers_participants_detail": "Hlasovali nebo odpověděli alespoň na jednu kartu",
+	"conversation_admin_answers_card_responses": "Odpovědi na karty",
+	"conversation_admin_answers_card_responses_detail": "Odeslání napříč všemi speciálními kartami",
+	"conversation_admin_answers_average_reach": "Průměrný dosah",
+	"conversation_admin_answers_average_reach_detail": "Účastníci, kteří se dostali ke každé aktivní kartě",
+	"conversation_admin_answers_active_cards": "Aktivní karty",
+	"conversation_admin_answers_active_cards_detail": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} žádá odpověď",
+				"countPlural=few": "{countText} žádají odpověď",
+				"countPlural=*": "{countText} žádá odpověď"
+			}
+		}
+	],
+	"conversation_admin_answers_number": "Číslo",
+	"conversation_admin_answers_reach": "Dosah",
+	"conversation_admin_answers_highlight": "Hlavní výsledek",
+	"conversation_admin_answers_blank_count": "{count} bez odpovědi",
+	"conversation_admin_answers_reach_note": "Dosah je podíl účastníků konverzace, kteří kartu odeslali.",
+	"conversation_admin_answers_breakdown_title": "Rozložení odpovědí",
+	"conversation_admin_answers_response_count": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} odpověď",
+				"countPlural=few": "{countText} odpovědi",
+				"countPlural=*": "{countText} odpovědí"
+			}
+		}
+	],
+	"conversation_admin_answers_highlight_mean": "Průměr {mean} ze škály {min}–{max}",
+	"conversation_admin_answers_highlight_written": "Napsáno: {count}",
+	"conversation_admin_answers_highlight_provided": "Vyplněno: {count}",
+	"conversation_admin_answers_status_draft": "Koncept",
+	"conversation_admin_answers_status_archived": "Archivovaná",
+	"conversation_admin_answers_responses": "Odpovědi",
+	"conversation_admin_answers_latest_response": "Poslední {date}",
+	"conversation_admin_answers_reach_detail": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Z {countText} účastníka konverzace",
+				"countPlural=*": "Z {countText} účastníků konverzace"
+			}
+		}
+	],
+	"conversation_admin_answers_answered": "Zodpovězeno",
+	"conversation_admin_answers_answered_detail": "{percent} odpovědí",
+	"conversation_admin_answers_left_blank": "Bez odpovědi",
+	"conversation_admin_answers_left_blank_detail": "Odesláno bez odpovědi",
+	"conversation_admin_answers_removed_option": "(odebraná možnost)",
+	"conversation_admin_answers_more_options": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "+{countText} další možnost",
+				"countPlural=few": "+{countText} další možnosti",
+				"countPlural=*": "+{countText} dalších možností"
+			}
+		}
+	],
+	"conversation_admin_answers_blank_participants": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} účastník nechal tuto kartu bez odpovědi.",
+				"countPlural=few": "{countText} účastníci nechali tuto kartu bez odpovědi.",
+				"countPlural=*": "{countText} účastníků nechalo tuto kartu bez odpovědi."
+			}
+		}
+	],
+	"conversation_admin_answers_no_answers": "Zatím žádné odpovědi.",
+	"conversation_admin_answers_options_share": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Podíl z {countText} účastníka, který odpověděl.",
+				"countPlural=*": "Podíl z {countText} účastníků, kteří odpověděli."
+			}
+		}
+	],
+	"conversation_admin_answers_options_share_multiple": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Podíl z {countText} účastníka, který odpověděl; účastníci mohli zvolit více možností.",
+				"countPlural=*": "Podíl z {countText} účastníků, kteří odpověděli; účastníci mohli zvolit více možností."
+			}
+		}
+	],
+	"conversation_admin_answers_mean": "Průměr",
+	"conversation_admin_answers_median": "Medián",
+	"conversation_admin_answers_scale_range": "ze škály {min}–{max}",
+	"conversation_admin_answers_written_answers": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} písemná odpověď",
+				"countPlural=few": "{countText} písemné odpovědi",
+				"countPlural=*": "{countText} písemných odpovědí"
+			}
+		}
+	],
+	"conversation_admin_answers_addresses_provided": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{countText} vyplněná adresa",
+				"countPlural=few": "{countText} vyplněné adresy",
+				"countPlural=*": "{countText} vyplněných adres"
+			}
+		}
+	],
+	"conversation_admin_answers_left_blank_count": "{count} bez odpovědi",
+	"conversation_admin_answers_email_hint": "Adresy uvidíte po otevření karty.",
+	"conversation_admin_answers_acknowledgements": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "{countText} potvrzení"
+			}
+		}
+	],
+	"conversation_admin_answers_views": [
+		{
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural",
+				"local countText = count: number"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "{countText} zobrazení"
+			}
+		}
+	],
+	"conversation_admin_answers_latest_other_answers": "Nejnovější odpovědi „Jiné“",
+	"conversation_admin_answers_latest_answers": "Nejnovější odpovědi",
+	"conversation_admin_answers_rating_bar_label": "Hodnocení {value}: {count} ({percent})",
+	"conversation_admin_answers_rating_tooltip": "hodnotilo {value} · {percent}",
+	"conversation_admin_answers_other": "Jiné"
+}

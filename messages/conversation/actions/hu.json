@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_action_agree": "Egyetértek",
+	"conversation_action_disagree": "Nem értek egyet",
+	"conversation_action_skip": "Kihagyás",
+	"conversation_action_pass": "Tovább",
+	"conversation_action_continue": "Folytatás",
+	"conversation_action_checking": "Ellenőrzés…",
+	"conversation_action_continue_in": "Folytatás {seconds} mp múlva",
+	"conversation_action_please_wait": "Kérjük, várjon…",
+	"conversation_action_exit": "Kilépés a beszélgetésből",
+	"conversation_action_butterfly_flutter": "A pillangó megreptetése",
+	"conversation_language_selector_label": "Nyelv: {language}",
+	"conversation_language_selector_menu": "Nyelv kiválasztása",
+	"conversation_language_selector_admin_open": "Admin",
+	"conversation_language_selector_error": "A nyelvet nem sikerült megváltoztatni. Próbálja újra.",
+	"conversation_error_submit": "A válasz elküldése nem sikerült. Próbálja újra.",
+	"conversation_error_refresh": "A beszélgetés frissítése nem sikerült. Próbálja újra.",
+	"conversation_error_language_unavailable": "Ez a nyelv nem érhető el.",
+	"conversation_error_participant_statements_disabled": "Ebben a beszélgetésben nincs engedélyezve a résztvevői állítások hozzáadása."
+}

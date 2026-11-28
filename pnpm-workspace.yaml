@@ -1,0 +1,7 @@
+allowBuilds:
+  '@sentry/cli': true
+  agent-browser: true
+  esbuild: true
+confirmModulesPurge: false
+engineStrict: true
+minimumReleaseAge: 1440

@@ -1,0 +1,11 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"organization_statement_status_pending": "Очікує розгляду",
+	"organization_statement_status_published": "Опубліковано",
+	"organization_statement_status_archived": "В архіві",
+	"organization_statement_filter_pending": "Очікує розгляду",
+	"organization_statement_filter_published": "Опубліковано",
+	"organization_statement_filter_rejected": "Відмовлено",
+	"organization_statement_filter_archived": "В архіві",
+	"organization_statement_status_denied": "Відмовлено"
+}

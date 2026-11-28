@@ -1,0 +1,16 @@
+services:
+  web:
+    command: .agents/start-dev
+    # Anonymous readiness probe; it skips auth and session side effects.
+    health: /readyz
+    portal:
+      url: /__dev/log-me-in/admin@juno.test?returnTo=/o/demo/admin
+      title: Juno as admin
+      description: Signs you in as admin@juno.test (platform admin, demo organization owner). Requires demo data; local Docker Postgres.
+    portals:
+      - url: /__dev/log-me-in/participant@juno.test?returnTo=/o/demo/c/complete-voting-showcase
+        title: Juno as participant
+        description: Signs you in as participant@juno.test (demo organization participant).
+      - url: /__dev/users
+        title: Juno development users
+        description: Inspect local users and sign in as any of them (development routes only).

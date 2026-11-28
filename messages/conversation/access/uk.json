@@ -1,0 +1,14 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_access_private_meta_title": "Приватне обговорення",
+	"conversation_access_unavailable_meta_title": "Обговорення недоступне",
+	"conversation_access_invitation_only": "Лише за запрошенням",
+	"conversation_access_private_title": "Це приватне обговорення",
+	"conversation_access_private_sign_in_description": "Увійдіть з обліковим записом, який отримав запрошення від організатора обговорення.",
+	"conversation_access_private_denied_description": "Ваш обліковий запис не має доступу. Попросіть організатора обговорення надіслати запрошення.",
+	"conversation_access_sign_in": "Увійти, щоб продовжити",
+	"conversation_access_return": "Повернутися до Juno",
+	"conversation_access_error_status": "Помилка {status}",
+	"conversation_access_unavailable_title": "Обговорення недоступне",
+	"conversation_access_unavailable_description": "Не вдалося відкрити обговорення. Перевірте посилання або спробуйте пізніше."
+}

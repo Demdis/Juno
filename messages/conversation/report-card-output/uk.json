@@ -1,0 +1,13 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_report_card_output_title": "Результати вибраних карток",
+	"conversation_report_card_output_description": "Зафіксовані зведені результати проаналізованої когорти, а не поточні підсумки обговорення.",
+	"conversation_report_card_output_counts": "Вибрана когорта: {participants} учасників, зокрема ті, кого не віднесено до жодної групи думок. Надіслано: {submitted}. Відповіли: {answered}.",
+	"conversation_report_card_output_empty_cohort": "У цій проаналізованій когорті немає учасників.",
+	"conversation_report_card_output_empty_answers": "У цьому результаті для цієї картки не зафіксовано відповідей.",
+	"conversation_report_card_output_denominator": "Відсотки обчислено від усіх {count} учасників вибраної когорти, зокрема тих, хто не відповів або кого не віднесено до групи думок.",
+	"conversation_report_card_output_multiselect": "Учасники можуть вибрати кілька варіантів; сума відсотків може перевищувати 100%.",
+	"conversation_report_card_output_other": "Відповіді поза наведеними варіантами: {count}.",
+	"conversation_report_card_output_mean": "Середня оцінка: {mean} (кількість оцінок: {count}; шкала {min}–{max}).",
+	"conversation_report_card_output_unavailable": "Недоступні результати вибраних карток у цьому збереженому результаті: {count}. Поточні відповіді не підставляються."
+}

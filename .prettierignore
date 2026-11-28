@@ -1,0 +1,11 @@
+node_modules
+.svelte-kit
+build
+coverage
+.pytest_cache
+**/.pytest_cache
+**/.ruff_cache
+playwright-report
+test-results
+.pi
+pnpm-lock.yaml

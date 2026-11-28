@@ -1,0 +1,3 @@
+ALTER TABLE "conversation_report" ADD COLUMN "ambassador_assignment_id" text;--> statement-breakpoint
+ALTER TABLE "conversation_report" ADD CONSTRAINT "conversation_report_ambassador_assignment_fk" FOREIGN KEY ("organization_id","conversation_id","ambassador_assignment_id") REFERENCES "public"."conversation_ambassador_assignment"("organization_id","conversation_id","id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "conversation_report_ambassador_assignment_uidx" ON "conversation_report" USING btree ("organization_id","conversation_id","ambassador_assignment_id") WHERE "conversation_report"."ambassador_assignment_id" is not null and "conversation_report"."deleted_at" is null;

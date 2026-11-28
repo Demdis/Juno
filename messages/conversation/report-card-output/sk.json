@@ -1,0 +1,13 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_report_card_output_title": "Výsledky vybraných kariet",
+	"conversation_report_card_output_description": "Zmrazené súhrnné výsledky analyzovanej kohorty, nie aktuálne súčty konverzácie.",
+	"conversation_report_card_output_counts": "Vybraná skupina: {participants} účastníkov vrátane tých, ktorí neboli zaradení do názorovej skupiny. Odoslané: {submitted}. Zodpovedané: {answered}.",
+	"conversation_report_card_output_empty_cohort": "V tejto analyzovanej kohorte nie sú žiadni účastníci.",
+	"conversation_report_card_output_empty_answers": "V tomto výsledku nie sú pre túto kartu zaznamenané žiadne odpovede.",
+	"conversation_report_card_output_denominator": "Percentá sa počítajú zo všetkých {count} účastníkov vybranej skupiny vrátane tých, ktorí neodpovedali alebo neboli zaradení do názorovej skupiny.",
+	"conversation_report_card_output_multiselect": "Účastníci môžu vybrať viac možností; súčet percent môže presiahnuť 100 %.",
+	"conversation_report_card_output_other": "Odpovede mimo uvedených možností: {count}.",
+	"conversation_report_card_output_mean": "Priemerné hodnotenie: {mean} (počet hodnotení: {count}; škála {min}–{max}).",
+	"conversation_report_card_output_unavailable": "Nedostupné výsledky vybraných kariet v tomto uloženom výsledku: {count}. Aktuálne odpovede sa nedopĺňajú."
+}

@@ -1,0 +1,21 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"conversation_export_title": "Állítás exportálása",
+	"conversation_export_description": "Válassza ki, mit szeretne szerepeltetni, majd töltse le a PNG-t.",
+	"conversation_export_png": "PNG exportálása",
+	"conversation_export_exporting": "Exportálás…",
+	"conversation_export_png_error": "A kép nem hozható létre. Próbálja újra.",
+	"conversation_export_load_error": "Az exportot nem sikerült betölteni.",
+	"conversation_export_overall": "Összesen",
+	"conversation_export_legend_agreed": "Egyetértett",
+	"conversation_export_legend_disagreed": "Nem értett egyet",
+	"conversation_export_legend_skipped": "Kihagyta",
+	"conversation_export_action": "Állítás exportálása",
+	"conversation_export_analysis_json": "JSON exportálása",
+	"conversation_export_analysis_csv": "CSV exportálása",
+	"conversation_export_bundle_action": "Összes letöltése",
+	"conversation_export_bundle_preparing": "Előkészítés…",
+	"conversation_export_bundle_progress": "Megjelenítés: {done} / {total}…",
+	"conversation_export_bundle_hint": "ZIP-fájl az összes diagrammal és a mögöttük álló adatokkal",
+	"conversation_export_bundle_error": "A diagramokat nem sikerült letölteni. Próbálja újra."
+}
