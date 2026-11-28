@@ -2,8 +2,7 @@
 
 The Node adapter supports two web instances sharing the same PostgreSQL databases during a
 blue-green deployment. Enable `JUNO_LIVE_UPDATES=postgres` on **every** overlapping instance.
-Leaving it unset (or `local`) retains the original process-local live bus for development and the
-Cloudflare Worker runtime. Do not overlap an older release that lacks this transport with a new
+Leaving it unset (or `local`) retains the original process-local live bus for development. Do not overlap an older release that lacks this transport with a new
 release and assume cross-instance updates work; introduce the first transport-capable release in a
 maintenance deployment.
 
@@ -16,7 +15,7 @@ marker; they contain no topic names, organization identifiers, participant data 
 marker refreshes the topics already held by each local subscriber without rebroadcasting it.
 Readiness probes also send random, short-lived `probe:` markers on that channel.
 
-The listener uses the direct `ORGANIZATION_DATABASE_URL`, not Hyperdrive or a transaction-pooled
+The listener uses the direct `ORGANIZATION_DATABASE_URL`, not a transaction-pooled
 connection. PostgreSQL `LISTEN` needs session affinity. PostgreSQL reconnects are handled by
 postgres.js and trigger a full local resync. Initial listener failures are retried. Because `NOTIFY`
 is an ephemeral hint, a 30-second local resync bounds staleness after missed notifications or failed

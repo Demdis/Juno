@@ -257,7 +257,7 @@ Consider SCIM separately. OIDC proves identity; it does not define organization 
 - OIDC sign-in followed by conversation entry invokes the normal participant merge exactly once.
 - Retried callback and linking operations remain idempotent.
 - Tokens and raw claims do not appear in evlog, Sentry, organization events, or error pages.
-- Staging callback generation is correct behind both Node and Cloudflare deployment origins.
+- Staging callback generation is correct behind the deployed origin and its reverse proxy.
 
 ## Likely implementation files
 
@@ -268,7 +268,6 @@ src/routes/(auth)/auth/sign-in/+page.svelte
 src/routes/(account)/account/settings/+page.server.ts
 src/app.d.ts
 .dev.vars.example
-wrangler.jsonc
 compose.staging.yaml
 ```
 

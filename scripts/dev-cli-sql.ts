@@ -1,4 +1,3 @@
-import { spawn, spawnSync, type SpawnSyncOptions } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { stdin as stdinStream, stdout as stdoutStream } from 'node:process';
@@ -6,24 +5,18 @@ import { dirname, resolve } from 'node:path';
 import postgres from 'postgres';
 
 export type SqlDatabase = 'control' | 'organization';
-export type SqlTarget = 'local' | 'staging';
 export type SqlFormat = 'table' | 'json' | 'csv';
 
 export interface SqlCommandOptions {
 	database: SqlDatabase;
-	target: SqlTarget;
 	json: boolean;
 	format?: string;
 	output?: string;
 	maxRows?: string;
 	file?: string;
 	query?: string;
-	sshHost?: string;
-	installReadonlyRole?: boolean;
 }
 
-export const defaultStagingSshHost = 'larrisa';
-export const defaultReadonlyRole = 'juno_readonly';
 export const defaultSqlMaxRows = 1000;
 
 export interface SqlOutputResult {
@@ -54,19 +47,9 @@ export const resolveSqlOutputOptions = (
 	return { format, maxRows };
 };
 
-export const stagingPostgresFilters = [
-	'label=coolify.resourceName=juno',
-	'label=com.docker.compose.service=postgres'
-];
-
 const localDefaults: Record<SqlDatabase, string> = {
 	control: 'postgres://juno:juno@127.0.0.1:5432/juno_control',
 	organization: 'postgres://juno:juno@127.0.0.1:5432/juno_organization'
-};
-
-const databaseNames: Record<SqlDatabase, string> = {
-	control: 'juno_control',
-	organization: 'juno_organization'
 };
 
 export const parseEnvFile = (path: string): Record<string, string> => {
@@ -92,31 +75,10 @@ export const joinSqlQuery = (query: string | undefined, rest: string[]): string 
 	return joined || undefined;
 };
 
-export const resolveSqlTarget = (flags: { local?: boolean; staging?: boolean }): SqlTarget => {
-	if (flags.local && flags.staging) {
-		throw new Error('Choose only one of --local or --staging.');
-	}
-	return flags.staging ? 'staging' : 'local';
-};
-
 export const parseSqlDatabase = (value: string | undefined): SqlDatabase => {
 	const database = value ?? 'organization';
 	if (database === 'control' || database === 'organization') return database;
 	throw new Error('Database must be control or organization.');
-};
-
-export const shellQuote = (value: string): string => `'${value.replace(/'/g, `'\\''`)}'`;
-
-export const resolveStagingSsh = (
-	rootDir: string,
-	sshHostFlag?: string,
-	env: NodeJS.ProcessEnv = process.env
-): { host: string; role: string } => {
-	const file = loadOptionalEnvFile(resolve(rootDir, '.env.staging'));
-	return {
-		host: sshHostFlag || env.JUNO_STAGING_SSH_HOST || file.SSH_HOST || defaultStagingSshHost,
-		role: file.POSTGRES_READONLY_USER || defaultReadonlyRole
-	};
 };
 
 export const resolveLocalUrl = (input: {
@@ -175,50 +137,6 @@ export const serializeSqlValue = (value: unknown): unknown => {
 	if (typeof value === 'bigint') return value.toString();
 	if (value instanceof Date) return value.toISOString();
 	return value;
-};
-
-export const parsePsqlCsv = (text: string): Record<string, unknown>[] => {
-	const rows = parseCsv(text.replace(/\r?\n$/, ''));
-	if (rows.length <= 1) return [];
-	const [header, ...body] = rows;
-	return body.map((row) => {
-		const encoded: Record<string, unknown> = {};
-		for (const [index, column] of header.entries()) encoded[column] = row[index] ?? '';
-		return encoded;
-	});
-};
-
-const parseCsv = (text: string): string[][] => {
-	if (!text) return [];
-	const rows: string[][] = [];
-	let row: string[] = [];
-	let cell = '';
-	let quoted = false;
-	for (let index = 0; index < text.length; index += 1) {
-		const char = text[index];
-		if (quoted) {
-			if (char === '"') {
-				if (text[index + 1] === '"') {
-					cell += '"';
-					index += 1;
-				} else quoted = false;
-			} else cell += char;
-			continue;
-		}
-		if (char === '"') quoted = true;
-		else if (char === ',') {
-			row.push(cell);
-			cell = '';
-		} else if (char === '\n') {
-			row.push(cell);
-			rows.push(row);
-			row = [];
-			cell = '';
-		} else if (char !== '\r') cell += char;
-	}
-	row.push(cell);
-	rows.push(row);
-	return rows;
 };
 
 export const formatSqlCsv = (rows: Record<string, unknown>[]): string => {
@@ -292,87 +210,6 @@ const loadQuery = async (
 	if (!stdinStream.isTTY) return readStdin();
 };
 
-const ssh = (args: string[], options: Omit<SpawnSyncOptions, 'encoding'> = {}) =>
-	spawnSync('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', ...args], {
-		encoding: 'utf8',
-		...options
-	});
-
-export const stagingDiscoverCommand = (filters: string[] = stagingPostgresFilters): string =>
-	`docker ps ${filters.map((filter) => `--filter ${shellQuote(filter)}`).join(' ')} --format '{{.Names}}'`;
-
-const discoverStagingContainer = (host: string): string => {
-	const result = ssh([host, stagingDiscoverCommand()]);
-	if (result.error) throw result.error;
-	if (result.status !== 0) {
-		throw new Error(
-			result.stderr.trim() || `ssh ${host} failed to list the staging Postgres container.`
-		);
-	}
-	const names = result.stdout
-		.split('\n')
-		.map((line) => line.trim())
-		.filter(Boolean);
-	if (names.length === 0) {
-		throw new Error(`No Juno Postgres container found on ${host}.`);
-	}
-	if (names.length > 1) {
-		throw new Error(`Multiple Juno Postgres containers found on ${host}: ${names.join(', ')}`);
-	}
-	return names[0];
-};
-
-const remotePsql = (input: {
-	host: string;
-	container: string;
-	user: string;
-	database: string;
-	script: string;
-}): string => {
-	const remote = [
-		'docker exec -i',
-		`-e ${shellQuote('PGOPTIONS=-c default_transaction_read_only=on -c statement_timeout=15s')}`,
-		shellQuote(input.container),
-		'psql',
-		'-U',
-		shellQuote(input.user),
-		'-d',
-		shellQuote(input.database),
-		'--no-psqlrc',
-		'-v ON_ERROR_STOP=1',
-		'-P pager=off',
-		'--csv'
-	].join(' ');
-	const result = ssh([input.host, remote], {
-		input: input.script.endsWith(';') ? input.script : `${input.script};`
-	});
-	if (result.error) throw result.error;
-	if (result.status !== 0) {
-		throw new Error(result.stderr.trim() || result.stdout.trim() || 'Staging psql failed.');
-	}
-	return result.stdout;
-};
-
-const installReadonlyRole = (host: string, container: string, rootDir: string): void => {
-	const sqlPath = resolve(rootDir, 'scripts/postgres-readonly-role.sql');
-	const remote = [
-		'docker exec -i',
-		shellQuote(container),
-		'psql',
-		'-U juno',
-		'-d postgres',
-		'--no-psqlrc',
-		'-v ON_ERROR_STOP=1'
-	].join(' ');
-	const result = ssh([host, remote], { input: readFileSync(sqlPath, 'utf8') });
-	if (result.error) throw result.error;
-	if (result.status !== 0) {
-		throw new Error(
-			result.stderr.trim() || result.stdout.trim() || 'Failed to install juno_readonly.'
-		);
-	}
-};
-
 const connectLocal = (url: string) =>
 	postgres(url, {
 		prepare: false,
@@ -397,77 +234,12 @@ const runLocalStatement = async (
 	else console.log(typeof count === 'number' ? `OK (${count})` : 'OK');
 };
 
-const attachStagingPsql = async (input: {
-	host: string;
-	container: string;
-	user: string;
-	database: string;
-}): Promise<void> => {
-	const remote = [
-		'docker exec -it',
-		`-e ${shellQuote('PGOPTIONS=-c default_transaction_read_only=on -c statement_timeout=15s')}`,
-		shellQuote(input.container),
-		'psql',
-		'-U',
-		shellQuote(input.user),
-		'-d',
-		shellQuote(input.database),
-		'--no-psqlrc'
-	].join(' ');
-	await new Promise<void>((resolvePromise, reject) => {
-		const child = spawn('ssh', ['-t', '-o', 'BatchMode=yes', input.host, remote], {
-			stdio: 'inherit'
-		});
-		child.on('exit', (code) => {
-			if (code === 0 || code === 130) resolvePromise();
-			else reject(new Error(`ssh psql exited with ${code}`));
-		});
-		child.on('error', reject);
-	});
-};
-
 export const runSqlCommand = async (
 	options: SqlCommandOptions,
 	rootDir: string,
 	env: NodeJS.ProcessEnv = process.env
 ): Promise<SqlOutputResult | void> => {
 	resolveSqlOutputOptions(options);
-	if (options.installReadonlyRole && options.target !== 'staging') {
-		throw new Error('--install-readonly-role requires --staging.');
-	}
-	if (options.target === 'staging') {
-		const { host, role } = resolveStagingSsh(rootDir, options.sshHost, env);
-		const container = discoverStagingContainer(host);
-		if (options.installReadonlyRole) {
-			console.error(`juno sql  staging  install juno_readonly  (${host} ${container})`);
-			installReadonlyRole(host, container, rootDir);
-			console.error('Installed juno_readonly on juno_control and juno_organization.');
-			return;
-		}
-		const database = databaseNames[options.database];
-		console.error(
-			`juno sql  staging  ${options.database}  read-only  (${host} ${role}@${container})`
-		);
-		const query = await loadQuery(options, rootDir);
-		if (query) {
-			try {
-				return outputSqlRows(
-					parsePsqlCsv(remotePsql({ host, container, user: role, database, script: query })),
-					options,
-					rootDir
-				);
-			} catch (error) {
-				throw sanitizeSqlError(error);
-			}
-		}
-		if (!stdinStream.isTTY) {
-			throw new Error('Provide a SQL statement, --file, or pipe SQL on stdin.');
-		}
-		if (options.output) throw new Error('--output requires a SQL statement, --file, or piped SQL.');
-		await attachStagingPsql({ host, container, user: role, database });
-		return;
-	}
-
 	const { url, source } = resolveLocalUrl({ rootDir, database: options.database, env });
 	const query = await loadQuery(options, rootDir);
 	console.error(`juno sql  local  ${options.database}  read-write  (${source})`);

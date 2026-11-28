@@ -4,21 +4,15 @@ import { join } from 'node:path';
 import postgres from 'postgres';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-	defaultStagingSshHost,
 	formatSqlCsv,
 	formatSqlRows,
 	joinSqlQuery,
 	outputSqlRows,
-	parsePsqlCsv,
 	parseSqlDatabase,
 	resolveLocalUrl,
 	resolveSqlOutputOptions,
-	resolveSqlTarget,
-	resolveStagingSsh,
 	runSqlCommand,
-	sanitizeSqlError,
-	shellQuote,
-	stagingDiscoverCommand
+	sanitizeSqlError
 } from './dev-cli-sql';
 
 vi.mock('postgres', () => ({ default: vi.fn() }));
@@ -36,14 +30,6 @@ afterEach(() => {
 });
 
 describe('sql CLI targeting', () => {
-	it('defaults to local and rejects mixed environment flags', () => {
-		expect(resolveSqlTarget({})).toBe('local');
-		expect(resolveSqlTarget({ staging: true })).toBe('staging');
-		expect(() => resolveSqlTarget({ local: true, staging: true })).toThrow(
-			'Choose only one of --local or --staging.'
-		);
-	});
-
 	it('defaults to the organization database', () => {
 		expect(parseSqlDatabase(undefined)).toBe('organization');
 		expect(parseSqlDatabase('control')).toBe('control');
@@ -70,22 +56,6 @@ describe('sql connection resolution', () => {
 			source: 'local default'
 		});
 	});
-
-	it('uses the larrisa SSH host for staging by default', () => {
-		expect(resolveStagingSsh(tempRoot(), undefined, {})).toEqual({
-			host: defaultStagingSshHost,
-			role: 'juno_readonly'
-		});
-		expect(resolveStagingSsh(tempRoot(), 'other-host', {})).toEqual({
-			host: 'other-host',
-			role: 'juno_readonly'
-		});
-	});
-
-	it('quotes remote shell arguments', () => {
-		expect(shellQuote("juno'readonly")).toBe(`'juno'\\''readonly'`);
-		expect(stagingDiscoverCommand()).toContain('label=coolify.resourceName=juno');
-	});
 });
 
 describe('sql output', () => {
@@ -106,10 +76,6 @@ describe('sql output', () => {
 	it('escapes CSV headers, quotes, commas, CR, LF and structured cells', () => {
 		const rows = [{ 'a,b': 'say "hi"\r\nnext', empty: null, object: { a: 1 }, big: 2n }];
 		expect(formatSqlCsv(rows)).toBe('"a,b",empty,object,big\n"say ""hi""\r\nnext",,"{""a"":1}",2');
-		expect(parsePsqlCsv(`${formatSqlCsv(rows)}\n`)).toEqual([
-			{ 'a,b': 'say "hi"\r\nnext', empty: '', object: '{"a":1}', big: '2' }
-		]);
-		expect(parsePsqlCsv('value\ntrailing spaces  \n')).toEqual([{ value: 'trailing spaces  ' }]);
 		expect(formatSqlCsv([])).toBe('');
 	});
 
@@ -164,7 +130,6 @@ describe('sql output', () => {
 		const result = await runSqlCommand(
 			{
 				database: 'control',
-				target: 'local',
 				json: true,
 				maxRows: '1',
 				output: 'rows.json',
@@ -194,10 +159,6 @@ describe('sql output', () => {
 				'(2 rows)'
 			].join('\n')
 		);
-		expect(parsePsqlCsv('slug,count\nmedia,2\n"a,b",3\n')).toEqual([
-			{ slug: 'media', count: '2' },
-			{ slug: 'a,b', count: '3' }
-		]);
 		expect(sanitizeSqlError(new Error('postgres://juno:secret@db/juno')).message).toBe(
 			'postgres://***@db/juno'
 		);

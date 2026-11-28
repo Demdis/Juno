@@ -87,10 +87,9 @@ receipt. It never resets databases or merges a fresh restore into existing data;
 SQL still runs. Restart the web service after changing database URLs. Imported users have no
 password credentials; use `/__dev/users` to sign in.
 
-Start the app with `pnpm dev` (or the orb's supervised service). The dev launcher passes the selected
-URLs to Wrangler's local Hyperdrive bindings, which otherwise take precedence over the URLs in
-`.dev.vars` and still point at demo databases. Explicit
-`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING>` environment overrides remain authoritative.
+Start the app with `pnpm dev` (or the orb's supervised service). The dev launcher loads `.dev.vars`
+into the server environment over shell variables, except `CONTROL_DATABASE_URL` and
+`ORGANIZATION_DATABASE_URL`, which a shell export overrides.
 
 **Migration order matters:** the export contains JSONL data and migration hashes, not a SQL dump.
 The importer verifies file checksums and checks that each exported migration history is an exact
@@ -179,25 +178,14 @@ pnpm dev:logs
 pnpm dev:stop
 ```
 
-A separate VPS-oriented stack (`compose.staging.yaml`) runs the Node adapter, Postgres, Hatchet, and
-the analysis worker without Cloudflare. See [staging-compose.md](./staging-compose.md).
+A separate VPS-oriented stack (`compose.staging.yaml`) runs the Node server, Postgres, Hatchet, and
+the analysis worker. See [staging-compose.md](./staging-compose.md).
 
 `dev:start` prints the server URL and starts at port `5173`, selecting the next available port when
 necessary; choose a different starting port with, for example, `PORT=5174 pnpm dev:start`.
 `dev:logs` follows the running background server output and repeats its URL; press Ctrl-C to stop
 following without stopping the server. Local process state and output are kept under the ignored
 `.dev/` directory.
-
-The experimental conversation live-state Durable Object remains available as a separately deployed
-prototype, but the participant flow now uses the organization Postgres read model. Run its local Wrangler
-server only when developing the prototype:
-
-```sh
-pnpm dev:conversation-live
-```
-
-It is intentionally not bound to the web application. Its workerd tests run through
-`pnpm test:cloudflare:conversation-live`.
 
 In an Amp orb, use the supervised service instead:
 
@@ -438,7 +426,7 @@ time (the abuse guard blocks faster voting). `--serve` starts `build/` on port 3
 PostgreSQL live transport and Sentry disabled, and records server memory:
 
 ```sh
-JUNO_ADAPTER=node pnpm build
+pnpm build
 pnpm stress:voting -- --serve --users 10,100,1000 --label baseline
 pnpm stress:voting -- --serve --users 10,100,1000 --label candidate --compare .dev/benchmarks/<baseline>.json
 ```
@@ -461,4 +449,4 @@ pnpm verify:full
 ```
 
 `verify:full` includes formatting and lint checks, Svelte and TypeScript checks, unit and browser
-tests, a production build, Cloudflare runtime tests, migration application, and Playwright E2E tests.
+tests, a production build, migration application, and Playwright E2E tests.

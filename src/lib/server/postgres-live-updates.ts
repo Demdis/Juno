@@ -11,7 +11,7 @@ export interface LiveUpdateTransport {
 }
 
 export function createPostgresLiveTransport(url: string): LiveUpdateTransport {
-	// LISTEN requires a direct/session connection, never a transaction pool or Hyperdrive.
+	// LISTEN requires a direct/session connection, never a transaction pool.
 	const sql = postgres(url, {
 		max: 1,
 		prepare: false,

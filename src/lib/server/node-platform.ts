@@ -14,7 +14,7 @@ const toBytes = async (value: unknown) => {
 	return new Uint8Array(await new Response(value as BodyInit).arrayBuffer());
 };
 
-const createFileBucket = (): R2Bucket => {
+const createFileBucket = (): App.AssetBucket => {
 	const assetRoot = () => process.env.JUNO_ASSET_ROOT ?? join(process.cwd(), '.data', 'assets');
 	const objectPath = (key: string) => join(assetRoot(), encodeURIComponent(key));
 	const metaPath = (key: string) => `${objectPath(key)}.meta.json`;
@@ -59,10 +59,10 @@ const createFileBucket = (): R2Bucket => {
 			rmSync(objectPath(key), { force: true });
 			rmSync(metaPath(key), { force: true });
 		}
-	} as unknown as R2Bucket;
+	};
 };
 
-const createS3Bucket = (): R2Bucket => {
+const createS3Bucket = (): App.AssetBucket => {
 	const endpoint = process.env.JUNO_S3_ENDPOINT!;
 	const bucket = process.env.JUNO_S3_BUCKET ?? 'juno-organization-assets';
 	const client = new S3Client({
@@ -113,7 +113,7 @@ const createS3Bucket = (): R2Bucket => {
 		async delete(key: string) {
 			await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
 		}
-	} as unknown as R2Bucket;
+	};
 };
 
 const createAssetBucket = () =>
@@ -150,7 +150,7 @@ const createMemoryCache = (): Cache => {
 	} as Cache;
 };
 
-let runtime: Pick<App.Platform, 'env' | 'cf' | 'ctx' | 'caches'> | undefined;
+let runtime: Pick<App.Platform, 'env' | 'ctx' | 'caches'> | undefined;
 
 const getNodeRuntime = () => {
 	if (runtime) return runtime;
@@ -160,14 +160,12 @@ const getNodeRuntime = () => {
 	} as unknown as App.RuntimeEnv;
 	runtime = {
 		env,
-		cf: {} as IncomingRequestCfProperties,
 		ctx: {
 			waitUntil: (promise: Promise<unknown>) => {
 				void promise;
-			},
-			passThroughOnException: () => undefined
-		} as ExecutionContext,
-		caches: { default: createMemoryCache() } as unknown as App.Platform['caches']
+			}
+		},
+		caches: { default: createMemoryCache() }
 	};
 	return runtime;
 };

@@ -89,7 +89,7 @@ The publisher rejects a stale fingerprint. Compute the new value after reviewing
 SQL and migration journals:
 
 ```sh
-uv run --with click python -c 'import runpy; print(runpy.run_path("deploy.py")["Publisher"].migration_fingerprint())'
+uv run --with click python -c 'import importlib.machinery as m; print(m.SourceFileLoader("publish", "publish").load_module().Publisher.migration_fingerprint())'
 ```
 
 The hash covers sorted SQL files and `_journal.json` files under `drizzle`, each
@@ -106,9 +106,7 @@ migration using `JUNO_MIGRATE_ON_START=1`; production must leave it disabled.
 ## Deploying
 
 Use the separate `juno-deployment` repository to select and deploy a published
-component. Publishing does not restart production or staging. Legacy
-`deploy.py` Coolify production commands are blocked because that source stack is
-retired. Its staging commands remain available until staging is moved separately.
+component. Publishing does not restart production or staging.
 
 ## Public repository boundary
 

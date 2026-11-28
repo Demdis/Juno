@@ -1,7 +1,6 @@
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { playwright } from '@vitest/browser-playwright';
 import { sentrySvelteKit } from '@sentry/sveltekit';
-import cloudflare from '@sveltejs/adapter-cloudflare';
 import node from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
@@ -23,7 +22,7 @@ export default defineConfig(({ command }) => ({
 		// Keep Better Auth's nested dependency versions under Node resolution.
 		// adapter-node otherwise externalizes root Zod while bundling Better Auth,
 		// which can bind its newer validator API to our older application Zod.
-		external: process.env.JUNO_ADAPTER === 'node' ? ['better-auth'] : [],
+		external: ['better-auth'],
 		noExternal: ['phosphor-svelte']
 	},
 	plugins: [
@@ -40,12 +39,12 @@ export default defineConfig(({ command }) => ({
 			org: 'demdis',
 			project: 'juno',
 			authToken: process.env.SENTRY_AUTH_TOKEN,
-			adapter: process.env.JUNO_ADAPTER === 'node' ? 'node' : 'cloudflare',
+			adapter: 'node',
 			autoUploadSourceMaps: Boolean(process.env.SENTRY_AUTH_TOKEN)
 		}),
 		tailwindcss(),
 		sveltekit({
-			adapter: process.env.JUNO_ADAPTER === 'node' ? node() : cloudflare(),
+			adapter: node(),
 			paths: { relative: false },
 			// OAuth token clients send form bodies without a browser Origin. The hook
 			// retains same-origin form protection everywhere except those protocol endpoints.
@@ -75,7 +74,6 @@ export default defineConfig(({ command }) => ({
 	],
 	test: {
 		expect: { requireAssertions: true },
-		exclude: ['src/**/*.worker.test.ts'],
 		projects: [
 			{
 				extends: './vite.config.ts',
@@ -96,7 +94,7 @@ export default defineConfig(({ command }) => ({
 					name: 'server',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', 'src/**/*.worker.test.ts']
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}
 			}
 		]

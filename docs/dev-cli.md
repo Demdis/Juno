@@ -390,8 +390,7 @@ Free text can still contain private content; never log secrets or raw bodies, an
 printf 'select count(*) from conversation' | ./dev-cli sql
 ```
 
-`--db organization` is the default; `control` is the other database. Local is the default target
-(`--local` explicit); it uses database URL environment overrides, then `.dev.vars`, then Compose
+`--db organization` is the default; `control` is the other database. It targets local Postgres and uses database URL environment overrides, then `.dev.vars`, then Compose
 defaults. This path is **read-write**, executes SQL unchanged, and is not a replacement for authorized
 repository operations. Confirm your configured target before writing. With no statement/file/stdin
 and an interactive TTY, local opens a semicolon-terminated REPL.
@@ -406,11 +405,4 @@ slices the already-returned rows for terminal/file serialization, reports trunca
 add `LIMIT`, reduce query execution/memory costs, or restrict writes. Put `LIMIT`/appropriate predicates
 in SQL when a database-side bound is required; raise the output bound explicitly for a larger export.
 
-The existing `--staging` target uses SSH and read-only Postgres with a 15-second statement timeout;
-there is no production target. It supports the same statement/file/stdin export options, or attaches
-to native `psql` with a TTY and no query. Host selection is `--ssh-host`, `JUNO_STAGING_SSH_HOST`,
-ignored `.env.staging` configuration, then the built-in default; obtain operator access details from
-private records, not this public guide. `--local` and `--staging` are mutually exclusive.
-`--install-readonly-role` requires staging and is an **explicit administrative write** to create or
-refresh the role, not a read-only diagnostic; use only with separate operator authorization. Never
-publish connection strings, passwords, private host inventories, or raw data exports.
+Never publish connection strings, passwords, private host inventories, or raw data exports.

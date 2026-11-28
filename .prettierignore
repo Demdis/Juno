@@ -1,6 +1,5 @@
 node_modules
 .svelte-kit
-.wrangler
 build
 coverage
 .pytest_cache
@@ -10,7 +9,3 @@ playwright-report
 test-results
 .pi
 pnpm-lock.yaml
-worker-configuration.d.ts
-# Preserved review evidence; only the current ledger is maintained.
-docs/reviews/2026-10-17/**
-!docs/reviews/2026-10-17/LEDGER.md

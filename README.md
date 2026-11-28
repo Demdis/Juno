@@ -30,11 +30,10 @@ separate `juno-deployment` repository.
 ## Foundation
 
 - Latest stable SvelteKit and Svelte with TypeScript and runes mode
-- SvelteKit Node adapter for container deployment; optional Cloudflare Workers compatibility target
+- SvelteKit Node adapter for container deployment
 - Experimental SvelteKit remote functions, exercised by the home-page smoke test
 - Vitest unit tests and browser-mode Svelte component tests
-- Cloudflare's Vitest integration for tests that must execute in `workerd`
-- Playwright end-to-end tests against the production Cloudflare build
+- Playwright end-to-end tests against the production Node build
 - ESLint, Prettier, `svelte-check`, and one aggregate verification command
 - Drizzle ORM over separate control-plane and organization PostgreSQL databases
 - Better Auth in the control database, initially configured for email/password authentication
@@ -72,23 +71,23 @@ pnpm db:migrate:local
 
 ## Local development
 
-The normal development loop uses Vite and supports hot module replacement. The Cloudflare adapter
-emulates `event.platform` and local bindings from `wrangler.jsonc`.
+The normal development loop uses Vite and supports hot module replacement. `pnpm dev` loads the
+values in `.dev.vars` into the server environment.
 
 ```sh
 pnpm dev
 ```
 
-To run the built application in the local Cloudflare Workers runtime instead:
+To build and run the production Node server locally instead:
 
 ```sh
 pnpm preview
 ```
 
-Use `.dev.vars` for local Worker secrets. It is ignored by Git; `.dev.vars.example` documents the
-expected names. Non-secret local binding configuration belongs in `wrangler.jsonc`.
+Use `.dev.vars` for local secrets. It is ignored by Git; `.dev.vars.example` documents the
+expected names.
 
-To run staging **without Cloudflare** (Node + Postgres + Hatchet + analysis worker on Docker):
+To run the full stack (Node + Postgres + Hatchet + analysis worker on Docker):
 
 ```sh
 cp docker/staging.env.example docker/staging.env
@@ -190,8 +189,8 @@ Fast checks used during normal development:
 pnpm verify
 ```
 
-This runs formatting/lint checks, Svelte and TypeScript checks, unit/component tests, tests inside
-Cloudflare's `workerd` runtime, and a production build.
+This runs formatting/lint checks, Svelte and TypeScript checks, unit/component tests, analysis
+worker tests, and a production build.
 
 Run the complete browser smoke test before merging runtime or routing changes:
 
@@ -204,7 +203,6 @@ Useful focused commands:
 
 ```sh
 pnpm test:watch
-pnpm test:cloudflare
 pnpm test:e2e
 pnpm check:watch
 pnpm format
@@ -214,45 +212,17 @@ Test file conventions are:
 
 - `*.spec.ts` for fast Node unit tests
 - `*.svelte.spec.ts` for real-browser component tests
-- `*.worker.test.ts` for code requiring Cloudflare runtime APIs or bindings
 - `tests/e2e/*.e2e.ts` for application-level browser flows
 
-## Cloudflare
+## Runtime and assets
 
-Generate types after changing bindings in `wrangler.jsonc`:
+The application runs on SvelteKit's Node adapter with direct PostgreSQL connections. Organization
+logos, covers, avatars and feedback screenshots are stored on the local filesystem by default, or in
+any S3-compatible bucket when `JUNO_S3_ENDPOINT` is set. Local clustering requires the Compose
+Hatchet Lite service and `pnpm analysis:worker`.
 
-```sh
-pnpm cf-typegen
-```
-
-The container deployment uses the Node adapter and direct PostgreSQL connections. Cloudflare can
-provide public HTTPS through an outbound tunnel to an internal reverse proxy. This does not require
-Cloudflare Workers, Hyperdrive or a visitor Access login. Host routing, firewall policy and tunnel
-configuration are maintained in `juno-deployment`; follow [deploy.md](./docs/deploy.md) for the
-publishing/deployment boundary.
-
-`pnpm deploy:staging` deploys the Cloudflare Worker compatibility target only. It is not the live
-staging site and must not be pointed at a hosted database. Configure Worker secrets before the
-first Worker deployment:
-
-```sh
-wrangler secret put BETTER_AUTH_SECRET --env staging
-wrangler secret put RESEND_API_KEY --env staging
-wrangler r2 bucket create juno-organization-assets-staging --jurisdiction eu # first deployment only
-pnpm deploy:staging
-```
-
-The `ORGANIZATION_ASSETS` R2 binding stores organization logos. Local clustering requires the
-Compose Hatchet Lite service and `pnpm analysis:worker`.
-
-The `workers.dev` compatibility target is separate from the container deployment. `./publish`
-builds images; the infrastructure repository owns `./deploy`. Retired Coolify production commands
-are blocked. Wrangler requests Cloudflare authentication when needed. Do not commit `.dev.vars`,
-`.env` files, database exports, credentials or private operational records.
-
-Cloudflare Access verification remains available as an optional defense-in-depth boundary. Configure
-both `CLOUDFLARE_ACCESS_AUD` and `CLOUDFLARE_ACCESS_TEAM_DOMAIN` to enable Worker-side JWT
-verification; omitting both leaves it disabled.
+`./publish` builds release images; deployment lives outside this repository. Do not commit
+`.dev.vars`, `.env` files, database exports, credentials or private operational records.
 
 ## Dependency policy
 

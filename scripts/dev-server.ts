@@ -72,13 +72,13 @@ function capture(
 const viteArgs = process.argv.slice(2);
 if (viteArgs[0] === '--') viteArgs.shift();
 
-// Wrangler's Hyperdrive bindings otherwise override DATABASE_URL with hardcoded demo targets.
+// The Node runtime reads its platform environment from process.env. .dev.vars is authoritative for
+// local development, except database URLs exported in the shell, which select another database.
 const varsPath = join(rootDir, '.dev.vars');
 const devVars = existsSync(varsPath) ? parseEnv(readFileSync(varsPath, 'utf8')) : {};
-const env = { ...process.env };
-for (const kind of ['CONTROL', 'ORGANIZATION']) {
-	const url = env[`${kind}_DATABASE_URL`] ?? devVars[`${kind}_DATABASE_URL`];
-	if (url) env[`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_${kind}_HYPERDRIVE`] ??= url;
+const env = { ...process.env, ...devVars };
+for (const name of ['CONTROL_DATABASE_URL', 'ORGANIZATION_DATABASE_URL']) {
+	if (process.env[name]) env[name] = process.env[name];
 }
 
 const child = spawn('pnpm', ['exec', 'vite', 'dev', ...viteArgs], {

@@ -87,7 +87,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 step 'Node.js and pnpm' node_runtime
 step 'System packages' system_packages
-step 'Pinned JavaScript dependencies' pnpm install --frozen-lockfile --prefer-offline --config.confirm-modules-purge=false
+step 'Pinned JavaScript dependencies' pnpm install --frozen-lockfile --prefer-offline
 step 'UI translation modules' pnpm i18n:compile
 step 'Local configuration (.dev.vars)' local_config
 # Browsers come before the database so browser-mode tests and ./dev-cli work even if data setup fails.

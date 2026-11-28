@@ -5,7 +5,6 @@ node_modules
 
 # Generated output
 /.svelte-kit
-/.wrangler
 /build
 /coverage
 /playwright-report

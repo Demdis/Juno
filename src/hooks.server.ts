@@ -18,10 +18,6 @@ import { redactOrganizationInvitationPath } from '$lib/organization-invitation';
 import { ensureAnonymousParticipantCookie } from '$lib/server/conversation-participation';
 import { getSessionCookie } from 'better-auth/cookies';
 import {
-	isCloudflareAccessConfigured,
-	verifyCloudflareAccess
-} from '$lib/server/cloudflare-access';
-import {
 	handleErrorWithSentry,
 	initCloudflareSentryHandle,
 	sentryHandle,
@@ -44,8 +40,7 @@ initLogger({
 const evlogHooks = createEvlogHooks();
 
 // Building Better Auth constructs every endpoint and plugin schema. Node shares one env and
-// execution context per process, so reuse the instance; Cloudflare's per-request ctx still
-// gets its own instance so background tasks reach that request's waitUntil.
+// execution context per process, so reuse the instance per context and database.
 const authInstances = new WeakMap<object, Map<string, Auth>>();
 const requestAuth = (
 	database: string,
@@ -89,7 +84,7 @@ const nodePlatformHandle: Handle = async ({ event, resolve }) => {
 	if (!event.platform?.env) {
 		const { createNodePlatform } = await import('$lib/server/node-platform');
 		// adapter-node supplies request-specific `req`/`context`; preserve those while
-		// adding the runtime services used by code shared with the Cloudflare adapter.
+		// adding the runtime services (asset storage, cache, waitUntil).
 		event.platform = createNodePlatform(event.platform);
 	}
 	return resolve(event);
@@ -139,7 +134,8 @@ const frameSecurityHandle: Handle = async ({ event, resolve }) => {
 	});
 };
 
-const sentryCloudflareHandle: Handle = ({ event, resolve }) =>
+// Initializes the Sentry server SDK per request; it is the only server-side Sentry init.
+const sentryInitHandle: Handle = ({ event, resolve }) =>
 	initCloudflareSentryHandle({
 		...sentryInitOptions,
 		environment: event.platform?.env.SENTRY_ENVIRONMENT ?? sentryInitOptions.environment
@@ -193,9 +189,6 @@ const authenticationHandle: Handle = async ({ event, resolve }) => {
 	const databaseUrls = resolveDatabaseUrls(env);
 	if (!env.BETTER_AUTH_SECRET) {
 		throw new Error('BETTER_AUTH_SECRET is unavailable; copy .dev.vars.example to .dev.vars.');
-	}
-	if (isCloudflareAccessConfigured(env) && !(await verifyCloudflareAccess(event.request, env))) {
-		return new Response('Forbidden', { status: 403 });
 	}
 	const routeId = event.route.id ?? '';
 	const isNonParticipatingRoute =
@@ -262,7 +255,7 @@ export const handle = sequence(
 	frameSecurityHandle,
 	// Local stress runs of production builds set JUNO_SENTRY=off so they never report to Sentry.
 	...(sentryEnabled && (typeof process === 'undefined' || process.env.JUNO_SENTRY !== 'off')
-		? [sentryCloudflareHandle, sentryHandle()]
+		? [sentryInitHandle, sentryHandle()]
 		: []),
 	paraglideHandle,
 	evlogHooks.handle,

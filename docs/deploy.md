@@ -33,22 +33,6 @@ maintenance; the controller checks that state. Database rollback is manual. Back
 procedures, the current deployed version and the first-release procedure belong in the infrastructure
 repository rather than this public source guide.
 
-## Legacy staging
-
-The reusable staging Compose stack and legacy Coolify staging commands remain available while
-operators maintain that separate environment. Live endpoints, resource IDs and credentials belong in
-operator configuration:
-
-```sh
-./deploy.py deploy-version 0.1.25 --env staging
-./deploy.py verify-version 0.1.25
-```
-
-The legacy staging workflow expects matching web and worker versions. Its Compose definition opts
-into startup migrations explicitly; standalone production runs the locked migration command once
-before starting candidates. Do not run `promote` or use `--env production`: those old production
-commands are blocked so a retired production installation cannot accidentally resume writing.
-
 ## Documentation ownership
 
 Keep build requirements, migration source/review, image metadata and application compatibility in

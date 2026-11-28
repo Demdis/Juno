@@ -191,7 +191,7 @@ OAuth/MCP and existing authentication checks with local PostgreSQL:
 
 ```sh
 pnpm db:migrate:local
-JUNO_E2E_RUNTIME=node pnpm exec playwright test admin-mcp auth.e2e.ts
+pnpm exec playwright test admin-mcp auth.e2e.ts
 ```
 
 `admin-mcp-oauth.e2e.ts` starts from the MCP URL with the real SDK's OAuth provider, signs in through

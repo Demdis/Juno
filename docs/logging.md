@@ -52,8 +52,8 @@ SvelteKit's evlog `handleError` records unexpected errors in the request-wide ev
 ## Error monitoring
 
 Unexpected client and server errors are also sent to Sentry. evlog remains the request-wide log;
-Sentry is for issue grouping, stack traces, and traces. The SDK is initialized for the Cloudflare
-SvelteKit adapter in `src/hooks.server.ts` and `src/hooks.client.ts`.
+Sentry is for issue grouping, stack traces, and traces. The SDK is initialized in
+`src/hooks.server.ts` and `src/hooks.client.ts`.
 
 Deployed server events use the runtime `SENTRY_ENVIRONMENT` (`staging` or `production`); browser events
 derive it from the host (`staging.*` is staging, anything else is production) because the same image
@@ -194,4 +194,3 @@ References:
 - [Client logging](https://www.evlog.dev/use-cases/client-logging)
 - [Best practices](https://www.evlog.dev/reference/best-practices)
 - [Structured errors](https://www.evlog.dev/learn/structured-errors)
-- [SvelteKit on Cloudflare](https://docs.sentry.io/platforms/javascript/guides/cloudflare/frameworks/sveltekit/)

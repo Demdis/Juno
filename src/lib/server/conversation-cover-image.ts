@@ -48,7 +48,7 @@ export const prepareConversationCoverImageUpload = async (file: File) => {
 export const resolveConversationCoverImage = async (input: {
 	formData: FormData;
 	currentCoverImage: string | null;
-	assets: R2Bucket;
+	assets: App.AssetBucket;
 	organizationId: string;
 	organizationSlug: string;
 	conversationId: string;

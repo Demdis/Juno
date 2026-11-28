@@ -2,7 +2,7 @@
  * Concurrent participant voting stress test. Each virtual participant loads the conversation
  * page, holds both live streams open like a browser tab, then votes with think time.
  *
- *   JUNO_ADAPTER=node pnpm build
+ *   pnpm build
  *   pnpm stress:voting -- --serve --users 10,100,1000
  *   pnpm stress:voting -- --base-url https://staging.example --users 100 --compare .dev/benchmarks/<baseline>.json
  */
@@ -72,7 +72,7 @@ async function discoverRemoteId() {
 
 function startServer(): ChildProcess {
 	if (!existsSync(join(root, 'build', 'index.js'))) {
-		throw new Error('build/index.js is missing. Run `JUNO_ADAPTER=node pnpm build` first.');
+		throw new Error('build/index.js is missing. Run `pnpm build` first.');
 	}
 	const vars = Object.fromEntries(
 		readFileSync(join(root, '.dev.vars'), 'utf8')

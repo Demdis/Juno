@@ -1,6 +1,5 @@
 .git
 .svelte-kit
-.wrangler
 .dev
 build
 coverage

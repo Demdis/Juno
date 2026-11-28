@@ -4,6 +4,10 @@
 **Last updated:** 2026-08-20
 **Scope:** Initial architecture for the Themis 3.0 reimplementation
 
+> **Superseded hosting plan:** this draft describes an original Cloudflare Workers/D1/R2 target.
+> Juno now runs on SvelteKit's Node adapter with PostgreSQL and S3-compatible (or local) asset
+> storage; Cloudflare is not used. Treat Cloudflare-specific sections as historical context.
+
 ## 1. Purpose
 
 Juno is a multitenant participant voting and deliberation platform. Organizations create conversations, distribute them publicly or privately, collect participant votes and metadata, and publish reports describing agreement, disagreement, and participant clusters.
