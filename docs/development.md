@@ -362,12 +362,6 @@ See [component workflows](./dev-cli.md#component-playground) for batches, sectio
 distinction between deterministic capture and motion-preserving presentation. Commit screenshots only
 when they are intentional review or test artifacts.
 
-### UI annotations
-
-Local `pnpm dev` mounts [Svelte Agentation](https://sv-agentation.com/) in the browser so you can
-inspect elements, attach notes, and copy structured context for an AI coding agent. Press `i` to
-toggle the inspector. It is omitted from production builds.
-
 `pnpm dev` captures evlog request-wide server events, browser page/error events, and development
 runtime output in one ignored, worktree-local log. Read the latest entries with:
 

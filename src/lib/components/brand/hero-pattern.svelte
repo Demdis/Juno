@@ -2,8 +2,8 @@
 	import { cn } from '$lib/utils';
 
 	/**
-	 * The decorative brand pattern from the Juno hero: bubbles, circles, and brackets in rows of two.
-	 * Cells keep a fixed size (7.25rem, two to a 15rem column). Give it a height and it shows only
+	 * The decorative brand pattern from the Juno hero: bubbles, circles, and brackets in rows of
+	 * `columns` (two by default). Cells keep a fixed size (`cell`, 7.25rem by default). Give it a height and it shows only
 	 * the whole rows that fit: auto-fill makes that many rows, and leftover cells land in 0-height
 	 * implicit rows, which render nothing.
 	 *
@@ -15,7 +15,12 @@
 	 * thick edges (left and bottom for the sharp L, bottom and right with a curve for the hook); a
 	 * gap has neither. So any cell can morph into any other when hovered.
 	 */
-	let { seed = 1, class: className }: { seed?: number; class?: string } = $props();
+	let {
+		seed = 1,
+		columns = 2,
+		cell: cellSize = '7.25rem',
+		class: className
+	}: { seed?: number; columns?: number; cell?: string; class?: string } = $props();
 
 	type Cell =
 		| { kind: 'solid'; color: string; radius: string }
@@ -40,7 +45,7 @@
 	];
 
 	// The brackets' stroke is about an eighth of their width, as in the logo, inset like the old SVG.
-	const stroke = '0.6875rem';
+	const stroke = $derived(`calc(${cellSize} * 0.0948)`);
 
 	function cellStyle(cell: Cell) {
 		if (cell.kind === 'solid') {
@@ -77,8 +82,8 @@
 			if (row % 5 === 0) [brackets, yellows, gaps] = [0, 0, 0];
 			// The first row is always two solid shapes, so the two-row minimum never looks sparse.
 			// Later rows may swap one cell for a bracket (two per block) or a gap (one per block).
-			const accent = row > 0 && next() < 0.45 ? Math.floor(next() * 2) : -1;
-			for (let column = 0; column < 2; column += 1) {
+			const accent = row > 0 && next() < 0.45 ? Math.floor(next() * columns) : -1;
+			for (let column = 0; column < columns; column += 1) {
 				if (column === accent && brackets < 2 && next() < 0.8) {
 					brackets += 1;
 					cells.push({
@@ -92,7 +97,7 @@
 				} else {
 					// Yellow is the accent: two per block, never side by side.
 					const left = cells.at(-1);
-					const nextToYellow = column === 1 && left?.kind === 'solid' && left.color === yellow;
+					const nextToYellow = column > 0 && left?.kind === 'solid' && left.color === yellow;
 					let color = pick(fills);
 					if (color === yellow && (yellows >= 2 || nextToYellow)) color = purple;
 					if (color === yellow) yellows += 1;
@@ -136,10 +141,8 @@
 
 <div
 	aria-hidden="true"
-	class={cn(
-		'grid w-60 auto-rows-[0] grid-cols-2 grid-rows-[repeat(auto-fill,7.25rem)] gap-2 overflow-hidden',
-		className
-	)}
+	class={cn('grid auto-rows-[0] gap-2 overflow-hidden', className)}
+	style={`width:calc(${columns} * ${cellSize} + ${columns - 1} * 0.5rem);grid-template-columns:repeat(${columns},minmax(0,1fr));grid-template-rows:repeat(auto-fill,${cellSize})`}
 >
 	{#each cells as base, index (index)}
 		<div role="presentation" class="relative" onpointerenter={() => reshuffle(index)}>

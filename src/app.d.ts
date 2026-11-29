@@ -5,10 +5,6 @@ import type { RequestLogger } from 'evlog';
 type CurrentSession = Auth['$Infer']['Session'];
 
 declare global {
-	interface ImportMetaEnv {
-		readonly JUNO_WORKSPACE_ROOT?: string;
-	}
-
 	namespace App {
 		interface AssetObject {
 			body: ReadableStream;

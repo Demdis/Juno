@@ -40,6 +40,7 @@
 			"./messages/organization-admin-sources/{locale}.json",
 			"./messages/platform-admin/{locale}.json",
 			"./messages/feedback/{locale}.json",
+			"./messages/landing/{locale}.json",
 			"./messages/development/{locale}.json",
 			"./messages/organization-statement-status/{locale}.json",
 			"./messages/conversation/analysis-workspace/{locale}.json",

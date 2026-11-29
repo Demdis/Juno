@@ -3,9 +3,9 @@
 	import '@fontsource-variable/sora';
 	import '@fontsource-variable/vollkorn';
 	import { afterNavigate, onNavigate } from '$app/navigation';
-	import { page, updated } from '$app/state';
+	import { updated } from '$app/state';
 	import { shouldLoadNewVersion } from '$lib/live-query/version-navigation';
-	import { onMount, type Component } from 'svelte';
+	import { onMount } from 'svelte';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import FeedbackOverlay from '$lib/components/feedback/feedback-overlay.svelte';
 	import { feedbackMode } from '$lib/feedback/feedback-mode.svelte';
@@ -14,22 +14,11 @@
 	import './layout.css';
 
 	let { children } = $props();
-	let DevAgentation = $state<Component>();
-	const cleanPreview = $derived(
-		page.url.pathname.startsWith('/__dev/components') &&
-			['capture', 'presentation', 'section'].some((key) => page.url.searchParams.has(key))
-	);
 
 	onMount(() => {
 		document.documentElement.dataset.hydrated = 'true';
 		return () => delete document.documentElement.dataset.hydrated;
 	});
-
-	if (import.meta.env.DEV) {
-		onMount(async () => {
-			DevAgentation = (await import('$lib/dev/agentation.svelte')).default;
-		});
-	}
 
 	// Run after beforeNavigate guards. Polling never interrupts an open form or a live session.
 	onNavigate(({ from, to, type }) => {
@@ -66,7 +55,4 @@
 <Toaster />
 {#if feedbackMode.open}
 	<FeedbackOverlay />
-{/if}
-{#if DevAgentation && !cleanPreview}
-	<DevAgentation />
 {/if}

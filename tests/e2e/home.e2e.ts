@@ -1,10 +1,16 @@
 import { expect, test } from '@playwright/test';
 
-test('redirects the root page to sign in', async ({ page }) => {
+test('serves the landing page at the root', async ({ page }) => {
 	await page.goto('/');
 
-	expect(page.url()).toMatch(/\/auth\/sign-in$/);
-	await expect(page.getByRole('heading')).toBeVisible();
+	await expect(page).toHaveURL(/\/$/);
+	await expect(
+		page.getByRole('heading', { level: 1, name: /Find\s+common ground\s+in any community\./ })
+	).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Log in' }).first()).toHaveAttribute(
+		'href',
+		'/auth/sign-in'
+	);
 });
 
 test('serves Better Auth from the SvelteKit hook', async ({ request }) => {
