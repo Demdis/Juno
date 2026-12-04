@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["click"]
 # ///
-"""Build selected components locally and publish immutable GHCR versions."""
+"""Build selected components and publish immutable GHCR versions."""
 
 from __future__ import annotations
 
@@ -45,9 +45,17 @@ class ReleaseImage:
         return f"{self.repository}:{version}"
 
 
+@dataclass(frozen=True)
+class DepotBuild:
+    id: str
+    digest: str
+
+
 class Publisher:
-    def __init__(self, platform: str) -> None:
+    def __init__(self, platform: str, builder: str = "local") -> None:
         self.platform = platform
+        self.builder = builder
+        self.depot_project = os.getenv("DEPOT_PROJECT_ID", "").strip()
         self.web = ReleaseImage(
             "web",
             os.getenv("JUNO_WEB_IMAGE", DEFAULT_WEB_IMAGE),
@@ -229,6 +237,11 @@ class Publisher:
         click.echo(f"  ✓ private package: {image.repository}")
 
     def authenticate(self) -> None:
+        if self.builder == "depot":
+            if not self.depot_project:
+                raise click.ClickException("Set DEPOT_PROJECT_ID to the Juno build project.")
+            if not shutil.which("depot"):
+                raise click.ClickException("Install the Depot CLI before publishing.")
         for executable in ("git", "gh", "docker"):
             if not shutil.which(executable):
                 raise click.ClickException(
@@ -455,13 +468,16 @@ class Publisher:
             ]
         )
 
-    def build(self, image: ReleaseImage, version: str, commit: str) -> None:
+    def build(
+        self, image: ReleaseImage, version: str, commit: str
+    ) -> DepotBuild | None:
         image_ref = image.ref(version)
         policy = self.release_policy()
-        command = [
-            "docker",
-            "buildx",
-            "build",
+        command = (
+            ["depot", "build", "--project", self.depot_project, "--save"]
+            if self.builder == "depot"
+            else ["docker", "buildx", "build", "--load"]
+        ) + [
             "--progress=plain",
             "--platform",
             self.platform,
@@ -481,7 +497,6 @@ class Publisher:
             f"org.opencontainers.image.revision={commit}",
             "--label",
             f"org.opencontainers.image.version={version}",
-            "--load",
         ]
         component = "web" if image == self.web else "worker"
         metadata = {
@@ -513,7 +528,31 @@ class Publisher:
                 )
         command.append(".")
         click.echo(f"\nBuilding {image.name}: {image_ref}")
+        if self.builder == "depot":
+            with tempfile.TemporaryDirectory(prefix="juno-depot-") as directory:
+                metadata_path = Path(directory) / "build.json"
+                command[-1:-1] = ["--metadata-file", str(metadata_path)]
+                self.run(command)
+                try:
+                    result = json.loads(metadata_path.read_text())
+                    build = result["depot.build"]
+                    build_id = build["buildID"]
+                    digest = result["containerimage.digest"]
+                    if (
+                        build["projectID"] != self.depot_project
+                        or not isinstance(build_id, str)
+                        or not build_id.strip()
+                        or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest)
+                    ):
+                        raise ValueError("Invalid project, build ID or digest")
+                except (OSError, ValueError, KeyError, TypeError) as error:
+                    raise click.ClickException(
+                        f"Invalid Depot metadata for {image_ref}; publishing stopped."
+                    ) from error
+                click.echo(f"  Saved Depot build: {build_id}")
+                return DepotBuild(build_id, digest)
         self.run(command, env={"DOCKER_BUILDKIT": "1"})
+        return None
 
     @staticmethod
     def push_digest(output: str) -> str | None:
@@ -539,25 +578,33 @@ class Publisher:
             return None
         return result.stdout.strip().strip('"') or None
 
-    def push(self, image: ReleaseImage, version: str) -> str:
+    def push(
+        self, image: ReleaseImage, version: str, build: DepotBuild | None = None
+    ) -> str:
         image_ref = image.ref(version)
-        if self.tag_exists(image, version):
-            raise click.ClickException(
-                f"Immutable tag appeared before push: {image_ref}. "
-                "No image was overwritten; inspect the concurrent release."
-            )
+        command = ["docker", "push", image_ref]
+        if build is not None:
+            command = [
+                "depot", "push", "--project", self.depot_project,
+                "--progress=plain", "--tag", image_ref, build.id,
+            ]
         for attempt in range(1, 4):
-            result = self.run(["docker", "push", image_ref], check=False, capture=True)
+            if self.tag_exists(image, version):
+                raise click.ClickException(
+                    f"Immutable tag appeared before push: {image_ref}. "
+                    "Inspect the existing release before retrying."
+                )
+            result = self.run(command, check=False, capture=True)
             output = "\n".join(
                 value for value in (result.stdout, result.stderr) if value
             )
             click.echo(output, err=result.returncode != 0)
-            digest = self.push_digest(output)
+            digest = build.digest if build is not None else self.push_digest(output)
             if result.returncode == 0 and digest:
                 return digest
             if digest and self.remote_digest(image, version) == digest:
                 click.echo(
-                    f"Docker reported a push failure, but GHCR accepted {image_ref}."
+                    f"The publisher reported a push failure, but GHCR accepted {image_ref}."
                 )
                 return digest
             if attempt == 3:
@@ -617,12 +664,11 @@ class Publisher:
             raise click.ClickException(
                 "Source commit changed while checking; publish again"
             )
-        for image in images:
-            self.build(image, version, commit)
+        builds = {image: self.build(image, version, commit) for image in images}
         pushed_digests: dict[str, str] = {}
         for image in images:
             click.echo(f"\nPushing {image.ref(version)}")
-            pushed_digests[image.repository] = self.push(image, version)
+            pushed_digests[image.repository] = self.push(image, version, builds[image])
         click.echo("\nVerifying GHCR packages...")
         for image in images:
             self.verify_published(
@@ -644,9 +690,12 @@ class Publisher:
 )
 @click.option("--version", prompt="Semantic version (for the selected components)")
 @click.option("--platform", default="linux/amd64", show_default=True)
-def main(component, version, platform):
+@click.option(
+    "--builder", type=click.Choice(["local", "depot"]), default="local", show_default=True
+)
+def main(component, version, platform, builder):
     """Publish web, worker or both. Deploy separately from juno-deployment."""
-    publisher = Publisher(platform)
+    publisher = Publisher(platform, builder)
     images = [publisher.web] if component == "web" else [publisher.worker]
     if component == "both":
         images = [publisher.web, publisher.worker]

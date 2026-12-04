@@ -148,5 +148,40 @@ class PublisherTests(unittest.TestCase):
         run.assert_not_called()
 
 
+    def test_depot_build_uses_saved_image_metadata(self):
+        digest = "sha256:" + "a" * 64
+        with patch.dict(module.os.environ, {"DEPOT_PROJECT_ID": "juno-project"}):
+            publisher = module.Publisher("linux/amd64", "depot")
+
+        def run(command):
+            self.assertEqual(command[:5], ["depot", "build", "--project", "juno-project", "--save"])
+            self.assertNotIn("--load", command)
+            path = Path(command[command.index("--metadata-file") + 1])
+            path.write_text(json.dumps({
+                "depot.build": {"buildID": "test-build", "projectID": "juno-project"},
+                "containerimage.digest": digest,
+            }))
+
+        with patch.object(publisher, "run", side_effect=run):
+            self.assertEqual(
+                publisher.build(publisher.worker, "1.2.3", "a" * 40),
+                module.DepotBuild("test-build", digest),
+            )
+
+    def test_depot_push_recovers_when_ghcr_accepted_the_saved_digest(self):
+        with patch.dict(module.os.environ, {"DEPOT_PROJECT_ID": "juno-project"}):
+            publisher = module.Publisher("linux/amd64", "depot")
+        digest = "sha256:" + "b" * 64
+        result = subprocess.CompletedProcess([], 1, "", "connection closed")
+        with (
+            patch.object(publisher, "tag_exists", return_value=False),
+            patch.object(publisher, "remote_digest", return_value=digest),
+            patch.object(publisher, "run", return_value=result) as run,
+        ):
+            actual = publisher.push(publisher.worker, "1.2.3", module.DepotBuild("test-build", digest))
+        self.assertEqual(actual, digest)
+        self.assertEqual(run.call_args.args[0][-1], "test-build")
+
+
 if __name__ == "__main__":
     unittest.main()

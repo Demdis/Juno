@@ -123,3 +123,11 @@ The Docker build context excludes local environments, authentication state and r
 maintain those exclusions when introducing new local tooling. This is not a substitute for reviewing
 new files or for revoking an accidentally exposed credential. Deleting a value in a later commit does
 not remove it from Git history.
+
+## Depot builder
+
+Run `./publish --builder depot --component both --version 1.2.3` with an unused
+version. Install the Depot CLI, set `DEPOT_PROJECT_ID` and `DEPOT_TOKEN`, and use
+a GitHub credential with write access to the private GHCR packages. Docker is
+still used by the local release checks. Depot saves every requested image before
+the publisher transfers any of them to GHCR and verifies the registry digests.
