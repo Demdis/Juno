@@ -8,7 +8,37 @@ vi.mock('evlog/sveltekit', () => ({
 	})
 }));
 
-import { handleError } from './hooks.server';
+import { formOriginHandle, handleError } from './hooks.server';
+
+type HandleInput = Parameters<typeof formOriginHandle>[0];
+
+describe('form origin protection', () => {
+	it('returns a JSON error that enhanced and remote forms can parse', async () => {
+		for (const headers of <Record<string, string>[]>[
+			{ 'content-type': 'application/x-sveltekit-formdata' },
+			{ 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }
+		]) {
+			const url = new URL('https://juno.example/login');
+			const init: RequestInit = {
+				method: 'POST',
+				headers: { ...headers, origin: 'http://juno.example' },
+				body: 'x'
+			};
+			const resolve = vi.fn();
+			const response = await formOriginHandle({
+				event: { url, request: new Request(url, init) },
+				resolve
+			} as unknown as HandleInput);
+			expect(resolve).not.toHaveBeenCalled();
+			expect(response.status).toBe(403);
+			expect(await response.json()).toEqual({
+				type: 'error',
+				status: 403,
+				error: { message: 'Cross-site form submissions are forbidden' }
+			});
+		}
+	});
+});
 
 type ErrorInput = Parameters<typeof handleError>[0];
 

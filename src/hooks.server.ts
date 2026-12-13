@@ -58,7 +58,7 @@ const requestAuth = (
 const developmentTraceHandle: Handle = ({ event, resolve }) =>
 	withDevelopmentTrace(event.locals.log, async () => resolve(event));
 
-const formOriginHandle: Handle = ({ event, resolve }) => {
+export const formOriginHandle: Handle = ({ event, resolve }) => {
 	const contentType = event.request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
 	const isProtocolEndpoint = /^\/api\/auth\/oauth2\/(token|revoke|introspect)$/.test(
 		event.url.pathname
@@ -75,7 +75,15 @@ const formOriginHandle: Handle = ({ event, resolve }) => {
 		].includes(contentType) &&
 		event.request.headers.get('origin') !== event.url.origin
 	) {
-		return new Response('Cross-site form submissions are forbidden', { status: 403 });
+		const message = 'Cross-site form submissions are forbidden';
+		// Enhanced and remote forms parse the response as JSON; plain text crashes them.
+		if (
+			contentType === 'application/x-sveltekit-formdata' ||
+			event.request.headers.get('accept') === 'application/json'
+		) {
+			return Response.json({ type: 'error', status: 403, error: { message } }, { status: 403 });
+		}
+		return new Response(message, { status: 403 });
 	}
 	return resolve(event);
 };
